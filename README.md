@@ -69,6 +69,10 @@
 招式函式用 `@bc.hit(影格)` 標註 → 建置時寫進 GLB 的 `animations[].extras.hit`（秒），LOD 也會複製；
 viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不是看關鍵影格數字（之前統一 45%：鐵砧還在舉錘、ソラ 還沒放箭就判定命中）。
 
+遠程招式（弓、狙擊、光束、法術）會射出投射物，飛到對方才命中：
+
+![投射物](assets/renders/stage_projectiles.png)
+
 ### 次級動態（spring bones）
 
 ![有無物理對照](assets/renders/spring_bones_compare.png)

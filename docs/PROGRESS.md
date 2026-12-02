@@ -187,11 +187,19 @@
     - 驗證（`crackcheck`：所有鏈骨各彎 35°）：可變形區內 1,828 組重合頂點最大間隙 0.0000 mm；與剛性身體交界 382 組會分開（預期，靠封閉殼遮住）
     - 面數 17,776 → 21,184（+19%，可變形面保持單格）；遊俠輸出位元組完全不變；對照圖 `assets/renders/voxel_witch_springs.png`
 
+22. [x] 段落 31：修正對打中切換角色組的錯誤（`loadCast()` 下載期間畫面迴圈用舊配對讀已清空的 `castActions`）
+23. [x] 段落 32：**遠程招式投射物**（`RANGED` 表，依動作名稱）：Shoot 弓箭（7 m/s）、Snipe 綠色曳光（14 m/s）、
+    Aim 青色光束（10 m/s）、Cast 綠色光球（3.2 m/s）；標註的 `hit` 影格當作**出手**，從攻擊方 `handR` 飛到受擊方 `chest`，
+    抵達時才觸發受擊＋擊退＋閃白；每次命中加火花（44 顆加色粒子，0.45 秒）。截圖 `assets/renders/stage_projectiles.png`
+
+Artifact 發布狀態（2026-12-02）：
+- 段落 22–30 已由另一個 session（可存取 artifact 的帳號）陸續發布：第 10–16 版；段落 29–31 的模型／viewer 在第 17–18 版上線，
+  本段在第 19 版。前述「讀不到 artifact」是那個 session 的帳號權限問題，不代表沒有上線
+- 只重傳變動的檔案（`git diff --name-only <上次發布的 commit> HEAD`），每批 ≤ 58 MB
+
 待辦（下一步建議）：
-- 重新發布 artifact：依 git 紀錄最後一次是段落 21 的第 9 版 → 段落 22–30（spring bones、LOD、臉部陰影、移動、對打、魔女物理）可能都還沒上線
-  - **卡住（2026-11-27）**：這個 session 的帳號讀不到 `6mBLUeDnbfMsJm5KmeanMH`（not found，也不在帳號的 artifact 清單），
-    多半是用另一個帳號發布的 → 需要使用者決定：在原帳號的 session 更新、分享編輯權限給目前帳號，或同意另開新的 artifact
-  - `publish_files.py` 已補上 `thumb.jpg`（段落 27 加的縮圖原本不在清單裡）；目前 92 個檔案、約 153 MB → 至少分 3 批（每批 ≤ 64 MB）
+- 投射物命中時的受擊方向依投射物方向（現在沿兩人連線）；法術加命中爆光（點光源閃一下）
+- 頁面加「動作錄影」：用 MediaRecorder 錄競技場 5 秒，讓使用者下載 webm
 
 
 ## 決策紀錄
