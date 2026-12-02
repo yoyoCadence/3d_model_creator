@@ -251,6 +251,24 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
     </div>
   </section>
 
+  <section id="engines" aria-labelledby="eng-h">
+    <div class="sec-head">
+      <span class="eyebrow">進遊戲引擎</span>
+      <h2 id="eng-h">匯入 Unity／Unreal／Godot</h2>
+      <p class="muted">GLB 都是 glTF 2.0（Y 軸朝上、公尺），通過 Khronos glTF Validator（0 錯誤）。檢查台的「下載這個模型」附 LOD 與 README（每個動作的長度與命中時間）。</p>
+    </div>
+    <div class="grid2">
+      <div class="note"><h3>Unity</h3>
+        <p>官方 <b>glTFast</b> 套件匯入（動畫選 Mecanim）。命中時間 → Animation Event；<code>spring_*</code> 骨鏈 → dynamic bone 元件（例如 UniVRM SpringBone）；LOD0/1/2 → LOD Group。卡通／水墨需另配 shader。</p></div>
+      <div class="note"><h3>Unreal Engine 5</h3>
+        <p>內建 glTF 匯入成 Skeletal Mesh＋Animation。命中時間 → Anim Notify；骨鏈 → AnimDynamics 節點。骨架網格的 LOD 匯入以 FBX 為主，或用內建 Skeletal Mesh Reduction。</p></div>
+      <div class="note"><h3>Godot 4</h3>
+        <p>原生匯入，動作進 AnimationPlayer。命中時間 → Call Method Track；骨鏈 → SpringBoneSimulator3D（4.4 起）；匯入時可自動產生網格 LOD。</p></div>
+    </div>
+    <p class="muted">物理骨命名：<code>spring_&lt;類型&gt;&lt;名稱&gt;_&lt;i&gt;</code>（hair／cloth／skirt／cape），碰撞體 <code>col_&lt;骨&gt;_&lt;半徑mm&gt;</code>（球）、<code>cap_…</code>（膠囊）。
+      命中時間存在 <code>animations[].extras.hit</code>，多數匯入器會略過，可用 <code>tools/export/clip_events.py</code> 匯出成 JSON。完整說明：<code>docs/engine_import.md</code>。</p>
+  </section>
+
   <section id="concepts" aria-labelledby="con-h">
     <div class="sec-head">
       <span class="eyebrow">AI 輸入</span>
