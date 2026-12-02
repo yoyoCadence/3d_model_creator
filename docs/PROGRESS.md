@@ -254,8 +254,15 @@ Artifact 發布狀態（2026-12-02）：
     命中事件、物理骨鏈與碰撞體命名、LOD 群組、材質與卡通 shader、常見問題）＋比較頁「匯入 Unity／Unreal／Godot」區段
     - `tools/export/clip_events.py`：直接讀 GLB JSON chunk 列出每個動作長度與 `extras.hit`（多數匯入器會丟掉動畫 extras），`--json` 輸出
 
+33. [x] 段落 42：**Godot 4.4.1 實測匯入**（`tools/engine/godot/run.sh`：官方 release＋SHA512 校驗，headless）
+    - 5 隻（鐵砧、ソラ、可可、魔女、AI カイ）：19 主骨＋物理骨／碰撞骨都在、動作長度與 `clip_events.py` 一致、Blink 保留
+    - 被丟掉的：動畫 `extras.hit`、`_FACEMASK` 自訂屬性 → 指南改成實測結論
+    - `SpringBoneSimulator3D` 驅動我們的骨鏈：拖動時鏈尖甩開 0.24–0.59 m（`check_springs.gd`）
+    - 陷阱：腳本裡 `set_root_bone_name()` 解析不到 → 用 `set_root_bone(0, skel.find_bone(...))`；修改器結果只在 `skeleton_updated`
+      當下可讀；headless 的 `surface_get_arrays()` 會卡住
+
 待辦（下一步建議）：
-- 實際在 Godot 4（可 headless）匯入一隻角色驗證指南（容器內可用 `godot --headless --import`，需先確認可安裝）
+- Blender 端輸出 Godot 用的 `.tscn` 範本（角色＋SpringBoneSimulator3D 設定好所有骨鏈與碰撞），下載 zip 時附上
 
 
 ## 決策紀錄

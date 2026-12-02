@@ -47,14 +47,21 @@ python3 tools/export/clip_events.py assets/models/chibi/cocoa.glb --json cocoa.e
   或直接用 UE 內建的 Skeletal Mesh Reduction 自動產生。
 - 座標：UE 是 Z 軸朝上、公分；匯入器會轉換，若尺寸不對檢查 Import Uniform Scale。
 
-## Godot 4
+## Godot 4（已實測：Godot 4.4.1 headless，`tools/engine/godot/run.sh`）
 
-- 匯入：.glb 直接放進專案即可（原生 glTF 匯入），動作會變成 AnimationPlayer 的動畫。
-- 命中事件：在動畫加 **Call Method Track**，時間用 `hit`。
-- 物理骨鏈：Godot 4.4 起有 **SpringBoneSimulator3D**／SpringBoneCollision 節點，可把 `spring_*` 骨鏈與 `col_*`／`cap_*` 對應上去。
+- 匯入：.glb 直接放進專案即可（原生 glTF 匯入），動作會變成 AnimationPlayer 的動畫，貼圖自動抽出。
+  實測鐵砧、ソラ、可可、方塊魔女、AI 版カイ：19 根主骨架＋全部 `spring_*`／`col_*`／`cap_*` 骨都在，
+  每個動作的長度與 `clip_events.py` 一致，可可的 `Blink` blend shape 保留。
+- 命中事件：動畫的 `extras.hit` **不會**被匯入（實測），用 `clip_events.py` 的時間在動畫加 **Call Method Track**。
+- 物理骨鏈：**SpringBoneSimulator3D**（4.4 起）可直接驅動我們的骨鏈——實測拖動角色時鏈尖甩開 0.24–0.59 m。
+  - 編輯器裡選骨即可；用腳本設定時要用骨骼索引：`sim.set_root_bone(0, skel.find_bone("spring_cape0_0"))`、
+    `sim.set_end_bone(0, skel.find_bone("spring_cape0_end"))`（實測 `set_root_bone_name()` 在腳本建立當下解析不到）
+  - 修改器結果只在 `skeleton_updated` 訊號當下可讀（Godot 4.3 起的設計），在其他時間讀骨骼姿勢會是未修改的值
+  - 碰撞：依 `col_*`（球）／`cap_*`（膠囊）的位置與名字裡的半徑建立 SpringBoneCollision 節點
 - LOD：Godot 4 匯入時會自動產生網格 LOD（預設開啟）；也可用 visibility range 自己切換 `_lod1`／`_lod2`。
-- 卡通／水墨：用自訂 spatial shader（`render_mode` 搭配色帶貼圖）；`_FACEMASK` 這類自訂頂點屬性依匯入器版本可能不保留，
-  需要時可改用頂點色或第二組 UV 傳遞。
+- 卡通／水墨：用自訂 spatial shader（`render_mode` 搭配色帶貼圖）。`_FACEMASK` 自訂頂點屬性**沒有**被匯入（實測），
+  需要時改用頂點色或第二組 UV 傳遞。
+- 無頭模式注意：headless 用的是虛擬渲染器，`Mesh.surface_get_arrays()` 讀回網格會卡住——驗證腳本不要讀頂點資料。
 
 ## 常見問題
 
