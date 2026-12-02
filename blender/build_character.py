@@ -997,6 +997,47 @@ def _read_glb(path):
     return json.loads(data[20:20 + n]), data[20 + n:]
 
 
+def fix_glb_tangents(path):
+    """Repair tangents the exporter writes as zero / non-unit (triangles with degenerate UVs, common on
+    hard-surface chamfers): the glTF validator reports them as errors and strict engines shade those
+    vertices black. Each bad tangent becomes a unit vector orthogonal to its normal (w = +1).
+    Edits the BIN chunk in place (same size); returns the number of tangents fixed."""
+    with open(path, "rb") as f:
+        data = bytearray(f.read())
+    n = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(bytes(data[20:20 + n]))
+    bin0 = 20 + n + 8  # BIN chunk payload offset
+    fixed = 0
+
+    def view(acc_i, comps):
+        acc = doc["accessors"][acc_i]
+        bv = doc["bufferViews"][acc["bufferView"]]
+        start = bin0 + bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        stride = bv.get("byteStride", comps * 4)
+        return np.ndarray((acc["count"], comps), dtype="<f4", buffer=data, offset=start, strides=(stride, 4))
+
+    for mesh in doc.get("meshes", []):
+        for prim in mesh["primitives"]:
+            at = prim["attributes"]
+            if "TANGENT" not in at or "NORMAL" not in at:
+                continue
+            T, N = view(at["TANGENT"], 4), view(at["NORMAL"], 3)
+            bad = np.abs(np.linalg.norm(T[:, :3], axis=1) - 1.0) > 0.005
+            if not bad.any():
+                continue
+            nb = N[bad]
+            ref = np.where(np.abs(nb[:, 2:3]) < 0.9, [[0.0, 0.0, 1.0]], [[1.0, 0.0, 0.0]])
+            t = np.cross(nb, ref)
+            t /= np.linalg.norm(t, axis=1, keepdims=True)
+            T[bad, :3] = t
+            T[bad, 3] = 1.0
+            fixed += int(bad.sum())
+    if fixed:
+        with open(path, "wb") as f:
+            f.write(bytes(data))
+    return fixed
+
+
 def get_clip_extras(path):
     doc, _ = _read_glb(path)
     return {a["name"]: a["extras"] for a in doc.get("animations", []) if a.get("extras")}
@@ -1332,6 +1373,7 @@ def main():
                               export_skins=True, export_yup=True, export_image_format="JPEG", export_jpeg_quality=90, export_tangents=True,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
+    print(f"[{args.char}] tangents repaired: {fix_glb_tangents(out_glb)}")
     stats["hits"] = clip_extras(actions)
     stats["glb_bytes"] = os.path.getsize(out_glb)
     with open(out_glb.replace(".glb", ".stats.json"), "w") as f:
