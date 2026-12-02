@@ -50,6 +50,10 @@
 
 ![繞圈移動](assets/renders/stage_locomotion.png)
 
+「對打」：兩兩面對面輪流出招，命中時間由動畫自動偵測（手臂轉最快的一刻），受擊方閃白、被擊退、冒火花：
+
+![對打命中](assets/renders/stage_spar_impact.png)
+
 ### 次級動態（spring bones）
 
 ![有無物理對照](assets/renders/spring_bones_compare.png)

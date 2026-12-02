@@ -275,6 +275,32 @@ const FACE_FRAG = `
   }
   #endif`;
 
+// Impact moment of an attack clip: when the arms and torso turn fastest (sampled quaternion tracks);
+// searched in the middle 20-85% of the move so wind-up and recovery are ignored.
+// moves that are not swings: the arm motion does not mark the hit (aiming, twirling, dancing)
+const IMPACT_OVERRIDE = { Aim: 0.62, Twirl: 0.55, Dance: 0.5 };
+
+export function impactTime(clip) {
+  if (IMPACT_OVERRIDE[clip.name]) return IMPACT_OVERRIDE[clip.name] * clip.duration;
+  const tracks = clip.tracks.filter((t) => /^(upper_arm|forearm|hand)[LR]\.quaternion$|^(chest|spine)\.quaternion$/.test(t.name));
+  const speed = new Map();
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  for (const t of tracks) {
+    for (let k = 1; k < t.times.length; k++) {
+      qa.fromArray(t.values, (k - 1) * 4); qb.fromArray(t.values, k * 4);
+      const w = qa.angleTo(qb) / Math.max(1e-4, t.times[k] - t.times[k - 1]);
+      const key = Math.round(t.times[k] * 60);
+      speed.set(key, (speed.get(key) || 0) + w);
+    }
+  }
+  let best = 0.45 * clip.duration, bestW = -1;
+  for (const [key, w] of speed) {
+    const time = key / 60;
+    if (time > 0.2 * clip.duration && time < 0.85 * clip.duration && w > bestW) { bestW = w; best = time; }
+  }
+  return best;
+}
+
 // stride per clip cycle in leg lengths (from blender/build_character.py walk_keys / run_keys swings)
 const LOCO = { Walk: 1.75, Run: 2.48 };
 
@@ -599,7 +625,7 @@ export class Viewer {
       this.spar.push({ pair: [a, b], attacker: p % 2, t: -0.6 - 0.35 * p, phase: 'wait' });
     }
     this.cast.forEach((m, i) => this._castPlay(i, 'Idle'));
-    this.loco = { targets, t: 0, from, leaving: false };
+    this.loco = { targets, home: targets.map((x) => ({ pos: x.pos.clone(), yaw: x.yaw })), t: 0, from, leaving: false };
   }
 
   _updateSpar(dt) {
@@ -608,19 +634,93 @@ export class Viewer {
       const atk = s.pair[s.attacker], def = s.pair[1 - s.attacker];
       if (s.phase === 'wait' && s.t >= 0) {
         s.clip = this._castPlay(atk, 'signature', true);
+        s.impact = s.clip ? impactTime(s.clip) : 0.5;
         this._castPlay(def, 'Idle');
         s.phase = 'attack';
-      } else if (s.phase === 'attack' && s.clip && s.t >= 0.45 * s.clip.duration) {
-        this._castPlay(def, 'Hit', true, 0.08);
+      } else if (s.phase === 'attack' && s.t >= s.impact) {
+        this._castPlay(def, 'Hit', true, 0.06);
+        this._hitFx(atk, def);
+        s.kb = { who: def, t: 0 };
         s.phase = 'hit';
-      } else if (s.phase === 'hit' && s.clip && s.t >= s.clip.duration + 0.5) {
+      } else if (s.phase === 'hit' && s.clip && s.t >= Math.max(s.clip.duration, s.impact + 0.9) + 0.4) {
         this._castPlay(atk, 'Idle');
         this._castPlay(def, 'Idle');
         s.attacker = 1 - s.attacker;
         s.t = -0.5;
         s.phase = 'wait';
       }
+      if (s.kb) {  // knock-back: shoved away from the attacker, then steps back to the mark
+        s.kb.t += dt;
+        const k = s.kb.t < 0.18 ? Math.sin((s.kb.t / 0.18) * Math.PI / 2) : Math.max(0, 1 - (s.kb.t - 0.5) / 0.6);
+        const home = this.loco?.home?.[s.kb.who], tgt = this.loco?.targets?.[s.kb.who];
+        if (home && tgt) {
+          const away = Math.sign(home.pos.x - this.loco.home[atk].pos.x) || 1;
+          tgt.pos.x = home.pos.x + away * 0.22 * (0.4 + this.castLeg[s.kb.who]) * k;
+        }
+        if (s.kb.t > 1.2) s.kb = null;
+      }
     }
+    this._updateFx(dt);
+  }
+
+  // impact feedback: the defender flashes white and a burst of sparks pops between the two
+  _hitFx(atk, def) {
+    const m = this.cast[def];
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const mat of [o.material].flat()) {
+        if (!mat.emissive) continue;
+        mat.userData.flash ??= { e: mat.emissive.clone(), map: mat.emissiveMap, i: mat.emissiveIntensity };
+        mat.emissive.setRGB(1, 0.95, 0.85);
+        mat.emissiveMap = null;
+        mat.emissiveIntensity = 0.9;
+        mat.needsUpdate = true;
+        (this.flashing ??= new Set()).add(mat);
+      }
+    });
+    this.flashT = 0.12;
+    const a = this.cast[atk].position, d = m.position;
+    const h = 0.55 * (this.castLeg[atk] + this.castLeg[def]) + 0.25;  // about chest height
+    const at = new THREE.Vector3().lerpVectors(a, d, 0.62).setY(d.y + h);
+    const n = 44, pos = new Float32Array(n * 3), vel = [];
+    for (let k = 0; k < n; k++) {
+      pos.set([at.x, at.y, at.z], k * 3);
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize();
+      vel.push(v.multiplyScalar(1.2 + 2.2 * Math.random()));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: '#ffd27a', size: 0.12, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const pts = new THREE.Points(geo, mat);
+    this.scene.add(pts);
+    (this.fx ??= []).push({ pts, vel, t: 0 });
+  }
+
+  _updateFx(dt) {
+    if (this.flashT !== undefined && (this.flashT -= dt) <= 0) {
+      for (const mat of this.flashing || []) {
+        const f = mat.userData.flash;
+        mat.emissive.copy(f.e); mat.emissiveMap = f.map; mat.emissiveIntensity = f.i; mat.needsUpdate = true;
+      }
+      this.flashing?.clear();
+      this.flashT = undefined;
+    }
+    for (const f of this.fx || []) {
+      f.t += dt;
+      const p = f.pts.geometry.attributes.position;
+      f.vel.forEach((v, k) => {
+        v.y -= 6 * dt;
+        p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt);
+      });
+      p.needsUpdate = true;
+      f.pts.material.opacity = Math.max(0, 1 - f.t / 0.45);
+    }
+    for (const f of (this.fx || []).filter((x) => x.t > 0.45)) {
+      this.scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose();
+    }
+    this.fx = (this.fx || []).filter((x) => x.t <= 0.45);
   }
 
   _updateLoco(dt) {
