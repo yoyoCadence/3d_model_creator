@@ -241,9 +241,14 @@ Artifact 發布狀態（2026-12-02）：
     - `viewer.fetchGLB(url)`：先抓 .glb，失敗改抓 .b64.txt 解碼（artifact 不提供 .glb）；claude.ai 內經 `downloads` 能力存檔
     - 布丁 zip 8.8 MB（原始 5.8 MB＋LOD 1.9／1.1 MB）
 
+30. [x] 段落 39：下載與錄影細節
+    - 下載 zip 的 README.txt 列出每個動作的長度與命中時間（`clip.userData.hit`）→ 引擎端可直接設動畫事件
+    - GIF「小檔」：360 px、10 fps、**全片共用調色盤**（取 0／33／66／99% 四幀合併量化；gifenc 第一幀帶 palette 成為全域色表，
+      之後的幀不帶 palette 就沿用）→ 約為一般 GIF 的三分之一大小，代價是色帶
+
 待辦（下一步建議）：
-- GIF 檔案偏大時可加「共用調色盤」或降到 10 fps 的選項
-- README.txt 可加入每個動作的長度與命中時間（讓引擎端直接設定動畫事件）
+- 比較頁加「引擎匯入指南」（Unity／Unreal／Godot 匯入 GLB 的設定：物理骨、命中事件、LOD 群組）
+- AI 模型的 LOD（目前只有程序化角色有 LOD）
 
 
 ## 決策紀錄

@@ -204,7 +204,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
         <div class="seg" id="stageCast" role="group" aria-label="角色組"></div>
         <div class="label">動作</div>
         <div class="seg" id="stageClips" role="group" aria-label="動作"></div>
-        <div class="rec" id="stageRecBox"><button type="button" id="stageRecWebm">● 錄 5 秒（WebM）</button><button type="button" id="stageRecGif">● 錄 4 秒（GIF）</button><span id="stageRecNote" class="muted" aria-live="polite"></span></div>
+        <div class="rec" id="stageRecBox"><button type="button" id="stageRecWebm">● 錄 5 秒（WebM）</button><button type="button" id="stageRecGif">● 錄 4 秒（GIF）</button><button type="button" id="stageRecGifSmall">● GIF 小檔</button><span id="stageRecNote" class="muted" aria-live="polite"></span></div>
         <div class="label">燈光預設</div>
         <div class="seg" id="stagePresets" role="group" aria-label="燈光預設"></div>
         <p class="preset-note" id="presetNote"></p>
@@ -504,7 +504,9 @@ function setupRecorder(viewer, filename) {
     await deliver(new Blob(chunks, { type: 'video/webm' }), filename('webm'));
   }
 
-  async function recordGif(seconds = 4, fps = 12, width = 480) {
+  // small = 360 px, 10 fps and one palette for the whole clip (built from a few sampled frames): about a
+  // third of the size, at the cost of some colour banding
+  async function recordGif(seconds = 4, fps = 12, width = 480, shared = false) {
     note.textContent = ' 載入 GIF 編碼器…';
     const { GIFEncoder, quantize, applyPalette } = await import(GIFENC);
     const stream = canvas.captureStream(30);
@@ -529,11 +531,19 @@ function setupRecorder(viewer, filename) {
     }
     stream.getTracks().forEach((t) => t.stop());
     const gif = GIFEncoder();
+    let common = null;
+    if (shared) {
+      const pick = [0, 0.33, 0.66, 0.99].map((f) => frames[Math.min(frames.length - 1, Math.floor(f * frames.length))]);
+      const mix = new Uint8ClampedArray(pick.reduce((n, f) => n + f.length, 0));
+      pick.reduce((o, f) => (mix.set(f, o), o + f.length), 0);
+      common = quantize(mix, 256);
+    }
     for (let k = 0; k < frames.length; k++) {
-      const palette = quantize(frames[k], 256);
+      const palette = common || quantize(frames[k], 256);
       // real spacing between grabs, so a slow device still plays back at the true speed
       const delay = k + 1 < stamps.length ? stamps[k + 1] - stamps[k] : 1000 / fps;
-      gif.writeFrame(applyPalette(frames[k], palette), w, hgt, { palette, delay: Math.max(20, Math.round(delay)) });
+      gif.writeFrame(applyPalette(frames[k], palette), w, hgt,
+        common && k > 0 ? { delay: Math.max(20, Math.round(delay)) } : { palette, delay: Math.max(20, Math.round(delay)) });
       if (k % 6 === 0) { note.textContent = ` 編碼 GIF… ${Math.round((100 * k) / frames.length)}%`; await wait(0); }
     }
     gif.finish();
@@ -547,6 +557,7 @@ function setupRecorder(viewer, filename) {
   };
   $('#stageRecWebm').addEventListener('click', run(recordWebm));
   $('#stageRecGif').addEventListener('click', run(() => recordGif()));
+  $('#stageRecGifSmall').addEventListener('click', run(() => recordGif(4, 10, 360, true)));
 }
 
 // Inspector download: the selected model's GLB plus its LODs and a short README, zipped in the page with
@@ -568,7 +579,9 @@ function setupModelDownload() {
       for (const [src, name] of list) files[name] = [await fetchGLB(src), { level: 0 }];  // GLB is already compressed
       const readme = [`${chars[state.char].name}（${state.char}）— ${t.name}`, '',
         ...list.map(([, name, tris]) => `${name}: ${Number(tris).toLocaleString('en-US')} triangles`), '',
-        `Rig: ${m.rig || '—'}`, `Texture: ${m.texture || '—'}`, `Licence: ${t.licence || '—'}`,
+        `Rig: ${m.rig || '—'}`, `Texture: ${m.texture || '—'}`, `Licence: ${t.licence || '—'}`, '',
+        'Animation clips (24 fps; hit = seconds into the clip where the move lands - use it as an animation event):',
+        ...(ins?.clips || []).map((c) => `  ${c.name.padEnd(8)} ${c.duration.toFixed(2)} s${c.userData?.hit != null ? `   hit ${c.userData.hit.toFixed(3)} s` : ''}`), '',
         'Format: glTF 2.0 binary (Y-up, metres); animations are separate clips; spring_* / col_* / cap_* bones drive',
         'secondary motion in the viewer and can be ignored or mapped to your engine\'s cloth / dynamic-bone system.'].join('\n');
       files['README.txt'] = new TextEncoder().encode(readme);
