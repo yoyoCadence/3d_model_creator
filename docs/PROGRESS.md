@@ -197,9 +197,18 @@ Artifact 發布狀態（2026-12-02）：
   本段在第 19 版。前述「讀不到 artifact」是那個 session 的帳號權限問題，不代表沒有上線
 - 只重傳變動的檔案（`git diff --name-only <上次發布的 commit> HEAD`），每批 ≤ 58 MB
 
+24. [x] 段落 33：**命中爆光＋動作錄影**
+    - 命中爆光：每個場景只建一盞可重用的 `PointLight`（強度 0 待命），命中時移到命中點、設成投射物顏色（近戰暖黃），
+      強度 9 → 0.25 秒二次衰減。不要每次 new 一盞燈：燈光數量改變會讓所有材質重新編譯，打鬥中會卡
+    - 錄影：競技場面板「● 錄 5 秒影片（WebM）」→ `canvas.captureStream(30)`＋`MediaRecorder`（vp9 → vp8 → webm）6 Mbps；
+      在 claude.ai 內用 `downloads` 能力 `save({filename, data: blob})`（觀看者確認後存檔；發布時 `capabilities: {downloads: true}`），
+      一般瀏覽器退回 `<a download>`；檔名 `arena-<角色組>-<動作>.webm`
+    - 驗證：headless Chromium 下載得到有效 WebM（EBML 檔頭 1a45dfa3），用 `<video>` 解碼抽格確認畫面是對打過程；
+      claude.ai 內的存檔確認框無法在本機測試
+
 待辦（下一步建議）：
-- 投射物命中時的受擊方向依投射物方向（現在沿兩人連線）；法術加命中爆光（點光源閃一下）
-- 頁面加「動作錄影」：用 MediaRecorder 錄競技場 5 秒，讓使用者下載 webm
+- 錄影加入 GIF 選項（社群分享較方便；需在頁面內編碼）
+- 競技場加鏡頭運鏡（對打時自動拉近／環繞）
 
 
 ## 決策紀錄

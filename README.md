@@ -73,6 +73,8 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 
 ![投射物](assets/renders/stage_projectiles.png)
 
+互動頁的競技場可以直接錄 5 秒影片（WebM）下載；命中時命中點會閃光照亮周圍。
+
 ### 次級動態（spring bones）
 
 ![有無物理對照](assets/renders/spring_bones_compare.png)
