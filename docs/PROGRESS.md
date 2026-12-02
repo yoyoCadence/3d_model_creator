@@ -225,10 +225,25 @@ Artifact 發布狀態（2026-12-02）：
     - 切換：某組開始出招時 `_cineCut(組)`，距上次切換 ≥ 2.6 秒才切；鏡頭用指數平滑跟隨（約 0.6 秒），保留命中震動
     - 截圖 `assets/renders/stage_director.png`（Q版 → 水墨 → 體素 → 機甲）
 
+28. [x] 段落 37：**glTF 驗證**（Khronos glTF Validator，Apache-2.0）— `tools/render/validate_gltf.mjs`
+    - 用法：`(cd /tmp/web && npm i gltf-validator@2.0.0-dev.3.10) && VALIDATOR_DIR=/tmp/web node tools/render/validate_gltf.mjs`
+      → 每個模型與 LOD 的 `validation: {errors, warnings, codes}` 寫進 `tools.json`；檢查台顯示「glTF 驗證」一列
+    - 找到的錯誤：鐵鷹 47、夜梟 17 個 `ACCESSOR_VECTOR3_NON_UNIT`（切線長度 0：硬表面切角上 UV 退化的三角形）
+      → `bc.fix_glb_tangents(path)`：直接改 GLB 的 BIN chunk，把壞切線換成與法線正交的單位向量（w=+1）；
+      `build_character.main()` 與 `make_lod.py` 匯出後都會自動執行
+    - LOD 原本不帶切線（validator 警告「需引擎自行產生」）→ 有法線貼圖的材質才 `export_tangents=True`
+    - 保留的警告：`NODE_SKINNED_MESH_NON_ROOT`（蒙皮網格掛在骨架節點下）——Blender glTF 匯出器的固定輸出，Unity／Unreal／Godot／three.js 都能讀；
+      頁面上會註明
+
+    - 結果：46 個 GLB（12 程序化＋6 AI 後處理＋其餘 AI 原始＋20 LOD）**0 錯誤**，38 個警告全是上述匯出慣例
+29. [x] 段落 38：**檢查台下載模型**（「⬇ 下載這個模型（zip：GLB＋LOD）」）
+    - `fflate@0.8.2`（MIT，jsdelivr 動態載入）`zipSync`，GLB 不再壓縮（level 0，本身已壓縮）；附 README.txt（面數、骨架、貼圖、授權、物理骨說明）
+    - `viewer.fetchGLB(url)`：先抓 .glb，失敗改抓 .b64.txt 解碼（artifact 不提供 .glb）；claude.ai 內經 `downloads` 能力存檔
+    - 布丁 zip 8.8 MB（原始 5.8 MB＋LOD 1.9／1.1 MB）
+
 待辦（下一步建議）：
-- 檢查台「下載模型」（zip：GLB＋LOD）
-- 用 Khronos glTF Validator 檢查所有 GLB，結果放進比較頁
 - GIF 檔案偏大時可加「共用調色盤」或降到 10 fps 的選項
+- README.txt 可加入每個動作的長度與命中時間（讓引擎端直接設定動畫事件）
 
 
 ## 決策紀錄

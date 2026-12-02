@@ -152,16 +152,37 @@
               "triangles": 15028,
               "texture": 1024,
               "bytes": 1437280,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/blender/anvil_lod2.glb",
               "triangles": 6074,
               "texture": 512,
               "bytes": 762996,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "verdant": {
           "glb": "assets/models/blender/verdant.glb",
@@ -182,16 +203,37 @@
               "triangles": 15042,
               "texture": 1024,
               "bytes": 1599092,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/blender/verdant_lod2.glb",
               "triangles": 6040,
               "texture": 512,
               "bytes": 967352,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       },
       "native_scale": true
@@ -252,16 +294,37 @@
               "triangles": 14985,
               "texture": 1024,
               "bytes": 1585948,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/anime-blender/sora_lod2.glb",
               "triangles": 5995,
               "texture": 512,
               "bytes": 946648,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "kai": {
           "glb": "assets/models/anime-blender/kai.glb",
@@ -282,16 +345,37 @@
               "triangles": 15022,
               "texture": 1024,
               "bytes": 1480536,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/anime-blender/kai_lod2.glb",
               "triangles": 6027,
               "texture": 512,
               "bytes": 878584,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -349,20 +433,41 @@
               "triangles": 14885,
               "texture": 1024,
               "bytes": 1810116,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/chibi/pudding_lod2.glb",
               "triangles": 5980,
               "texture": 512,
               "bytes": 1057564,
-              "dropped_parts": 44
+              "dropped_parts": 44,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "cocoa": {
           "glb": "assets/models/chibi/cocoa.glb",
-          "seconds": 64.0,
+          "seconds": 64,
           "triangles": 46612,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
@@ -379,16 +484,37 @@
               "triangles": 14992,
               "texture": 1024,
               "bytes": 1531140,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/chibi/cocoa_lod2.glb",
               "triangles": 5988,
               "texture": 512,
               "bytes": 876796,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -447,20 +573,41 @@
               "triangles": 15009,
               "texture": 1024,
               "bytes": 1732984,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/mecha/ironhawk_lod2.glb",
               "triangles": 10049,
               "texture": 512,
               "bytes": 1093108,
-              "dropped_parts": 381
+              "dropped_parts": 381,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "nightowl": {
           "glb": "assets/models/mecha/nightowl.glb",
-          "seconds": 54.0,
+          "seconds": 54,
           "triangles": 44504,
           "texture": "2048 BaseColor/ORM/Normal/Emissive",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
@@ -477,16 +624,37 @@
               "triangles": 14986,
               "texture": 1024,
               "bytes": 2100928,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/mecha/nightowl_lod2.glb",
               "triangles": 9429,
               "texture": 512,
               "bytes": 1322320,
-              "dropped_parts": 848
+              "dropped_parts": 848,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -538,6 +706,13 @@
             "studio_back": "assets/renders/voxel/cuberanger_studio_back.png",
             "flat_front": "assets/renders/voxel/cuberanger_flat_front.png",
             "sunset_three_quarter": "assets/renders/voxel/cuberanger_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         },
         "witch": {
@@ -552,6 +727,13 @@
             "studio_back": "assets/renders/voxel/witch_studio_back.png",
             "flat_front": "assets/renders/voxel/witch_flat_front.png",
             "sunset_three_quarter": "assets/renders/voxel/witch_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         }
       }
@@ -612,16 +794,37 @@
               "triangles": 15022,
               "texture": 1024,
               "bytes": 1774448,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/ink/mobai_lod2.glb",
               "triangles": 6026,
               "texture": 512,
               "bytes": 1168172,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "qinglian": {
           "glb": "assets/models/ink/qinglian.glb",
@@ -642,16 +845,37 @@
               "triangles": 14988,
               "texture": 1024,
               "bytes": 1979692,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             },
             {
               "glb": "assets/models/ink/qinglian_lod2.glb",
               "triangles": 6019,
               "texture": 512,
               "bytes": 1284412,
-              "dropped_parts": 0
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -703,6 +927,13 @@
             "studio_back": "assets/renders/hunyuan3d-blender/anvil_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-blender/anvil_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-blender/anvil_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         },
         "verdant": {
@@ -717,11 +948,18 @@
             "studio_back": "assets/renders/hunyuan3d-blender/verdant_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-blender/verdant_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-blender/verdant_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         },
         "sora": {
           "glb": "assets/models/hunyuan3d-blender/sora.glb",
-          "seconds": 217.0,
+          "seconds": 217,
           "triangles": 20000,
           "texture": "2048 烘焙 BaseColor",
           "rig": "19 骨（ViTPose 姿勢偵測）+ Idle/Walk/Run/Jump/Wave/Hit/ArmsUp",
@@ -732,6 +970,13 @@
             "studio_back": "assets/renders/hunyuan3d-blender/sora_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-blender/sora_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-blender/sora_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         },
         "kai": {
@@ -747,6 +992,13 @@
             "studio_back": "assets/renders/hunyuan3d-blender/kai_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-blender/kai_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-blender/kai_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         }
       }
@@ -787,7 +1039,7 @@
       "models": {
         "anvil": {
           "glb": "assets/models/hunyuan3d-mini/anvil.glb",
-          "seconds": 136.0,
+          "seconds": 136,
           "triangles": 40000,
           "texture": "頂點色（正面投影）",
           "rig": "無",
@@ -797,6 +1049,11 @@
             "studio_back": "assets/renders/hunyuan3d-mini/anvil_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-mini/anvil_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-mini/anvil_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         },
         "verdant": {
@@ -811,6 +1068,11 @@
             "studio_back": "assets/renders/hunyuan3d-mini/verdant_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-mini/verdant_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-mini/verdant_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         },
         "sora": {
@@ -826,6 +1088,11 @@
             "studio_back": "assets/renders/hunyuan3d-mini/sora_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-mini/sora_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-mini/sora_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         },
         "kai": {
@@ -841,6 +1108,11 @@
             "studio_back": "assets/renders/hunyuan3d-mini/kai_studio_back.png",
             "flat_front": "assets/renders/hunyuan3d-mini/kai_flat_front.png",
             "sunset_three_quarter": "assets/renders/hunyuan3d-mini/kai_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         }
       }
@@ -890,6 +1162,13 @@
             "studio_back": "assets/renders/triposr-blender/anvil_studio_back.png",
             "flat_front": "assets/renders/triposr-blender/anvil_flat_front.png",
             "sunset_three_quarter": "assets/renders/triposr-blender/anvil_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         },
         "verdant": {
@@ -904,6 +1183,13 @@
             "studio_back": "assets/renders/triposr-blender/verdant_studio_back.png",
             "flat_front": "assets/renders/triposr-blender/verdant_flat_front.png",
             "sunset_three_quarter": "assets/renders/triposr-blender/verdant_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
           }
         }
       }
@@ -952,6 +1238,11 @@
             "studio_back": "assets/renders/triposr/anvil_studio_back.png",
             "flat_front": "assets/renders/triposr/anvil_flat_front.png",
             "sunset_three_quarter": "assets/renders/triposr/anvil_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         },
         "verdant": {
@@ -966,6 +1257,11 @@
             "studio_back": "assets/renders/triposr/verdant_studio_back.png",
             "flat_front": "assets/renders/triposr/verdant_flat_front.png",
             "sunset_three_quarter": "assets/renders/triposr/verdant_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         }
       }
@@ -1013,11 +1309,16 @@
             "studio_back": "assets/renders/shap-e/anvil_studio_back.png",
             "flat_front": "assets/renders/shap-e/anvil_flat_front.png",
             "sunset_three_quarter": "assets/renders/shap-e/anvil_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         },
         "verdant": {
           "glb": "assets/models/shap-e/verdant.glb",
-          "seconds": 676.0,
+          "seconds": 676,
           "triangles": 101576,
           "texture": "頂點色",
           "rig": "無",
@@ -1027,6 +1328,11 @@
             "studio_back": "assets/renders/shap-e/verdant_studio_back.png",
             "flat_front": "assets/renders/shap-e/verdant_flat_front.png",
             "sunset_three_quarter": "assets/renders/shap-e/verdant_sunset_three_quarter.png"
+          },
+          "validation": {
+            "errors": 0,
+            "warnings": 0,
+            "codes": {}
           }
         }
       }
@@ -1161,5 +1467,10 @@
       "alt": "LCM-Dreamshaper 生成的カイ動漫風概念圖 seed 24",
       "caption": "カイ · seed 24"
     }
-  ]
+  ],
+  "validator": {
+    "name": "Khronos glTF Validator",
+    "version": "2.0.0-dev.3.10",
+    "checked": 46
+  }
 }

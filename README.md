@@ -104,6 +104,12 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 
 ![greedy meshing](assets/renders/voxel_greedy_compare.png)
 
+### 品質檢查與下載
+
+所有 GLB 都用 Khronos glTF Validator 檢查（`tools/render/validate_gltf.mjs`）：**0 錯誤**；
+唯一的警告是 Blender 匯出器把蒙皮網格掛在骨架節點下（各大引擎都能讀）。互動頁的檢查台可直接下載
+「GLB＋LOD＋README」zip。
+
 ### LOD（手機／遠景）
 
 ![LOD 對照](assets/renders/lod_compare.png)

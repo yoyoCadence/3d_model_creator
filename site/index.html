@@ -246,6 +246,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
         <div class="tabs" id="insShading" role="group" aria-label="渲染方式"></div>
         <div class="tabs" id="insClips" role="group" aria-label="動畫"></div>
         <dl class="kv" id="insStats"></dl>
+        <div class="rec" id="insDlBox"><button type="button" id="insDl">⬇ 下載這個模型（zip：GLB＋LOD）</button><span id="insDlNote" class="muted" aria-live="polite"></span></div>
       </div>
     </div>
   </section>
@@ -292,7 +293,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
 </div>
 
 <script type="module">
-import { Viewer, PRESETS } from './js/viewer.js';
+import { Viewer, PRESETS, fetchGLB } from './js/viewer.js';
 
 const SCORE_LABELS = { shape: '造型還原', texture: '貼圖品質', topology: '拓撲／面數', game_ready: '進遊戲可用度' };
 const PRESET_NOTES = {
@@ -548,6 +549,47 @@ function setupRecorder(viewer, filename) {
   $('#stageRecGif').addEventListener('click', run(() => recordGif()));
 }
 
+// Inspector download: the selected model's GLB plus its LODs and a short README, zipped in the page with
+// fflate (MIT, loaded on demand). Inside claude.ai the zip goes through the `downloads` capability.
+const FFLATE = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
+function setupModelDownload() {
+  const btn = $('#insDl'), note = $('#insDlNote');
+  const inClaude = typeof window.claude?.use === 'function';
+  const downloads = inClaude ? window.claude.use('downloads') : Promise.resolve(null);
+  if (inClaude) downloads.then((d) => { if (!d) $('#insDlBox').hidden = true; });
+  btn.addEventListener('click', async () => {
+    const t = data.tools.find((x) => x.id === state.tool), m = t.models[state.char];
+    const base = `${state.char}-${state.tool}`;
+    btn.disabled = true;
+    try {
+      note.textContent = ' 打包中…';
+      const { zipSync } = await import(FFLATE);
+      const files = {}, list = [[m.glb, `${base}.glb`, m.triangles], ...(m.lods || []).map((l, i) => [l.glb, `${base}_lod${i + 1}.glb`, l.triangles])];
+      for (const [src, name] of list) files[name] = [await fetchGLB(src), { level: 0 }];  // GLB is already compressed
+      const readme = [`${chars[state.char].name}（${state.char}）— ${t.name}`, '',
+        ...list.map(([, name, tris]) => `${name}: ${Number(tris).toLocaleString('en-US')} triangles`), '',
+        `Rig: ${m.rig || '—'}`, `Texture: ${m.texture || '—'}`, `Licence: ${t.licence || '—'}`,
+        'Format: glTF 2.0 binary (Y-up, metres); animations are separate clips; spring_* / col_* / cap_* bones drive',
+        'secondary motion in the viewer and can be ignored or mapped to your engine\'s cloth / dynamic-bone system.'].join('\n');
+      files['README.txt'] = new TextEncoder().encode(readme);
+      const blob = new Blob([zipSync(files)], { type: 'application/zip' });
+      const d = await downloads;
+      if (d) {
+        await d.save({ filename: `${base}.zip`, data: blob });
+        note.textContent = ` 已存檔（${(blob.size / 1e6).toFixed(1)} MB）`;
+      } else {
+        const a = h('a', { href: URL.createObjectURL(blob), download: `${base}.zip` });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        note.textContent = ` 已下載（${(blob.size / 1e6).toFixed(1)} MB）`;
+      }
+    } catch (e) {
+      note.textContent = e?.code === 'declined' ? ' 已取消存檔' : ` 無法下載（${e?.code || e?.message || e}）`;
+    }
+    btn.disabled = false;
+  });
+}
+
 let ins, state = { tool: data.tools[0].id, char: 'anvil', preset: 'studio', mode: 'lit', lod: 0 };
 async function select(tool, char, lod = 0) {
   const t = data.tools.find((x) => x.id === tool);
@@ -579,7 +621,17 @@ async function select(tool, char, lod = 0) {
     h('dt', {}, '頂點'), h('dd', { class: 'num' }, fmt(stats.vertices)),
     h('dt', {}, '材質／貼圖'), h('dd', { class: 'num' }, `${stats.materials} ／ ${stats.textures}`),
     h('dt', {}, '骨骼'), h('dd', { class: 'num' }, stats.bones ? (stats.physicsBones ? `${stats.bones} ＋ ${stats.physicsBones} 物理` : stats.bones) : '無'),
-    h('dt', {}, '生成耗時'), h('dd', { class: 'num' }, `${m.seconds ?? '—'} 秒`));
+    h('dt', {}, '生成耗時'), h('dd', { class: 'num' }, `${m.seconds ?? '—'} 秒`),
+    ...validationRow(state.lod ? m.lods[state.lod - 1] : m));
+}
+// Khronos glTF Validator summary (tools/render/validate_gltf.mjs); the one warning every Blender rig carries
+// (skinned mesh under the armature node) is named so it does not read as a defect
+function validationRow(entry) {
+  const v = entry?.validation;
+  if (!v) return [];
+  const known = v.codes?.NODE_SKINNED_MESH_NON_ROOT ? '（蒙皮網格掛在骨架節點下：Blender 匯出慣例，引擎可正常讀取）' : '';
+  const text = v.errors ? `${v.errors} 錯誤／${v.warnings} 警告` : v.warnings ? `0 錯誤／${v.warnings} 警告${known}` : '通過（0 錯誤／0 警告）';
+  return [h('dt', {}, 'glTF 驗證'), h('dd', {}, text)];
 }
 try {
   ins = new Viewer($('#insCanvas'));
@@ -587,6 +639,7 @@ try {
   runWhenVisible(ins, $('#insView'));
   makeSeg($('#insPresets'), Object.keys(PRESETS).map((k) => [k, PRESETS[k].label.split(' ')[0]]), 'studio', (k) => ins.setPreset(k));
   makeSeg($('#insModes'), [['lit', '打光'], ['albedo', '貼圖'], ['wire', '線框']], 'lit', (k) => { state.mode = k; ins.setDebug(k); });
+  setupModelDownload();
   await select(state.tool, state.char);
 } catch (e) { failView($('#insView'), e); }
 </script>

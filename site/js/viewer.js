@@ -40,14 +40,19 @@ export async function loadGLTF(url) {
 async function fetchGLTF(url) {
   const loader = new GLTFLoader();
   if (!url.endsWith('.glb')) return loader.loadAsync(url);
+  return loader.parseAsync((await fetchGLB(url)).buffer, '');
+}
+
+// Raw GLB bytes: the .glb itself, or its base64 copy where the host does not serve .glb (claude.ai artifacts)
+export async function fetchGLB(url) {
   const bin = await fetch(url).catch(() => null);
-  if (bin && bin.ok) return loader.parseAsync(await bin.arrayBuffer(), '');
+  if (bin && bin.ok) return new Uint8Array(await bin.arrayBuffer());
   const r = await fetch(url + '.b64.txt');
   if (!r.ok) throw new Error(`model not found: ${url}`);
   const s = atob((await r.text()).trim());
   const bytes = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
-  return loader.parseAsync(bytes.buffer, '');
+  return bytes;
 }
 
 // Per-clip metadata written by the Blender builds into animations[].extras (e.g. `hit`: seconds into a
