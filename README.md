@@ -12,6 +12,7 @@
 - 設計說明：[docs/character_design.md](docs/character_design.md)
 - 進度與交接：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 給 agent 的說明：[CLAUDE.md](CLAUDE.md)
+- 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
 
 ## 日系動漫角色（原創，卡通渲染）
 

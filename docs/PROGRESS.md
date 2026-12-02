@@ -250,8 +250,12 @@ Artifact 發布狀態（2026-12-02）：
     - AI 網格是 1–2 個連續零件，逐零件減面等同整體減面；細節在烘焙貼圖上，5 千面外觀與 2 萬面幾乎相同（程序化角色的小零件多，降面較吃力）
     - 驗證 58 個 GLB：0 錯誤
 
+32. [x] 段落 41：**引擎匯入指南** — `docs/engine_import.md`（Unity glTFast／UE5 Interchange／Godot 4 原生匯入：
+    命中事件、物理骨鏈與碰撞體命名、LOD 群組、材質與卡通 shader、常見問題）＋比較頁「匯入 Unity／Unreal／Godot」區段
+    - `tools/export/clip_events.py`：直接讀 GLB JSON chunk 列出每個動作長度與 `extras.hit`（多數匯入器會丟掉動畫 extras），`--json` 輸出
+
 待辦（下一步建議）：
-- 比較頁加「引擎匯入指南」（Unity／Unreal／Godot 匯入 GLB 的設定：物理骨、命中事件、LOD 群組）
+- 實際在 Godot 4（可 headless）匯入一隻角色驗證指南（容器內可用 `godot --headless --import`，需先確認可安裝）
 
 
 ## 決策紀錄
