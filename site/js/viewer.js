@@ -77,6 +77,13 @@ function withFlash(mat, u) {
 
 // Sparring feel (fighting-game staples): at impact both fighters freeze for a few frames (hit-stop), the
 // defender flashes white, is knocked back along the line of attack, holds, then steps back to its mark.
+// ranged signature moves (by clip name): what flies and how fast (m/s, slowed down to read on screen)
+const RANGED = {
+  Shoot: { kind: 'arrow', speed: 7 },                       // Sora's bow
+  Snipe: { kind: 'tracer', speed: 14, color: '#7dffb0' },   // Night Owl's rifle
+  Aim: { kind: 'beam', speed: 10, color: '#6fe7ff' },       // Iron Hawk's beam rifle
+  Cast: { kind: 'orb', speed: 3.2, color: '#a8ff8a' },      // Verdant's staff / the witch's potion
+};
 const SPAR = { hitstop: 0.08, flash: 0.5, flashFade: 0.22, out: 0.14, hold: 0.3, back: 0.55 };  // seconds; flash = white mix (linear)
 
 export const PRESETS = {
@@ -527,6 +534,8 @@ export class Viewer {
     this.impacts = [];
     this.loco = null;
     this.spar = null;  // the render loop keeps running while the new cast downloads: no stale pairs
+    for (const f of this.fx || []) this.scene.remove(f.obj);
+    this.fx = [];
     this.faceRigs = (this.faceRigs || []).filter((r) => this.model && r.root === this.model);
     const loaded = await Promise.all(characters.map((c) => loadGLTF(c.url)));
     loaded.forEach((g, i) => {
@@ -654,8 +663,13 @@ export class Viewer {
         this._castPlay(def, 'Idle');
         s.phase = 'attack';
       } else if (s.phase === 'attack' && s.clip && move.time >= (s.clip.userData?.hit ?? 0.45 * s.clip.duration)) {
-        this._castPlay(def, 'Hit', true, 0.08);
-        this._impact(atk, def);
+        const ranged = RANGED[s.clip.name];
+        if (ranged) {  // the annotated frame is the release: the hit lands when the projectile arrives
+          this._launch(atk, def, ranged, () => { this._castPlay(def, 'Hit', true, 0.08); this._impact(atk, def); });
+        } else {
+          this._castPlay(def, 'Hit', true, 0.08);
+          this._impact(atk, def);
+        }
         s.phase = 'recover';
       } else if (s.phase === 'recover' && move.time >= s.clip.duration - 1e-4) {
         s.t = 0;
@@ -676,11 +690,94 @@ export class Viewer {
     const dir = new THREE.Vector3(d.x - a.x, 0, d.z - a.z).normalize();
     this.impacts = this.impacts.filter((k) => k.atk !== atk && k.def !== def);
     this.impacts.push({ atk, def, t: 0, dir, dist: 0.1 + 0.18 * this.castLeg[def] });  // bigger bodies slide further
+    this._sparks(this._chest(def).lerp(this._chest(atk), 0.25));
+  }
+
+  _chest(i) {
+    const b = this.cast[i].getObjectByName('chest');
+    return b ? b.getWorldPosition(new THREE.Vector3()) : this.cast[i].position.clone().setY(this.castLeg[i] * 1.5);
+  }
+
+  // additive spark burst that falls and fades in under half a second
+  _sparks(at, color = '#ffd27a') {
+    const n = 44, pos = new Float32Array(n * 3), vel = [];
+    for (let k = 0; k < n; k++) {
+      pos.set([at.x, at.y, at.z], k * 3);
+      vel.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.25, Math.random() - 0.5).normalize()
+        .multiplyScalar(1.2 + 2.2 * Math.random()));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const pts = new THREE.Points(geo, mat);
+    this.scene.add(pts);
+    (this.fx ??= []).push({ kind: 'sparks', obj: pts, vel, t: 0, life: 0.45 });
+  }
+
+  // ranged moves: a projectile flies from the attacker's right hand to the defender's chest
+  _launch(atk, def, spec, onHit) {
+    const hand = this.cast[atk].getObjectByName('handR');
+    const from = hand ? hand.getWorldPosition(new THREE.Vector3()) : this._chest(atk);
+    const to = this._chest(def);
+    const len = { arrow: 0.55, tracer: 0.6, beam: 0.9, orb: 0 }[spec.kind];
+    const glow = (c, o = 1) => {
+      const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+      m.userData.outlineParameters = NO_OUTLINE;
+      return m;
+    };
+    const obj = new THREE.Group();
+    if (spec.kind === 'arrow') {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 6), new THREE.MeshStandardMaterial({ color: '#c9a36a' }));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 8), new THREE.MeshStandardMaterial({ color: '#cfd6de', metalness: 0.8 }));
+      tip.position.y = len / 2 + 0.03;
+      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.02, len * 1.6, 6), glow('#bfe9ff', 0.35));
+      trail.position.y = -len * 0.9;
+      obj.add(shaft, tip, trail);
+    } else if (spec.kind === 'orb') {
+      obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), glow(spec.color)),
+        new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), glow(spec.color, 0.35)));
+    } else {  // tracer / beam: a long glowing bolt
+      obj.add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 8), glow(spec.color)),
+        new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len * 1.1, 8), glow(spec.color, 0.3)));
+    }
+    const dir = to.clone().sub(from);
+    const dist = dir.length();
+    dir.normalize();
+    obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);  // geometry runs along +Y
+    obj.position.copy(from);
+    this.scene.add(obj);
+    (this.fx ??= []).push({ kind: 'proj', obj, from, dir, dist, speed: spec.speed, t: 0, life: dist / spec.speed, onHit,
+      color: spec.color });
+  }
+
+  _updateFx(dt) {
+    for (const f of this.fx || []) {
+      f.t += dt;
+      if (f.kind === 'sparks') {
+        const p = f.obj.geometry.attributes.position;
+        f.vel.forEach((v, k) => {
+          v.y -= 6 * dt;
+          p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt);
+        });
+        p.needsUpdate = true;
+        f.obj.material.opacity = Math.max(0, 1 - f.t / f.life);
+      } else {
+        f.obj.position.copy(f.from).addScaledVector(f.dir, Math.min(f.dist, f.t * f.speed));
+        if (f.t >= f.life && f.onHit) { f.onHit(); f.onHit = null; if (f.color) this._sparks(f.obj.position, f.color); }
+      }
+    }
+    for (const f of (this.fx || []).filter((x) => x.t >= x.life)) {
+      this.scene.remove(f.obj);
+      f.obj.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    this.fx = (this.fx || []).filter((x) => x.t < x.life);
   }
 
   // runs after _updateLoco has placed everyone on their marks: offsets the knocked-back defender,
   // drives its flash and freezes both fighters' animation during the hit-stop
   _updateImpacts(dt) {
+    this._updateFx(dt);
     if (!this.impacts) return;  // single-model viewers have no stage cast
     const frozen = new Set();
     for (const k of this.impacts) {
