@@ -663,6 +663,7 @@ export class Viewer {
       const move = this.castActions[atk];  // action time, not wall time: hit-stop pauses it
       if (!move) continue;
       if (s.phase === 'wait' && s.t >= 0) {
+        this._cineCut(this.spar.indexOf(s));
         s.clip = this._castPlay(atk, 'signature', true);
         this._castPlay(def, 'Idle');
         s.phase = 'attack';
@@ -707,6 +708,29 @@ export class Viewer {
     // pillars, and any sideways sway would put a pillar in the shot -> hold still (hits still shake it)
     const capped = dist >= this.distance - 1e-6;
     this.cine = { t: 0, shake: 9, user: false, from: null, centre: c.setY(tall * 0.5), dist, sway: capped ? 0 : 0.5 };
+    // Crowd with several pairs: "director" mode instead of a frozen wide shot - each cut frames one pair
+    // (camera inside the pillar ring), and the next attacking pair takes the shot after a short hold.
+    if (capped && (this.spar?.length || 0) > 1) {
+      this.cine.shots = this.spar.map((sp) => {
+        const [a, b] = sp.pair.map((i) => targets[i].pos);
+        const ttall = Math.max(this.castLeg[sp.pair[0]], this.castLeg[sp.pair[1]]) * 2.3;
+        const half = a.distanceTo(b) / 2 + 0.25 + 0.3 * ttall;  // elbow room scales with body size
+        const d = Math.min(6.5, 1.25 * Math.max((ttall * 0.62) / tanV, half / (tanV * this.camera.aspect)));
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        const back = mid.z < c.z - 0.1;  // back-row pair: look over the front row from higher up
+        return { centre: mid.setY(ttall * 0.5), dist: back ? Math.min(6.5, d * 1.15) : d, elev: back ? 0.42 : 0.12 };
+      });
+      this.cine.focus = 0;
+      this.cine.lastCut = -9;
+    }
+  }
+
+  // director mode: a new attack may take the shot once the current one has been held long enough
+  _cineCut(pairIndex) {
+    const C = this.cine;
+    if (!C?.shots || C.focus === pairIndex || C.t - C.lastCut < 2.6) return;
+    C.focus = pairIndex;
+    C.lastCut = C.t;
   }
 
   _endCine() {
@@ -725,6 +749,21 @@ export class Viewer {
     }
     C.t += dt;
     C.shake += dt;
+    if (C.shots) {  // director: glide to the focused pair's shot (critically damped follow, ~0.6 s)
+      const S = C.shots[C.focus];
+      const a = C.base + 0.18 * Math.sin(C.t * 0.3);
+      const goal = new THREE.Vector3(S.centre.x + Math.sin(a) * S.dist, S.centre.y + S.dist * S.elev, S.centre.z + Math.cos(a) * S.dist);
+      const k = Math.max(0, 1 - C.shake / 0.22) ** 2 * 0.012 * S.dist;
+      goal.x += Math.sin(C.t * 91) * k;
+      goal.y += Math.sin(C.t * 77 + 1) * k;
+      const f = 1 - Math.exp(-dt * 3.2);
+      C.look ??= C.from.target.clone();
+      this.camera.position.lerp(goal, f);
+      C.look.lerp(S.centre, f);
+      this.camera.lookAt(C.look);
+      if (this.controls) this.controls.target.copy(C.look);
+      return;
+    }
     const ease = THREE.MathUtils.smoothstep(C.t, 0, 1.2);
     const a = C.base + C.sway * Math.sin(C.t * 0.22);
     const goal = new THREE.Vector3(C.centre.x + Math.sin(a) * C.dist, C.centre.y + C.dist * 0.18, C.centre.z + Math.cos(a) * C.dist);
