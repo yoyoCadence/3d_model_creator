@@ -526,6 +526,7 @@ export class Viewer {
     this.castFlash = [];
     this.impacts = [];
     this.loco = null;
+    this.spar = null;  // the render loop keeps running while the new cast downloads: no stale pairs
     this.faceRigs = (this.faceRigs || []).filter((r) => this.model && r.root === this.model);
     const loaded = await Promise.all(characters.map((c) => loadGLTF(c.url)));
     loaded.forEach((g, i) => {
@@ -647,6 +648,7 @@ export class Viewer {
       s.t += dt;
       const atk = s.pair[s.attacker], def = s.pair[1 - s.attacker];
       const move = this.castActions[atk];  // action time, not wall time: hit-stop pauses it
+      if (!move) continue;
       if (s.phase === 'wait' && s.t >= 0) {
         s.clip = this._castPlay(atk, 'signature', true);
         this._castPlay(def, 'Idle');
