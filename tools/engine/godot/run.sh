@@ -13,3 +13,4 @@ cd "$WORK"
 "$GODOT" --headless --import --path . >/dev/null 2>&1 || true
 "$GODOT" --headless --path . --script res://check_import.gd 2>&1 | grep -v '^Godot Engine' | grep -v '^$'
 "$GODOT" --headless --path . --script res://check_springs.gd 2>&1 | grep -v '^Godot Engine' | grep -v '^$'
+"$GODOT" --headless --path . --script res://check_helper.gd 2>&1 | grep -v '^Godot Engine' | grep -v '^$'

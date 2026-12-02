@@ -54,6 +54,10 @@ python3 tools/export/clip_events.py assets/models/chibi/cocoa.glb --json cocoa.e
   每個動作的長度與 `clip_events.py` 一致，可可的 `Blink` blend shape 保留。
 - 命中事件：動畫的 `extras.hit` **不會**被匯入（實測），用 `clip_events.py` 的時間在動畫加 **Call Method Track**。
 - 物理骨鏈：**SpringBoneSimulator3D**（4.4 起）可直接驅動我們的骨鏈——實測拖動角色時鏈尖甩開 0.24–0.59 m。
+  - **最快的做法**：把 `tools/engine/godot/spring_bones_from_names.gd`（下載 zip 的 `godot/` 裡也有）加成角色節點的子節點，
+    它在 `_ready`（含編輯器預覽，`@tool`）依骨骼名稱建好全部骨鏈（依 hair／cloth／skirt／cape 套不同的硬度、阻力、重力）
+    與碰撞體（`col_*` 球、`cap_*` 膠囊），不寫進場景檔。10 隻角色實測：每隻 2–19 條鏈＋7 個碰撞體，拖動時鏈尖擺動 0.27–0.83 m
+  - 為什麼不附 `.tscn`：要把節點加進匯入模型內部得把實例設成「可編輯子節點」，Godot 會把網格、動畫、骨架整份複製進場景檔（每隻約 3 MB）
   - 編輯器裡選骨即可；用腳本設定時要用骨骼索引：`sim.set_root_bone(0, skel.find_bone("spring_cape0_0"))`、
     `sim.set_end_bone(0, skel.find_bone("spring_cape0_end"))`（實測 `set_root_bone_name()` 在腳本建立當下解析不到）
   - 修改器結果只在 `skeleton_updated` 訊號當下可讀（Godot 4.3 起的設計），在其他時間讀骨骼姿勢會是未修改的值
