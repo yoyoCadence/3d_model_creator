@@ -261,8 +261,16 @@ Artifact 發布狀態（2026-12-02）：
     - 陷阱：腳本裡 `set_root_bone_name()` 解析不到 → 用 `set_root_bone(0, skel.find_bone(...))`；修改器結果只在 `skeleton_updated`
       當下可讀；headless 的 `surface_get_arrays()` 會卡住
 
+34. [x] 段落 43：**Godot 彈簧骨一鍵設定** — `tools/engine/godot/spring_bones_from_names.gd`（`@tool`，掛在匯入的角色底下）
+    - 執行時依骨骼名稱建 `SpringBoneSimulator3D`：每條 `spring_*_0 → spring_*_end` 一個設定（hair／cloth／skirt／cape 不同參數），
+      `col_*` → 球、`cap_*` → 膠囊（長度取 `_end` 骨的 rest 位置、沿 +Y 置中）；節點不設 owner → 不寫進場景檔
+    - 放棄 `.tscn` 範本：`set_editable_instance()` 會把網格／動畫／骨架整份存進場景（每隻 ~3 MB）
+    - 陷阱：`SceneTree._initialize()` 加入的節點要等一個 `process_frame` 才會跑 `_ready`
+    - `check_helper.gd`：10 隻角色每隻 2–19 條鏈＋7 碰撞體，拖動時鏈尖擺動 0.27–0.83 m；`run.sh` 一併執行
+    - 比較頁下載 zip 附 `godot/spring_bones_from_names.gd`（artifact 以 `engine/spring_bones_from_names.gd` 提供），README 說明用法
+
 待辦（下一步建議）：
-- Blender 端輸出 Godot 用的 `.tscn` 範本（角色＋SpringBoneSimulator3D 設定好所有骨鏈與碰撞），下載 zip 時附上
+- Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
 
 
 ## 決策紀錄
