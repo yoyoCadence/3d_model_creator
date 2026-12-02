@@ -77,6 +77,10 @@ header.top .lede { font-size: 17px; color: var(--muted); }
 .panel { padding: 18px; display: grid; gap: 14px; align-content: start; border-left: 1px solid var(--line); min-width: 0; }
 .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .tabs:empty { display: none; }
+.rec { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rec button { font: 600 13px/1.2 var(--f-display); padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--ember); background: var(--ember-soft); color: var(--ember); }
+.rec button:disabled { opacity: .6; cursor: progress; }
 .seg button, .tabs button {
   font: 600 13px/1.2 var(--f-display); letter-spacing: .02em; padding: 9px 10px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left;
@@ -200,6 +204,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
         <div class="seg" id="stageCast" role="group" aria-label="角色組"></div>
         <div class="label">動作</div>
         <div class="seg" id="stageClips" role="group" aria-label="動作"></div>
+        <div class="rec"><button type="button" id="stageRec">● 錄 5 秒影片（WebM）</button><span id="stageRecNote" class="muted" aria-live="polite"></span></div>
         <div class="label">燈光預設</div>
         <div class="seg" id="stagePresets" role="group" aria-label="燈光預設"></div>
         <p class="preset-note" id="presetNote"></p>
@@ -428,7 +433,9 @@ try {
   const DEFAULT_CAM = [1.0, 8.5];
   await stage.loadScene({ arena: 'assets/arena/arena.glb', characters: CASTS.fantasy.chars,
     target: [0, 1.0, 0], distance: 8.5, height: 0.25 });
+  let castKey = 'fantasy', clipKey = 'Idle';
   makeSeg($('#stageCast'), Object.entries(CASTS).map(([k, c]) => [k, c.label]), 'fantasy', async (k) => {
+    castKey = k;
     await stage.loadCast(CASTS[k].chars);
     stage.setShading(CASTS[k].shading);
     const [ty, dist] = CASTS[k].cam || DEFAULT_CAM;
@@ -438,13 +445,56 @@ try {
   });
   const CLIPS = [['Idle', '待機 Idle'], ['Walk', '走路 Walk'], ['Run', '跑步 Run'], ['Jump', '跳躍 Jump'],
     ['Wave', '揮手 Wave'], ['Hit', '受擊 Hit'], ['signature', '招式（各角色專屬）'], ['spar', '對打（輪流出招＋受擊）']];
-  makeSeg($('#stageClips'), CLIPS, 'Idle', (k) => stage.playCastClip(k));
+  makeSeg($('#stageClips'), CLIPS, 'Idle', (k) => { clipKey = k; stage.playCastClip(k); });
+  setupRecorder(stage, () => `arena-${castKey}-${clipKey}.webm`);
   stage.setPreset('sunset');
   stage.setView('front');
   runWhenVisible(stage, $('#stageView'));
   makeSeg($('#stagePresets'), presetItems, 'sunset', (k) => { stage.setPreset(k); showRig(k); });
   showRig('sunset');
 } catch (e) { failView($('#stageView'), e); }
+
+// Record 5 s of the arena canvas (MediaRecorder -> WebM). Inside claude.ai the file goes through the
+// `downloads` capability (the viewer confirms the save); in a plain browser it is an ordinary download.
+function setupRecorder(viewer, filename) {
+  const btn = $('#stageRec'), note = $('#stageRecNote'), canvas = viewer.renderer.domElement;
+  const mime = typeof MediaRecorder === 'undefined' ? null
+    : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+  const inClaude = typeof window.claude?.use === 'function';
+  const downloads = inClaude ? window.claude.use('downloads') : Promise.resolve(null);
+  if (!mime || !canvas.captureStream) { btn.parentElement.hidden = true; return; }
+  if (inClaude) downloads.then((d) => { if (!d) btn.parentElement.hidden = true; });
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    const stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 });
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const stopped = new Promise((r) => (rec.onstop = r));
+    rec.start(250);
+    for (let s = 5; s > 0; s--) { note.textContent = ` 錄影中… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
+    rec.stop();
+    await stopped;
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const name = filename();
+    try {
+      const d = await downloads;
+      if (d) {
+        await d.save({ filename: name, data: blob });
+        note.textContent = ' 已存檔';
+      } else {
+        const a = h('a', { href: URL.createObjectURL(blob), download: name });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        note.textContent = ' 已下載';
+      }
+    } catch (e) {
+      note.textContent = e?.code === 'declined' ? ' 已取消存檔' : ` 無法存檔（${e?.code || e}）`;
+    }
+    btn.disabled = false;
+  });
+}
 
 let ins, state = { tool: data.tools[0].id, char: 'anvil', preset: 'studio', mode: 'lit', lod: 0 };
 async function select(tool, char, lod = 0) {

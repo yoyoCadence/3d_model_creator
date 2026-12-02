@@ -665,7 +665,7 @@ export class Viewer {
       } else if (s.phase === 'attack' && s.clip && move.time >= (s.clip.userData?.hit ?? 0.45 * s.clip.duration)) {
         const ranged = RANGED[s.clip.name];
         if (ranged) {  // the annotated frame is the release: the hit lands when the projectile arrives
-          this._launch(atk, def, ranged, () => { this._castPlay(def, 'Hit', true, 0.08); this._impact(atk, def); });
+          this._launch(atk, def, ranged, () => { this._castPlay(def, 'Hit', true, 0.08); this._impact(atk, def, ranged.color || '#ffe2b0'); });
         } else {
           this._castPlay(def, 'Hit', true, 0.08);
           this._impact(atk, def);
@@ -685,12 +685,26 @@ export class Viewer {
     this._updateImpacts(dt);
   }
 
-  _impact(atk, def) {
+  _impact(atk, def, color = '#ffc56a') {
     const a = this.cast[atk].position, d = this.cast[def].position;
     const dir = new THREE.Vector3(d.x - a.x, 0, d.z - a.z).normalize();
     this.impacts = this.impacts.filter((k) => k.atk !== atk && k.def !== def);
     this.impacts.push({ atk, def, t: 0, dir, dist: 0.1 + 0.18 * this.castLeg[def] });  // bigger bodies slide further
-    this._sparks(this._chest(def).lerp(this._chest(atk), 0.25));
+    const at = this._chest(def).lerp(this._chest(atk), 0.25);
+    this._sparks(at);
+    this._flashLight(at, color);
+  }
+
+  // one reusable point light per scene: adding/removing lights would recompile every material mid-fight
+  _flashLight(at, color) {
+    if (!this.impactLight) {
+      this.impactLight = new THREE.PointLight('#ffffff', 0, 3.5, 2);
+      this.scene.add(this.impactLight);
+      this.impactT = 1;
+    }
+    this.impactLight.position.copy(at);
+    this.impactLight.color.set(color);
+    this.impactT = 0;
   }
 
   _chest(i) {
@@ -752,6 +766,10 @@ export class Viewer {
   }
 
   _updateFx(dt) {
+    if (this.impactLight) {  // bright pop on the hit frame, gone in a quarter second
+      this.impactT += dt;
+      this.impactLight.intensity = 9 * Math.max(0, 1 - this.impactT / 0.25) ** 2;
+    }
     for (const f of this.fx || []) {
       f.t += dt;
       if (f.kind === 'sparks') {
