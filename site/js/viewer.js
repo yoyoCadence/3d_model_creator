@@ -378,6 +378,7 @@ export class Viewer {
       this.controls = new OrbitControls(this.camera, canvas);
       this.controls.enableDamping = true;
       this.controls.target.copy(this.target);
+      this.controls.addEventListener('start', () => { if (this.cine) this.cine.user = true; });  // a drag takes over
     }
     this.setPreset('studio');
     this._loop = this._loop.bind(this);
@@ -534,6 +535,7 @@ export class Viewer {
     this.impacts = [];
     this.loco = null;
     this.spar = null;  // the render loop keeps running while the new cast downloads: no stale pairs
+    this.cine = null;
     for (const f of this.fx || []) this.scene.remove(f.obj);
     this.fx = [];
     this.faceRigs = (this.faceRigs || []).filter((r) => this.model && r.root === this.model);
@@ -567,6 +569,7 @@ export class Viewer {
     this._clearImpacts();
     if (name === 'spar') return this._startSpar();
     this.spar = null;
+    this._endCine();
     (this.cast || []).forEach((m, i) => {
       const mx = this.mixers[i], clips = this.castClips[i];
       if (!mx || !clips.length) return;
@@ -650,6 +653,7 @@ export class Viewer {
     }
     this.cast.forEach((m, i) => this._castPlay(i, 'Idle'));
     this.loco = { targets, t: 0, from, leaving: false };
+    this._startCine(targets);
   }
 
   _updateSpar(dt) {
@@ -685,7 +689,56 @@ export class Viewer {
     this._updateImpacts(dt);
   }
 
+  // Sparring camera: moves in on the fighters and sways slowly round them; hits shake it a little.
+  // Dragging the view hands control back to the viewer until the next sparring round.
+  _startCine(targets) {
+    if (!this.controls) return;  // interactive stage only: scene.html stills keep their fixed framing
+    const c = new THREE.Vector3(), lo = new THREE.Vector3(1e9, 0, 1e9), hi = new THREE.Vector3(-1e9, 0, -1e9);
+    targets.forEach((t) => { c.add(t.pos); lo.min(t.pos); hi.max(t.pos); });
+    c.divideScalar(Math.max(1, targets.length));
+    const tall = Math.max(...this.castLeg) * 2.3;               // head height of the tallest fighter
+    const halfW = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.7;  // fighters plus elbow room
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    // frame both ways, but never further out than the stage's own framing: on a tall canvas the width fit
+    // would put the camera behind the arena wall
+    const dist = Math.min(this.distance, 1.2 * Math.max((tall * 0.62) / tanV, halfW / (tanV * this.camera.aspect)));
+    // `from` is taken on the first tick: a cast switch re-frames the stage right after loading
+    // crowd already fills the frame: the camera then sits at the stage's own spot, outside the arena's ring of
+    // pillars, and any sideways sway would put a pillar in the shot -> hold still (hits still shake it)
+    const capped = dist >= this.distance - 1e-6;
+    this.cine = { t: 0, shake: 9, user: false, from: null, centre: c.setY(tall * 0.5), dist, sway: capped ? 0 : 0.5 };
+  }
+
+  _endCine() {
+    if (!this.cine) return;
+    this.cine = null;
+    this.setView(this.viewKey);  // the stage's own framing (this.target) was never touched
+  }
+
+  _updateCine(dt) {
+    const C = this.cine;
+    if (!C || C.user) return;
+    if (!C.from) {
+      C.from = { pos: this.camera.position.clone(), target: (this.controls?.target || this.target).clone() };
+      C.base = Math.atan2(C.from.pos.x - C.centre.x, C.from.pos.z - C.centre.z);
+      return;
+    }
+    C.t += dt;
+    C.shake += dt;
+    const ease = THREE.MathUtils.smoothstep(C.t, 0, 1.2);
+    const a = C.base + C.sway * Math.sin(C.t * 0.22);
+    const goal = new THREE.Vector3(C.centre.x + Math.sin(a) * C.dist, C.centre.y + C.dist * 0.18, C.centre.z + Math.cos(a) * C.dist);
+    const k = Math.max(0, 1 - C.shake / 0.22) ** 2 * 0.012 * C.dist;  // impact shake
+    goal.x += Math.sin(C.t * 91) * k;
+    goal.y += Math.sin(C.t * 77 + 1) * k;
+    this.camera.position.lerpVectors(C.from.pos, goal, ease);
+    const look = new THREE.Vector3().lerpVectors(C.from.target, C.centre, ease);
+    this.camera.lookAt(look);
+    if (this.controls) this.controls.target.copy(look);
+  }
+
   _impact(atk, def, color = '#ffc56a') {
+    if (this.cine) this.cine.shake = 0;
     const a = this.cast[atk].position, d = this.cast[def].position;
     const dir = new THREE.Vector3(d.x - a.x, 0, d.z - a.z).normalize();
     this.impacts = this.impacts.filter((k) => k.atk !== atk && k.def !== def);
@@ -1002,6 +1055,7 @@ export class Viewer {
   advance(dt) {
     this._updateLoco(dt);
     this._updateSpar(dt);
+    this._updateCine(dt);
     if (this.mixer) this.mixer.update(dt);
     for (const m of this.mixers || []) m?.update(dt);
     this.springs?.update(dt);
