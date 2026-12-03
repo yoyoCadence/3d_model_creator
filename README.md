@@ -13,6 +13,7 @@
 - 進度與交接：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 給 agent 的說明：[CLAUDE.md](CLAUDE.md)
 - 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
+  - Godot 4.4 已實測：骨架、動作、物理骨鏈、卡通渲染（`tools/engine/godot/`，對照圖 `assets/renders/godot_toon_compare.png`）
 
 ## 日系動漫角色（原創，卡通渲染）
 

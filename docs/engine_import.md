@@ -63,7 +63,10 @@ python3 tools/export/clip_events.py assets/models/chibi/cocoa.glb --json cocoa.e
   - 修改器結果只在 `skeleton_updated` 訊號當下可讀（Godot 4.3 起的設計），在其他時間讀骨骼姿勢會是未修改的值
   - 碰撞：依 `col_*`（球）／`cap_*`（膠囊）的位置與名字裡的半徑建立 SpringBoneCollision 節點
 - LOD：Godot 4 匯入時會自動產生網格 LOD（預設開啟）；也可用 visibility range 自己切換 `_lod1`／`_lod2`。
-- 卡通／水墨：用自訂 spatial shader（`render_mode` 搭配色帶貼圖）。`_FACEMASK` 自訂頂點屬性**沒有**被匯入（實測），
+- 卡通渲染：把 `tools/engine/godot/apply_toon.gd`（zip 的 `godot/` 裡也有，旁邊放 `toon.gdshader`、`toon_outline.gdshader`）
+  加成角色的子節點 → 所有 StandardMaterial3D 換成與比較頁相同的卡通 shader：半 Lambert 三階色帶（0.353／0.686／1.0）、
+  fresnel 輪廓光、反向外殼描邊（依深度放大，螢幕上粗細固定）。已在 Godot 4.4.1（OpenGL／Xvfb）實際渲染比對：
+  `assets/renders/godot_toon_compare.png`。臉部 SDF 陰影需要 `_FACEMASK`，而它**沒有**被匯入（實測），
   需要時改用頂點色或第二組 UV 傳遞。
 - 無頭模式注意：headless 用的是虛擬渲染器，`Mesh.surface_get_arrays()` 讀回網格會卡住——驗證腳本不要讀頂點資料。
 
