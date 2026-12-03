@@ -35,6 +35,14 @@ const WAVES = [
 const DAMAGE = { hero: 34, foe: 10 };
 const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
 
+// signature move per character and how it reaches (shown on the select cards)
+const MOVES = {
+  anvil: ['戰錘重擊', 'melee'], verdant: ['自然法球', 'ranged'], sora: ['風之箭', 'ranged'], kai: ['烈焰突刺', 'melee'],
+  pudding: ['甜點迴旋', 'spin'], cocoa: ['巧克力斬', 'melee'], ironhawk: ['光束步槍', 'ranged'], nightowl: ['狙擊', 'ranged'],
+  cuberanger: ['方塊揮砍', 'melee'], witch: ['藥水投擲', 'ranged'], mobai: ['墨劍', 'melee'], qinglian: ['傘舞', 'spin'],
+};
+for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
+
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
 const SKY = { zenith: '#4c6aa3', horizon: '#efbf8e', ground: '#8a6a52', sun: '#fff0d2' };
 const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun from the south-west: lights the player's front on the opening view north
@@ -277,10 +285,11 @@ export class Game {
     this.scene.add(actor.root);
     const p = (this.player = new Player(actor, this.level));
     p.onHit = (f, clip) => this._onHit(f, clip);
-    if (prev) p.hp = prev.hp;  // switching characters mid-run keeps the damage taken
-    const at = keep || prev?.pos || new THREE.Vector3(...this.level.spawns.player);
+    const midRun = prev && this.mode === 'play';
+    if (midRun) p.hp = prev.hp;  // switching characters mid-run keeps the damage taken
+    const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
     p.spawn(at.x, at.y, at.z, keep?.yaw ?? prev?.yaw ?? Math.PI);
-    if (prev && !prev.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
+    if (midRun && !prev.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
     this.cam.frame(actor.height);
     if (!prev && !keep) this.cam.snap(p);
     return spec;
@@ -311,6 +320,7 @@ export class Game {
       // opponents' shots are slow enough to read and sidestep (the aim line warned during the wind-up)
       const spec = att.team === 'hero' ? { ...ranged, tag: 'hero' }
         : { ...ranged, fixedSpeed: ranged.kind === 'orb' ? 7 : 8.5, color: ranged.color || '#ffb08a', tag: 'foe' };
+      this.events.push({ type: 'shoot', kind: ranged.kind, team: att.team, at: from.clone() });
       this.fx.shoot(from, dir, spec, 26, (p) => {
         if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
         return this.opponents(att).find((t) => Game.inBody(t, p, 0.12)) || null;
@@ -352,7 +362,10 @@ export class Game {
     } else this.cam.shake = Math.max(this.cam.shake, 0.12);
     if (t.hp <= 0) {
       t.die(dir, 5);
-      if (t.team === 'foe') this.stats.kills++;
+      if (t.team === 'foe') {
+        this.stats.kills++;
+        this.events.push({ type: 'kill', at: at.clone() });
+      }
     } else t.hurt(dir, t === this.player ? 4.5 : 3.5);
     this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone() });
   }
@@ -381,7 +394,14 @@ export class Game {
   // a run: three waves of opponents leaping in from the gate, the dais, the walls and the grove
   // ------------------------------------------------------------------------------------------------
   newRun() {
+    this.reset();
     this.run = (this.run || 0) + 1;
+    this.mode = 'play';
+    this._queueWave();
+  }
+
+  // back to the start: no opponents, full health at the spawn point (the select screen)
+  reset() {
     for (const e of this.enemies) {
       e.a.dispose();
       if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
@@ -390,20 +410,27 @@ export class Game {
     this.pending = null;
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0 };
-    this.mode = 'play';
+    this.mode = 'idle';
     this.clearT = 0;
+    this.fx.clear();
     const p = this.player;
     p.hp = p.maxHp;
     p.invuln = 0;
     const s = this.level.spawns.player;
     p.spawn(s[0], s[1], s[2], Math.PI);
     this.cam.snap(p);
-    this._queueWave();
   }
 
   _pickWave(k) {
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
-    return pool.slice(0, WAVES[k].n);
+    // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
+    const maxRanged = k + 1 < WAVES.length ? 1 : 2, pick = [];
+    for (const c of pool) {
+      if (pick.length >= WAVES[k].n) break;
+      if (c.reach === 'ranged' && pick.filter((x) => x.reach === 'ranged').length >= maxRanged) continue;
+      pick.push(c);
+    }
+    return pick;
   }
 
   _queueWave() {
@@ -504,6 +531,15 @@ export class Game {
     }
     this._separate();
     this._aimLines();
+    for (const f of [p, ...this.enemies]) {  // state changes the page turns into sounds
+      if (f.state !== f._ps) {
+        const at = f.pos.clone(), team = f.team;
+        if (f.state === 'attack') this.events.push({ type: 'swing', team, at, ranged: !!RANGED[f.a.move?.name] });
+        else if (f === p && f.state === 'air' && f.vy > 0) this.events.push({ type: 'jump', team, at });
+        else if (f === p && f.state === 'land') this.events.push({ type: 'land', team, at });
+        f._ps = f.state;
+      }
+    }
     for (const e of this.enemies.filter((x) => x.gone)) {
       e.a.dispose();
       if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
@@ -538,12 +574,15 @@ export class Game {
     this.outline.render(this.scene, this.camera);
   }
 
+  stop() { this.running = false; }
+
   start() {
     if (this.running) return;
     this.running = true;
     this.clock.getDelta();
+    const gen = (this.gen = (this.gen || 0) + 1);  // a stop() + start() within one frame must not leave two loops
     const loop = () => {
-      if (!this.running) return;
+      if (!this.running || gen !== this.gen) return;
       const dt = Math.min(this.clock.getDelta(), 0.05);
       const inp = this.input.read();
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar

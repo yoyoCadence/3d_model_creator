@@ -111,4 +111,14 @@ export class Fx {
     }
     this.items = this.items.filter((x) => x.t < x.life);
   }
+
+  // drop every spark and projectile in flight (a new run starts clean)
+  clear() {
+    for (const f of this.items) {
+      this.scene.remove(f.obj);
+      f.obj.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    this.items = [];
+    this.lightT = 1;
+  }
 }
