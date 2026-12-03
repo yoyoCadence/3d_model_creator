@@ -191,10 +191,17 @@ def east_dais(M):
     top = z + 0.9
     objs.append(rounded_box("dais", (cx, cy, (z - 0.5 + top) / 2), (3.0, 3.0, (top - z + 0.5) / 2), M["stone"], 0.06, 2))
     add_box(cx, cy, 3.0, 3.0, 0, z - 0.5, top, walkable=True)
-    for k, h in enumerate((0.3, 0.6)):  # two steps on the west face
-        sx = cx - 3.0 - 0.45 - 0.9 * (1 - k)
-        objs.append(rounded_box(f"step{k}", (sx, cy, (z - 0.5 + z + h) / 2), (0.45, 1.4, (h + 0.5) / 2), M["stone"], 0.04, 2))
-        add_box(sx, cy, 0.45, 1.4, 0, z - 0.5, z + h, walkable=True)
+    # stairs on the west face, measured from the ground at their foot (the dais stands on the highest corner,
+    # so a fixed rise would leave the first step taller than a character can step - site/js/game step = 0.36)
+    depth = 0.55
+    zg = min(ground_z(cx - 3.0 - depth * k, cy + dy) for k in range(1, 6) for dy in (-1.4, 0, 1.4))
+    n = max(2, math.ceil((top - zg) / 0.3))
+    for k in range(n - 1):
+        h = zg + (k + 1) * (top - zg) / n
+        sx = cx - 3.0 - depth / 2 - depth * (n - 2 - k)
+        base = zg - 0.5
+        objs.append(rounded_box(f"step{k}", (sx, cy, (base + h) / 2), (depth / 2, 1.4, (h - base) / 2), M["stone"], 0.04, 2))
+        add_box(sx, cy, depth / 2, 1.4, 0, base, h, walkable=True)
     for sx in (-1, 1):
         for sy in (-1, 1):  # corner obelisks
             p = (cx + 2.55 * sx, cy + 2.55 * sy)

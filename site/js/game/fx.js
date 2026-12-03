@@ -1,0 +1,113 @@
+// Hit effects for the game (same look as the comparison page's sparring: additive sparks, a one-frame light
+// pop, glowing projectiles for the ranged signature moves).
+import * as THREE from 'three';
+import { NO_OUTLINE } from '../viewer.js';
+
+const glow = (c, o = 1) => {
+  const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  m.userData.outlineParameters = NO_OUTLINE;
+  return m;
+};
+
+export class Fx {
+  constructor(scene) {
+    this.scene = scene;
+    this.items = [];
+    // one reusable light: adding / removing lights would recompile every material mid-fight
+    this.light = new THREE.PointLight('#ffffff', 0, 4, 2);
+    this.lightT = 1;
+    scene.add(this.light);
+  }
+
+  pop(at, color) {
+    this.light.position.copy(at);
+    this.light.color.set(color);
+    this.lightT = 0;
+  }
+
+  sparks(at, color = '#ffd27a', n = 40, power = 1) {
+    const pos = new Float32Array(n * 3), vel = [];
+    for (let k = 0; k < n; k++) {
+      pos.set([at.x, at.y, at.z], k * 3);
+      vel.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize()
+        .multiplyScalar((1.2 + 2.4 * Math.random()) * power));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const obj = new THREE.Points(geo, mat);
+    this.scene.add(obj);
+    this.items.push({ kind: 'sparks', obj, vel, t: 0, life: 0.45 });
+  }
+
+  // a projectile flying along `dir` until `hitTest(point)` says it struck something or `range` runs out
+  shoot(from, dir, spec, range, hitTest, onEnd) {
+    const len = { arrow: 0.55, tracer: 0.6, beam: 0.9, orb: 0 }[spec.kind] ?? 0.5;
+    const obj = new THREE.Group();
+    if (spec.kind === 'arrow') {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 6), new THREE.MeshStandardMaterial({ color: '#c9a36a' }));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 8), new THREE.MeshStandardMaterial({ color: '#cfd6de', metalness: 0.8 }));
+      tip.position.y = len / 2 + 0.03;
+      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.02, len * 1.6, 6), glow('#bfe9ff', 0.35));
+      trail.position.y = -len * 0.9;
+      for (const m of [shaft, tip]) m.material.userData.outlineParameters = NO_OUTLINE;
+      obj.add(shaft, tip, trail);
+    } else if (spec.kind === 'orb') {
+      obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), glow(spec.color)),
+        new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), glow(spec.color, 0.35)));
+    } else {
+      obj.add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 8), glow(spec.color)),
+        new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len * 1.1, 8), glow(spec.color, 0.3)));
+    }
+    const d = dir.clone().normalize();
+    obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);  // geometry runs along +Y
+    obj.position.copy(from);
+    this.scene.add(obj);
+    // the comparison page slows projectiles down to read on screen; a game needs them quicker
+    const speed = Math.max(12, spec.speed * 2.2);
+    this.items.push({ kind: 'proj', obj, from: from.clone(), dir: d, speed, travelled: 0, range, hitTest, onEnd, color: spec.color || '#ffe2b0', t: 0, life: Infinity });
+  }
+
+  update(dt) {
+    this.lightT += dt;
+    this.light.intensity = 10 * Math.max(0, 1 - this.lightT / 0.25) ** 2;
+    for (const f of this.items) {
+      f.t += dt;
+      if (f.kind === 'sparks') {
+        const p = f.obj.geometry.attributes.position;
+        f.vel.forEach((v, k) => {
+          v.y -= 6 * dt;
+          p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt);
+        });
+        p.needsUpdate = true;
+        f.obj.material.opacity = Math.max(0, 1 - f.t / f.life);
+      } else if (f.kind === 'proj') {
+        // march in small steps so fast bolts cannot tunnel through a pillar or a body
+        const step = Math.min(0.2, f.speed * dt);
+        let left = f.speed * dt, hit = null;
+        while (left > 1e-6 && !hit) {
+          const s = Math.min(step, left);
+          left -= s;
+          f.travelled += s;
+          f.obj.position.copy(f.from).addScaledVector(f.dir, f.travelled);
+          hit = f.hitTest(f.obj.position);
+          if (f.travelled >= f.range) hit = hit || 'range';
+        }
+        if (hit) {
+          f.life = 0;
+          if (hit !== 'range') {
+            this.sparks(f.obj.position, f.color, 30);
+            this.pop(f.obj.position, f.color);
+          }
+          f.onEnd?.(hit, f.obj.position.clone());
+        }
+      }
+    }
+    for (const f of this.items.filter((x) => x.t >= x.life)) {
+      this.scene.remove(f.obj);
+      f.obj.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    this.items = this.items.filter((x) => x.t < x.life);
+  }
+}

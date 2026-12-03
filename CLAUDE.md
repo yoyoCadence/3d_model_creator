@@ -48,6 +48,9 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／main），共用 `site/js/viewer.js`。
+已發布為**另一個** artifact（網址見 `docs/PROGRESS.md` 遊戲原型段落）；檔案路徑與比較頁相同（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`）。
+無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack})` 固定步進後 `__game.render()` 再截圖。
 HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。
 已發布：https://claude.ai/artifact/6mBLUeDnbfMsJm5KmeanMH（更新時傳這個 `url`，不要另開新的）。
 Artifact 不提供 `.glb` → 先產生 base64 文字檔，再把 `assets/.../x.glb.b64.txt` 以相同路徑放進 `files`：

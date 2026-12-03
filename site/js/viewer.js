@@ -15,7 +15,7 @@ function toonRamp() {
   t.needsUpdate = true;
   return t;
 }
-const NO_OUTLINE = { visible: false };
+export const NO_OUTLINE = { visible: false };
 // clips every rig shares (blender/build_character.py BASE_CLIPS); anything else is a character's signature move
 export const BASE_CLIPS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Hit', 'ArmsUp'];
 
@@ -33,26 +33,44 @@ function inkRamp() {
 // Artifact hosting can't serve .glb, so the published page ships each model as base64 text next to
 // it (<name>.glb.b64.txt). Load the real .glb when it is served (local dev, other hosts), otherwise
 // fall back to the base64 copy. Binary first so a stale .b64.txt can never shadow a fresh build.
-export async function loadGLTF(url) {
-  return withClipExtras(await fetchGLTF(url));
+export async function loadGLTF(url, onProgress = null) {
+  return withClipExtras(await fetchGLTF(url, onProgress));
 }
 
-async function fetchGLTF(url) {
+async function fetchGLTF(url, onProgress) {
   const loader = new GLTFLoader();
   if (!url.endsWith('.glb')) return loader.loadAsync(url);
-  return loader.parseAsync((await fetchGLB(url)).buffer, '');
+  return loader.parseAsync((await fetchGLB(url, onProgress)).buffer, '');
 }
 
-// Raw GLB bytes: the .glb itself, or its base64 copy where the host does not serve .glb (claude.ai artifacts)
-export async function fetchGLB(url) {
+// Raw GLB bytes: the .glb itself, or its base64 copy where the host does not serve .glb (claude.ai artifacts).
+// onProgress(bytesReceived) reports the download as it streams in (loading screens).
+export async function fetchGLB(url, onProgress = null) {
   const bin = await fetch(url).catch(() => null);
-  if (bin && bin.ok) return new Uint8Array(await bin.arrayBuffer());
+  if (bin && bin.ok) return readBody(bin, onProgress);
   const r = await fetch(url + '.b64.txt');
   if (!r.ok) throw new Error(`model not found: ${url}`);
-  const s = atob((await r.text()).trim());
+  const s = atob(new TextDecoder().decode(await readBody(r, onProgress)).trim());
   const bytes = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
   return bytes;
+}
+
+async function readBody(res, onProgress) {
+  if (!onProgress || !res.body) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader(), parts = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    n += value.length;
+    onProgress(n);
+  }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
 }
 
 // Per-clip metadata written by the Blender builds into animations[].extras (e.g. `hit`: seconds into a
@@ -66,7 +84,7 @@ function withClipExtras(gltf) {
 
 // White hit flash: one uniform per stage character, mixed in after lighting, so it works the same on the
 // PBR, toon and ink materials (outlines stay dark, like anime/fighting-game hit flashes).
-function withFlash(mat, u) {
+export function withFlash(mat, u) {
   if (mat.userData.flash === u) return;
   mat.userData.flash = u;
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey() + '+flash';
@@ -83,7 +101,7 @@ function withFlash(mat, u) {
 // Sparring feel (fighting-game staples): at impact both fighters freeze for a few frames (hit-stop), the
 // defender flashes white, is knocked back along the line of attack, holds, then steps back to its mark.
 // ranged signature moves (by clip name): what flies and how fast (m/s, slowed down to read on screen)
-const RANGED = {
+export const RANGED = {
   Shoot: { kind: 'arrow', speed: 7 },                       // Sora's bow
   Snipe: { kind: 'tracer', speed: 14, color: '#7dffb0' },   // Night Owl's rifle
   Aim: { kind: 'beam', speed: 10, color: '#6fe7ff' },       // Iron Hawk's beam rifle
@@ -292,7 +310,7 @@ export function makeFaceRig(root) {
   };
 }
 
-function updateFaceRig(rig, lightDir) {
+export function updateFaceRig(rig, lightDir) {
   const u = rig.uniforms, q = rig.head.getWorldQuaternion(new THREE.Quaternion());
   u.uFaceCentre.value.copy(rig.centre).applyMatrix4(rig.head.matrixWorld);
   u.uFaceF.value.copy(rig.F).applyQuaternion(q);
@@ -323,10 +341,10 @@ const FACE_FRAG = `
   #endif`;
 
 // stride per clip cycle in leg lengths (from blender/build_character.py walk_keys / run_keys swings)
-const LOCO = { Walk: 1.75, Run: 2.48 };
+export const LOCO = { Walk: 1.75, Run: 2.48 };
 
 // hip -> knee -> ankle length of a glTF character (bone names lose their dots in three.js)
-function legLength(root) {
+export function legLength(root) {
   const b = {};
   root.traverse((o) => { if (o.isBone && /^(thighL|shinL|footL)$/.test(o.name)) b[o.name] = o; });
   root.updateMatrixWorld(true);
@@ -977,61 +995,9 @@ export class Viewer {
     this._applyMaterials();
   }
 
-  _toonFor(m, mesh) {
-    this.ramp ??= toonRamp();
-    const rig = mesh?.userData.faceRig;
-    const t = new THREE.MeshToonMaterial({
-      map: m.map || null, color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1),
-      emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0, 0, 0), emissiveMap: m.emissiveMap || null,
-      emissiveIntensity: m.emissiveIntensity ?? 1, gradientMap: this.ramp, vertexColors: m.vertexColors,
-    });
-    // anime rim light: fresnel term added after lighting so dark clothes keep a readable silhouette
-    t.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
-        float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
-        outgoingLight += vec3(0.55, 0.6, 0.7) * smoothstep(0.35, 0.6, rimF) * 0.45 * (1.0 - FACE_MASK);
-        #include <opaque_fragment>`);
-      if (!rig) {
-        sh.fragmentShader = '#define FACE_MASK 0.0\n' + sh.fragmentShader;
-        return;
-      }
-      Object.assign(sh.uniforms, rig.uniforms);
-      sh.vertexShader = '#define FACE_SDF\nattribute float _facemask;\nvarying float vFaceMask;\nvarying vec3 vFaceWorld;\n'
-        + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + FACE_VERT);
-      sh.fragmentShader = '#define FACE_SDF\n#define FACE_MASK step(0.5, vFaceMask)\nvarying float vFaceMask;\nvarying vec3 vFaceWorld;\n'
-        + 'uniform vec3 uFaceCentre, uFaceF, uFaceR, uFaceU, uFaceLight;\nuniform vec2 uFaceSize;\n'
-        + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FACE_FRAG)
-          // anime faces take no cast shadows (hair bangs would smear the clean SDF boundary)
-          .replace('#include <lights_fragment_begin>',
-            THREE.ShaderChunk.lights_fragment_begin.replaceAll('&& receiveShadow )', '&& receiveShadow && vFaceMask < 0.5 )'));
-    };
-    t.customProgramCacheKey = () => (rig ? 'toon-face' : 'toon');
-    return t;
-  }
+  _toonFor(m, mesh) { return toonMaterial(m, mesh?.userData.faceRig); }
 
-  // ink-wash: luminance -> ink tones, red accents kept, paper grain, toon bands
-  _inkFor(m) {
-    this.inkRampTex ??= inkRamp();
-    const t = new THREE.MeshToonMaterial({
-      map: m.map || null, color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1),
-      gradientMap: this.inkRampTex, vertexColors: m.vertexColors,
-      emissive: m.emissive ? m.emissive.clone().multiplyScalar(0.25) : new THREE.Color(0, 0, 0), emissiveMap: m.emissiveMap || null,
-    });
-    t.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          float redness = smoothstep(0.25, 0.4, diffuseColor.r - max(diffuseColor.g, diffuseColor.b));  // only true reds
-          vec3 inkTone = mix(vec3(0.07, 0.07, 0.08), vec3(0.97, 0.95, 0.9), smoothstep(0.015, 0.6, lum));
-          diffuseColor.rgb = mix(inkTone, vec3(0.72, 0.14, 0.11), redness);`)
-        .replace('#include <opaque_fragment>', `
-          float g = fract(sin(dot(floor(gl_FragCoord.xy * 0.75), vec2(12.9898, 78.233))) * 43758.5453);
-          outgoingLight *= 0.9 + 0.1 * g;               // paper grain / dry brush
-          outgoingLight = mix(outgoingLight, vec3(0.93, 0.9, 0.84), 0.06);
-          #include <opaque_fragment>`);
-    };
-    return t;
-  }
+  _inkFor(m) { return inkMaterial(m); }
 
   _applyMaterials() {
     for (const root of [this.model, ...(this.cast || [])].filter(Boolean)) root.traverse((o) => {
@@ -1131,6 +1097,62 @@ export class Viewer {
   }
 }
 
+const RAMPS = {};
+
+// Cel-shaded copy of a glTF material (3-band ramp + fresnel rim); `rig` (makeFaceRig) adds SDF face shadows.
+export function toonMaterial(m, rig = null) {
+  const t = new THREE.MeshToonMaterial({
+    map: m.map || null, color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1),
+    emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0, 0, 0), emissiveMap: m.emissiveMap || null,
+    emissiveIntensity: m.emissiveIntensity ?? 1, gradientMap: (RAMPS.toon ??= toonRamp()), vertexColors: m.vertexColors,
+  });
+  // anime rim light: fresnel term added after lighting so dark clothes keep a readable silhouette
+  t.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
+      outgoingLight += vec3(0.55, 0.6, 0.7) * smoothstep(0.35, 0.6, rimF) * 0.45 * (1.0 - FACE_MASK);
+      #include <opaque_fragment>`);
+    if (!rig) {
+      sh.fragmentShader = '#define FACE_MASK 0.0\n' + sh.fragmentShader;
+      return;
+    }
+    Object.assign(sh.uniforms, rig.uniforms);
+    sh.vertexShader = '#define FACE_SDF\nattribute float _facemask;\nvarying float vFaceMask;\nvarying vec3 vFaceWorld;\n'
+      + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + FACE_VERT);
+    sh.fragmentShader = '#define FACE_SDF\n#define FACE_MASK step(0.5, vFaceMask)\nvarying float vFaceMask;\nvarying vec3 vFaceWorld;\n'
+      + 'uniform vec3 uFaceCentre, uFaceF, uFaceR, uFaceU, uFaceLight;\nuniform vec2 uFaceSize;\n'
+      + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FACE_FRAG)
+        // anime faces take no cast shadows (hair bangs would smear the clean SDF boundary)
+        .replace('#include <lights_fragment_begin>',
+          THREE.ShaderChunk.lights_fragment_begin.replaceAll('&& receiveShadow )', '&& receiveShadow && vFaceMask < 0.5 )'));
+  };
+  t.customProgramCacheKey = () => (rig ? 'toon-face' : 'toon');
+  return t;
+}
+
+// ink-wash: luminance -> ink tones, red accents kept, paper grain, toon bands
+export function inkMaterial(m) {
+  const t = new THREE.MeshToonMaterial({
+    map: m.map || null, color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1),
+    gradientMap: (RAMPS.ink ??= inkRamp()), vertexColors: m.vertexColors,
+    emissive: m.emissive ? m.emissive.clone().multiplyScalar(0.25) : new THREE.Color(0, 0, 0), emissiveMap: m.emissiveMap || null,
+  });
+  t.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float redness = smoothstep(0.25, 0.4, diffuseColor.r - max(diffuseColor.g, diffuseColor.b));  // only true reds
+        vec3 inkTone = mix(vec3(0.07, 0.07, 0.08), vec3(0.97, 0.95, 0.9), smoothstep(0.015, 0.6, lum));
+        diffuseColor.rgb = mix(inkTone, vec3(0.72, 0.14, 0.11), redness);`)
+      .replace('#include <opaque_fragment>', `
+        float g = fract(sin(dot(floor(gl_FragCoord.xy * 0.75), vec2(12.9898, 78.233))) * 43758.5453);
+        outgoingLight *= 0.9 + 0.1 * g;               // paper grain / dry brush
+        outgoingLight = mix(outgoingLight, vec3(0.93, 0.9, 0.84), 0.06);
+        #include <opaque_fragment>`);
+  };
+  return t;
+}
+
 export function meshStats(root) {
   let tris = 0, verts = 0, meshes = 0, bones = 0;
   const mats = new Set(), texs = new Set();
@@ -1154,7 +1176,7 @@ export function meshStats(root) {
     bones: bones && Math.max(0, bones - physics), physicsBones: physics };
 }
 
-function gradientTexture(top, bottom) {
+export function gradientTexture(top, bottom) {
   const c = document.createElement('canvas');
   c.width = 2;
   c.height = 256;
