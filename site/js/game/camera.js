@@ -66,7 +66,7 @@ export class FollowCam {
     const p = new THREE.Vector3();
     for (let s = 0.3; s <= this.dist; s += 0.2) {
       p.copy(this.target).addScaledVector(dir, s);
-      if (this.level.solidAt(p.x, p.y, p.z, 0.22)) { free = Math.max(0.6, s - 0.25); break; }
+      if (this.level.solidAt(p.x, p.y, p.z, 0.22, false)) { free = Math.max(0.6, s - 0.25); break; }
     }
     // pull in at once, ease back out
     this.cur = free < this.cur ? free : this.cur + (free - this.cur) * (1 - Math.exp(-3 * dt));

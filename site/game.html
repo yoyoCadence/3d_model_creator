@@ -1,4 +1,5 @@
 <title>餘燼遺跡</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
@@ -48,8 +49,31 @@ select:focus-visible, .btn:focus-visible { outline: 2px solid var(--ember); outl
 kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); border-radius: 4px; padding: 1px 5px;
   box-shadow: 0 2px 0 #9c7448; margin-right: 2px; }
 
-.state { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  padding: 6px 10px; font: 500 12px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; pointer-events: none; }
+.hp { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 4px; width: 190px; }
+.hp .track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.hp .track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #d8452a, var(--ember) 60%, var(--gold));
+  transform-origin: left; transition: transform 0.18s ease-out; }
+.hp span { font: 700 12px var(--f-ui); color: var(--ash); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.wave { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%); padding: 6px 14px;
+  font: 600 13px var(--f-ui); color: var(--ash); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+.wave b { color: var(--gold); font-weight: 700; }
+.banner { position: fixed; left: 0; right: 0; top: 30%; display: grid; justify-items: center; gap: 4px; pointer-events: none;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
+.banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
+.banner span { font: 600 15px var(--f-ui); letter-spacing: 0.24em; color: var(--ash); }
+@keyframes banner { 0% { opacity: 0; transform: scale(1.15); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+#bars { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
+  border: 1px solid rgba(255, 120, 80, 0.5); }
+.foe i { display: block; height: 100%; background: #ff5a36; border-radius: 2px; transform-origin: left; transition: transform 0.15s; }
+.num { position: absolute; left: 0; top: 0; font: 700 18px var(--f-ui); color: var(--gold); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  animation: num 0.8s ease-out forwards; }
+.num.ouch { color: #ff8a70; }
+@keyframes num { from { opacity: 1; translate: -50% 0; } to { opacity: 0; translate: -50% -42px; } }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; }
+.stats b { font: 700 22px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; }
+.stats span { font-size: 12px; color: var(--dust); }
 
 .card { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(12, 9, 7, 0.45); }
 .card .plate { width: min(440px, 100%); padding: 22px 22px 20px; display: grid; gap: 14px; text-align: center; }
@@ -75,9 +99,12 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   border: 1px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none; }
 .pad button.hit { width: 76px; height: 76px; background: rgba(255, 138, 61, 0.85); color: #1b0f06; border: none; grid-row: span 2; align-self: center; }
 .pad button:active, .pad button.on { filter: brightness(1.35); }
-@media (pointer: coarse) { .keys { display: none; } .state { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); } }
+@media (pointer: coarse) { .keys { display: none; } }
 @media (pointer: fine) { .pad { display: none; } }
-@media (max-width: 520px) { .brand h1 { font-size: 18px; } .picker label { display: none; } }
+@media (max-width: 520px) { .brand h1 { font-size: 18px; } .picker label { display: none; } .hp { width: 140px; }
+  .wave { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
+  .banner b { font-size: 34px; } }
+@media (prefers-reduced-motion: reduce) { .banner, .num { animation-duration: 0.01s; } }
 @media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } }
 </style>
 <script type="importmap">
@@ -92,6 +119,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <div class="brand plate">
   <h1>餘燼遺跡</h1>
   <div class="who" id="who">載入中</div>
+  <div class="hp" id="hp" hidden><div class="track"><i id="hpFill"></i></div><span id="hpText">100</span></div>
 </div>
 
 <div class="picker plate">
@@ -104,12 +132,14 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   <span><kbd>Shift</kbd></span><b>衝刺</b>
   <span><kbd>C</kbd></span><b>切換慢走</b>
   <span><kbd>空白</kbd></span><b>跳躍</b>
-  <span><kbd>J</kbd> / 左鍵</span><b>招式</b>
+  <span><kbd>J</kbd> / 左鍵</span><b>招式（自動瞄準）</b>
   <span><kbd>E</kbd></span><b>揮手</b>
   <span>滑鼠</span><b>轉鏡頭（Esc 放開滑鼠）</b>
 </div>
 
-<div class="state plate" id="state" hidden></div>
+<div class="wave plate" id="wave" hidden></div>
+<div id="bars"></div>
+<div id="bannerSlot"></div>
 
 <div class="pad" id="pad" hidden>
   <button type="button" id="padJump">跳</button>
@@ -128,9 +158,18 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="load-text" id="loadText" style="margin-top:8px">場景 0.0 MB</div>
     </div>
     <div id="ready" hidden>
-      <p>在競技場遺跡裡自由奔跑、跳上石台、施展角色招式。選角色可隨時在右上角切換。</p>
+      <p>對手分三波從城門、石台、斷牆和樹林躍入遺跡。看準對手出招前的蓄力閃開，再用角色招式反擊。</p>
       <div class="howto" id="howto"></div>
       <div><button class="btn primary" id="go" type="button">開始</button></div>
+    </div>
+    <div id="result" hidden>
+      <p id="resultText"></p>
+      <div class="stats">
+        <div><b id="stKills">0</b><span>擊倒</span></div>
+        <div><b id="stTaken">0</b><span>受到傷害</span></div>
+        <div><b id="stTime">0:00</b><span>用時</span></div>
+      </div>
+      <div><button class="btn primary" id="again" type="button">再玩一次</button></div>
     </div>
   </div>
 </div>
@@ -150,7 +189,7 @@ for (const g of [...new Set(ROSTER.map((c) => c.group))]) {
 $('howto').innerHTML = touch
   ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>按鈕</b><span>跳、招式、衝刺</span>'
   : '<b>WASD／方向鍵</b><span>移動，Shift 衝刺，C 切換慢走</span><b>空白鍵</b><span>跳躍（可跳上矮牆和倒下的門楣）</span>'
-    + '<b>J／滑鼠左鍵</b><span>角色招式，E 揮手</span><b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 放開滑鼠</span>';
+    + '<b>J／滑鼠左鍵</b><span>角色招式（自動瞄準附近的對手），E 揮手</span><b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 放開滑鼠</span>';
 
 const mb = (n) => (n / 1048576).toFixed(1);
 const got = { level: 0, char: 0 };
@@ -159,13 +198,83 @@ const progress = (k, n) => {
   $('loadText').textContent = `場景 ${mb(got.level)} MB · 角色 ${mb(got.char)} MB`;
 };
 
-const STATE = { move: '移動', air: '空中', land: '落地', attack: '招式', emote: '揮手' };
-let last = '';
+const WAVE_NAME = ['第一波', '第二波', '第三波', '第四波'];
+const bars = new Map();
+let lastHp = -1, lastWave = '';
+
+// screen position of a world point (null when behind the camera)
+function toScreen(game, p) {
+  const v = game.camera.position.clone().set(p.x, p.y, p.z).project(game.camera);
+  if (v.z > 1) return null;
+  return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+}
+
+function floatNumber(game, at, text, ouch) {
+  const s = toScreen(game, at);
+  if (!s) return;
+  const el = Object.assign(document.createElement('div'), { className: ouch ? 'num ouch' : 'num', textContent: text });
+  el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+  $('bars').append(el);
+  setTimeout(() => el.remove(), 850);
+}
+
+function banner(title, sub) {
+  const el = document.createElement('div');
+  el.className = 'banner';
+  el.append(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: sub }));
+  $('bannerSlot').replaceChildren(el);
+}
+
+function showResult(won, st) {
+  $('resultText').textContent = won ? '三波對手全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色或再試一次。';
+  $('card').querySelector('h2').textContent = won ? '勝利' : '倒下了';
+  $('stKills').textContent = st.kills;
+  $('stTaken').textContent = st.taken;
+  $('stTime').textContent = `${Math.floor(st.time / 60)}:${String(Math.floor(st.time % 60)).padStart(2, '0')}`;
+  $('loading').hidden = $('ready').hidden = true;
+  $('result').hidden = false;
+  $('card').hidden = false;
+  document.exitPointerLock?.();
+  $('again').focus();
+}
+
 const hud = (game) => {
   const p = game.player;
-  const v = Math.hypot(p.vel.x, p.vel.z);
-  const s = `${STATE[p.state] || p.state} · ${v.toFixed(1)} m/s${p.grounded ? '' : ` · 高 ${(p.pos.y - game.level.terrain(p.pos.x, p.pos.z)).toFixed(1)} m`}`;
-  if (s !== last) $('state').textContent = (last = s);
+  // player health
+  const hp = Math.ceil(p.hp);
+  if (hp !== lastHp) {
+    lastHp = hp;
+    $('hpFill').style.transform = `scaleX(${p.hp / p.maxHp})`;
+    $('hpText').textContent = hp;
+  }
+  // events from the simulation
+  for (const e of game.events.splice(0)) {
+    if (e.type === 'wave') banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`);
+    else if (e.type === 'hit') floatNumber(game, e.at, e.dmg, false);
+    else if (e.type === 'hurt') floatNumber(game, e.at, `-${e.dmg}`, true);
+    else if (e.type === 'won') { banner('勝利', '遺跡重歸平靜'); setTimeout(() => showResult(true, e.stats), 1600); }
+    else if (e.type === 'lost') showResult(false, e.stats);
+    else if (e.type === 'error') banner('載入失敗', e.message);
+  }
+  const alive = game.enemies.filter((x) => x.alive).length;
+  const w = game.wave >= 0 ? `第 <b>${game.wave + 1}</b>／3 波 · 對手 <b>${alive}</b>` : '';
+  if (w !== lastWave) $('wave').innerHTML = (lastWave = w);
+  // health bars over the opponents' heads
+  for (const [f, el] of bars) if (!game.enemies.includes(f)) { el.remove(); bars.delete(f); }
+  for (const f of game.enemies) {
+    let el = bars.get(f);
+    if (!el) {
+      el = Object.assign(document.createElement('div'), { className: 'foe' });
+      el.append(document.createElement('i'));
+      $('bars').append(el);
+      bars.set(f, el);
+    }
+    const s = f.alive && toScreen(game, { x: f.pos.x, y: f.a.root.position.y + f.a.height * 1.12, z: f.pos.z });
+    el.hidden = !s;
+    if (!s) continue;
+    el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    el.firstElementChild.style.transform = `scaleX(${f.hp / f.maxHp})`;
+  }
 };
 
 const game = new Game($('view'), hud);
@@ -182,6 +291,7 @@ async function boot(saved = {}) {
     await game.init(progress);
     const keep = saved.pos ? { x: saved.pos[0], y: saved.pos[1], z: saved.pos[2], yaw: saved.yaw } : null;
     showWho(await game.setCharacter(saved.char || 'anvil', progress, keep));
+    $('hp').hidden = false;
     if (saved.camYaw !== undefined) { game.cam.yaw = saved.camYaw; game.cam.pitch = saved.camPitch; }
     game.step(0, { x: 0, y: 0 });
     game.render();
@@ -203,12 +313,14 @@ function begin() {
   $('card').hidden = true;
   $('keys').hidden = touch;
   $('pad').hidden = !touch;
-  $('state').hidden = false;
+  $('wave').hidden = $('hp').hidden = false;
+  if (game.mode !== 'play') game.newRun();
   game.start();
   game.input.lock();
   $('view').focus();
 }
 $('go').addEventListener('click', begin);
+$('again').addEventListener('click', () => { game.newRun(); begin(); });
 $('view').addEventListener('click', () => { if (playing && !game.input.locked) game.input.lock(); });
 
 sel.addEventListener('change', async () => {

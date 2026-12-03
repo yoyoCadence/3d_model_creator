@@ -49,7 +49,8 @@ THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
 遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／main），共用 `site/js/viewer.js`。
-已發布為**另一個** artifact（網址見 `docs/PROGRESS.md` 遊戲原型段落）；檔案路徑與比較頁相同（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`）。
+已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
+（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`，只產生輸入、和玩家共用控制器。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack})` 固定步進後 `__game.render()` 再截圖。
 HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。
 已發布：https://claude.ai/artifact/6mBLUeDnbfMsJm5KmeanMH（更新時傳這個 `url`，不要另開新的）。

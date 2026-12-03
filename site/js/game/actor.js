@@ -1,8 +1,22 @@
 // A playable character: the GLB, its materials (PBR / toon / ink like the comparison page), spring bones,
 // and a small animation controller (locomotion blend space + one-shot moves with cross-fades).
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF, SpringBones, makeFaceRig, updateFaceRig, toonMaterial, inkMaterial, withFlash, legLength,
   LOCO, BASE_CLIPS, NO_OUTLINE } from '../viewer.js';
+
+// outline per material (one OutlineEffect renders toon and ink characters side by side)
+const OUTLINE = {
+  toon: { thickness: 0.0035, color: [0.12, 0.08, 0.1] },
+  ink: { thickness: 0.0065, color: [0.05, 0.05, 0.06] },
+};
+
+// downloads are shared: several opponents can be the same character, each gets its own skinned copy
+const CACHE = new Map();
+export function loadModel(url, onProgress) {
+  if (!CACHE.has(url)) CACHE.set(url, loadGLTF(url, onProgress).catch((e) => { CACHE.delete(url); throw e; }));
+  return CACHE.get(url);
+}
 
 // Jump clip landmarks (blender/build_character.py jump_keys, 24 fps): take-off f13, apex f19, falling f26,
 // touch-down ~f28, landing absorbed by f30, settled at f40
@@ -116,19 +130,21 @@ export class Animator {
 }
 
 export class Actor {
-  static async load(spec, onProgress) {
-    const gltf = await loadGLTF(spec.url, onProgress);
-    return new Actor(gltf, spec);
+  // url: the full model for the player, LOD1 for opponents (smaller download, same rig and clips)
+  static async load(spec, onProgress, url = spec.url) {
+    return new Actor(await loadModel(url, onProgress), spec);
   }
 
   constructor(gltf, spec) {
     this.spec = spec;
     this.root = new THREE.Group();  // position = feet, rotation.y = facing (glTF front is +Z)
-    this.model = gltf.scene;
+    this.root.rotation.order = 'YXZ';  // yaw first, then a knock-down tilt about the body's own x axis
+    this.model = cloneSkinned(gltf.scene);
     this.root.add(this.model);
     this.flash = { value: 0 };
     this.model.traverse((o) => {
       if (!o.isMesh) return;
+      o.material = o.material.clone();  // per instance: the hit flash must not light up a twin
       o.castShadow = true;
       o.receiveShadow = true;
       o.frustumCulled = false;  // skinned bounds do not follow the animation
@@ -165,7 +181,7 @@ export class Actor {
       const m = o.material;
       if (shading === 'toon') o.material = toonMaterial(m, o.isSkinnedMesh && o.geometry.attributes._facemask ? this.faceRig : null);
       else if (shading === 'ink') o.material = inkMaterial(m);
-      else m.userData.outlineParameters = NO_OUTLINE;
+      o.material.userData.outlineParameters = OUTLINE[shading] || NO_OUTLINE;
       withFlash(o.material, this.flash);
     });
   }
@@ -192,11 +208,23 @@ export class Actor {
     this.flash.value = Math.max(0, this.flash.value - dt * 2.5);
   }
 
+  // ground ring under the feet: ember red marks an opponent
+  marker(color) {
+    const r = this.radius * 1.7;
+    const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.78, r, 40),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+    m.material.userData.outlineParameters = NO_OUTLINE;
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.03;
+    m.renderOrder = 1;
+    this.root.add(m);
+    this.ring = m;
+  }
+
+  // geometry and textures stay cached for the next copy; only per-instance materials go
   dispose() {
     this.root.removeFromParent();
-    this.model.traverse((o) => {
-      o.geometry?.dispose();
-      if (o.material) for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap']) o.material[k]?.dispose();
-    });
+    this.model.traverse((o) => o.material?.dispose());
+    this.ring?.geometry.dispose();
   }
 }
