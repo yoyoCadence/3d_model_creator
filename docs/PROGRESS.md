@@ -286,7 +286,19 @@ Artifact 發布狀態（2026-12-02）：
     - 排查過程：關掉描邊 → 黑塊消失（確定是描邊層）；試深度偏移兩個方向都怪 → 推論出是推的方向相反
     - 對照圖 `assets/renders/godot_ink_compare.png`（網頁水墨 vs Godot 匯入 vs Godot 水墨）
 
+## 遊戲原型（使用者 2026-12-03：「接著做背景，嘗試做一款真正的遊戲，有基本的操作可以做」）
+方向：網頁 3D 第三人稱競技場動作遊戲（three.js，與比較頁共用 viewer 的載入／彈簧骨／命中標註），另開一個 artifact。
+
+37. [x] 段落 46：**遊戲場景「餘燼遺跡」**— `blender/build_level.py` → `assets/level/level.glb`（13 draw call、35,846 tris、1.75 MB）＋`level.json`
+    - 中央沿用 `build_arena.py` 的競技場；64×64 m 高度場（廣場平坦、外圍沙丘、邊緣升高成懸崖）；四條石板路＋火把；
+      北：殘破城門（倒塌的門楣可跳上）、東：有台階的石台（可跳上）、西：L 形斷牆、南：枯樹林＋巨石、外圍 40 顆懸崖巨石、遠山剪影
+    - `level.json`（three.js 座標）：`heightmap`（65×65、1 m 間距）、`colliders`（圓柱／旋轉方塊，65 個）、`platforms`（可站上去的頂面，53 個：
+      競技場地板、矮牆、石台、台階、倒塌門楣）、`bounds_r` 25、出生點
+    - 陷阱：Blender 顏色屬性是**線性**值 → 設計用的 sRGB 色碼要先 `hex_rgb()` 轉換，否則地面整片偏白
+    - 截圖 `assets/renders/level/`
+
 待辦（下一步建議）：
+- 段落 47：玩家操控（移動／跑／跳／攻擊、第三人稱鏡頭、與 level.json 的碰撞）
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
 
 
