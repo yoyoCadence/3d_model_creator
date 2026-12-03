@@ -65,8 +65,9 @@ export class Fx {
     obj.position.copy(from);
     this.scene.add(obj);
     // the comparison page slows projectiles down to read on screen; a game needs them quicker
-    const speed = Math.max(12, spec.speed * 2.2);
-    this.items.push({ kind: 'proj', obj, from: from.clone(), dir: d, speed, travelled: 0, range, hitTest, onEnd, color: spec.color || '#ffe2b0', t: 0, life: Infinity });
+    // (opponents pass their own, slower fixedSpeed)
+    const speed = spec.fixedSpeed ?? Math.max(12, spec.speed * 2.2);
+    this.items.push({ kind: 'proj', obj, from: from.clone(), dir: d, speed, travelled: 0, range, hitTest, onEnd, color: spec.color || '#ffe2b0', t: 0, life: Infinity, tag: spec.tag });
   }
 
   update(dt) {

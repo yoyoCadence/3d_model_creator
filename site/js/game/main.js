@@ -5,25 +5,35 @@ import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
-import { Actor } from './actor.js';
+import { Actor, loadModel } from './actor.js';
 import { Player } from './player.js';
+import { Brain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx } from './fx.js';
 
 export const ROSTER = [
-  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', shading: 'pbr' },
-  { id: 'verdant', name: '翠羽・萊拉', role: '秘法遊俠', group: '奇幻', url: 'assets/models/blender/verdant.glb', shading: 'pbr' },
-  { id: 'sora', name: '蒼嵐・ソラ', role: '風之弓手', group: '動漫', url: 'assets/models/anime-blender/sora.glb', shading: 'toon' },
-  { id: 'kai', name: '緋槍・カイ', role: '炎之槍士', group: '動漫', url: 'assets/models/anime-blender/kai.glb', shading: 'toon' },
-  { id: 'pudding', name: '布丁', role: '甜點魔法少女', group: 'Q版', url: 'assets/models/chibi/pudding.glb', shading: 'pbr' },
-  { id: 'cocoa', name: '可可', role: '巧克力小騎士', group: 'Q版', url: 'assets/models/chibi/cocoa.glb', shading: 'pbr' },
-  { id: 'ironhawk', name: '鐵鷹 MK-II', role: '重裝機甲', group: '機甲', url: 'assets/models/mecha/ironhawk.glb', shading: 'pbr' },
-  { id: 'nightowl', name: '夜梟 RX-9', role: '隱形狙擊機', group: '機甲', url: 'assets/models/mecha/nightowl.glb', shading: 'pbr' },
+  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', lod: 'assets/models/blender/anvil_lod1.glb', shading: 'pbr' },
+  { id: 'verdant', name: '翠羽・萊拉', role: '秘法遊俠', group: '奇幻', url: 'assets/models/blender/verdant.glb', lod: 'assets/models/blender/verdant_lod1.glb', shading: 'pbr' },
+  { id: 'sora', name: '蒼嵐・ソラ', role: '風之弓手', group: '動漫', url: 'assets/models/anime-blender/sora.glb', lod: 'assets/models/anime-blender/sora_lod1.glb', shading: 'toon' },
+  { id: 'kai', name: '緋槍・カイ', role: '炎之槍士', group: '動漫', url: 'assets/models/anime-blender/kai.glb', lod: 'assets/models/anime-blender/kai_lod1.glb', shading: 'toon' },
+  { id: 'pudding', name: '布丁', role: '甜點魔法少女', group: 'Q版', url: 'assets/models/chibi/pudding.glb', lod: 'assets/models/chibi/pudding_lod1.glb', shading: 'pbr' },
+  { id: 'cocoa', name: '可可', role: '巧克力小騎士', group: 'Q版', url: 'assets/models/chibi/cocoa.glb', lod: 'assets/models/chibi/cocoa_lod1.glb', shading: 'pbr' },
+  { id: 'ironhawk', name: '鐵鷹 MK-II', role: '重裝機甲', group: '機甲', url: 'assets/models/mecha/ironhawk.glb', lod: 'assets/models/mecha/ironhawk_lod1.glb', shading: 'pbr' },
+  { id: 'nightowl', name: '夜梟 RX-9', role: '隱形狙擊機', group: '機甲', url: 'assets/models/mecha/nightowl.glb', lod: 'assets/models/mecha/nightowl_lod1.glb', shading: 'pbr' },
   { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/models/voxel/cuberanger.glb', shading: 'pbr' },
   { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/models/voxel/witch.glb', shading: 'pbr' },
-  { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/models/ink/mobai.glb', shading: 'ink' },
-  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', shading: 'ink' },
+  { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/models/ink/mobai.glb', lod: 'assets/models/ink/mobai_lod1.glb', shading: 'ink' },
+  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink' },
 ];
+
+// three waves; opponents use the LOD1 models (same rig and clips, a third of the download)
+const WAVES = [
+  { n: 2, hp: 80, speed: 0.7 },
+  { n: 3, hp: 100, speed: 0.76 },
+  { n: 4, hp: 120, speed: 0.82 },
+];
+const DAMAGE = { hero: 34, foe: 10 };
+const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
 
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
 const SKY = { zenith: '#4c6aa3', horizon: '#efbf8e', ground: '#8a6a52', sun: '#fff0d2' };
@@ -218,6 +228,8 @@ export class Game {
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
     scene.add(new THREE.HemisphereLight('#bcd0ff', '#6a4a32', 0.75));
+    // soft fill: toon / ink characters get no environment light, so in a wall's shadow dark outfits went black
+    scene.add(new THREE.AmbientLight('#ffe2c4', 0.45));
     // the four arena braziers (blender/build_arena.py: radius 6.2 at 45 deg + k * 90 deg)
     this.flicker = [];
     for (let k = 0; k < 4; k++) {
@@ -228,6 +240,12 @@ export class Game {
       this.flicker.push({ L, base: 6, seed: k * 3.1 });
     }
     this.fx = new Fx(scene);
+    // one outline pass for everyone: toon / ink materials carry their own thickness and colour
+    this.outline = new OutlineEffect(r);
+    this.enemies = [];
+    this.events = [];  // drained by the page each frame (HUD, banners, results)
+    this.stats = { kills: 0, taken: 0, time: 0 };
+    this.mode = 'idle';
     this.time = 0;
     this.clock = new THREE.Clock();
     this.resize();
@@ -258,32 +276,215 @@ export class Game {
     this.spec = spec;
     this.scene.add(actor.root);
     const p = (this.player = new Player(actor, this.level));
-    p.onHit = (pl, clip) => this._onHit(pl, clip);
+    p.onHit = (f, clip) => this._onHit(f, clip);
+    if (prev) p.hp = prev.hp;  // switching characters mid-run keeps the damage taken
     const at = keep || prev?.pos || new THREE.Vector3(...this.level.spawns.player);
     p.spawn(at.x, at.y, at.z, keep?.yaw ?? prev?.yaw ?? Math.PI);
+    if (prev && !prev.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
     this.cam.frame(actor.height);
     if (!prev && !keep) this.cam.snap(p);
-    // toon / ink characters get the comparison page's outline pass (the level has none)
-    this.outline = spec.shading === 'pbr' ? null : new OutlineEffect(this.renderer, spec.shading === 'ink'
-      ? { defaultThickness: 0.0065, defaultColor: [0.05, 0.05, 0.06] }
-      : { defaultThickness: 0.0035, defaultColor: [0.12, 0.08, 0.1] });
     return spec;
   }
 
-  // signature move lands: melee = sparks at the weapon hand; ranged = a bolt / arrow / orb flies forward
-  _onHit(pl, clip) {
-    const A = pl.a, fwd = A.forward();
+  // ------------------------------------------------------------------------------------------------
+  // combat
+  // ------------------------------------------------------------------------------------------------
+  reach(f) { return f.a.radius + THREE.MathUtils.clamp(f.a.height * 0.5, 0.7, 1.3); }
+  attackers() { return this.enemies.filter((e) => e.state === 'attack').length; }
+  opponents(f) { return (f.team === 'hero' ? this.enemies : [this.player]).filter((o) => o && o.alive); }
+
+  static inBody(t, p, pad) {
+    return Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.a.radius + pad && p.y > t.pos.y - pad && p.y < t.pos.y + t.a.height + pad;
+  }
+
+  // the signature move's hit frame: melee checks reach + arc in front, ranged launches a projectile
+  _onHit(att, clip) {
+    const A = att.a, fwd = A.forward();
     const ranged = RANGED[clip.name];
     const hand = A.bonePos('handR', 0.6);
+    const color = att.team === 'hero' ? '#ffd27a' : '#ff7a4a';
     if (ranged) {
       const from = hand.clone().addScaledVector(fwd, 0.2);
       from.y = Math.max(from.y, A.root.position.y + A.height * 0.45);
-      this.fx.shoot(from, fwd, ranged, 22, (p) => (this.level.solidAt(p.x, p.y, p.z, 0) ? 'wall' : null));
-    } else {
+      const target = att.team === 'hero' ? (att.aimTarget?.alive ? att.aimTarget : null) : this.player;
+      const dir = target ? target.a.bonePos('chest', 0.6).sub(from).normalize() : fwd;
+      // opponents' shots are slow enough to read and sidestep (the aim line warned during the wind-up)
+      const spec = att.team === 'hero' ? { ...ranged, tag: 'hero' }
+        : { ...ranged, fixedSpeed: ranged.kind === 'orb' ? 7 : 8.5, color: ranged.color || '#ffb08a', tag: 'foe' };
+      this.fx.shoot(from, dir, spec, 26, (p) => {
+        if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
+        return this.opponents(att).find((t) => Game.inBody(t, p, 0.12)) || null;
+      }, (hit) => { if (hit instanceof Player) this._damage(hit, att, dir); });
+      return;
+    }
+    const reach = this.reach(att), wide = WIDE.has(clip.name);
+    let landed = false;
+    for (const t of this.opponents(att)) {
+      const dx = t.pos.x - att.pos.x, dz = t.pos.z - att.pos.z, d = Math.hypot(dx, dz);
+      if (d - t.a.radius > reach) continue;
+      const dy = t.pos.y - att.pos.y;
+      if (dy > A.height * 0.6 || dy < -t.a.height) continue;  // jumped over it / standing far below
+      if (!wide && d > 1e-3 && (dx * fwd.x + dz * fwd.z) / d < Math.cos(THREE.MathUtils.degToRad(70))) continue;
+      this._damage(t, att, new THREE.Vector3(dx, 0, dz).normalize());
+      landed = true;
+    }
+    if (!landed) {  // a whiff still shows where the blow went
       const at = A.root.position.clone().addScaledVector(fwd, A.radius + A.height * 0.32);
       at.y = hand.y;
-      this.fx.sparks(at, '#ffd27a', 26, 0.7);
-      this.fx.pop(at, '#ffc56a');
+      this.fx.sparks(at, color, 12, 0.5);
+    }
+  }
+
+  _damage(t, att, dir) {
+    if (!t.alive || t.invuln > 0) return;
+    const dmg = att.team === 'hero' ? DAMAGE.hero : DAMAGE.foe;
+    t.hp = Math.max(0, t.hp - dmg);
+    const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
+    const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
+    this.fx.sparks(at, color, 44);
+    this.fx.pop(at, color);
+    t.a.flash.value = 0.55;
+    t.a.anim.freeze = att.a.anim.freeze = 0.075;  // hit-stop: both fighters hold for a few frames
+    if (t === this.player) {
+      this.cam.shake = 0.28;
+      t.invuln = 0.9;
+      this.stats.taken += dmg;
+    } else this.cam.shake = Math.max(this.cam.shake, 0.12);
+    if (t.hp <= 0) {
+      t.die(dir, 5);
+      if (t.team === 'foe') this.stats.kills++;
+    } else t.hurt(dir, t === this.player ? 4.5 : 3.5);
+    this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone() });
+  }
+
+  // soft lock-on for the player's attack: the nearest opponent near the stick direction (or the facing)
+  _aim(inp) {
+    const p = this.player, ranged = RANGED[p.a.move?.name];
+    let yaw = p.yaw;
+    if (Math.hypot(inp.x, inp.y) > 0.08) {
+      const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
+      yaw = Math.atan2(fx * inp.y - fz * inp.x, fz * inp.y + fx * inp.x);
+    }
+    let best = null, score = Infinity;
+    for (const e of this.opponents(p)) {
+      const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz);
+      const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw)));
+      if (d > (ranged ? 18 : 4.5) || off > (ranged ? 0.6 : 1.3)) continue;
+      const s = d + off * 3;
+      if (s < score) { score = s; best = e; }
+    }
+    p.aimTarget = best;
+    return best ? Math.atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z) : null;
+  }
+
+  // ------------------------------------------------------------------------------------------------
+  // a run: three waves of opponents leaping in from the gate, the dais, the walls and the grove
+  // ------------------------------------------------------------------------------------------------
+  newRun() {
+    this.run = (this.run || 0) + 1;
+    for (const e of this.enemies) {
+      e.a.dispose();
+      if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
+    }
+    this.enemies = [];
+    this.pending = null;
+    this.wave = -1;
+    this.stats = { kills: 0, taken: 0, time: 0 };
+    this.mode = 'play';
+    this.clearT = 0;
+    const p = this.player;
+    p.hp = p.maxHp;
+    p.invuln = 0;
+    const s = this.level.spawns.player;
+    p.spawn(s[0], s[1], s[2], Math.PI);
+    this.cam.snap(p);
+    this._queueWave();
+  }
+
+  _pickWave(k) {
+    const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
+    return pool.slice(0, WAVES[k].n);
+  }
+
+  _queueWave() {
+    const k = this.wave + 1;
+    if (k >= WAVES.length) {
+      this.mode = 'won';
+      this.events.push({ type: 'won', stats: { ...this.stats } });
+      return;
+    }
+    this.wave = k;
+    if (k > 0) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);  // breather between waves
+    const run = this.run, specs = this.nextSpecs || this._pickWave(k);
+    const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
+    this.pending = W;
+    this.events.push({ type: 'wave', k: k + 1, total: WAVES.length, n: W.n });
+    Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url))).then((actors) => {
+      if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
+      W.actors = actors;
+    }).catch((e) => this.events.push({ type: 'error', message: e.message }));
+    // download the following wave while this one is fought
+    this.nextSpecs = k + 1 < WAVES.length ? this._pickWave(k + 1) : null;
+    for (const c of this.nextSpecs || []) loadModel(c.lod || c.url).catch(() => {});
+  }
+
+  _spawnWave(W) {
+    const p = this.player;
+    const spots = this.level.spawns.enemies.map((s) => ({ s, d: Math.hypot(s[0] - p.pos.x, s[2] - p.pos.z) }))
+      .sort((a, b) => b.d - a.d).map((x) => x.s);
+    W.actors.forEach((actor, i) => {
+      const s = spots[i % spots.length], j = Math.floor(i / spots.length);
+      // land between the spawn point and the player, a few metres in, so the fight comes to the arena
+      const x = s[0] * 0.72 + (j ? 1.6 : 0), z = s[2] * 0.72 + (j ? 1.6 : 0);
+      const f = new Player(actor, this.level);
+      f.team = 'foe';
+      f.hp = f.maxHp = W.hp;
+      f.lead = 0.68;                 // a clear wind-up the player can read and dodge
+      f.speedScale = W.speed;
+      f.onHit = (a, clip) => this._onHit(a, clip);
+      actor.marker('#ff5a36');
+      this.scene.add(actor.root);
+      f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), 3.5);
+      f.brain = new Brain(f, this);
+      this.enemies.push(f);
+      this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
+    });
+    this.pending = null;
+  }
+
+  // ranged opponents show a thin aim line from the weapon hand to the player while they wind up
+  _aimLines() {
+    for (const e of this.enemies) {
+      const S = e.a.anim.shot, winding = e.alive && e.brain.ranged && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT;
+      if (!winding) { if (e.aimLine) e.aimLine.visible = false; continue; }
+      if (!e.aimLine) {
+        const m = new THREE.LineBasicMaterial({ color: '#ff5a36', transparent: true, depthWrite: false, fog: false });
+        m.userData.outlineParameters = NO_OUTLINE;
+        e.aimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), m);
+        e.aimLine.frustumCulled = false;
+        this.scene.add(e.aimLine);
+      }
+      const a = e.a.bonePos('handR', 0.6), b = this.player.a.bonePos('chest', 0.6);
+      e.aimLine.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z);
+      e.aimLine.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z);
+      e.aimLine.geometry.attributes.position.needsUpdate = true;
+      e.aimLine.material.opacity = 0.35 + 0.5 * (S.t / e.atk.hitT);  // brightens as the shot nears
+      e.aimLine.visible = true;
+    }
+  }
+
+  // keep bodies from overlapping (the level pushes each one out of walls on its own update)
+  _separate() {
+    const all = [this.player, ...this.enemies].filter((f) => f.alive);
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+        const R = a.a.radius + b.a.radius;
+        if (d >= R || d < 1e-4 || Math.abs(a.pos.y - b.pos.y) > 1) continue;
+        const k = (R - d) / d / 2;
+        a.pos.x -= dx * k; a.pos.z -= dz * k;
+        b.pos.x += dx * k; b.pos.z += dz * k;
+      }
     }
   }
 
@@ -292,10 +493,35 @@ export class Game {
     const p = this.player;
     if (!p) return;
     this.time += dt;
+    if (inp.attack && p.alive) inp = { ...inp, aimYaw: this._aim(inp) };
     p.update(dt, inp, this.cam.yaw);
-    const moving = Math.hypot(inp.x, inp.y) > 0.1;
-    const L = new THREE.Vector3().copy(SUN_DIR);
+    const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
+    for (const e of this.enemies) {
+      e.update(dt, e.brain.think(dt), 0);
+      e.a.update(dt, e.animSpeed, L, this.time);
+      if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
+    }
+    this._separate();
+    this._aimLines();
+    for (const e of this.enemies.filter((x) => x.gone)) {
+      e.a.dispose();
+      if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
+    }
+    this.enemies = this.enemies.filter((x) => !x.gone);
+    if (this.mode === 'play') {
+      this.stats.time += dt;
+      if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
+      if (!this.pending && this.enemies.every((e) => !e.alive)) {
+        this.clearT += dt;
+        if (this.clearT > 1.4) { this.clearT = 0; this._queueWave(); }
+      }
+      if (!p.alive && p.stateT > 1.8) {
+        this.mode = 'lost';
+        this.events.push({ type: 'lost', stats: { ...this.stats } });
+      }
+    }
+    const moving = Math.hypot(inp.x, inp.y) > 0.1;
     this.cam.update(dt, p, moving);
     this.sky.position.copy(this.camera.position);
     this.fx.update(dt);
@@ -309,8 +535,7 @@ export class Game {
   }
 
   render() {
-    if (this.outline) this.outline.render(this.scene, this.camera);
-    else this.renderer.render(this.scene, this.camera);
+    this.outline.render(this.scene, this.camera);
   }
 
   start() {

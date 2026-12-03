@@ -118,11 +118,14 @@ export class Level {
     return true;
   }
 
-  // is a point inside solid level geometry (camera collision): terrain or any shape, grown by `pad`
-  solidAt(x, y, z, pad) {
+  // is a point inside solid level geometry: terrain, any shape grown by `pad`, or the ring of rim cliffs
+  // (big rocks past bounds_r with no colliders of their own). thin = false lets the camera pass torch posts.
+  solidAt(x, y, z, pad, thin = true) {
     if (y < this.terrain(x, z) + pad) return true;
+    if (Math.hypot(x, z) > this.boundsR + 2.5) return true;
     for (const list of [this.colliders, this.platforms]) {
       for (const s of list) {
+        if (!thin && s.type === 'cyl' && s.r < 0.2) continue;
         if (y > s.y1 + pad || y < s.y0 - pad) continue;
         if (Level.inside(s, x, z, pad)) return true;
       }

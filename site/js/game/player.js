@@ -1,5 +1,6 @@
-// Third-person character controller: camera-relative movement, jump with clip phase driven by the
-// vertical velocity, landing recovery, signature-move attack with its annotated hit frame, emote.
+// Character controller shared by the player and the opponents (their AI feeds it the same kind of input):
+// camera-relative movement, jump with clip phase driven by the vertical velocity, landing recovery,
+// signature-move attack with its annotated hit frame, emote, stagger, knock-down.
 import * as THREE from 'three';
 import { JUMP } from './actor.js';
 
@@ -25,19 +26,32 @@ export class Player {
     this.stateT = 0;
     this.visY = 0;
     this.animSpeed = 0;
-    this.onHit = null;  // (player, clip) => void, at the signature move's annotated hit frame
+    this.onHit = null;  // (fighter, clip) => void, at the signature move's annotated hit frame
+    this.team = 'hero';
+    this.hp = this.maxHp = 100;
+    this.invuln = 0;      // seconds of i-frames left after a hit
+    this.lead = 0.42;     // press -> blow lands (opponents telegraph theirs longer)
+    this.speedScale = 1;
+    this.tilt = 0;        // knock-down: fall backwards about the body's x axis
+    this.gone = false;    // fully faded after a knock-down
   }
 
-  spawn(x, y, z, yaw = 0) {
+  get alive() { return this.state !== 'dead'; }
+
+  // drop = metres above the ground (opponents arrive by leaping in)
+  spawn(x, y, z, yaw = 0, drop = 0) {
     this.pos.set(x, y, z);
-    this.pos.y = this.level.groundAt(x, z, y + 1, PHYS.step, this.a.radius * 0.5);
+    this.pos.y = this.level.groundAt(x, z, y + 1, PHYS.step, this.a.radius * 0.5) + drop;
     this.visY = this.pos.y;
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.yaw = yaw;
     this.grounded = true;
+    this.tilt = 0;
+    this.gone = false;
     this._set('move');
     this.a.anim.loco(0);
+    if (drop > 0) this._leaveGround(0);
     this._apply();
     this.a.root.updateMatrixWorld(true);
     this.a.springs.reset();
@@ -53,6 +67,7 @@ export class Player {
   get free() {
     const S = this.a.anim.shot;
     if (this.state === 'move' || this.state === 'emote') return true;
+    if (this.state === 'hurt' || this.state === 'dead') return false;
     if (this.state === 'land') return this.stateT > (this.hardLanding ? 0.25 : 0.06);
     if (this.state === 'attack') return S && S.name === this.atk.clip.name && S.t >= this.atk.cancelAt;
     return false;
@@ -61,6 +76,8 @@ export class Player {
   update(dt, inp, camYaw) {
     const A = this.a, G = A.gait, L = this.level, anim = A.anim;
     this.stateT += dt;
+    this.invuln = Math.max(0, this.invuln - dt);
+    if (this.state === 'dead') inp = { x: 0, y: 0 };
     // camera-relative intent: forward = away from the camera on the ground plane
     const mag = Math.min(1, Math.hypot(inp.x, inp.y));
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
@@ -89,13 +106,21 @@ export class Player {
     if (this.state === 'emote' && anim.shot?.name !== 'Wave') this._set('move');
     if (this.state === 'attack' && (!anim.shot || anim.shot.name !== this.atk.clip.name)) this._set('move');
     if (this.state === 'land' && (!anim.shot || anim.shot.done)) this._set('move');
+    if (this.state === 'hurt' && (anim.shot?.name !== 'Hit' || this.stateT > 0.5)) {
+      if (anim.shot?.name === 'Hit') anim.loco(0.15);
+      this._set('move');
+    }
+    if (this.state === 'move' && !wantsMove && inp.face !== undefined && inp.face !== null) {  // AI: square up to the target
+      this.yaw = turnTo(this.yaw, inp.face, 1 - Math.exp(-8 * dt));
+    }
 
     // --- horizontal motion ---------------------------------------------------------------------------
     const mobile = this.state === 'move' || this.state === 'air' || this.state === 'emote';
-    const top = inp.walk ? G.walk : inp.sprint ? G.sprint : G.run;
+    const top = (inp.walk ? G.walk : inp.sprint ? G.sprint : G.run) * this.speedScale;
     const target = mobile && wantsMove ? mag * top : 0;
     let k;
     if (!this.grounded) k = 2.2;                      // a little air control
+    else if (this.state === 'hurt' || this.state === 'dead') k = 5;  // slide out the knock-back
     else if (this.state === 'attack') k = 16;          // plant the feet
     else k = target > this.vel.length() ? 9 : 13;      // accelerate / brake
     const f = 1 - Math.exp(-k * dt);
@@ -144,8 +169,31 @@ export class Player {
   }
 
   _apply() {
-    this.a.root.position.set(this.pos.x, this.visY, this.pos.z);
-    this.a.root.rotation.y = this.yaw;
+    if (this.state === 'dead') {  // topple backwards, lie still, sink away
+      const t = this.stateT;
+      this.tilt = (Math.PI / 2) * Math.min(1, Math.max(0, (t - 0.15) / 0.45)) ** 2;
+      this.sink = Math.max(0, t - 1.8) * 0.5;
+      this.gone = t > 3.2;
+    } else this.sink = 0;
+    this.a.root.position.set(this.pos.x, this.visY - (this.sink || 0), this.pos.z);
+    this.a.root.rotation.set(-this.tilt, this.yaw, 0);
+  }
+
+  // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
+  hurt(dir, power = 4) {
+    if (!this.alive) return;
+    this.vel.set(dir.x * power, 0, dir.z * power);
+    this.yaw = Math.atan2(-dir.x, -dir.z);
+    this.a.anim.play('Hit', { fade: 0.05, speed: 1.25 });
+    this._set('hurt');
+  }
+
+  die(dir, power = 5) {
+    if (!this.alive) return;
+    this.vel.set(dir.x * power, 0, dir.z * power);
+    this.yaw = Math.atan2(-dir.x, -dir.z);
+    this.a.anim.play('Hit', { fade: 0.05, speed: 0.8, hold: true });
+    this._set('dead');
   }
 
   _jump() {
@@ -158,7 +206,7 @@ export class Player {
   _leaveGround(vy) {  // walked off an edge
     this.grounded = false;
     this.vy = vy;
-    if (this.state !== 'attack') {
+    if (this.state !== 'attack' && this.state !== 'hurt' && this.state !== 'dead') {
       this.a.anim.play('Jump', { from: JUMP.apex, speed: 0, fade: 0.2, hold: true });
       this._set('air');
     }
@@ -169,7 +217,7 @@ export class Player {
     this.grounded = true;
     this.vy = 0;
     const anim = this.a.anim;
-    if (this.state === 'attack') return;
+    if (this.state === 'attack' || this.state === 'hurt' || this.state === 'dead') return;
     this.hardLanding = impact > 12;
     if (anim.shot?.name === 'Jump') {  // continue the same clip: touch-down -> absorb -> settle
       anim.shot.t = Math.max(anim.shot.t, JUMP.touch);
@@ -185,10 +233,10 @@ export class Player {
   // ~0.4 s after the press, fire onHit at the annotated frame
   _attack(yaw, aimYaw) {
     const clip = this.a.move;
-    if (yaw !== null) this.yaw = yaw;
-    else if (aimYaw !== undefined && aimYaw !== null) this.yaw = aimYaw;
+    if (aimYaw !== undefined && aimYaw !== null) this.yaw = aimYaw;  // lock-on wins over the raw stick
+    else if (yaw !== null) this.yaw = yaw;
     const hitT = clip.userData?.hit ?? 0.45 * clip.duration;
-    const speed = THREE.MathUtils.clamp(hitT / 0.42, 1, 2.2);
+    const speed = THREE.MathUtils.clamp(hitT / this.lead, 0.8, 2.2);
     this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT) };
     this.a.anim.play(clip.name, { fade: 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
     this.vel.multiplyScalar(0.3);
