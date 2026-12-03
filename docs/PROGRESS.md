@@ -278,9 +278,16 @@ Artifact 發布狀態（2026-12-02）：
       用 `DisplayServer.window_set_size()` 改解析度會讓相機比例不一致 → 用 `--resolution`
     - 下載 zip 的 `godot/` 附四個檔（spring／toon 兩支腳本＋兩個 shader），README 說明
 
+36. [x] 段落 45：**Godot 水墨 shader**＋**描邊修正**
+    - `ink.gdshader`：亮度 → 墨色／宣紙、只保留真正的紅、三階 0.235／0.588／1.0、宣紙顆粒、`wash_floor` 0.35 自發光（陰影是淡墨不是黑）；
+      `apply_toon.gd` 加 `style = "toon" | "ink"`（ink 預設描邊 0.0065、近黑色）；GLB 材質是雙面 → 兩個 shader 都 `cull_disabled`
+    - **描邊 bug（段落 44 也受影響）**：Godot 渲染到貼圖時 y 翻轉，`PROJECTION_MATRIX[1][1] < 0` → 線寬換算是負的、外殼往內縮，
+      薄布料內層的背面穿到正面 → 袖子／傘面整片黑。修正：`abs()`，並改成移動模型空間的 `VERTEX`（不直接寫 `POSITION`）
+    - 排查過程：關掉描邊 → 黑塊消失（確定是描邊層）；試深度偏移兩個方向都怪 → 推論出是推的方向相反
+    - 對照圖 `assets/renders/godot_ink_compare.png`（網頁水墨 vs Godot 匯入 vs Godot 水墨）
+
 待辦（下一步建議）：
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
-- Godot 版水墨 shader（比較頁的 ink 模式）
 
 
 ## 決策紀錄

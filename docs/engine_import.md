@@ -63,10 +63,14 @@ python3 tools/export/clip_events.py assets/models/chibi/cocoa.glb --json cocoa.e
   - 修改器結果只在 `skeleton_updated` 訊號當下可讀（Godot 4.3 起的設計），在其他時間讀骨骼姿勢會是未修改的值
   - 碰撞：依 `col_*`（球）／`cap_*`（膠囊）的位置與名字裡的半徑建立 SpringBoneCollision 節點
 - LOD：Godot 4 匯入時會自動產生網格 LOD（預設開啟）；也可用 visibility range 自己切換 `_lod1`／`_lod2`。
-- 卡通渲染：把 `tools/engine/godot/apply_toon.gd`（zip 的 `godot/` 裡也有，旁邊放 `toon.gdshader`、`toon_outline.gdshader`）
-  加成角色的子節點 → 所有 StandardMaterial3D 換成與比較頁相同的卡通 shader：半 Lambert 三階色帶（0.353／0.686／1.0）、
-  fresnel 輪廓光、反向外殼描邊（依深度放大，螢幕上粗細固定）。已在 Godot 4.4.1（OpenGL／Xvfb）實際渲染比對：
-  `assets/renders/godot_toon_compare.png`。臉部 SDF 陰影需要 `_FACEMASK`，而它**沒有**被匯入（實測），
+- 卡通／水墨渲染：把 `tools/engine/godot/apply_toon.gd`（zip 的 `godot/` 裡也有，旁邊放 `toon.gdshader`、`ink.gdshader`、
+  `toon_outline.gdshader`）加成角色的子節點 → 所有 StandardMaterial3D 換成與比較頁相同的 shader：
+  - `style = "toon"`：半 Lambert 三階色帶（0.353／0.686／1.0）、fresnel 輪廓光、描邊 0.0035
+  - `style = "ink"`：亮度 → 墨色到宣紙、只保留真正的紅（朱紅）、三階（0.235／0.588／1.0）、宣紙顆粒、淡墨陰影底（`wash_floor`，陰影不會全黑）、描邊 0.0065
+  - 描邊：反向外殼，依深度放大 → 螢幕上粗細固定（與 three.js OutlineEffect 同單位）
+  - 已在 Godot 4.4.1（OpenGL／Xvfb）實際渲染比對：`assets/renders/godot_toon_compare.png`、`godot_ink_compare.png`
+  - 自己寫描邊 shader 的陷阱：Godot 渲染到貼圖時 y 翻轉，`PROJECTION_MATRIX[1][1]` 是**負數** → 用它換算線寬要取 `abs()`，
+    否則外殼往內縮，薄布料（袖子、傘面）內層的背面會穿到正面變成黑塊臉部 SDF 陰影需要 `_FACEMASK`，而它**沒有**被匯入（實測），
   需要時改用頂點色或第二組 UV 傳遞。
 - 無頭模式注意：headless 用的是虛擬渲染器，`Mesh.surface_get_arrays()` 讀回網格會卡住——驗證腳本不要讀頂點資料。
 
