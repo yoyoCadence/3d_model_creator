@@ -1,0 +1,119 @@
+// Sound effects synthesised with WebAudio (no sound files to download or license): noise bursts through
+// filters for swings and impacts, pitched sweeps for jumps and shots, a two-note horn for each wave.
+// The context starts on the first click (browsers only allow audio after the player interacts).
+
+export class Sfx {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = (this.ctx = new AC());
+      this.master = ctx.createGain();
+      this.master.gain.value = 0.55;
+      const comp = ctx.createDynamicsCompressor();  // many hits at once must not clip
+      this.master.connect(comp).connect(ctx.destination);
+      const n = ctx.sampleRate;
+      this.noise = ctx.createBuffer(1, n, n);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.55;
+  }
+
+  // ---- building blocks --------------------------------------------------------------------------
+  _env(g, t, a, d, peak) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+
+  _noise(t, { dur = 0.2, type = 'bandpass', f0 = 1000, f1 = f0, q = 1, vol = 0.5, attack = 0.005 } = {}) {
+    const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise;
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    this._env(g, t, attack, dur, vol);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + dur + attack + 0.05);
+  }
+
+  _tone(t, { dur = 0.2, type = 'sine', f0 = 440, f1 = f0, vol = 0.3, attack = 0.005, lp = 0 } = {}) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    this._env(g, t, attack, dur, vol);
+    let out = o;
+    if (lp) {
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      out = o.connect(f);
+    }
+    out.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + dur + attack + 0.05);
+  }
+
+  // ---- the game's sounds ------------------------------------------------------------------------
+  // vol: 0..1 (callers fade far-away sounds); kind: projectile flavour for 'shoot'
+  play(name, vol = 1, kind = '') {
+    if (!this.ctx || this.muted || vol <= 0.01) return;
+    const t = this.ctx.currentTime + 0.005, v = vol;
+    switch (name) {
+      case 'swing':  // whoosh
+        this._noise(t, { dur: 0.2, f0: 700, f1: 2600, q: 1.4, vol: 0.35 * v, attack: 0.04 });
+        break;
+      case 'hit':  // crack + body thump
+        this._noise(t, { dur: 0.09, type: 'highpass', f0: 1800, vol: 0.5 * v });
+        this._tone(t, { dur: 0.16, f0: 150, f1: 55, vol: 0.6 * v });
+        break;
+      case 'hurt':  // heavier, duller: the player got hit
+        this._noise(t, { dur: 0.22, type: 'lowpass', f0: 900, f1: 200, vol: 0.55 * v });
+        this._tone(t, { dur: 0.25, type: 'triangle', f0: 110, f1: 40, vol: 0.6 * v });
+        break;
+      case 'kill':  // low boom with a falling tail
+        this._tone(t, { dur: 0.6, f0: 90, f1: 30, vol: 0.6 * v });
+        this._noise(t, { dur: 0.5, type: 'lowpass', f0: 600, f1: 80, vol: 0.4 * v, attack: 0.01 });
+        break;
+      case 'jump':
+        this._tone(t, { dur: 0.12, type: 'triangle', f0: 260, f1: 480, vol: 0.18 * v });
+        break;
+      case 'land':
+        this._noise(t, { dur: 0.1, type: 'lowpass', f0: 500, f1: 150, vol: 0.35 * v });
+        break;
+      case 'shoot':
+        if (kind === 'arrow') this._noise(t, { dur: 0.12, f0: 3000, f1: 1200, q: 3, vol: 0.4 * v });
+        else if (kind === 'orb') this._tone(t, { dur: 0.3, type: 'sine', f0: 520, f1: 980, vol: 0.25 * v });
+        else this._tone(t, { dur: 0.18, type: 'sawtooth', f0: 1400, f1: 180, vol: 0.18 * v, lp: 3000 });  // beam / tracer zap
+        break;
+      case 'wave':  // war horn: two notes
+        this._tone(t, { dur: 0.55, type: 'sawtooth', f0: 220, f1: 218, vol: 0.22 * v, attack: 0.06, lp: 900 });
+        this._tone(t + 0.5, { dur: 0.8, type: 'sawtooth', f0: 330, f1: 326, vol: 0.22 * v, attack: 0.06, lp: 1000 });
+        break;
+      case 'won':
+        [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));
+        break;
+      case 'lost':
+        [440, 392, 349, 330].forEach((f, i) => this._tone(t + i * 0.22, { dur: 0.45, type: 'triangle', f0: f, vol: 0.22 * v }));
+        break;
+      case 'click':
+        this._tone(t, { dur: 0.05, type: 'square', f0: 900, f1: 700, vol: 0.08 * v, lp: 2500 });
+        break;
+      default:
+    }
+  }
+}
