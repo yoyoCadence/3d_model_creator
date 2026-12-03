@@ -269,8 +269,18 @@ Artifact 發布狀態（2026-12-02）：
     - `check_helper.gd`：10 隻角色每隻 2–19 條鏈＋7 碰撞體，拖動時鏈尖擺動 0.27–0.83 m；`run.sh` 一併執行
     - 比較頁下載 zip 附 `godot/spring_bones_from_names.gd`（artifact 以 `engine/spring_bones_from_names.gd` 提供），README 說明用法
 
+35. [x] 段落 44：**Godot 卡通渲染**＋**Godot 實際出圖**
+    - `toon.gdshader`（`light()` 半 Lambert 三階、陰影壓到最低階、fresnel 輪廓光）＋`toon_outline.gdshader`（cull_front 反向外殼，
+      依 view 深度放大 → 螢幕上固定粗細）＋`apply_toon.gd`（`@tool`，把 StandardMaterial3D 換成 ShaderMaterial、貼圖照抄）
+    - 出圖：`xvfb-run godot --audio-driver Dummy --rendering-driver opengl3 --resolution 480x600 --script res://render_shot.gd`
+      （Mesa llvmpipe，OpenGL 4.5）；`run.sh` 有 xvfb 時一併出 PBR／卡通兩張；對照圖 `assets/renders/godot_toon_compare.png`
+    - 陷阱：**`@tool` 腳本的型別推斷錯誤（`var x := 回傳 Variant 的呼叫`）在 `--script` 模式下不報錯而是卡死** → 型別寫明；
+      用 `DisplayServer.window_set_size()` 改解析度會讓相機比例不一致 → 用 `--resolution`
+    - 下載 zip 的 `godot/` 附四個檔（spring／toon 兩支腳本＋兩個 shader），README 說明
+
 待辦（下一步建議）：
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
+- Godot 版水墨 shader（比較頁的 ink 模式）
 
 
 ## 決策紀錄
