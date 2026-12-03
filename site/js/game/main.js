@@ -7,9 +7,9 @@ import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
 import { Actor, loadModel } from './actor.js';
 import { Player } from './player.js';
-import { Brain } from './ai.js';
+import { Brain, BossBrain } from './ai.js';
 import { FollowCam } from './camera.js';
-import { Fx } from './fx.js';
+import { Fx, shockR } from './fx.js';
 
 export const ROSTER = [
   { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', lod: 'assets/models/blender/anvil_lod1.glb', shading: 'pbr' },
@@ -26,13 +26,16 @@ export const ROSTER = [
   { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink' },
 ];
 
-// three waves; opponents use the LOD1 models (same rig and clips, a third of the download)
-const WAVES = [
+// three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
+export const WAVES = [
   { n: 2, hp: 80, speed: 0.7 },
   { n: 3, hp: 100, speed: 0.76 },
   { n: 4, hp: 120, speed: 0.82 },
+  { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
 const DAMAGE = { hero: 34, foe: 10 };
+// boss: beam 16, slam landing on top 26, shockwave ring 18 (7 m out in 0.7 s; jump or dodge it)
+const BOSS = { beam: 16, crush: 26, ring: 18, R: 7, ringT: 0.7, minions: 2, minionHp: 60 };
 const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
 
 // signature move per character and how it reaches (shown on the select cards)
@@ -255,6 +258,8 @@ export class Game {
     // one outline pass for everyone: toon / ink materials carry their own thickness and colour
     this.outline = new OutlineEffect(r);
     this.enemies = [];
+    this.shocks = [];      // boss shockwave rings in flight
+    this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.events = [];  // drained by the page each frame (HUD, banners, results)
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0 };
     this.mode = 'idle';
@@ -363,9 +368,9 @@ export class Game {
     return null;
   }
 
-  _damage(t, att, dir) {
+  _damage(t, att, dir, amount = null) {
     if (!t.alive || t.invuln > 0) return;
-    const dmg = att.team === 'hero' ? DAMAGE.hero : DAMAGE.foe;
+    const dmg = amount ?? att.dmg ?? DAMAGE[att.team];
     t.hp = Math.max(0, t.hp - dmg);
     const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
@@ -378,6 +383,10 @@ export class Game {
       t.invuln = 0.9;
       this.stats.taken += dmg;
     } else this.cam.shake = Math.max(this.cam.shake, 0.12);
+    if (t.boss && !t.summoned && t.hp > 0 && t.hp <= t.maxHp / 2) {
+      t.summoned = true;
+      this._summon(BOSS.minions);
+    }
     if (t.hp <= 0) {
       t.die(dir, 5);
       if (t.team === 'foe') {
@@ -426,6 +435,8 @@ export class Game {
     }
     this.enemies = [];
     this.pending = null;
+    this.shocks = [];
+    this.summoning = 0;
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0 };
     this.mode = 'idle';
@@ -440,6 +451,8 @@ export class Game {
   }
 
   _pickWave(k) {
+    // the boss is a giant mecha (the other one when the player is a mecha)
+    if (WAVES[k].boss) return [ROSTER.find((c) => c.id === (this.spec.id === 'ironhawk' ? 'nightowl' : 'ironhawk'))];
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
     // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
     const maxRanged = k + 1 < WAVES.length ? 1 : 2, pick = [];
@@ -464,8 +477,8 @@ export class Game {
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
     this.pending = W;
-    this.events.push({ type: 'wave', k: k + 1, total: WAVES.length, n: W.n });
-    Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url))).then((actors) => {
+    this.events.push({ type: 'wave', k: k + 1, total: WAVES.length, n: W.n, boss: W.boss ? specs[0].name : null });
+    Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url, W.scale || 1))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
     }).catch((e) => this.events.push({ type: 'error', message: e.message }));
@@ -492,10 +505,79 @@ export class Game {
       this.scene.add(actor.root);
       f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), 3.5);
       f.brain = new Brain(f, this);
+      if (W.boss) {
+        f.boss = f.armor = true;
+        f.dmg = BOSS.beam;
+        f.lead = 0.8;
+        f.dodgeCd = Infinity;
+        f.brain = new BossBrain(f, this);
+        f.onLand = (b, leap) => { if (leap) this._shock(b); };
+      }
       this.enemies.push(f);
       this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
     });
-    this.pending = null;
+    if (!W.summon) this.pending = null;
+  }
+
+  // the boss calls in help at half health: two random opponents leap in (already cached LOD models)
+  _summon(n) {
+    const run = this.run, specs = ROSTER.filter((c) => c.id !== this.spec.id && c.reach !== 'ranged')
+      .sort(() => Math.random() - 0.5).slice(0, n);
+    this.summoning++;
+    this.events.push({ type: 'summon', n });
+    Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url))).then((actors) => {
+      this.summoning--;
+      if (this.run !== run || this.mode !== 'play') return actors.forEach((a) => a.dispose());
+      this._spawnWave({ actors, hp: BOSS.minionHp, speed: 0.8, summon: true });
+    }).catch((e) => { this.summoning--; this.events.push({ type: 'error', message: e.message }); });
+  }
+
+  // boss slam, step 1: crouch and mark the landing spot (Player.slam leaps when the wind-up ends)
+  bossSlam(f, x, z) {
+    f.slam(x, z, 0.75);
+    const y = this.level.groundAt(x, z, f.pos.y + 1, 0.36, 0) + 0.04;
+    f.mark = this.fx.target(new THREE.Vector3(x, y, z), f.a.radius + 0.9);
+    this.events.push({ type: 'charge', at: f.pos.clone() });
+  }
+
+  // step 2, on landing: crush whoever is underneath, then send the shockwave ring out
+  _shock(f) {
+    if (f.mark) f.mark.life = 0;
+    f.mark = null;
+    const at = f.pos.clone(), P = this.player;
+    this.fx.shockwave(at.clone().setY(at.y + 0.06), BOSS.R, BOSS.ringT);
+    this.fx.sparks(at.clone().setY(at.y + 0.1), '#cbb497', 40, 1.6, { dust: true });
+    this.shocks.push({ x: at.x, z: at.z, y: at.y, t: 0, att: f, done: false });
+    this.events.push({ type: 'slam', at });
+    const d = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
+    this.cam.shake = Math.max(this.cam.shake, 0.35 * Math.max(0.3, 1 - d / 20));
+    if (d < f.a.radius + P.a.radius + 0.4 && P.alive && P.grounded) {
+      if (P.state === 'dodge') this._evade(P);
+      else this._damage(P, f, new THREE.Vector3(P.pos.x - at.x, 0, P.pos.z - at.z).normalize(), BOSS.crush);
+    }
+  }
+
+  // shockwave rings: the hero is hit as the rim sweeps past, unless in the air or mid-dodge
+  _shocks(dt) {
+    const P = this.player;
+    for (const w of this.shocks) {
+      w.t += dt;
+      if (w.done || !P.alive) continue;
+      const r = shockR(BOSS.R, w.t / BOSS.ringT), d = Math.hypot(P.pos.x - w.x, P.pos.z - w.z);
+      if (Math.abs(d - r) > 0.45) {
+        if (r > d + 0.45) w.done = true;  // already swept past
+        continue;
+      }
+      w.done = true;
+      if (P.grounded && P.pos.y - w.y > 0.6) continue;  // standing up on the dais / a wall: it rolls past below
+      if (!P.grounded && P.pos.y - this.level.terrain(P.pos.x, P.pos.z) > 0.3) {  // jumped over the rim
+        this.stats.evades++;
+        this.events.push({ type: 'evade', team: 'hero', at: P.a.bonePos('chest', 0.6) });
+      }
+      else if (P.state === 'dodge') this._evade(P);
+      else this._damage(P, w.att, new THREE.Vector3(P.pos.x - w.x, 0, P.pos.z - w.z).normalize(), BOSS.ring);
+    }
+    this.shocks = this.shocks.filter((w) => w.t < BOSS.ringT);
   }
 
   // ranged opponents show a thin aim line from the weapon hand to the player while they wind up
@@ -546,9 +628,11 @@ export class Game {
       e.update(dt, e.brain.think(dt), 0);
       e.a.update(dt, e.animSpeed, L, this.time);
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
+      if (e.mark && (!e.alive || e.state !== 'charge' && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
     this._separate();
     this._aimLines();
+    this._shocks(dt);
     for (const f of [p, ...this.enemies]) {  // state changes the page turns into sounds
       if (f.state !== f._ps) {
         const at = f.pos.clone(), team = f.team;
@@ -570,7 +654,7 @@ export class Game {
     if (this.mode === 'play') {
       this.stats.time += dt;
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
-      if (!this.pending && this.enemies.every((e) => !e.alive)) {
+      if (!this.pending && !this.summoning && this.enemies.every((e) => !e.alive)) {
         this.clearT += dt;
         if (this.clearT > 1.4) { this.clearT = 0; this._queueWave(); }
       }

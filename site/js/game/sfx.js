@@ -108,9 +108,23 @@ export class Sfx {
         else if (kind === 'orb') this._tone(t, { dur: 0.3, type: 'sine', f0: 520, f1: 980, vol: 0.25 * v });
         else this._tone(t, { dur: 0.18, type: 'sawtooth', f0: 1400, f1: 180, vol: 0.18 * v, lp: 3000 });  // beam / tracer zap
         break;
-      case 'wave':  // war horn: two notes
+      case 'wave':  // war horn: two notes (the boss gets a low, falling third)
+        if (kind === 'boss') {
+          [[0, 147], [0.45, 139], [0.9, 98]].forEach(([d, f]) =>
+            this._tone(t + d, { dur: 0.7, type: 'sawtooth', f0: f, f1: f * 0.98, vol: 0.26 * v, attack: 0.08, lp: 700 }));
+          this._noise(t, { dur: 1.6, type: 'lowpass', f0: 200, f1: 60, vol: 0.25 * v, attack: 0.3 });
+          break;
+        }
         this._tone(t, { dur: 0.55, type: 'sawtooth', f0: 220, f1: 218, vol: 0.22 * v, attack: 0.06, lp: 900 });
         this._tone(t + 0.5, { dur: 0.8, type: 'sawtooth', f0: 330, f1: 326, vol: 0.22 * v, attack: 0.06, lp: 1000 });
+        break;
+      case 'charge':  // the boss crouching: a rising servo whine over a rumble
+        this._tone(t, { dur: 0.75, type: 'sawtooth', f0: 90, f1: 360, vol: 0.14 * v, attack: 0.1, lp: 1200 });
+        this._noise(t, { dur: 0.75, type: 'lowpass', f0: 150, f1: 400, vol: 0.2 * v, attack: 0.2 });
+        break;
+      case 'slam':  // landing: a deep boom and a gritty crash
+        this._tone(t, { dur: 0.9, f0: 70, f1: 22, vol: 0.9 * v });
+        this._noise(t, { dur: 0.7, type: 'lowpass', f0: 1800, f1: 90, vol: 0.6 * v, attack: 0.005 });
         break;
       case 'won':
         [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));

@@ -59,6 +59,12 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .wave { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%); padding: 6px 14px;
   font: 600 13px var(--f-ui); color: var(--ash); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .wave b { color: var(--gold); font-weight: 700; }
+.boss { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 54px); left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 24px));
+  padding: 6px 12px 8px; display: grid; gap: 4px; pointer-events: none; }
+.boss b { font: 700 13px var(--f-ui); color: var(--gold); letter-spacing: 0.08em; text-align: center; }
+.boss .track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.boss .track i { display: block; height: 100%; background: linear-gradient(90deg, #a3201a, #ff4a2a 70%, #ff9a5a); transform-origin: left;
+  transition: transform 0.2s ease-out; }
 .banner { position: fixed; left: 0; right: 0; top: 30%; display: grid; justify-items: center; gap: 4px; pointer-events: none;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
 .banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
@@ -134,6 +140,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 @media (max-width: 520px) {
   .brand h1 { font-size: 18px; } .hp { width: 140px; }
   .wave { top: calc(env(safe-area-inset-top, 0px) + 92px); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
+  .boss { top: calc(env(safe-area-inset-top, 0px) + 132px); }
   .banner b { font-size: 34px; }
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
@@ -170,6 +177,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 </div>
 
 <div class="wave plate" id="wave" hidden></div>
+<div class="boss plate" id="boss" hidden><b id="bossName"></b><div class="track"><i id="bossFill"></i></div></div>
 <div id="bars"></div>
 <div id="bannerSlot"></div>
 
@@ -194,7 +202,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="load-text" id="loadText">場景 0.0 MB</div>
     </section>
     <section id="pick" hidden>
-      <p id="pickLead">對手分三波從城門、石台、斷牆和樹林躍入遺跡。選一位角色，看準對手蓄力的瞬間閃避，再用招式反擊。</p>
+      <p id="pickLead">對手分三波從城門、石台、斷牆和樹林躍入遺跡。最後登場的是巨大的首領。選一位角色，看準對手蓄力的瞬間閃避，再用招式反擊。</p>
       <div class="roster" id="roster" role="group" aria-label="選擇角色"></div>
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
@@ -221,7 +229,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 </div>
 
 <script type="module">
-import { Game, ROSTER } from './js/game/main.js';
+import { Game, ROSTER, WAVES } from './js/game/main.js';
 import { Sfx } from './js/game/sfx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -348,7 +356,11 @@ const hud = (game) => {
     $('hpText').textContent = hp;
   }
   for (const e of game.events.splice(0)) {
-    if (e.type === 'wave') { banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
+    if (e.type === 'wave' && e.boss) { banner('首領', `巨型 ${e.boss}`); sfx.play('wave', 1, 'boss'); }
+    else if (e.type === 'wave') { banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
+    else if (e.type === 'summon') banner('增援', `首領召來 ${e.n} 名部下`);
+    else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
+    else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'hit') { floatNumber(game, e.at, e.dmg); hear(game, 'hit', e.at); }
     else if (e.type === 'hurt') { floatNumber(game, e.at, `-${e.dmg}`, 'ouch'); sfx.play('hurt'); }
     else if (e.type === 'kill') hear(game, 'kill', e.at);
@@ -362,10 +374,19 @@ const hud = (game) => {
     else if (e.type === 'error') banner('載入失敗', e.message);
   }
   const alive = game.enemies.filter((x) => x.alive).length;
-  const w = game.wave >= 0 ? `第 <b>${game.wave + 1}</b>／3 波 · 對手 <b>${alive}</b>` : '';
+  const regular = WAVES.filter((x) => !x.boss).length;
+  const w = game.wave < 0 ? '' : WAVES[game.wave]?.boss ? `<b>首領戰</b> · 對手 <b>${alive}</b>`
+    : `第 <b>${game.wave + 1}</b>／${regular} 波 · 對手 <b>${alive}</b>`;
   if (w !== lastWave) $('wave').innerHTML = (lastWave = w);
   for (const [f, el] of bars) if (!game.enemies.includes(f)) { el.remove(); bars.delete(f); }
+  const boss = game.enemies.find((f) => f.boss && f.alive);
+  $('boss').hidden = !boss;
+  if (boss) {
+    if ($('bossName').textContent !== boss.a.spec.name) $('bossName').textContent = boss.a.spec.name;
+    $('bossFill').style.transform = `scaleX(${boss.hp / boss.maxHp})`;
+  }
   for (const f of game.enemies) {
+    if (f.boss) continue;  // the boss has its own bar at the top
     let el = bars.get(f);
     if (!el) {
       el = Object.assign(document.createElement('div'), { className: 'foe' });
@@ -407,7 +428,7 @@ function openCard(kind) {
 }
 
 function showResult(won, st) {
-  $('resultText').textContent = won ? '三波對手全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色或再試一次。';
+  $('resultText').textContent = won ? '三波對手與首領全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色或再試一次。';
   $('stKills').textContent = st.kills;
   $('stTaken').textContent = st.taken;
   $('stEvades').textContent = st.evades;

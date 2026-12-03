@@ -131,15 +131,17 @@ export class Animator {
 
 export class Actor {
   // url: the full model for the player, LOD1 for opponents (smaller download, same rig and clips)
-  static async load(spec, onProgress, url = spec.url) {
-    return new Actor(await loadModel(url, onProgress), spec);
+  // scale: the boss is the same model, bigger (speeds, reach and the collision capsule follow the size)
+  static async load(spec, onProgress, url = spec.url, scale = 1) {
+    return new Actor(await loadModel(url, onProgress), spec, scale);
   }
 
-  constructor(gltf, spec) {
+  constructor(gltf, spec, scale = 1) {
     this.spec = spec;
     this.root = new THREE.Group();  // position = feet, rotation.y = facing (glTF front is +Z)
     this.root.rotation.order = 'YXZ';  // yaw first, then a knock-down tilt about the body's own x axis
     this.model = cloneSkinned(gltf.scene);
+    this.model.scale.setScalar(scale);
     this.root.add(this.model);
     this.flash = { value: 0 };
     this.model.traverse((o) => {
@@ -154,7 +156,7 @@ export class Actor {
     const box = new THREE.Box3().setFromObject(this.model);
     this.height = box.max.y - box.min.y;
     this.leg = legLength(this.model);
-    this.radius = THREE.MathUtils.clamp(this.height * 0.17, 0.24, 0.5);
+    this.radius = THREE.MathUtils.clamp(this.height * 0.17, 0.24, 0.5 * scale);
     this.faceRig = spec.shading === 'toon' ? makeFaceRig(this.model) : null;
     this._materials(spec.shading);
     this.anim = new Animator(this.model, gltf.animations);
