@@ -41,6 +41,9 @@ export class Player {
     this.dodgeCd = 0;     // seconds until the next dodge
     this.buf = null;      // a press made a little too early: { k, t }
     this.aim = null;      // (input) => yaw | null: the hero's auto-aim, asked when the attack starts
+    this.onLand = null;   // (fighter, fromLeap) => void
+    this.armor = false;   // the boss: blows hurt but do not stagger
+    this.leaping = false;
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -119,6 +122,7 @@ export class Player {
     if (this.state === 'emote' && anim.shot?.name !== 'Wave') this._set('move');
     if (this.state === 'attack' && (!anim.shot || anim.shot.name !== this.atk.clip.name)) this._set('move');
     if (this.state === 'land' && (!anim.shot || anim.shot.done)) this._set('move');
+    if (this.state === 'charge' && this.stateT >= this.chargeT) this._leap();
     if (this.state === 'dodge' && this.stateT >= DODGE.time) {
       anim.loco(0.15);
       this._set('move');
@@ -144,6 +148,8 @@ export class Player {
     if (this.state === 'dodge') {  // fast out, easing to a stop
       const v = DODGE.speed * (1 - (this.stateT / DODGE.time) ** 2) * this.speedScale;
       this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
+    } else if (this.leaping) {
+      // ballistic: keep the launch velocity, no air control
     } else {
       this.vel.x += (dx * target - this.vel.x) * f;
       this.vel.z += (dz * target - this.vel.z) * f;
@@ -208,7 +214,7 @@ export class Player {
 
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
   hurt(dir, power = 4) {
-    if (!this.alive) return;
+    if (!this.alive || this.armor) return;
     this.vel.set(dir.x * power, 0, dir.z * power);
     this.yaw = Math.atan2(-dir.x, -dir.z);
     this.a.anim.play('Hit', { fade: 0.05, speed: 1.25 });
@@ -234,6 +240,28 @@ export class Player {
     this._set('dodge');
   }
 
+  // the boss's slam: crouch for `wind` seconds (the landing spot is marked meanwhile), then leap onto (x, z)
+  slam(x, z, wind = 0.75) {
+    this.slamTo = { x, z };
+    this.yaw = Math.atan2(x - this.pos.x, z - this.pos.z) || this.yaw;
+    this.vel.set(0, 0, 0);
+    this.chargeT = wind;
+    this.a.anim.play('Jump', { from: 9 / 24, speed: 0, fade: 0.15, hold: true });
+    this._set('charge');
+  }
+
+  _leap() {
+    const vy = 9.5, T = (2 * vy) / PHYS.gravity;  // ~0.86 s in the air, ~2 m high
+    const dx = this.slamTo.x - this.pos.x, dz = this.slamTo.z - this.pos.z, d = Math.hypot(dx, dz);
+    const v = Math.min(d / T, 16);
+    this.vel.set(d > 1e-3 ? (dx / d) * v : 0, 0, d > 1e-3 ? (dz / d) * v : 0);
+    this.grounded = false;
+    this.vy = vy;
+    this.leaping = true;
+    this.a.anim.play('Jump', { from: JUMP.takeoff, speed: 0, fade: 0.05, hold: true });
+    this._set('air');
+  }
+
   _jump() {
     this.grounded = false;
     this.vy = PHYS.jumpV;
@@ -251,9 +279,12 @@ export class Player {
   }
 
   _land() {
-    const impact = -this.vy;
+    const impact = -this.vy, leap = this.leaping;
     this.grounded = true;
     this.vy = 0;
+    this.leaping = false;
+    if (leap) this.vel.set(0, 0, 0);
+    this.onLand?.(this, leap);
     const anim = this.a.anim;
     if (this.state === 'attack' || this.state === 'hurt' || this.state === 'dead') return;
     this.hardLanding = impact > 12;

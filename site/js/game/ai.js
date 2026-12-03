@@ -98,3 +98,45 @@ export class Brain {
     return true;
   }
 }
+
+// The boss (a giant mecha): walks in to mid range and circles, fires its beam, and every few seconds
+// crouches and leaps onto the player's spot; the landing sends out a shockwave ring (jump or dodge it).
+// It never retreats or dodges, and blows do not stagger it (Player.armor).
+export class BossBrain extends Brain {
+  constructor(me, game) {
+    super(me, game);
+    this.slamCool = 2.5 + Math.random() * 1.5;
+    this.cool = 1.5;
+  }
+
+  think(dt) {
+    const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
+    this.cool -= dt;
+    this.slamCool -= dt;
+    if (!me.alive || me.state !== 'move' || !me.grounded || !P || !P.alive) return inp;
+    const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
+    const tx = dx / dist, tz = dz / dist;
+    inp.face = Math.atan2(tx, tz);
+    const under = dist < me.a.radius + 2.2;   // the hero is right at its feet: stomp in place soon
+    if (under) this.slamCool = Math.min(this.slamCool, 0.5);
+    if (this.slamCool <= 0 && dist < 16) {
+      const at = under ? me.pos : P.pos;
+      this.game.bossSlam(me, at.x, at.z);
+      this.slamCool = 5 + Math.random() * 2.5;
+      this.cool = Math.max(this.cool, 1.4);
+      return inp;
+    }
+    if (this.cool <= 0 && !under && dist < 18 && this.game.attackers() < 2 && this._clear(P)) {
+      inp.attack = true;
+      inp.aimYaw = inp.face;
+      this.cool = 2.2 + Math.random() * 1.3;
+      return inp;
+    }
+    this.sideT -= dt;
+    if (this.sideT < 0) { this.side = -this.side; this.sideT = 2.5 + Math.random() * 2; }
+    const [mx, mz, want] = dist > 7 ? [tx, tz, 0.85] : [-tz * this.side, tx * this.side, 0.3];
+    inp.x = mx * want;
+    inp.y = -mz * want;
+    return inp;
+  }
+}

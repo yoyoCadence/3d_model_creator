@@ -9,6 +9,16 @@ const glow = (c, o = 1) => {
   return m;
 };
 
+// unlit, see-through, drawn over the ground without writing depth
+function flat(color, opacity) {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  m.userData.outlineParameters = NO_OUTLINE;
+  return m;
+}
+
+// shockwave radius at progress u (0..1): fast out, easing at the rim (main.js tests hits with the same curve)
+export const shockR = (R, u) => R * (1 - (1 - Math.min(1, u)) ** 2);
+
 export class Fx {
   constructor(scene) {
     this.scene = scene;
@@ -73,6 +83,31 @@ export class Fx {
     this.items.push({ kind: 'proj', obj, from: from.clone(), dir: d, speed, travelled: 0, range, hitTest, onEnd, color: spec.color || '#ffe2b0', t: 0, life: Infinity, tag: spec.tag });
   }
 
+  // a pulsing red circle where the boss is about to land; returns the item (set .life = 0 to remove it)
+  target(at, r) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48), flat('#ff3b24', 0.85));
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 48), flat('#ff3b24', 0.18));
+    const obj = new THREE.Group();
+    obj.add(ring, fill);
+    obj.rotation.x = -Math.PI / 2;
+    obj.position.copy(at);
+    this.scene.add(obj);
+    const item = { kind: 'mark', obj, t: 0, life: Infinity };
+    this.items.push(item);
+    return item;
+  }
+
+  // the slam's shockwave: a flat ring racing out to radius R over `dur` seconds, fading as it goes
+  shockwave(at, R, dur, color = '#ffc27a') {
+    const obj = new THREE.Mesh(new THREE.RingGeometry(0.74, 1, 64), glow(color, 1));
+    obj.material.side = THREE.DoubleSide;
+    obj.rotation.x = -Math.PI / 2;
+    obj.position.copy(at);
+    obj.scale.setScalar(0.01);
+    this.scene.add(obj);
+    this.items.push({ kind: 'shock', obj, t: 0, life: dur, R });
+  }
+
   update(dt) {
     this.lightT += dt;
     this.light.intensity = 10 * Math.max(0, 1 - this.lightT / 0.25) ** 2;
@@ -87,6 +122,14 @@ export class Fx {
         });
         p.needsUpdate = true;
         f.obj.material.opacity = f.fade * Math.max(0, 1 - f.t / f.life);
+      } else if (f.kind === 'mark') {
+        const k = 0.75 + 0.25 * Math.sin(f.t * 18);
+        f.obj.children[0].material.opacity = 0.85 * k;
+        f.obj.children[1].material.opacity = 0.12 + 0.12 * Math.min(1, f.t / 0.7);
+      } else if (f.kind === 'shock') {
+        const u = f.t / f.life;
+        f.obj.scale.setScalar(Math.max(0.01, shockR(f.R, u)));
+        f.obj.material.opacity = (1 - u) ** 1.2;
       } else if (f.kind === 'proj') {
         // march in small steps so fast bolts cannot tunnel through a pillar or a body
         const step = Math.min(0.2, f.speed * dt);
