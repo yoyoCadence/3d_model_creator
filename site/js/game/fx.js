@@ -25,20 +25,23 @@ export class Fx {
     this.lightT = 0;
   }
 
-  sparks(at, color = '#ffd27a', n = 40, power = 1) {
+  // dust: a flat, slow, non-glowing puff kicked up by a dodge instead of bright sparks
+  sparks(at, color = '#ffd27a', n = 40, power = 1, { dust = false } = {}) {
     const pos = new Float32Array(n * 3), vel = [];
     for (let k = 0; k < n; k++) {
       pos.set([at.x, at.y, at.z], k * 3);
-      vel.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize()
-        .multiplyScalar((1.2 + 2.4 * Math.random()) * power));
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5);
+      if (dust) v.y = 0.15 + Math.random() * 0.35;
+      vel.push(v.normalize().multiplyScalar((1.2 + 2.4 * Math.random()) * power));
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.PointsMaterial({ color, size: dust ? 0.22 : 0.12, transparent: true, depthWrite: false,
+      opacity: dust ? 0.6 : 1, blending: dust ? THREE.NormalBlending : THREE.AdditiveBlending });
     mat.userData.outlineParameters = NO_OUTLINE;
     const obj = new THREE.Points(geo, mat);
     this.scene.add(obj);
-    this.items.push({ kind: 'sparks', obj, vel, t: 0, life: 0.45 });
+    this.items.push({ kind: 'sparks', obj, vel, t: 0, life: dust ? 0.5 : 0.45, fade: dust ? 0.6 : 1, drag: dust ? 3 : 0 });
   }
 
   // a projectile flying along `dir` until `hitTest(point)` says it struck something or `range` runs out
@@ -78,11 +81,12 @@ export class Fx {
       if (f.kind === 'sparks') {
         const p = f.obj.geometry.attributes.position;
         f.vel.forEach((v, k) => {
-          v.y -= 6 * dt;
+          if (f.drag) v.multiplyScalar(Math.exp(-f.drag * dt));
+          v.y -= (f.drag ? 1.5 : 6) * dt;
           p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt);
         });
         p.needsUpdate = true;
-        f.obj.material.opacity = Math.max(0, 1 - f.t / f.life);
+        f.obj.material.opacity = f.fade * Math.max(0, 1 - f.t / f.life);
       } else if (f.kind === 'proj') {
         // march in small steps so fast bolts cannot tunnel through a pillar or a body
         const step = Math.min(0.2, f.speed * dt);

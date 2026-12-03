@@ -102,7 +102,13 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .pick[aria-pressed="true"] { border: 2px solid var(--ember); padding: 3px 3px 5px; background: rgba(255, 138, 61, 0.12); }
 .sel-info { font: 500 13px/1.6 var(--f-ui); color: var(--dust); min-height: 1.6em; font-variant-numeric: tabular-nums; }
 .sel-info b { color: var(--gold); font-weight: 700; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.best { font: 500 13px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; }
+.best.new { color: var(--gold); font-weight: 700; }
+.pick { position: relative; }
+.pick .done { position: absolute; top: 8px; left: 8px; font: 700 10px/1.5 var(--f-ui); background: var(--ember); color: #1b0f06;
+  border-radius: 4px; padding: 0 5px; }
+.num.evade { color: #a8e6ff; font-size: 15px; letter-spacing: 0.1em; }
 .stats div { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; }
 .stats b { font: 700 22px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12px; color: var(--dust); }
@@ -111,11 +117,13 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 #stick { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(240, 195, 142, 0.45);
   background: rgba(22, 16, 12, 0.25); pointer-events: none; }
 #stick i { position: absolute; left: 34px; top: 34px; width: 44px; height: 44px; border-radius: 50%; background: rgba(240, 195, 142, 0.7); }
-.pad { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 18px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  display: grid; grid-template-columns: 64px 64px; gap: 12px; }
-.pad button { width: 64px; height: 64px; border-radius: 50%; font: 700 15px var(--f-ui); color: var(--ash); background: var(--plate);
-  border: 1px solid var(--line); touch-action: none; }
-.pad button.hit { width: 76px; height: 76px; background: rgba(255, 138, 61, 0.85); color: #1b0f06; border: none; grid-row: span 2; align-self: center; }
+.pad { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display: grid; grid-template-columns: 56px 80px; gap: 10px 14px; align-items: center; }
+.pad button { width: 56px; height: 56px; border-radius: 50%; font: 700 15px var(--f-ui); color: var(--ash); background: var(--plate);
+  border: 1px solid var(--line); touch-action: none; transition: opacity 0.15s; }
+.pad button.hit { width: 80px; height: 80px; background: rgba(255, 138, 61, 0.85); color: #1b0f06; border: none; grid-row: 1 / span 3; grid-column: 2; }
+.pad button.dodge { background: rgba(120, 190, 230, 0.32); border-color: rgba(168, 230, 255, 0.5); }
+.pad button.cool { opacity: 0.4; }
 .pad button:active, .pad button.on { filter: brightness(1.35); }
 .touch-hint { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 22px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
   font: 500 12px var(--f-ui); color: var(--dust); pointer-events: none; opacity: 0.8; }
@@ -128,6 +136,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   .wave { top: calc(env(safe-area-inset-top, 0px) + 92px); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
   .banner b { font-size: 34px; }
   .howto { font-size: 12px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .banner, .num { animation-duration: 0.01s; } }
 </style>
@@ -156,6 +165,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   <span><kbd>Shift</kbd></span><b>衝刺</b>
   <span><kbd>空白</kbd></span><b>跳躍</b>
   <span><kbd>J</kbd> / 左鍵</span><b>招式（自動瞄準）</b>
+  <span><kbd>Q</kbd> / 右鍵</span><b>閃避（無敵衝刺）</b>
   <span><kbd>M</kbd> <kbd>Esc</kbd></span><b>音效、暫停</b>
 </div>
 
@@ -166,6 +176,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <div class="pad" id="pad" hidden>
   <button type="button" id="padJump">跳</button>
   <button type="button" class="hit" id="padHit">招式</button>
+  <button type="button" class="dodge" id="padDodge">閃</button>
   <button type="button" id="padRun">衝刺</button>
 </div>
 <div class="touch-hint" id="touchHint" hidden>左半邊拖曳移動</div>
@@ -183,7 +194,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="load-text" id="loadText">場景 0.0 MB</div>
     </section>
     <section id="pick" hidden>
-      <p id="pickLead">對手分三波從城門、石台、斷牆和樹林躍入遺跡。選一位角色，看準對手出招前的蓄力閃開，再用招式反擊。</p>
+      <p id="pickLead">對手分三波從城門、石台、斷牆和樹林躍入遺跡。選一位角色，看準對手蓄力的瞬間閃避，再用招式反擊。</p>
       <div class="roster" id="roster" role="group" aria-label="選擇角色"></div>
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
@@ -194,9 +205,11 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
     </section>
     <section id="result" hidden>
       <p id="resultText"></p>
+      <div class="best" id="bestLine"></div>
       <div class="stats">
         <div><b id="stKills">0</b><span>擊倒</span></div>
         <div><b id="stTaken">0</b><span>受到傷害</span></div>
+        <div><b id="stEvades">0</b><span>閃避成功</span></div>
         <div><b id="stTime">0:00</b><span>用時</span></div>
       </div>
       <div class="actions">
@@ -232,9 +245,10 @@ for (const c of ROSTER) {
   $('roster').append(b);
 }
 $('howto').innerHTML = touch
-  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>按鈕</b><span>跳、招式（自動瞄準）、衝刺</span>'
+  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>按鈕</b><span>跳、招式（自動瞄準）、閃（無敵衝刺）、衝刺</span>'
   : '<b>WASD／方向鍵</b><span>移動，Shift 衝刺，C 切換慢走</span><b>空白鍵</b><span>跳躍（跳起來能躲過近戰）</span>'
-    + '<b>J／滑鼠左鍵</b><span>招式（自動瞄準附近的對手），E 揮手</span><b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 暫停</span>';
+    + '<b>J／滑鼠左鍵</b><span>招式（自動瞄準附近的對手），E 揮手</span><b>Q／滑鼠右鍵</b><span>閃避：無敵衝刺，沒按方向就後跳</span>'
+    + '<b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 暫停</span>';
 
 const mb = (n) => (n / 1048576).toFixed(1);
 const got = { level: 0, char: 0 };
@@ -243,12 +257,29 @@ const progress = (k, n) => {
   $('loadText').textContent = `場景 ${mb(got.level)} MB · 角色 ${mb(got.char)} MB`;
 };
 
+// ---- best runs per character (this browser only) ---------------------------------------------------------
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const loadBest = () => { try { return JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; } };
+let best = loadBest();
+const beats = (a, b) => !b || (a.won !== b.won ? a.won
+  : a.won ? a.time < b.time : a.wave > b.wave || (a.wave === b.wave && a.kills > b.kills));
+const bestText = (b) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} 波・擊倒 ${b.kills}`);
+function badges() {
+  for (const el of $('roster').children) {
+    const won = best[el.dataset.id]?.won;
+    let tag = el.querySelector('.done');
+    if (won && !tag) el.append(tag = Object.assign(document.createElement('i'), { className: 'done', textContent: '通關' }));
+    if (!won && tag) tag.remove();
+  }
+}
+badges();
+
 function showWho(spec) {
   $('who').replaceChildren(spec.name, Object.assign(document.createElement('span'), { textContent: spec.role }));
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]}`);
+    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${bestText(best[spec.id])}`);
 }
 
 let choosing = null;
@@ -286,10 +317,10 @@ function toScreen(game, p) {
   return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
 }
 
-function floatNumber(game, at, text, ouch) {
+function floatNumber(game, at, text, kind = '') {
   const s = toScreen(game, at);
   if (!s) return;
-  const el = Object.assign(document.createElement('div'), { className: ouch ? 'num ouch' : 'num', textContent: text });
+  const el = Object.assign(document.createElement('div'), { className: `num ${kind}`, textContent: text });
   el.style.transform = `translate(${s.x}px, ${s.y}px)`;
   $('bars').append(el);
   setTimeout(() => el.remove(), 850);
@@ -318,12 +349,14 @@ const hud = (game) => {
   }
   for (const e of game.events.splice(0)) {
     if (e.type === 'wave') { banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
-    else if (e.type === 'hit') { floatNumber(game, e.at, e.dmg, false); hear(game, 'hit', e.at); }
-    else if (e.type === 'hurt') { floatNumber(game, e.at, `-${e.dmg}`, true); sfx.play('hurt'); }
+    else if (e.type === 'hit') { floatNumber(game, e.at, e.dmg); hear(game, 'hit', e.at); }
+    else if (e.type === 'hurt') { floatNumber(game, e.at, `-${e.dmg}`, 'ouch'); sfx.play('hurt'); }
     else if (e.type === 'kill') hear(game, 'kill', e.at);
     else if (e.type === 'swing') { if (!e.ranged) hear(game, 'swing', e.at, '', e.team === 'hero' ? 1 : 0.6); }
     else if (e.type === 'shoot') hear(game, 'shoot', e.at, e.kind, e.team === 'hero' ? 1 : 0.7);
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
+    else if (e.type === 'dodge') hear(game, 'dodge', e.at, '', e.team === 'hero' ? 1 : 0.6);
+    else if (e.type === 'evade' && e.team === 'hero') { floatNumber(game, e.at, '閃避', 'evade'); sfx.play('evade'); }
     else if (e.type === 'won') { banner('勝利', '遺跡重歸平靜'); sfx.play('won'); setTimeout(() => showResult(true, e.stats), 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
@@ -347,6 +380,7 @@ const hud = (game) => {
     el.firstElementChild.style.transform = `scaleX(${f.hp / f.maxHp})`;
   }
   if (touch && $('touchHint').hidden === false && game.stats.time > 6) $('touchHint').hidden = true;
+  if (touch) $('padDodge').classList.toggle('cool', p.dodgeCd > 0);
 };
 
 const game = new Game($('view'), hud);
@@ -376,7 +410,17 @@ function showResult(won, st) {
   $('resultText').textContent = won ? '三波對手全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色或再試一次。';
   $('stKills').textContent = st.kills;
   $('stTaken').textContent = st.taken;
-  $('stTime').textContent = `${Math.floor(st.time / 60)}:${String(Math.floor(st.time % 60)).padStart(2, '0')}`;
+  $('stEvades').textContent = st.evades;
+  $('stTime').textContent = clock(st.time);
+  const id = game.spec.id, run = { won, time: st.time, wave: st.wave, kills: st.kills }, record = beats(run, best[id]);
+  if (record) {
+    best = { ...loadBest(), [id]: run };
+    store.set('ember.best', JSON.stringify(best));
+    badges();
+    showWho(game.spec);
+  }
+  $('bestLine').textContent = record ? `新紀錄！${bestText(run).replace('最佳：', '')}` : bestText(best[id]);
+  $('bestLine').classList.toggle('new', record);
   openCard('result');
   $('cardTitle').textContent = won ? '勝利' : '倒下了';
   $('cardSub').textContent = won ? 'VICTORY' : 'DEFEATED';
@@ -431,6 +475,7 @@ if (store.get('ember.mute') === '1') toggleMute();
 const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
 tap('padJump', () => game.input.press('jump'));
 tap('padHit', () => game.input.press('attack'));
+tap('padDodge', () => game.input.press('dodge'));
 $('padRun').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   const on = !$('padRun').classList.contains('on');

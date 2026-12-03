@@ -1,6 +1,7 @@
 // Character controller shared by the player and the opponents (their AI feeds it the same kind of input):
 // camera-relative movement, jump with clip phase driven by the vertical velocity, landing recovery,
-// signature-move attack with its annotated hit frame, emote, stagger, knock-down.
+// signature-move attack with its annotated hit frame, dodge dash (untouchable while it lasts), emote,
+// stagger, knock-down.
 import * as THREE from 'three';
 import { JUMP } from './actor.js';
 
@@ -10,6 +11,9 @@ export const PHYS = {
   step: 0.36,      // stairs, the arena floor lip, the dais steps
   snap: 0.32,      // stay glued to the ground walking down slopes and steps
 };
+
+// dodge: a low dash where the stick points (a hop back with no stick); blows and shots pass through it
+export const DODGE = { time: 0.3, speed: 13, cool: 0.8 };  // ~2.6 m
 
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -34,6 +38,9 @@ export class Player {
     this.speedScale = 1;
     this.tilt = 0;        // knock-down: fall backwards about the body's x axis
     this.gone = false;    // fully faded after a knock-down
+    this.dodgeCd = 0;     // seconds until the next dodge
+    this.buf = null;      // a press made a little too early: { k, t }
+    this.aim = null;      // (input) => yaw | null: the hero's auto-aim, asked when the attack starts
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -77,6 +84,7 @@ export class Player {
     const A = this.a, G = A.gait, L = this.level, anim = A.anim;
     this.stateT += dt;
     this.invuln = Math.max(0, this.invuln - dt);
+    this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     if (this.state === 'dead') inp = { x: 0, y: 0 };
     // camera-relative intent: forward = away from the camera on the ground plane
     const mag = Math.min(1, Math.hypot(inp.x, inp.y));
@@ -90,11 +98,15 @@ export class Player {
       dz /= l;
     }
     const wantsMove = mag > 0.08;
+    // remember a press made a moment too early (mid-dodge, landing, attack recovery) for 0.2 s
+    for (const k of ['attack', 'jump', 'dodge']) if (inp[k]) this.buf = { k, t: 0.2 };
+    const want = (k) => this.buf?.k === k && ((this.buf = null), true);
 
     // --- actions -----------------------------------------------------------------------------------
     if (this.grounded && this.free) {
-      if (inp.jump) this._jump();
-      else if (inp.attack && A.move) this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw);
+      if (this.buf?.k === 'dodge' && this.dodgeCd <= 0 && want('dodge')) this._dodge(dx, dz, wantsMove);
+      else if (want('jump')) this._jump();
+      else if (A.move && want('attack')) this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw ?? this.aim?.(inp));
       else if (inp.wave && anim.has('Wave') && this.state !== 'emote') {
         anim.play('Wave', { speed: 1.15, fade: 0.2 });
         this._set('emote');
@@ -103,9 +115,14 @@ export class Player {
         this._set('move');
       }
     }
+    if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null;
     if (this.state === 'emote' && anim.shot?.name !== 'Wave') this._set('move');
     if (this.state === 'attack' && (!anim.shot || anim.shot.name !== this.atk.clip.name)) this._set('move');
     if (this.state === 'land' && (!anim.shot || anim.shot.done)) this._set('move');
+    if (this.state === 'dodge' && this.stateT >= DODGE.time) {
+      anim.loco(0.15);
+      this._set('move');
+    }
     if (this.state === 'hurt' && (anim.shot?.name !== 'Hit' || this.stateT > 0.5)) {
       if (anim.shot?.name === 'Hit') anim.loco(0.15);
       this._set('move');
@@ -124,8 +141,13 @@ export class Player {
     else if (this.state === 'attack') k = 16;          // plant the feet
     else k = target > this.vel.length() ? 9 : 13;      // accelerate / brake
     const f = 1 - Math.exp(-k * dt);
-    this.vel.x += (dx * target - this.vel.x) * f;
-    this.vel.z += (dz * target - this.vel.z) * f;
+    if (this.state === 'dodge') {  // fast out, easing to a stop
+      const v = DODGE.speed * (1 - (this.stateT / DODGE.time) ** 2) * this.speedScale;
+      this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
+    } else {
+      this.vel.x += (dx * target - this.vel.x) * f;
+      this.vel.z += (dz * target - this.vel.z) * f;
+    }
     if (wantsMove && (this.state === 'move' || this.state === 'air')) {
       this.yaw = turnTo(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-(this.grounded ? 14 : 5) * dt));
     }
@@ -174,9 +196,14 @@ export class Player {
       this.tilt = (Math.PI / 2) * Math.min(1, Math.max(0, (t - 0.15) / 0.45)) ** 2;
       this.sink = Math.max(0, t - 1.8) * 0.5;
       this.gone = t > 3.2;
-    } else this.sink = 0;
+    } else {
+      this.sink = 0;
+      // dodge: lean into the dash (or back from a hop back), about the feet
+      this.tilt = this.state === 'dodge' ? (this.dodge.back ? 0.12 : -0.3) * Math.sin(Math.PI * Math.min(1, this.stateT / DODGE.time)) : 0;
+    }
     this.a.root.position.set(this.pos.x, this.visY - (this.sink || 0), this.pos.z);
     this.a.root.rotation.set(-this.tilt, this.yaw, 0);
+    if (this.a.ring) this.a.ring.rotation.x = -Math.PI / 2 + this.tilt;  // the ground ring stays flat while the body leans
   }
 
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
@@ -194,6 +221,17 @@ export class Player {
     this.yaw = Math.atan2(-dir.x, -dir.z);
     this.a.anim.play('Hit', { fade: 0.05, speed: 0.8, hold: true });
     this._set('dead');
+  }
+
+  _dodge(dx, dz, moving) {
+    if (moving) this.yaw = Math.atan2(dx, dz);  // dash where the stick points
+    const s = moving ? 1 : -1;                   // no stick: hop straight back, still facing the fight
+    this.dodge = { x: Math.sin(this.yaw) * s, z: Math.cos(this.yaw) * s, back: !moving };
+    this.dodgeCd = DODGE.cool;
+    this.evaded = false;
+    // the Jump clip's crouch (f9: knees bent, arms swept back) reads as a low dash
+    this.a.anim.play('Jump', { from: 9 / 24, speed: 0, fade: 0.05, hold: true });
+    this._set('dodge');
   }
 
   _jump() {

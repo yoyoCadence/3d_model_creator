@@ -1,6 +1,7 @@
 // Opponent brains: produce the same input a player would (move stick + attack button) for a Player
 // controller driven with camera yaw 0 (stick up = world -z). Melee fighters close in and swing; ranged
-// ones (bow / rifles / spells) keep their distance, strafe and fire when they can see the player.
+// ones (bow / rifles / spells) keep their distance, strafe, fire when they can see the player, and now and
+// then dodge away from a swing at close range.
 import * as THREE from 'three';
 import { RANGED } from '../viewer.js';
 
@@ -14,16 +15,28 @@ export class Brain {
     this.ranged = !!RANGED[me.a.move?.name];
     this.check = { t: 0, from: me.pos.clone() };
     this.detour = 0;
+    this.dodgeT = 2 + Math.random() * 2;    // seconds until the next dodge is considered
   }
 
   think(dt) {
     const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
     this.cool -= dt;
-    if (!me.a.move || !me.alive || me.state === 'hurt' || me.state === 'attack' || me.state === 'air' || !P || !P.alive) return inp;
+    this.dodgeT -= dt;
+    if (!me.a.move || !me.alive || ['hurt', 'attack', 'air', 'dodge'].includes(me.state) || !P || !P.alive) return inp;
     const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
     const tx = dx / dist, tz = dz / dist;
     inp.face = Math.atan2(tx, tz);
     const reach = this.game.reach(me) + P.a.radius;
+    // a shooter caught at close range by a winding-up hero: dash away (back and a little to the side)
+    if (this.ranged && dist < 3.2 && P.state === 'attack' && this.dodgeT <= 0 && me.dodgeCd <= 0) {
+      if (Math.random() < 0.4) {
+        const ax = -tx - tz * this.side * 0.5, az = -tz + tx * this.side * 0.5, l = Math.hypot(ax, az);
+        Object.assign(inp, { x: ax / l, y: -az / l, dodge: true });
+        this.dodgeT = 5 + Math.random() * 3;
+        return inp;
+      }
+      this.dodgeT = 1.2;  // decided not to: do not re-roll every frame of the same swing
+    }
     let mx = 0, mz = 0, want = 0;
     if (this.ranged) {
       this.sideT -= dt;
@@ -34,7 +47,8 @@ export class Brain {
     } else if (dist > reach * 0.85) [mx, mz, want] = [tx, tz, 1];
 
     // attack when in range, rested, and not more than two opponents swinging at once
-    const inRange = this.ranged ? dist < 13 && this._clear(P) : dist < reach;
+    // shooters do not fire point-blank: a hero who closes in has earned the hit
+    const inRange = this.ranged ? dist > 2.2 && dist < 13 && this._clear(P) : dist < reach;
     if (inRange && this.cool <= 0 && this.game.attackers() < 2 && P.state !== 'dead') {
       inp.attack = true;
       inp.aimYaw = inp.face;

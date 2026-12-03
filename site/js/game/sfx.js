@@ -89,6 +89,14 @@ export class Sfx {
         this._tone(t, { dur: 0.6, f0: 90, f1: 30, vol: 0.6 * v });
         this._noise(t, { dur: 0.5, type: 'lowpass', f0: 600, f1: 80, vol: 0.4 * v, attack: 0.01 });
         break;
+      case 'dodge':  // short low swish + scuff of the feet
+        this._noise(t, { dur: 0.16, f0: 400, f1: 1400, q: 0.9, vol: 0.3 * v, attack: 0.02 });
+        this._noise(t, { dur: 0.08, type: 'lowpass', f0: 700, f1: 250, vol: 0.2 * v });
+        break;
+      case 'evade':  // a blow passed through the dodge: bright glassy chime
+        this._tone(t, { dur: 0.35, type: 'sine', f0: 1320, f1: 1310, vol: 0.16 * v });
+        this._tone(t + 0.06, { dur: 0.4, type: 'sine', f0: 1980, f1: 1970, vol: 0.12 * v });
+        break;
       case 'jump':
         this._tone(t, { dur: 0.12, type: 'triangle', f0: 260, f1: 480, vol: 0.18 * v });
         break;

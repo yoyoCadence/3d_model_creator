@@ -87,7 +87,7 @@ class Input {
     this.canvas = canvas;
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyE: 'wave', KeyC: 'walk' };
+      KeyK: 'jump', KeyE: 'wave', KeyC: 'walk', KeyQ: 'dodge', KeyL: 'dodge' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -112,6 +112,7 @@ class Input {
     canvas.addEventListener('pointerdown', (e) => {
       if (this.locked) {
         if (e.button === 0) this.edge.add('attack');
+        else if (e.button === 2) this.edge.add('dodge');
         return;
       }
       canvas.setPointerCapture(e.pointerId);
@@ -154,7 +155,10 @@ class Input {
       }
       const L = looks.get(e.pointerId);
       if (!L) return;
-      if (!L.far && performance.now() - L.t < 350 && e.pointerType === 'mouse' && e.button === 0) this.edge.add('attack');
+      if (!L.far && performance.now() - L.t < 350 && e.pointerType === 'mouse') {
+        if (e.button === 0) this.edge.add('attack');
+        else if (e.button === 2) this.edge.add('dodge');
+      }
       looks.delete(e.pointerId);
     };
     canvas.addEventListener('pointerup', up);
@@ -199,7 +203,7 @@ class Input {
     const s = {
       x, y,
       sprint: k.has('sprint'), walk: this.walkToggle,
-      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'),
+      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'),
     };
     e.clear();
     return s;
@@ -252,7 +256,7 @@ export class Game {
     this.outline = new OutlineEffect(r);
     this.enemies = [];
     this.events = [];  // drained by the page each frame (HUD, banners, results)
-    this.stats = { kills: 0, taken: 0, time: 0 };
+    this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0 };
     this.mode = 'idle';
     this.time = 0;
     this.clock = new THREE.Clock();
@@ -285,6 +289,7 @@ export class Game {
     this.scene.add(actor.root);
     const p = (this.player = new Player(actor, this.level));
     p.onHit = (f, clip) => this._onHit(f, clip);
+    p.aim = (inp) => this._aim(inp);
     const midRun = prev && this.mode === 'play';
     if (midRun) p.hp = prev.hp;  // switching characters mid-run keeps the damage taken
     const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
@@ -323,7 +328,9 @@ export class Game {
       this.events.push({ type: 'shoot', kind: ranged.kind, team: att.team, at: from.clone() });
       this.fx.shoot(from, dir, spec, 26, (p) => {
         if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
-        return this.opponents(att).find((t) => Game.inBody(t, p, 0.12)) || null;
+        const t = this.opponents(att).find((o) => Game.inBody(o, p, 0.12));
+        if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
+        return t || null;
       }, (hit) => { if (hit instanceof Player) this._damage(hit, att, dir); });
       return;
     }
@@ -335,6 +342,7 @@ export class Game {
       const dy = t.pos.y - att.pos.y;
       if (dy > A.height * 0.6 || dy < -t.a.height) continue;  // jumped over it / standing far below
       if (!wide && d > 1e-3 && (dx * fwd.x + dz * fwd.z) / d < Math.cos(THREE.MathUtils.degToRad(70))) continue;
+      if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, att, new THREE.Vector3(dx, 0, dz).normalize());
       landed = true;
     }
@@ -343,6 +351,16 @@ export class Game {
       at.y = hand.y;
       this.fx.sparks(at, color, 12, 0.5);
     }
+  }
+
+  // a blow or shot that would have connected met a dodge: count it once per dodge
+  _evade(t) {
+    if (!t.evaded) {
+      t.evaded = true;
+      if (t === this.player) this.stats.evades++;
+      this.events.push({ type: 'evade', team: t.team, at: t.a.bonePos('chest', 0.6) });
+    }
+    return null;
   }
 
   _damage(t, att, dir) {
@@ -409,7 +427,7 @@ export class Game {
     this.enemies = [];
     this.pending = null;
     this.wave = -1;
-    this.stats = { kills: 0, taken: 0, time: 0 };
+    this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0 };
     this.mode = 'idle';
     this.clearT = 0;
     this.fx.clear();
@@ -441,6 +459,7 @@ export class Game {
       return;
     }
     this.wave = k;
+    this.stats.wave = k + 1;
     if (k > 0) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);  // breather between waves
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
@@ -520,7 +539,6 @@ export class Game {
     const p = this.player;
     if (!p) return;
     this.time += dt;
-    if (inp.attack && p.alive) inp = { ...inp, aimYaw: this._aim(inp) };
     p.update(dt, inp, this.cam.yaw);
     const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
@@ -537,6 +555,10 @@ export class Game {
         if (f.state === 'attack') this.events.push({ type: 'swing', team, at, ranged: !!RANGED[f.a.move?.name] });
         else if (f === p && f.state === 'air' && f.vy > 0) this.events.push({ type: 'jump', team, at });
         else if (f === p && f.state === 'land') this.events.push({ type: 'land', team, at });
+        if (f.state === 'dodge') {
+          this.events.push({ type: 'dodge', team, at });
+          this.fx.sparks(at.clone().setY(at.y + 0.08), '#cbb497', 14, 0.6, { dust: true });
+        }
         f._ps = f.state;
       }
     }
@@ -587,7 +609,7 @@ export class Game {
       const inp = this.input.read();
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
-      for (let i = 0; i < n; i++) this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false });
+      for (let i = 0; i < n; i++) this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false });
       this.render();
       this.hud?.(this);
       requestAnimationFrame(loop);
