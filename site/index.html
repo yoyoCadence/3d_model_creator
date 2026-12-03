@@ -265,7 +265,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
       <div class="note"><h3>Godot 4</h3>
         <p>原生匯入，動作進 AnimationPlayer。命中時間 → Call Method Track；骨鏈 → SpringBoneSimulator3D（4.4 起）；匯入時可自動產生網格 LOD。
           <b>已實測</b>（Godot 4.4.1）：骨架、全部動作、物理骨鏈都正確。下載的 zip 附 <code>spring_bones_from_names.gd</code>：掛在角色底下就自動建好全部骨鏈與碰撞體（10 隻角色實測鏈尖擺動 0.27–0.83 m）；
-          <code>apply_toon.gd</code> 則把材質換成跟本頁一樣的卡通渲染（三階色帶＋輪廓光＋描邊，已在 Godot 實際渲染比對）。</p></div>
+          <code>apply_toon.gd</code> 則把材質換成跟本頁一樣的卡通或水墨渲染（<code>style = "ink"</code>；已在 Godot 實際渲染比對）。</p></div>
     </div>
     <p class="muted">物理骨命名：<code>spring_&lt;類型&gt;&lt;名稱&gt;_&lt;i&gt;</code>（hair／cloth／skirt／cape），碰撞體 <code>col_&lt;骨&gt;_&lt;半徑mm&gt;</code>（球）、<code>cap_…</code>（膠囊）。
       命中時間存在 <code>animations[].extras.hit</code>，多數匯入器會略過，可用 <code>tools/export/clip_events.py</code> 匯出成 JSON。完整說明：<code>docs/engine_import.md</code>。</p>
@@ -606,11 +606,12 @@ function setupModelDownload() {
         'secondary motion in the viewer and can be ignored or mapped to your engine\'s cloth / dynamic-bone system.',
         'Godot 4.4+: add godot/spring_bones_from_names.gd as a child node of the imported character; it builds a',
         'SpringBoneSimulator3D with every spring chain and the col_*/cap_* colliders at runtime (and in the editor).',
-        'Godot toon look (as on the comparison page): add godot/apply_toon.gd as a child as well (keep the two',
-        '.gdshader files next to it); it swaps the materials for 3-band toon shading + rim light + outline.'].join('\n');
+        'Godot toon / ink look (as on the comparison page): add godot/apply_toon.gd as a child as well (keep the',
+        '.gdshader files next to it; set style = "ink" for the ink-wash look); it swaps the materials for',
+        '3-band toon shading + rim light (or ink tones on paper) + an outline pass.'].join('\n');
       files['README.txt'] = new TextEncoder().encode(readme);
       // Godot 4.4+: drop this node under the imported character -> spring chains + colliders from the bone names
-      for (const f of ['spring_bones_from_names.gd', 'apply_toon.gd', 'toon.gdshader', 'toon_outline.gdshader']) {
+      for (const f of ['spring_bones_from_names.gd', 'apply_toon.gd', 'toon.gdshader', 'ink.gdshader', 'toon_outline.gdshader']) {
         const txt = await fetch(`engine/${f}`).then((r) => (r.ok ? r.text() : null)).catch(() => null);
         if (txt) files[`godot/${f}`] = new TextEncoder().encode(txt);
       }

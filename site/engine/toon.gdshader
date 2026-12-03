@@ -2,7 +2,7 @@
 // three hard bands from the half-Lambert term (0.353 / 0.686 / 1.0, like the page's 3-texel ramp),
 // a cool fresnel rim on top, emissive kept. Applied by apply_toon.gd, which copies the GLB's textures in.
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;  // GLB materials are double-sided (open sleeves, umbrella)
 
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, hint_default_white;

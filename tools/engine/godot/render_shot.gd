@@ -8,8 +8,11 @@ func _initialize() -> void:
 	var w := get_root()
 	var ch: Node3D = (load("res://models/" + OS.get_cmdline_user_args()[0]) as PackedScene).instantiate()
 	w.add_child(ch)
-	if OS.get_cmdline_user_args().size() > 2 and OS.get_cmdline_user_args()[2] == "toon":
-		ch.add_child(load("res://apply_toon.gd").new())
+	var mode: String = OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else "pbr"
+	if mode == "toon" or mode == "ink":
+		var t: Node = load("res://apply_toon.gd").new()
+		t.style = mode
+		ch.add_child(t)
 	var cam := Camera3D.new()
 	cam.fov = 30
 	w.add_child(cam)
@@ -20,7 +23,7 @@ func _initialize() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.16, 0.17, 0.2)
+	env.environment.background_color = Color(0.945, 0.92, 0.866) if mode == "ink" else Color(0.16, 0.17, 0.2)  # paper for ink
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.5, 0.52, 0.58)
 	w.add_child(env)
