@@ -251,6 +251,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
       <div class="actions">
+        <div class="diff" id="mode" role="radiogroup" aria-label="模式"><span>模式</span></div>
         <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
         <button class="btn" id="restart" type="button" hidden>重新開始</button>
@@ -312,19 +313,27 @@ const progress = (k, n) => {
 
 // ---- difficulty (remembered) and best runs per character and difficulty (this browser only) ----------------
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
-const bestKey = (id, d = diff) => (d === 'normal' ? id : `${id}@${d}`);  // normal keeps the older, plain keys
+let mode = store.get('ember.mode') === 'endless' ? 'endless' : 'story';
+const MODES = { story: '關卡', endless: '無盡' };
+const LEAD = {
+  story: '對手分三波從城門、石台、斷牆和樹林躍入遺跡。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
+  endless: '無盡模式：對手一波比一波多、一波比一波強，每五波登場一次首領，看你能撐到第幾波。波與波之間會回一些血，陶罐、木箱和火盆也會補回來。',
+};
+// normal story keeps the older, plain keys; others add @difficulty and @endless
+const bestKey = (id, d = diff, m = mode) => (d === 'normal' ? id : `${id}@${d}`) + (m === 'endless' ? '@endless' : '');
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const loadBest = () => { try { return JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; } };
 let best = loadBest();
 const beats = (a, b) => !b || (a.won !== b.won ? a.won
   : a.won ? a.time < b.time : a.wave > b.wave || (a.wave === b.wave && a.kills > b.kills));
 const bestText = (b) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} 波・擊倒 ${b.kills}`);
-function badges() {
+function badges() {  // story: 通關 once won; endless: the furthest wave reached
   for (const el of $('roster').children) {
-    const won = best[bestKey(el.dataset.id)]?.won;
+    const b = best[bestKey(el.dataset.id)];
+    const text = mode === 'endless' ? (b ? `第 ${b.wave} 波` : '') : b?.won ? '通關' : '';
     let tag = el.querySelector('.done');
-    if (won && !tag) el.append(tag = Object.assign(document.createElement('i'), { className: 'done', textContent: '通關' }));
-    if (!won && tag) tag.remove();
+    if (text && !tag) el.append(tag = Object.assign(document.createElement('i'), { className: 'done' }));
+    if (tag) { if (text) tag.textContent = text; else tag.remove(); }
   }
 }
 badges();
@@ -334,7 +343,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
+    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
 }
 
 let choosing = null;
@@ -419,8 +428,8 @@ const hud = (game) => {
     $('hpText').textContent = hp;
   }
   for (const e of game.events.splice(0)) {
-    if (e.type === 'wave' && e.boss) { banner('首領', `巨型 ${e.boss}`); sfx.play('wave', 1, 'boss'); }
-    else if (e.type === 'wave') { banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
+    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · 巨型 ${e.boss}` : `巨型 ${e.boss}`); sfx.play('wave', 1, 'boss'); }
+    else if (e.type === 'wave') { banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
@@ -449,7 +458,9 @@ const hud = (game) => {
   }
   const alive = game.enemies.filter((x) => x.alive).length;
   const regular = WAVES.filter((x) => !x.boss).length;
-  const w = game.wave < 0 ? '' : WAVES[game.wave]?.boss ? `<b>首領戰</b> · 對手 <b>${alive}</b>`
+  const w = game.wave < 0 ? '' : game.endless
+    ? `無盡 · 第 <b>${game.wave + 1}</b> 波${game.waveAt(game.wave).boss ? ' <b>首領戰</b>' : ''} · 對手 <b>${alive}</b>`
+    : WAVES[game.wave]?.boss ? `<b>首領戰</b> · 對手 <b>${alive}</b>`
     : `第 <b>${game.wave + 1}</b>／${regular} 波 · 對手 <b>${alive}</b>`;
   if (w !== lastWave) $('wave').innerHTML = (lastWave = w);
   for (const [f, el] of bars) if (!game.enemies.includes(f)) { el.remove(); bars.delete(f); }
@@ -493,22 +504,29 @@ const hud = (game) => {
 };
 
 const game = new Game($('view'), hud);
-game.diff = diff;
-function setDiff(k) {
-  diff = game.diff = k;
-  store.set('ember.diff', k);
-  for (const b of $('diff').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === k));
+// mode and difficulty: two radio groups on the select card, remembered; both are fixed once a run starts
+function setChoice(group, k) {
+  if (group === 'diff') { diff = game.diff = k; store.set('ember.diff', k); }
+  else {
+    mode = game.runMode = k;
+    store.set('ember.mode', k);
+    $('pickLead').textContent = LEAD[k];
+  }
+  for (const b of $(group).querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.k === k));
   badges();
   if (game.spec) showWho(game.spec);
 }
-for (const [k, D] of Object.entries(DIFFS)) {
-  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: D.name });
-  b.setAttribute('role', 'radio');
-  b.dataset.diff = k;
-  b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setDiff(k); });
-  $('diff').append(b);
+for (const [group, opts] of [['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
+  for (const [k, name] of Object.entries(opts)) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
+    b.setAttribute('role', 'radio');
+    b.dataset.k = k;
+    b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice(group, k); });
+    $(group).append(b);
+  }
 }
-setDiff(diff);
+setChoice('mode', mode);
+setChoice('diff', diff);
 window.__game = game;  // headless tests step the simulation through this
 game.hud = hud;
 
@@ -524,7 +542,7 @@ function openCard(kind) {
   $('cardTitle').textContent = kind === 'pause' ? '暫停' : '餘燼遺跡';
   $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : 'EMBER RUINS';
   $('pickLead').hidden = kind === 'pause';
-  $('diff').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
+  $('diff').hidden = $('mode').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
   if (document.pointerLockElement) document.exitPointerLock?.();
@@ -533,14 +551,16 @@ function openCard(kind) {
 }
 
 function showResult(won, st) {
-  $('resultText').textContent = `【${DIFFS[st.diff || 'normal'].name}】`
-    + (won ? '三波對手與首領全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色、調整難度，或再試一次。')
+  const endless = st.mode === 'endless';
+  $('resultText').textContent = `【${endless ? '無盡・' : ''}${DIFFS[st.diff || 'normal'].name}】`
+    + (won ? '三波對手與首領全數擊退，遺跡重歸平靜。'
+      : endless ? `你撐到第 ${st.wave} 波，擊倒 ${st.kills} 名對手。` : '你倒下了。換個角色、調整難度，或再試一次。')
     + (st.maxCombo >= 2 ? ` 最高 ${st.maxCombo} 連擊。` : '');
   $('stKills').textContent = st.kills;
   $('stTaken').textContent = st.taken;
   $('stEvades').textContent = st.evades;
   $('stTime').textContent = clock(st.time);
-  const id = bestKey(game.spec.id, st.diff || 'normal'), run = { won, time: st.time, wave: st.wave, kills: st.kills }, record = beats(run, best[id]);
+  const id = bestKey(game.spec.id, st.diff || 'normal', st.mode), run = { won, time: st.time, wave: st.wave, kills: st.kills }, record = beats(run, best[id]);
   if (record) {
     best = { ...loadBest(), [id]: run };
     store.set('ember.best', JSON.stringify(best));

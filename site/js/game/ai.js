@@ -16,6 +16,7 @@ export class Brain {
     this.check = { t: 0, from: me.pos.clone() };
     this.detour = 0;
     this.dodgeT = 2 + Math.random() * 2;    // seconds until the next dodge is considered
+    this.pressT = 0;                         // shooters: seconds a hero has been on top of them
   }
 
   think(dt) {
@@ -46,8 +47,12 @@ export class Brain {
     if (this.ranged) {
       this.sideT -= dt;
       if (this.sideT < 0) { this.side = -this.side; this.sideT = 2 + Math.random() * 2; }
+      // give ground slowly when pressed; a hero who keeps up for 2.5 s winds them: they stand for 1.2 s
+      // (otherwise they back off a step during every swing and lead a melee hero round the ruins)
+      this.pressT = dist < 3.5 ? this.pressT + dt : 0;
+      if (this.pressT > 3.7) this.pressT = 0;
       if (dist > 11) [mx, mz, want] = [tx, tz, 1];
-      else if (dist < 3.5) [mx, mz, want] = [-tx, -tz, 0.5];  // give ground slowly: a chaser can still catch them
+      else if (dist < 3.5) { if (this.pressT < 2.5) [mx, mz, want] = [-tx, -tz, 0.5]; }
       else [mx, mz, want] = [-tz * this.side, tx * this.side, 0.3];
     } else if (dist > reach * 0.85) [mx, mz, want] = [tx, tz, 1];
 
@@ -177,6 +182,17 @@ export class BossBrain extends Brain {
     // hero gets a window to hit back
     const under = dist < me.a.radius + 2.2;
     if (under && this.sinceSlam > 2.6) this.slamCool = Math.min(this.slamCool, 0.5);
+    // far off (the player went round the outer ruins, the ring wall in the way; it has no path-finding):
+    // close in with a leap that lands well short of them, marked like any other
+    if (this.slamCool <= 0 && dist >= 16) {
+      const L = Math.min(dist - 5, 13);
+      this.game.bossSlam(me, me.pos.x + tx * L, me.pos.z + tz * L);
+      this.sinceSlam = 0;
+      this.chain = 0;
+      this.slamCool = (2 + Math.random()) * this.game.RD.rest;
+      this.cool = Math.max(this.cool, 1.4);
+      return inp;
+    }
     if (this.slamCool <= 0 && dist < 16) {
       const rest = (me.rage ? 3.5 + Math.random() * 1.5 : 5 + Math.random() * 2.5) * this.game.RD.rest;
       if (this.last !== 'barrage') {  // right at its feet too: the first shell drops on the hugger
