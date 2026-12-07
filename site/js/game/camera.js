@@ -13,6 +13,11 @@ export class FollowCam {
     this.target = new THREE.Vector3();
     this.idle = 10;      // seconds since the player last turned the camera
     this.shake = 0;
+    // player settings (game.html): look speed, inverted vertical look, drifting back behind a runner, shake
+    this.sens = 1;
+    this.invertY = false;
+    this.follow = true;
+    this.shakeScale = 1;
   }
 
   frame(height) {
@@ -24,8 +29,8 @@ export class FollowCam {
   }
 
   rotate(dx, dy) {
-    this.yaw -= dx * 0.0045;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0035, -0.3, 1.25);
+    this.yaw -= dx * 0.0045 * this.sens;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0035 * this.sens * (this.invertY ? -1 : 1), -0.3, 1.25);
     this.idle = 0;
   }
 
@@ -46,14 +51,14 @@ export class FollowCam {
     this.target.z += (goal.z - this.target.z) * (1 - Math.exp(-14 * dt));
     this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-6 * dt));  // jumps do not bob the view
     this.idle += dt;
-    if (moving && this.idle > 1.5) {  // drift round behind a running character after the player lets go
+    if (this.follow && moving && this.idle > 1.5) {  // drift round behind a running character after the player lets go
       const behind = player.yaw + Math.PI;
       this.yaw += Math.atan2(Math.sin(behind - this.yaw), Math.cos(behind - this.yaw)) * (1 - Math.exp(-0.9 * dt));
     }
     this._place(dt);
     this.shake = Math.max(0, this.shake - dt);
     if (this.shake > 0) {
-      const k = (this.shake / 0.25) ** 2 * 0.06;
+      const k = (this.shake / 0.25) ** 2 * 0.06 * this.shakeScale;
       this.camera.position.x += Math.sin(performance.now() * 0.091) * k;
       this.camera.position.y += Math.sin(performance.now() * 0.077 + 1) * k;
     }

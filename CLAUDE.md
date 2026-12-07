@@ -52,7 +52,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/ou
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
 （`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒），只產生輸入、和玩家共用控制器；波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge, ult})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；
-`__game.newRun()` 開局、`reset()` 回選角狀態）。音效 `site/js/game/sfx.js` 全部 WebAudio 合成；選角卡片圖 `python3 tools/render/make_cards.py` → `site/img/cards/`。
+`__game.newRun()` 開局、`reset()` 回選角狀態）。玩家設定（鏡頭靈敏度／反轉／自動跟隨／震動、音量）在 game.html 的 `prefs`（`ember.prefs`）。音效 `site/js/game/sfx.js` 全部 WebAudio 合成；選角卡片圖 `python3 tools/render/make_cards.py` → `site/img/cards/`。
 HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。
 已發布：https://claude.ai/artifact/6mBLUeDnbfMsJm5KmeanMH（更新時傳這個 `url`，不要另開新的）。
 Artifact 不提供 `.glb` → 先產生 base64 文字檔，再把 `assets/.../x.glb.b64.txt` 以相同路徑放進 `files`：
