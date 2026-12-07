@@ -6,6 +6,14 @@ export class Sfx {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.volume = 1;  // player setting, 0..1
+  }
+
+  _level() { return this.muted ? 0 : 0.55 * this.volume; }
+
+  setVolume(v) {
+    this.volume = v;
+    if (this.master) this.master.gain.value = this._level();
   }
 
   unlock() {
@@ -14,7 +22,7 @@ export class Sfx {
       if (!AC) return;
       const ctx = (this.ctx = new AC());
       this.master = ctx.createGain();
-      this.master.gain.value = 0.55;
+      this.master.gain.value = this._level();
       const comp = ctx.createDynamicsCompressor();  // many hits at once must not clip
       this.master.connect(comp).connect(ctx.destination);
       const n = ctx.sampleRate;
@@ -27,7 +35,7 @@ export class Sfx {
 
   setMuted(m) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.55;
+    if (this.master) this.master.gain.value = this._level();
   }
 
   // ---- building blocks --------------------------------------------------------------------------

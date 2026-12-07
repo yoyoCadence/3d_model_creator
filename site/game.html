@@ -119,6 +119,17 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .diff button[aria-checked="true"] { color: #1b0f06; background: var(--gold); border-color: transparent; }
 .diff button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.prefs { display: grid; grid-template-columns: auto minmax(0, 1fr) 6ch; gap: 14px 16px; align-items: center; text-align: left;
+  width: min(460px, 100%); justify-self: center; font: 500 14px var(--f-ui); color: var(--ash); }
+.prefs output { font: 600 13px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; }
+.prefs input[type="range"] { width: 100%; accent-color: var(--ember); margin: 0; }
+.prefs small { grid-column: 1 / -1; margin-top: -8px; font: 500 12px/1.5 var(--f-ui); color: var(--dust); }
+.switch { width: 46px; height: 26px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
+  position: relative; cursor: pointer; padding: 0; justify-self: start; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--dust); transition: transform 0.15s; }
+.switch[aria-checked="true"] { background: var(--gold); border-color: transparent; }
+.switch[aria-checked="true"] i { transform: translateX(20px); background: #1b0f06; }
+.switch:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .best { font: 500 13px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; }
 .best.new { color: var(--gold); font-weight: 700; }
 .pick { position: relative; }
@@ -255,6 +266,21 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
         <button class="btn" id="restart" type="button" hidden>重新開始</button>
+        <button class="btn" id="setBtn" type="button">設定</button>
+      </div>
+    </section>
+    <section id="settings" hidden>
+      <div class="prefs">
+        <label for="pSens">鏡頭靈敏度</label><input type="range" id="pSens" min="0.4" max="2" step="0.1"><output id="pSensV" for="pSens"></output>
+        <span id="pInvL">上下反轉</span><button class="switch" id="pInv" type="button" role="switch" aria-labelledby="pInvL"><i></i></button><span></span>
+        <span id="pFolL">鏡頭自動轉回背後</span><button class="switch" id="pFol" type="button" role="switch" aria-labelledby="pFolL"><i></i></button><span></span>
+        <small>跑動時鏡頭會慢慢轉到角色背後；關掉就完全由你轉</small>
+        <span id="pShkL">畫面震動</span><button class="switch" id="pShk" type="button" role="switch" aria-labelledby="pShkL"><i></i></button><span></span>
+        <label for="pVol">音量</label><input type="range" id="pVol" min="0" max="100" step="5"><output id="pVolV" for="pVol"></output>
+      </div>
+      <div class="actions">
+        <button class="btn" id="pReset" type="button">恢復預設</button>
+        <button class="btn primary" id="pDone" type="button">完成</button>
       </div>
     </section>
     <section id="result" hidden>
@@ -532,9 +558,12 @@ game.hud = hud;
 
 // ---- screens ------------------------------------------------------------------------------------------
 // 'select' (before a run), 'pause' (during one), 'result' (after one)
+let cardKind = 'select';
 function openCard(kind) {
   const card = $('card');
+  cardKind = kind;
   $('loading').hidden = true;
+  $('settings').hidden = true;
   $('pick').hidden = kind === 'result';
   $('result').hidden = kind !== 'result';
   $('restart').hidden = kind !== 'pause';
@@ -608,6 +637,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'Escape' && playing && $('card').hidden) openCard('pause');
+  else if (e.code === 'Escape' && !$('settings').hidden) closePrefs();
 });
 
 function toggleMute() {
@@ -618,6 +648,46 @@ function toggleMute() {
 }
 $('muteBtn').addEventListener('click', () => { sfx.unlock(); toggleMute(); });
 if (store.get('ember.mute') === '1') toggleMute();
+
+// ---- settings (remembered): look speed, inverted vertical look, camera drifting behind a runner, shake, volume ----
+const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, vol: 100 };
+let prefs = (() => { try { return { ...PREFS0, ...JSON.parse(store.get('ember.prefs') || '{}') }; } catch { return { ...PREFS0 }; } })();
+function applyPrefs() {
+  if (game.cam) Object.assign(game.cam, { sens: prefs.sens, invertY: prefs.invert, follow: prefs.follow, shakeScale: prefs.shake ? 1 : 0 });
+  sfx.setVolume(prefs.vol / 100);
+  $('pSens').value = prefs.sens;
+  $('pSensV').textContent = `×${prefs.sens.toFixed(1)}`;
+  $('pVol').value = prefs.vol;
+  $('pVolV').textContent = `${prefs.vol}%`;
+  for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) $(id).setAttribute('aria-checked', String(prefs[k]));
+}
+function setPref(k, v) {
+  prefs = { ...prefs, [k]: v };
+  store.set('ember.prefs', JSON.stringify(prefs));
+  applyPrefs();
+}
+$('pSens').addEventListener('input', (e) => setPref('sens', +e.target.value));
+$('pVol').addEventListener('input', (e) => setPref('vol', +e.target.value));
+$('pVol').addEventListener('change', () => { sfx.unlock(); sfx.play('hit'); });  // hear the new level
+for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) {
+  $(id).addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref(k, !prefs[k]); });
+}
+$('pReset').addEventListener('click', () => { sfx.play('click'); prefs = { ...PREFS0 }; store.set('ember.prefs', JSON.stringify(prefs)); applyPrefs(); });
+function openPrefs() {
+  $('pick').hidden = true;
+  $('settings').hidden = false;
+  $('cardTitle').textContent = '設定';
+  $('cardSub').textContent = 'SETTINGS';
+  $('card').firstElementChild.scrollTop = 0;
+  $('pSens').focus({ preventScroll: true });
+}
+function closePrefs() {
+  openCard(cardKind);
+  $('setBtn').focus({ preventScroll: true });
+}
+$('setBtn').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); openPrefs(); });
+$('pDone').addEventListener('click', () => { sfx.play('click'); closePrefs(); });
+applyPrefs();
 
 // touch buttons
 const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
@@ -637,6 +707,7 @@ if (touch) $('touchHint').hidden = false;
 async function boot(saved = {}) {
   try {
     await game.init(progress);
+    applyPrefs();
     const keep = saved.pos ? { x: saved.pos[0], y: saved.pos[1], z: saved.pos[2], yaw: saved.yaw } : null;
     const first = saved.char || store.get('ember.char') || 'anvil';
     showWho(await game.setCharacter(ROSTER.some((c) => c.id === first) ? first : 'anvil', progress, keep));
