@@ -106,7 +106,9 @@ function skyDome() {
 }
 
 // ------------------------------------------------------------------------------------------------
-// input: keyboard + mouse (pointer lock where allowed, drag otherwise); edges are consumed per frame
+// input: keyboard + mouse (pointer lock where allowed, drag otherwise); edges are consumed per frame.
+// Layout as in most PC action games: WASD move, mouse look, left click attack, right click / Shift dodge
+// (Shift held: sprint), Space jump, Q burst; J / K / L (attack / jump / dodge) for keyboard-only play
 // ------------------------------------------------------------------------------------------------
 class Input {
   constructor(canvas, cam) {
@@ -116,19 +118,24 @@ class Input {
     this.cam = cam;
     this.canvas = canvas;
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
-      KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyE: 'ult', KeyU: 'ult', KeyG: 'wave', KeyC: 'walk', KeyQ: 'dodge', KeyL: 'dodge' };
+      KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'jump', KeyJ: 'attack',
+      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'ult', KeyG: 'wave', KeyC: 'walk' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
+      if (k === 'shift') {  // a tap dodges at once; held on, it runs flat out (like a dash into a sprint)
+        if (!e.repeat) this.edge.add('dodge');
+        this.keys.add('sprint');
+        return;
+      }
       if (!e.repeat) {
         this.edge.add(k);
         if (k === 'walk') this.walkToggle = !this.walkToggle;
       }
       this.keys.add(k);
     });
-    addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) this.keys.delete(k); });
+    addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) this.keys.delete(k === 'shift' ? 'sprint' : k); });
     addEventListener('blur', () => this.keys.clear());
     // mouse: locked -> move = look, click = attack; unlocked -> drag = look, a click without drag = attack
     this.locked = false;
@@ -141,11 +148,11 @@ class Input {
     const gap = () => { const [a, b] = [...looks.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     canvas.addEventListener('pointerdown', (e) => {
       if (this.locked) {
-        if (e.button === 0) this.edge.add('attack');
+        if (e.button === 0) { this.edge.add('attack'); this.keys.add('attack'); }  // held: the charged attack's button
         else if (e.button === 2) this.edge.add('dodge');
         return;
       }
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
         this._drawStick();
@@ -179,6 +186,7 @@ class Input {
       if (Math.hypot(e.clientX - L.sx, e.clientY - L.sy) > 8) L.far = true;
     });
     const up = (e) => {
+      if (e.button === 0) this.keys.delete('attack');
       if (this.stick?.id === e.pointerId) {
         this.stick = null;
         return this._drawStick();
@@ -234,6 +242,7 @@ class Input {
       x, y,
       sprint: k.has('sprint'), walk: this.walkToggle,
       jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'),
+      hold: k.has('attack'),  // attack button still down (J, the left button, the touch 招式 button)
     };
     e.clear();
     return s;
@@ -247,6 +256,9 @@ export class Game {
     this.hud = hud;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true }));
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    // slow GPU / dense screen: render fewer pixels rather than drop frames (game.html can turn this off)
+    this.autoRes = true;
+    this.res = { max: r.getPixelRatio(), min: Math.min(r.getPixelRatio(), 0.75), sum: 0, n: 0, slow: 0 };
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -914,8 +926,11 @@ export class Game {
         this.events.push({ type: 'lost', stats: { ...this.stats } });
       }
     }
-    const moving = Math.hypot(inp.x, inp.y) > 0.1;
-    this.cam.update(dt, p, moving);
+    // the camera eases back behind a runner only when the stick points mostly forward (strafing round it would
+    // otherwise spiral) and never while the mouse is steering it (pointer lock)
+    const mag = Math.hypot(inp.x, inp.y);
+    this.cam.mouseLook = !!this.input?.locked;
+    this.cam.update(dt, p, mag > 0.1 && inp.y / mag > 0.5);
     this.sky.position.copy(this.camera.position);
     this.fx.update(dt);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
@@ -931,6 +946,33 @@ export class Game {
     this.outline.render(this.scene, this.camera);
   }
 
+  // frame-time watch: two 1.5 s windows in a row under ~45 fps -> a quarter less pixel density (down to 0.75);
+  // never raised again in the session, so it cannot see-saw against a 60 Hz cap. Hitches (> 0.25 s: a tab
+  // switch, a shader compile when a wave lands) are ignored
+  _perf(raw) {
+    const R = this.res;
+    if (!this.autoRes || raw > 0.25) return;
+    R.sum += raw;
+    R.n++;
+    if (R.sum < 1.5) return;
+    const slow = R.sum / R.n > 1 / 45;
+    R.sum = R.n = 0;
+    R.slow = slow ? R.slow + 1 : 0;
+    const pr = this.renderer.getPixelRatio();
+    if (R.slow >= 2 && pr > R.min) {
+      R.slow = 0;
+      this.renderer.setPixelRatio(Math.max(R.min, pr - 0.25));
+      this.resize();
+    }
+  }
+
+  // full pixel density again (the setting turned back on, or off)
+  resetRes() {
+    Object.assign(this.res, { sum: 0, n: 0, slow: 0 });
+    this.renderer.setPixelRatio(this.res.max);
+    this.resize();
+  }
+
   stop() { this.running = false; }
 
   start() {
@@ -940,7 +982,8 @@ export class Game {
     const gen = (this.gen = (this.gen || 0) + 1);  // a stop() + start() within one frame must not leave two loops
     const loop = () => {
       if (!this.running || gen !== this.gen) return;
-      const dt = Math.min(this.clock.getDelta(), 0.05);
+      const raw = this.clock.getDelta(), dt = Math.min(raw, 0.05);
+      this._perf(raw);
       const inp = this.input.read();
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
