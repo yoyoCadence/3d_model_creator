@@ -35,8 +35,11 @@ export const WAVES = [
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
 const DAMAGE = { hero: 34, foe: 10 };
-// boss: beam 16, slam landing on top 26, shockwave ring 18 (7 m out in 0.7 s; jump or dodge it)
-const BOSS = { beam: 16, crush: 26, ring: 18, R: 7, ringT: 0.7, minions: 2, minionHp: 60 };
+// boss: beam 16, slam landing on top 26, shockwave ring 18 (7 m out in 0.7 s; jump or dodge it);
+// barrage: shells marked on the ground around the player, 14 each (leave the circle or dodge);
+// enraged below half health: faster, slams twice in a row, a bigger barrage
+const BOSS = { beam: 16, crush: 26, ring: 18, R: 7, ringT: 0.7, minions: 2, minionHp: 60,
+  shell: 14, shellR: 1.5, shells: 5, rageShells: 8, shellT: 1.25, shellGap: 0.17, fallT: 0.45 };
 const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
 
 // signature move per character and how it reaches (shown on the select cards)
@@ -260,6 +263,7 @@ export class Game {
     this.outline = new OutlineEffect(r);
     this.enemies = [];
     this.shocks = [];      // boss shockwave rings in flight
+    this.shells = [];      // boss barrage shells on their way down
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
     this.events = [];  // drained by the page each frame (HUD, banners, results)
@@ -420,12 +424,20 @@ export class Game {
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo.n);
     }
     if (big) this.fx.sparks(at, '#fff2c0', 30, 1.6);
-    if (t.boss && !t.summoned && t.hp > 0 && t.hp <= t.maxHp / 2) {
-      t.summoned = true;
+    if (t.boss && !t.rage && t.hp > 0 && t.hp <= t.maxHp / 2) {  // second phase: enraged, calls in help
+      t.rage = true;
+      t.speedScale *= 1.25;
+      t.lead *= 0.85;
+      this.events.push({ type: 'enrage', name: t.a.spec.name, at: at.clone() });
+      this.fx.sparks(at, '#ff3b24', 50, 1.8);
       this._summon(BOSS.minions);
     }
     if (t.hp <= 0) {
       t.die(dir, 5);
+      if (t.boss) {  // its shells still in the air fizzle out
+        for (const s of this.shells) s.mark.life = 0;
+        this.shells = [];
+      }
       if (t.team === 'foe') {
         this.stats.kills++;
         this.events.push({ type: 'kill', at: at.clone() });
@@ -475,6 +487,7 @@ export class Game {
     this.enemies = [];
     this.pending = null;
     this.shocks = [];
+    this.shells = [];
     this.summoning = 0;
     this.combo = { n: 0, t: 0 };
     this.props?.reset();
@@ -556,7 +569,7 @@ export class Game {
         f.lead = 0.8;
         f.dodgeCd = Infinity;
         f.brain = new BossBrain(f, this);
-        f.onLand = (b, leap) => { if (leap) this._shock(b); };
+        f.onLand = (b, leap) => { if (leap) { this._shock(b); b.brain.landed(); } };
       }
       this.enemies.push(f);
       this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
@@ -578,8 +591,8 @@ export class Game {
   }
 
   // boss slam, step 1: crouch and mark the landing spot (Player.slam leaps when the wind-up ends)
-  bossSlam(f, x, z) {
-    f.slam(x, z, 0.75);
+  bossSlam(f, x, z, wind = 0.75) {
+    f.slam(x, z, wind);
     const y = this.level.groundAt(x, z, f.pos.y + 1, 0.36, 0) + 0.04;
     f.mark = this.fx.target(new THREE.Vector3(x, y, z), f.a.radius + 0.9);
     this.events.push({ type: 'charge', at: f.pos.clone() });
@@ -600,6 +613,63 @@ export class Game {
       if (P.state === 'dodge') this._evade(P);
       else this._damage(P, f, new THREE.Vector3(P.pos.x - at.x, 0, P.pos.z - at.z).normalize(), BOSS.crush);
     }
+  }
+
+  // barrage: the boss raises an arm and calls shells down around the player: the first on the player's
+  // spot, the rest scattered 2-6.5 m round it, at least 1.9 m apart; each circle fills as its shell nears
+  bossBarrage(f) {
+    const P = this.player, n = f.rage ? BOSS.rageShells : BOSS.shells, spots = [];
+    f.channel(1.2, 'Wave', 1.2);
+    for (let tries = 0; spots.length < n && tries < 300; tries++) {
+      const r = spots.length ? 2 + Math.random() * 4.5 : 0, a = Math.random() * Math.PI * 2;
+      const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+      if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 1.9)) continue;
+      const y = this.level.groundAt(x, z, P.pos.y + 1.5, 0.36, 0);
+      if (!(y > P.pos.y - 3)) continue;  // over a drop or off the map
+      spots.push({ x, y, z });
+    }
+    spots.forEach((s, i) => {
+      const at = new THREE.Vector3(s.x, s.y + 0.05, s.z), T = BOSS.shellT + i * BOSS.shellGap;
+      this.shells.push({ ...s, t: -T, att: f, fell: false, mark: this.fx.target(at, BOSS.shellR, T) });
+    });
+    // launch: a volley of glowing shells streaks up out of the boss's shoulders
+    const up = f.a.bonePos('chest', 0.7);
+    for (let k = 0; k < Math.min(n, 6); k++) {
+      const from = up.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.4, (Math.random() - 0.5) * 0.8));
+      const dir = new THREE.Vector3((Math.random() - 0.5) * 0.25, 1, (Math.random() - 0.5) * 0.25);
+      this.fx.shoot(from, dir, { kind: 'orb', color: '#ff8a3d', fixedSpeed: 22 + k * 2 }, 16, () => null);
+    }
+    this.fx.sparks(up, '#ffb070', 24, 0.9);
+    this.events.push({ type: 'barrage', at: f.pos.clone(), n: spots.length });
+  }
+
+  // each shell drops in over its last 0.45 s, then blasts its circle: the hero is hit unless outside it,
+  // mid-dodge or well above it; urns and crates inside shatter
+  _shells(dt) {
+    const P = this.player;
+    for (const s of this.shells) {
+      s.t += dt;
+      if (!s.fell && s.t >= -BOSS.fallT) {
+        s.fell = true;
+        this.fx.fall(new THREE.Vector3(s.x, s.y, s.z), Math.max(0.05, -s.t));
+      }
+      if (s.t < 0 || s.done) continue;
+      s.done = true;
+      s.mark.life = 0;
+      const at = new THREE.Vector3(s.x, s.y + 0.1, s.z);
+      this.fx.shockwave(at, BOSS.shellR * 1.3, 0.32, '#ff8a3d');
+      this.fx.sparks(at, '#ffb070', 34, 1.4);
+      this.fx.sparks(at, '#cbb497', 16, 1, { dust: true });
+      this.fx.pop(at.clone().setY(at.y + 0.6), '#ff8a3d');
+      for (const kind of this.props.blast(s.x, s.y, s.z, BOSS.shellR)) this._broke(kind);
+      const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
+      this.cam.shake = Math.max(this.cam.shake, 0.18 * Math.max(0, 1 - d / 14));
+      this.events.push({ type: 'blast', at });
+      if (this.mode !== 'play' || !P.alive || d > BOSS.shellR + P.a.radius * 0.5 || P.pos.y - s.y > 1.1 || P.pos.y - s.y < -1.5) continue;
+      if (P.state === 'dodge') this._evade(P);
+      else this._damage(P, s.att, new THREE.Vector3(P.pos.x - s.x, 0, P.pos.z - s.z).normalize(), BOSS.shell);
+    }
+    this.shells = this.shells.filter((s) => !s.done);
   }
 
   // shockwave rings: the hero is hit as the rim sweeps past, unless in the air or mid-dodge
@@ -678,6 +748,7 @@ export class Game {
     this._separate();
     this._aimLines();
     this._shocks(dt);
+    this._shells(dt);
     for (const kind of this.props.update(dt, p)) {
       const at = p.a.bonePos('chest', 0.6);
       if (kind === 'heal') p.hp = Math.min(p.maxHp, p.hp + DROPS.heal.hp);
@@ -686,6 +757,18 @@ export class Game {
       this.events.push({ type: 'pickup', kind, at });
     }
     if ((this.combo.t += dt) > 2.5) this.combo.n = 0;
+    // glows: the enraged boss pulses red, a burning hero orange (Actor.tint, mixed in after lighting)
+    for (const e of this.enemies) if (e.rage) {
+      e.a.tint.value.set(1, 0.1, 0.03, e.alive ? 0.22 + 0.1 * Math.sin(this.time * 7) : 0);
+      if (e.alive && (e.rageT = (e.rageT || 0) + dt) > 0.07) {
+        e.rageT = 0;
+        const at = e.a.bonePos('chest', 0.6);
+        at.x += (Math.random() - 0.5) * e.a.radius * 2;
+        at.z += (Math.random() - 0.5) * e.a.radius * 2;
+        this.fx.sparks(at, '#ff4a2a', 3, 0.5);
+      }
+    }
+    p.a.tint.value.set(1, 0.45, 0.12, p.power > 0 ? 0.07 + 0.04 * Math.sin(this.time * 9) : 0);
     if (p.power > 0 && (this.emberT = (this.emberT || 0) + dt) > 0.09) {  // burning: embers rise off the hero
       this.emberT = 0;
       const at = p.a.bonePos('chest', 0.6);

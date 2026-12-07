@@ -145,6 +145,20 @@ export class Sfx {
         this._tone(t, { dur: 0.9, f0: 70, f1: 22, vol: 0.9 * v });
         this._noise(t, { dur: 0.7, type: 'lowpass', f0: 1800, f1: 90, vol: 0.6 * v, attack: 0.005 });
         break;
+      case 'barrage':  // the volley going up: a quick run of launch thumps under a rising hiss
+        for (let k = 0; k < 6; k++) this._tone(t + k * 0.07, { dur: 0.09, type: 'square', f0: 210, f1: 70, vol: 0.16 * v, lp: 900 });
+        this._noise(t, { dur: 0.6, f0: 500, f1: 4000, q: 0.7, vol: 0.3 * v, attack: 0.05 });
+        break;
+      case 'boom':  // a shell landing: sharp crack into a rolling low blast
+        this._noise(t, { dur: 0.05, type: 'highpass', f0: 2500, vol: 0.4 * v });
+        this._noise(t, { dur: 0.5, type: 'lowpass', f0: 2600, f1: 110, vol: 0.55 * v, attack: 0.004 });
+        this._tone(t, { dur: 0.45, f0: 85, f1: 30, vol: 0.6 * v });
+        break;
+      case 'enrage':  // the boss at half health: a grinding two-voice roar over a rumble
+        this._tone(t, { dur: 1.1, type: 'sawtooth', f0: 72, f1: 52, vol: 0.3 * v, attack: 0.06, lp: 650 });
+        this._tone(t + 0.05, { dur: 1.0, type: 'sawtooth', f0: 109, f1: 77, vol: 0.22 * v, attack: 0.06, lp: 800 });
+        this._noise(t, { dur: 1.2, type: 'lowpass', f0: 400, f1: 80, vol: 0.35 * v, attack: 0.1 });
+        break;
       case 'won':
         [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));
         break;

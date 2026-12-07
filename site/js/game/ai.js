@@ -125,15 +125,28 @@ export class Brain {
   }
 }
 
-// The boss (a giant mecha): walks in to mid range and circles, fires its beam, and every few seconds
-// crouches and leaps onto the player's spot; the landing sends out a shockwave ring (jump or dodge it).
-// It never retreats or dodges, and blows do not stagger it (Player.armor).
+// The boss (a giant mecha): walks in to mid range and circles, fires its beam, and every few seconds uses a
+// special, alternating: it crouches and leaps onto the player's spot (the landing sends out a shockwave ring:
+// jump or dodge it; a player at its feet gets a stomp in place), or raises an arm and calls a barrage of
+// shells down around them (leave the red circles; a hugger gets free hits during the call, then must break off). Below half health it is enraged: specials come sooner, each slam is followed by
+// a second leap (not the stomp in place), the barrage is bigger. It never retreats or dodges, and blows do not stagger it (Player.armor).
 export class BossBrain extends Brain {
   constructor(me, game) {
     super(me, game);
     this.slamCool = 2.5 + Math.random() * 1.5;
     this.sinceSlam = 9;
     this.cool = 1.5;
+    this.last = 'barrage';  // the first special is a slam, then they alternate
+    this.chain = 0;         // follow-up leaps left in this slam (enraged: one)
+    this.again = false;
+  }
+
+  // called by the game when a leap lands
+  landed() {
+    if (this.chain > 0) {
+      this.chain--;
+      this.again = true;
+    }
   }
 
   think(dt) {
@@ -145,15 +158,32 @@ export class BossBrain extends Brain {
     const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
     const tx = dx / dist, tz = dz / dist;
     inp.face = Math.atan2(tx, tz);
+    if (this.again) {  // enraged: straight into a second leap at wherever the player went
+      this.again = false;
+      if (dist < 16) {
+        this.game.bossSlam(me, P.pos.x, P.pos.z, 0.45);
+        this.sinceSlam = 0;
+        this.slamCool = Math.max(this.slamCool, 3.5 + Math.random() * 1.5);  // the rest counts from the last leap
+        return inp;
+      }
+    }
     // the hero is right at its feet: stomp in place soon, but leave at least 2.6 s between slams so a melee
     // hero gets a window to hit back
     const under = dist < me.a.radius + 2.2;
     if (under && this.sinceSlam > 2.6) this.slamCool = Math.min(this.slamCool, 0.5);
     if (this.slamCool <= 0 && dist < 16) {
-      const at = under ? me.pos : P.pos;
-      this.game.bossSlam(me, at.x, at.z);
-      this.sinceSlam = 0;
-      this.slamCool = 5 + Math.random() * 2.5;
+      const rest = me.rage ? 3.5 + Math.random() * 1.5 : 5 + Math.random() * 2.5;
+      if (this.last !== 'barrage') {  // right at its feet too: the first shell drops on the hugger
+        this.game.bossBarrage(me);
+        this.last = 'barrage';
+      } else {
+        const at = under ? me.pos : P.pos;
+        this.game.bossSlam(me, at.x, at.z);
+        this.last = 'slam';
+        this.sinceSlam = 0;
+        this.chain = me.rage && !under ? 1 : 0;  // a stomp in place is not chased by a second leap
+      }
+      this.slamCool = rest;
       this.cool = Math.max(this.cool, 1.4);
       return inp;
     }

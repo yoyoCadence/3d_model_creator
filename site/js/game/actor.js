@@ -11,6 +11,20 @@ const OUTLINE = {
   ink: { thickness: 0.0065, color: [0.05, 0.05, 0.06] },
 };
 
+// a steady colour mixed in after lighting (uTint.a = strength): the enraged boss glows red, a burning hero
+// orange. Applied before the hit flash so a flash still reads white on top of it.
+function withTint(mat, u) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey() + '+tint';
+  mat.onBeforeCompile = function (sh, renderer) {
+    prev.call(this, sh, renderer);
+    sh.uniforms.uTint = u;
+    sh.fragmentShader = 'uniform vec4 uTint;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight = mix(outgoingLight, uTint.rgb, uTint.a);\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => key;
+  mat.needsUpdate = true;
+}
+
 // downloads are shared: several opponents can be the same character, each gets its own skinned copy
 const CACHE = new Map();
 export function loadModel(url, onProgress) {
@@ -144,6 +158,7 @@ export class Actor {
     this.model.scale.setScalar(scale);
     this.root.add(this.model);
     this.flash = { value: 0 };
+    this.tint = { value: new THREE.Vector4(1, 0.3, 0.1, 0) };  // rgb + strength
     this.model.traverse((o) => {
       if (!o.isMesh) return;
       o.material = o.material.clone();  // per instance: the hit flash must not light up a twin
@@ -184,6 +199,7 @@ export class Actor {
       if (shading === 'toon') o.material = toonMaterial(m, o.isSkinnedMesh && o.geometry.attributes._facemask ? this.faceRig : null);
       else if (shading === 'ink') o.material = inkMaterial(m);
       o.material.userData.outlineParameters = OUTLINE[shading] || NO_OUTLINE;
+      withTint(o.material, this.tint);
       withFlash(o.material, this.flash);
     });
   }
