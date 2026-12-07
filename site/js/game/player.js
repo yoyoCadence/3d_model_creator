@@ -44,6 +44,13 @@ export class Player {
     this.onLand = null;   // (fighter, fromLeap) => void
     this.armor = false;   // the boss: blows hurt but do not stagger
     this.leaping = false;
+    this.chain = 0;       // hero combo: 1, 2, 3 (finisher), then back to 1
+    this.chainT = 9;      // seconds since the last attack started
+    this.chainWin = 0;    // ...and how long the next press may wait to continue the chain
+    this.power = 0;       // seconds of ember burning left (faster attacks; main.js adds damage)
+    this.lunge = null;    // { x, z, stop }: melee auto-aim target to step in toward (set by main.js)
+    this.lungeT = 0;
+    this.lungeV = new THREE.Vector3();
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -88,6 +95,8 @@ export class Player {
     this.stateT += dt;
     this.invuln = Math.max(0, this.invuln - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.chainT += dt;
+    this.power = Math.max(0, this.power - dt);
     if (this.state === 'dead') inp = { x: 0, y: 0 };
     // camera-relative intent: forward = away from the camera on the ground plane
     const mag = Math.min(1, Math.hypot(inp.x, inp.y));
@@ -148,6 +157,9 @@ export class Player {
     if (this.state === 'dodge') {  // fast out, easing to a stop
       const v = DODGE.speed * (1 - (this.stateT / DODGE.time) ** 2) * this.speedScale;
       this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
+    } else if (this.state === 'attack' && this.lungeT > 0) {  // step-in at the start of a swing
+      this.lungeT -= dt;
+      this.vel.copy(this.lungeV);
     } else if (this.leaping) {
       // ballistic: keep the launch velocity, no air control
     } else {
@@ -305,8 +317,24 @@ export class Player {
     if (aimYaw !== undefined && aimYaw !== null) this.yaw = aimYaw;  // lock-on wins over the raw stick
     else if (yaw !== null) this.yaw = yaw;
     const hitT = clip.userData?.hit ?? 0.45 * clip.duration;
-    const speed = THREE.MathUtils.clamp(hitT / this.lead, 0.8, 2.2);
-    this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT) };
+    // hero combo: a press soon after the last swing could be cancelled continues the chain; the third is a
+    // heavier, slightly quicker finisher (main.js: more damage and knock-back)
+    this.chain = this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
+    const finisher = this.chain === 3;
+    const lead = this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1);
+    const speed = THREE.MathUtils.clamp(hitT / lead, 0.8, 2.6);
+    this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT), finisher };
+    this.chainT = 0;
+    this.chainWin = this.atk.cancelAt / speed + 0.45;
+    this.lungeT = 0;
+    if (this.lunge) {
+      const dx = this.lunge.x - this.pos.x, dz = this.lunge.z - this.pos.z, d = Math.hypot(dx, dz), go = Math.min(1.2, d - this.lunge.stop);
+      if (go > 0.05) {
+        this.lungeT = 0.16;
+        this.lungeV.set(dx / d, 0, dz / d).multiplyScalar(go / 0.16);
+      }
+      this.lunge = null;
+    }
     this.a.anim.play(clip.name, { fade: 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
     this.vel.multiplyScalar(0.3);
     this._set('attack');

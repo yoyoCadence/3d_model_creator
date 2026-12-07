@@ -23,6 +23,7 @@ export class Fx {
   constructor(scene) {
     this.scene = scene;
     this.items = [];
+    this.ground = () => 0;  // (x, z) => height; the game points it at the level's terrain
     // one reusable light: adding / removing lights would recompile every material mid-fight
     this.light = new THREE.PointLight('#ffffff', 0, 4, 2);
     this.lightT = 1;
@@ -108,6 +109,27 @@ export class Fx {
     this.items.push({ kind: 'shock', obj, t: 0, life: dur, R });
   }
 
+  // shards of a smashed urn / crate: tumbling chips of its material that bounce on the ground and fade
+  debris(at, material, n, r, dir) {
+    const mat = material.clone();
+    mat.transparent = true;
+    const geo = new THREE.TetrahedronGeometry(Math.max(0.07, r * 0.32));
+    const obj = new THREE.Group(), parts = [];
+    for (let k = 0; k < n; k++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(at.x + (Math.random() - 0.5) * r, at.y + (Math.random() - 0.5) * r, at.z + (Math.random() - 0.5) * r);
+      m.scale.setScalar(0.6 + Math.random() * 0.8);
+      m.castShadow = true;
+      const out = new THREE.Vector3(m.position.x - at.x, 0, m.position.z - at.z).normalize();
+      const v = out.multiplyScalar(1.5 + Math.random() * 2).addScaledVector(dir || out, 1.5);
+      v.y = 2 + Math.random() * 3.5;
+      parts.push({ m, v, w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(14) });
+      obj.add(m);
+    }
+    this.scene.add(obj);
+    this.items.push({ kind: 'debris', obj, parts, mat, t: 0, life: 2.2 });
+  }
+
   update(dt) {
     this.lightT += dt;
     this.light.intensity = 10 * Math.max(0, 1 - this.lightT / 0.25) ** 2;
@@ -126,6 +148,24 @@ export class Fx {
         const k = 0.75 + 0.25 * Math.sin(f.t * 18);
         f.obj.children[0].material.opacity = 0.85 * k;
         f.obj.children[1].material.opacity = 0.12 + 0.12 * Math.min(1, f.t / 0.7);
+      } else if (f.kind === 'debris') {
+        for (const P of f.parts) {
+          const p = P.m.position;
+          P.v.y -= 18 * dt;
+          p.addScaledVector(P.v, dt);
+          P.m.rotation.x += P.w.x * dt;
+          P.m.rotation.y += P.w.y * dt;
+          P.m.rotation.z += P.w.z * dt;
+          const g = this.ground(p.x, p.z) + 0.03;
+          if (p.y < g) {  // bounce, lose energy, stop spinning
+            p.y = g;
+            P.v.y *= -0.3;
+            P.v.x *= 0.55;
+            P.v.z *= 0.55;
+            P.w.multiplyScalar(0.5);
+          }
+        }
+        f.mat.opacity = Math.min(1, (f.life - f.t) / 0.6);
       } else if (f.kind === 'shock') {
         const u = f.t / f.life;
         f.obj.scale.setScalar(Math.max(0.01, shockR(f.R, u)));

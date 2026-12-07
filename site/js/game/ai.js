@@ -22,9 +22,14 @@ export class Brain {
     const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
     this.cool -= dt;
     this.dodgeT -= dt;
-    if (!me.a.move || !me.alive || ['hurt', 'attack', 'air', 'dodge'].includes(me.state) || !P || !P.alive) return inp;
+    if (!me.a.move || !me.alive || ['hurt', 'attack', 'dodge'].includes(me.state) || !P || !P.alive) return inp;
     const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
     const tx = dx / dist, tz = dz / dist;
+    if (me.state === 'air') {  // keep steering over whatever it jumped
+      if (this.hopDir) [inp.x, inp.y] = [this.hopDir[0], -this.hopDir[1]];
+      return inp;
+    }
+    this.hopDir = null;
     inp.face = Math.atan2(tx, tz);
     const reach = this.game.reach(me) + P.a.radius;
     // a shooter caught at close range by a winding-up hero: dash away (back and a little to the side)
@@ -64,11 +69,19 @@ export class Brain {
     }
     mx += sx * 1.5;
     mz += sz * 1.5;
-    // stuck on a wall: walk round it for a while (no navmesh; the level is mostly open)
+    // stuck (no navmesh; the level is mostly open): hop a low wall, otherwise walk round, trying the
+    // other side if that fails too
     this.check.t += dt;
     if (this.check.t > 0.5) {
       const moved = me.pos.distanceTo(this.check.from);
-      if (want > 0.5 && moved < 0.25 * me.a.gait.run * me.speedScale * this.check.t) this.detour = 0.9;
+      if (want > 0.5 && moved < 0.25 * me.a.gait.run * me.speedScale * this.check.t) {
+        this.stuckN = (this.stuckN || 0) + 1;
+        if (this._lowAhead(mx, mz)) this.hop = true;
+        else {
+          this.detour = 1.2;
+          if (this.stuckN % 2 === 0) this.side = -this.side;
+        }
+      } else this.stuckN = 0;
       this.check = { t: 0, from: me.pos.clone() };
     }
     if (this.detour > 0) {
@@ -83,7 +96,20 @@ export class Brain {
       inp.x = mx * k;   // camera yaw 0: stick right = +x, stick up = -z
       inp.y = -mz * k;
     }
+    if (this.hop && me.grounded && l > 1e-3) {
+      inp.jump = true;
+      this.hop = false;
+      this.hopDir = [mx / l, mz / l];
+    }
     return inp;
+  }
+
+  // something solid just ahead at knee height but clear at head-of-a-jump height: a wall worth hopping
+  _lowAhead(mx, mz) {
+    const me = this.me, l = Math.hypot(mx, mz);
+    if (l < 1e-3) return false;
+    const x = me.pos.x + (mx / l) * (me.a.radius + 0.45), z = me.pos.z + (mz / l) * (me.a.radius + 0.45), L = this.game.level;
+    return L.solidAt(x, me.pos.y + 0.45, z, 0) && !L.solidAt(x, me.pos.y + 1.05, z, 0);
   }
 
   // line of fire from my chest to the player's
@@ -106,6 +132,7 @@ export class BossBrain extends Brain {
   constructor(me, game) {
     super(me, game);
     this.slamCool = 2.5 + Math.random() * 1.5;
+    this.sinceSlam = 9;
     this.cool = 1.5;
   }
 
@@ -113,15 +140,19 @@ export class BossBrain extends Brain {
     const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
     this.cool -= dt;
     this.slamCool -= dt;
+    this.sinceSlam += dt;
     if (!me.alive || me.state !== 'move' || !me.grounded || !P || !P.alive) return inp;
     const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
     const tx = dx / dist, tz = dz / dist;
     inp.face = Math.atan2(tx, tz);
-    const under = dist < me.a.radius + 2.2;   // the hero is right at its feet: stomp in place soon
-    if (under) this.slamCool = Math.min(this.slamCool, 0.5);
+    // the hero is right at its feet: stomp in place soon, but leave at least 2.6 s between slams so a melee
+    // hero gets a window to hit back
+    const under = dist < me.a.radius + 2.2;
+    if (under && this.sinceSlam > 2.6) this.slamCool = Math.min(this.slamCool, 0.5);
     if (this.slamCool <= 0 && dist < 16) {
       const at = under ? me.pos : P.pos;
       this.game.bossSlam(me, at.x, at.z);
+      this.sinceSlam = 0;
       this.slamCool = 5 + Math.random() * 2.5;
       this.cool = Math.max(this.cool, 1.4);
       return inp;

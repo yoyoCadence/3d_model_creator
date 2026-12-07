@@ -77,9 +77,28 @@ export class Sfx {
       case 'swing':  // whoosh
         this._noise(t, { dur: 0.2, f0: 700, f1: 2600, q: 1.4, vol: 0.35 * v, attack: 0.04 });
         break;
-      case 'hit':  // crack + body thump
+      case 'hit':  // crack + body thump (kind 'big': the combo finisher, deeper and longer)
         this._noise(t, { dur: 0.09, type: 'highpass', f0: 1800, vol: 0.5 * v });
         this._tone(t, { dur: 0.16, f0: 150, f1: 55, vol: 0.6 * v });
+        if (kind === 'big') {
+          this._tone(t, { dur: 0.4, f0: 95, f1: 32, vol: 0.7 * v });
+          this._noise(t + 0.02, { dur: 0.3, type: 'lowpass', f0: 1200, f1: 150, vol: 0.4 * v });
+        }
+        break;
+      case 'break':  // clay / wood cracking apart, then a few pieces clattering down
+        this._noise(t, { dur: 0.12, type: 'bandpass', f0: 1400, f1: 700, q: 0.8, vol: 0.55 * v });
+        this._tone(t, { dur: 0.12, type: 'triangle', f0: 240, f1: 120, vol: 0.3 * v });
+        for (let k = 0; k < 4; k++) {
+          this._noise(t + 0.12 + k * 0.07 + Math.random() * 0.04, { dur: 0.04, type: 'bandpass', f0: 2400 + Math.random() * 1500, q: 3, vol: 0.18 * v });
+        }
+        break;
+      case 'pickup':  // heal: two soft rising notes; ember: a brighter chord with a whoosh
+        if (kind === 'ember') {
+          [523, 784, 1047].forEach((f, i) => this._tone(t + i * 0.05, { dur: 0.4, type: 'triangle', f0: f, f1: f * 1.02, vol: 0.14 * v }));
+          this._noise(t, { dur: 0.35, f0: 600, f1: 3000, q: 1, vol: 0.25 * v, attack: 0.05 });
+        } else {
+          [660, 990].forEach((f, i) => this._tone(t + i * 0.08, { dur: 0.25, type: 'sine', f0: f, f1: f * 1.05, vol: 0.18 * v }));
+        }
         break;
       case 'hurt':  // heavier, duller: the player got hit
         this._noise(t, { dur: 0.22, type: 'lowpass', f0: 900, f1: 200, vol: 0.55 * v });
