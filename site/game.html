@@ -112,6 +112,12 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .pick[aria-pressed="true"] { border: 2px solid var(--ember); padding: 3px 3px 5px; background: rgba(255, 138, 61, 0.12); }
 .sel-info { font: 500 13px/1.6 var(--f-ui); color: var(--dust); min-height: 1.6em; font-variant-numeric: tabular-nums; }
 .sel-info b { color: var(--gold); font-weight: 700; }
+.diff { display: flex; gap: 6px; justify-content: center; align-items: center; font: 500 13px var(--f-ui); color: var(--dust); margin-right: 8px; }
+.diff span { margin-right: 4px; }
+.diff button { font: 600 13px var(--f-ui); color: var(--dust); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.diff button[aria-checked="true"] { color: #1b0f06; background: var(--gold); border-color: transparent; }
+.diff button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .best { font: 500 13px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; }
 .best.new { color: var(--gold); font-weight: 700; }
@@ -245,6 +251,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
       <div class="actions">
+        <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
         <button class="btn" id="restart" type="button" hidden>重新開始</button>
       </div>
@@ -267,7 +274,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 </div>
 
 <script type="module">
-import { Game, ROSTER, WAVES } from './js/game/main.js';
+import { Game, ROSTER, WAVES, DIFFS } from './js/game/main.js';
 import { Sfx } from './js/game/sfx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -291,10 +298,10 @@ for (const c of ROSTER) {
   $('roster').append(b);
 }
 $('howto').innerHTML = touch
-  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>按鈕</b><span>跳、招式（自動瞄準，連按三段連擊）、閃（無敵衝刺）、衝刺</span><b>爆</b><span>爆發：打中、被打都會累積，外圈滿了按下震飛周圍所有對手</span>'
+  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>按鈕</b><span>跳、招式（自動瞄準，連按三段連擊）、閃（無敵衝刺）、衝刺</span><b>爆</b><span>爆發：外圈滿了按下，震飛周圍對手</span>'
   : '<b>WASD／方向鍵</b><span>移動，Shift 衝刺，C 切換慢走</span><b>空白鍵</b><span>跳躍（跳起來能躲過近戰）</span>'
     + '<b>J／滑鼠左鍵</b><span>招式，自動瞄準；連按打出三段連擊</span><b>Q／滑鼠右鍵</b><span>閃避：無敵衝刺，沒按方向就後跳</span>'
-    + '<b>E</b><span>爆發：打中、被打都會累積量表，滿了按下跳起震飛周圍所有對手</span><b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 暫停</span>';
+    + '<b>E</b><span>爆發：量表滿了按下，震飛周圍對手</span><b>滑鼠</b><span>轉鏡頭，滾輪縮放；Esc 暫停</span>';
 
 const mb = (n) => (n / 1048576).toFixed(1);
 const got = { level: 0, char: 0 };
@@ -303,7 +310,9 @@ const progress = (k, n) => {
   $('loadText').textContent = `場景 ${mb(got.level)} MB · 角色 ${mb(got.char)} MB`;
 };
 
-// ---- best runs per character (this browser only) ---------------------------------------------------------
+// ---- difficulty (remembered) and best runs per character and difficulty (this browser only) ----------------
+let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
+const bestKey = (id, d = diff) => (d === 'normal' ? id : `${id}@${d}`);  // normal keeps the older, plain keys
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const loadBest = () => { try { return JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; } };
 let best = loadBest();
@@ -312,7 +321,7 @@ const beats = (a, b) => !b || (a.won !== b.won ? a.won
 const bestText = (b) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} 波・擊倒 ${b.kills}`);
 function badges() {
   for (const el of $('roster').children) {
-    const won = best[el.dataset.id]?.won;
+    const won = best[bestKey(el.dataset.id)]?.won;
     let tag = el.querySelector('.done');
     if (won && !tag) el.append(tag = Object.assign(document.createElement('i'), { className: 'done', textContent: '通關' }));
     if (!won && tag) tag.remove();
@@ -325,7 +334,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${bestText(best[spec.id])}`);
+    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
 }
 
 let choosing = null;
@@ -484,6 +493,22 @@ const hud = (game) => {
 };
 
 const game = new Game($('view'), hud);
+game.diff = diff;
+function setDiff(k) {
+  diff = game.diff = k;
+  store.set('ember.diff', k);
+  for (const b of $('diff').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === k));
+  badges();
+  if (game.spec) showWho(game.spec);
+}
+for (const [k, D] of Object.entries(DIFFS)) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: D.name });
+  b.setAttribute('role', 'radio');
+  b.dataset.diff = k;
+  b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setDiff(k); });
+  $('diff').append(b);
+}
+setDiff(diff);
 window.__game = game;  // headless tests step the simulation through this
 game.hud = hud;
 
@@ -499,6 +524,7 @@ function openCard(kind) {
   $('cardTitle').textContent = kind === 'pause' ? '暫停' : '餘燼遺跡';
   $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : 'EMBER RUINS';
   $('pickLead').hidden = kind === 'pause';
+  $('diff').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
   if (document.pointerLockElement) document.exitPointerLock?.();
@@ -507,13 +533,14 @@ function openCard(kind) {
 }
 
 function showResult(won, st) {
-  $('resultText').textContent = (won ? '三波對手與首領全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色或再試一次。')
+  $('resultText').textContent = `【${DIFFS[st.diff || 'normal'].name}】`
+    + (won ? '三波對手與首領全數擊退，遺跡重歸平靜。' : '你倒下了。換個角色、調整難度，或再試一次。')
     + (st.maxCombo >= 2 ? ` 最高 ${st.maxCombo} 連擊。` : '');
   $('stKills').textContent = st.kills;
   $('stTaken').textContent = st.taken;
   $('stEvades').textContent = st.evades;
   $('stTime').textContent = clock(st.time);
-  const id = game.spec.id, run = { won, time: st.time, wave: st.wave, kills: st.kills }, record = beats(run, best[id]);
+  const id = bestKey(game.spec.id, st.diff || 'normal'), run = { won, time: st.time, wave: st.wave, kills: st.kills }, record = beats(run, best[id]);
   if (record) {
     best = { ...loadBest(), [id]: run };
     store.set('ember.best', JSON.stringify(best));

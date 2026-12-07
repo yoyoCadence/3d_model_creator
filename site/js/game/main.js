@@ -36,6 +36,13 @@ export const WAVES = [
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
 const DAMAGE = { hero: 34, foe: 10 };
+// difficulty, fixed when a run starts: opponents' health (boss and minions too), damage taken by the player,
+// wind-up (lead) and rest between attacks (rest), the heal between waves, extra opponents per regular wave
+export const DIFFS = {
+  easy: { name: '簡單', hp: 0.75, dmg: 0.7, lead: 1.2, rest: 1.3, heal: 50, extra: 0 },
+  normal: { name: '普通', hp: 1, dmg: 1, lead: 1, rest: 1, heal: 35, extra: 0 },
+  hard: { name: '困難', hp: 1.25, dmg: 1.25, lead: 0.9, rest: 0.8, heal: 25, extra: 1 },  // extra from wave 2 on
+};
 // burst meter: filled by blows landed (finishers more), knock-outs and damage taken; the landing shockwave
 // hits every opponent within R
 const ULT = { R: 4.5, dmg: 70, hit: 8, big: 12, kill: 6, hurt: 0.6, ringT: 0.45 };
@@ -270,6 +277,8 @@ export class Game {
     this.shells = [];      // boss barrage shells on their way down
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
+    this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
+    this.RD = DIFFS.normal;
     this.events = [];  // drained by the page each frame (HUD, banners, results)
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
     this.mode = 'idle';
@@ -413,7 +422,7 @@ export class Game {
 
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
-    const dmg = amount ?? att.dmg ?? DAMAGE[att.team];
+    const dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : 1));
     t.hp = Math.max(0, t.hp - dmg);
     const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
@@ -538,6 +547,8 @@ export class Game {
   // ------------------------------------------------------------------------------------------------
   newRun() {
     this.reset();
+    this.RD = DIFFS[this.diff] || DIFFS.normal;
+    this.stats.diff = this.diff in DIFFS ? this.diff : 'normal';
     this.run = (this.run || 0) + 1;
     this.mode = 'play';
     this._queueWave();
@@ -577,9 +588,9 @@ export class Game {
     if (WAVES[k].boss) return [ROSTER.find((c) => c.id === (this.spec.id === 'ironhawk' ? 'nightowl' : 'ironhawk'))];
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
     // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
-    const maxRanged = k + 1 < WAVES.length ? 1 : 2, pick = [];
+    const regular = WAVES.filter((w) => !w.boss).length, maxRanged = k + 1 < regular ? 1 : 2, pick = [];
     for (const c of pool) {
-      if (pick.length >= WAVES[k].n) break;
+      if (pick.length >= WAVES[k].n + (k > 0 ? this.RD.extra : 0)) break;
       if (c.reach === 'ranged' && pick.filter((x) => x.reach === 'ranged').length >= maxRanged) continue;
       pick.push(c);
     }
@@ -596,12 +607,13 @@ export class Game {
     this.wave = k;
     this.stats.wave = k + 1;
     if (k > 0) {  // breather between waves; the broken urns and crates are back
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.RD.heal);
       this.props.restock();
       this.braziers.relight();
     }
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
+    W.n = specs.length;
     this.pending = W;
     this.events.push({ type: 'wave', k: k + 1, total: WAVES.length, n: W.n, boss: W.boss ? specs[0].name : null });
     Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url, W.scale || 1))).then((actors) => {
@@ -623,8 +635,8 @@ export class Game {
       const x = s[0] * 0.72 + (j ? 1.6 : 0), z = s[2] * 0.72 + (j ? 1.6 : 0);
       const f = new Player(actor, this.level);
       f.team = 'foe';
-      f.hp = f.maxHp = W.hp;
-      f.lead = 0.68;                 // a clear wind-up the player can read and dodge
+      f.hp = f.maxHp = Math.round(W.hp * this.RD.hp);
+      f.lead = 0.68 * this.RD.lead;  // a clear wind-up the player can read and dodge
       f.speedScale = W.speed;
       f.onHit = (a, clip) => this._onHit(a, clip);
       actor.marker('#ff5a36');
@@ -634,7 +646,7 @@ export class Game {
       if (W.boss) {
         f.boss = f.armor = true;
         f.dmg = BOSS.beam;
-        f.lead = 0.8;
+        f.lead = 0.8 * this.RD.lead;
         f.dodgeCd = Infinity;
         f.brain = new BossBrain(f, this);
         f.onLand = (b, leap) => { if (leap) { this._shock(b); b.brain.landed(); } };
