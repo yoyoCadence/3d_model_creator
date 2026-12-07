@@ -78,6 +78,15 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
   border: 1px solid rgba(255, 120, 80, 0.5); }
 .foe i { display: block; height: 100%; background: #ff5a36; border-radius: 2px; transform-origin: left; transition: transform 0.15s; }
+/* off-screen opponents: a small arrow on an ellipse round the screen centre (top = ahead, bottom = behind) */
+.edge { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: -9px 0 0 -10px; transform-origin: 10px 9px;
+  border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 18px solid #ff5a36;
+  filter: drop-shadow(0 0 1px rgba(20, 8, 4, 0.95)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); }
+/* the boss: larger, dark crimson with a gold rim (pale gold alone vanishes on the sand) */
+.edge.big { margin: -12px 0 0 -14px; transform-origin: 14px 12px; border-width: 0 14px 24px; border-bottom-color: #b3180c;
+  filter: drop-shadow(0 0 1px #ffd27a) drop-shadow(0 0 1px #ffd27a) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); }
+.edge.warn { animation: warn 0.32s ease-in-out infinite alternate; }
+@keyframes warn { to { scale: 1.5; } }
 .num { position: absolute; left: 0; top: 0; font: 700 18px var(--f-ui); color: var(--gold); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   animation: num 0.8s ease-out forwards; }
 .num.ouch { color: #ff8a70; }
@@ -195,7 +204,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage { animation: none; } .banner, .num { animation-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage, .edge.warn { animation: none; } .edge.warn { scale: 1.4; } .banner, .num { animation-duration: 0.01s; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -408,6 +417,33 @@ function toScreen(game, p) {
   return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
 }
 
+// arrows for opponents off the screen or behind the camera, placed by their bearing round the player on the
+// ground, turned with the camera (top = ahead, sides = left / right, bottom = behind); brighter when close,
+// pulsing while winding up a blow
+const edgePool = [];
+function edges(game) {
+  const cam = game.camera, W = innerWidth, H = innerHeight, rx = W * 0.4, ry = H * 0.36, P = game.player.pos;
+  const fx = -Math.sin(game.cam.yaw), fz = -Math.cos(game.cam.yaw);  // view direction on the ground; right = (-fz, fx)
+  let n = 0;
+  for (const f of game.enemies) {
+    if (!f.alive) continue;
+    const v = cam.position.clone().set(f.pos.x, f.pos.y + f.a.height * 0.6, f.pos.z);
+    const c = v.clone().applyMatrix4(cam.matrixWorldInverse);
+    v.project(cam);
+    if (c.z < 0 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.92) continue;  // in view: its health bar is enough
+    const el = edgePool[n] || $('bars').appendChild(edgePool[n] = document.createElement('i'));
+    n++;
+    const rx0 = f.pos.x - P.x, rz0 = f.pos.z - P.z, d = Math.hypot(rx0, rz0);
+    const ang = Math.atan2(-rx0 * fz + rz0 * fx, rx0 * fx + rz0 * fz);
+    const cls = `edge${f.boss ? ' big' : ''}${['attack', 'charge', 'channel'].includes(f.state) ? ' warn' : ''}`;
+    if (el.className !== cls) el.className = cls;
+    el.hidden = false;
+    el.style.transform = `translate(${W / 2 + rx * Math.sin(ang)}px, ${H / 2 - ry * Math.cos(ang)}px) rotate(${ang}rad)`;
+    el.style.opacity = Math.min(1, Math.max(0.4, 1.15 - d / 25)).toFixed(2);
+  }
+  for (let i = n; i < edgePool.length; i++) edgePool[i].hidden = true;
+}
+
 function floatNumber(game, at, text, kind = '') {
   const s = toScreen(game, at);
   if (!s) return;
@@ -512,6 +548,7 @@ const hud = (game) => {
     el.style.transform = `translate(${s.x}px, ${s.y}px)`;
     el.firstElementChild.style.transform = `scaleX(${f.hp / f.maxHp})`;
   }
+  edges(game);
   if (touch && $('touchHint').hidden === false && game.stats.time > 6) $('touchHint').hidden = true;
   if (touch) $('padDodge').classList.toggle('cool', p.dodgeCd > 0);
   const bh = brandEl.offsetHeight;  // phones stack the wave plate and the boss bar under the title plate
