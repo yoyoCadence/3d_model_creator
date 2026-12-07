@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
 import { Actor, loadModel } from './actor.js';
-import { Player } from './player.js';
+import { Player, BURST } from './player.js';
 import { Brain, BossBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
@@ -36,6 +36,9 @@ export const WAVES = [
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
 const DAMAGE = { hero: 34, foe: 10 };
+// burst meter: filled by blows landed (finishers more), knock-outs and damage taken; the landing shockwave
+// hits every opponent within R
+const ULT = { R: 4.5, dmg: 70, hit: 8, big: 12, kill: 6, hurt: 0.6, ringT: 0.45 };
 // boss: beam 16, slam landing on top 26, shockwave ring 18 (7 m out in 0.7 s; jump or dodge it);
 // barrage: shells marked on the ground around the player, 14 each (leave the circle or dodge);
 // enraged below half health: faster, slams twice in a row, a bigger barrage
@@ -95,7 +98,7 @@ class Input {
     this.canvas = canvas;
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyE: 'wave', KeyC: 'walk', KeyQ: 'dodge', KeyL: 'dodge' };
+      KeyK: 'jump', KeyE: 'ult', KeyU: 'ult', KeyG: 'wave', KeyC: 'walk', KeyQ: 'dodge', KeyL: 'dodge' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -211,7 +214,7 @@ class Input {
     const s = {
       x, y,
       sprint: k.has('sprint'), walk: this.walkToggle,
-      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'),
+      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'),
     };
     e.clear();
     return s;
@@ -306,8 +309,9 @@ export class Game {
     const p = (this.player = new Player(actor, this.level));
     p.onHit = (f, clip) => this._onHit(f, clip);
     p.aim = (inp) => this._aim(inp);
+    p.onLand = (f, leap) => { if (leap && f.bursting) this._burst(f); };
     const midRun = prev && this.mode === 'play';
-    if (midRun) p.hp = prev.hp;  // switching characters mid-run keeps the damage taken
+    if (midRun) [p.hp, p.burst] = [prev.hp, prev.burst];  // switching characters mid-run keeps the damage taken
     const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
     p.spawn(at.x, at.y, at.z, keep?.yaw ?? prev?.yaw ?? Math.PI);
     if (midRun && !prev.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
@@ -427,7 +431,9 @@ export class Game {
       this.combo.n++;
       this.combo.t = 0;
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo.n);
+      if (!this.blasting) this._gain(big ? ULT.big : ULT.hit);
     }
+    if (t === this.player) this._gain(dmg * ULT.hurt);
     if (big) this.fx.sparks(at, '#fff2c0', 30, 1.6);
     this._phase(t, at);
     if (t.hp <= 0) this._kill(t, dir, at);
@@ -455,7 +461,41 @@ export class Game {
     if (t.team === 'foe') {
       this.stats.kills++;
       this.events.push({ type: 'kill', at: at.clone() });
+      if (!this.blasting) this._gain(ULT.kill);
     }
+  }
+
+  // fill the burst meter; the moment it is full the page shows the prompt
+  _gain(n) {
+    const p = this.player;
+    if (!p || p.burst >= BURST.full) return;
+    p.burst = Math.min(BURST.full, p.burst + n);
+    if (p.burst >= BURST.full) this.events.push({ type: 'ready' });
+  }
+
+  // the burst landing: a golden shockwave that hits every opponent within reach at once (and knocks over
+  // urns, crates and braziers)
+  _burst(p) {
+    p.bursting = false;
+    const at = p.pos.clone();
+    this.fx.shockwave(at.clone().setY(at.y + 0.08), ULT.R, ULT.ringT, '#ffd27a');
+    this.fx.shockwave(at.clone().setY(at.y + 0.1), ULT.R * 0.6, ULT.ringT * 0.7, '#fff2c0');
+    this.fx.sparks(at.clone().setY(at.y + 0.3), '#ffd27a', 70, 2.2);
+    this.fx.sparks(at.clone().setY(at.y + 0.1), '#cbb497', 30, 1.4, { dust: true });
+    this.fx.pop(at.clone().setY(at.y + 1), '#ffd27a');
+    this.cam.shake = Math.max(this.cam.shake, 0.4);
+    this.events.push({ type: 'burst', at: p.a.bonePos('chest', 0.6) });
+    for (const kind of this.props.blast(at.x, at.y, at.z, ULT.R)) this._broke(kind);
+    if (this.braziers.blast(at.x, at.y, at.z, ULT.R)) this.events.push({ type: 'topple', at });
+    this.blasting = true;  // the burst's own hits do not refill the meter
+    const amount = Math.round(ULT.dmg * (p.power > 0 ? 1.5 : 1));
+    for (const t of this.opponents(p)) {
+      const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
+      if (d - t.a.radius > ULT.R || Math.abs(t.pos.y - at.y) > 1.6) continue;
+      if (t.state === 'dodge') { this._evade(t); continue; }
+      this._damage(t, p, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), amount, true);
+    }
+    this.blasting = false;
   }
 
   // a spilled brazier's fire: small ticks, no stagger, no hit-stop (opponents only)
@@ -526,6 +566,7 @@ export class Game {
     p.hp = p.maxHp;
     p.invuln = 0;
     p.power = 0;
+    p.burst = 0;
     const s = this.level.spawns.player;
     p.spawn(s[0], s[1], s[2], Math.PI);
     this.cam.snap(p);
