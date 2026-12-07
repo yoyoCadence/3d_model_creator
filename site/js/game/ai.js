@@ -69,6 +69,12 @@ export class Brain {
     }
     mx += sx * 1.5;
     mz += sz * 1.5;
+    // and out of the spilled braziers' fire (they will still burn if knocked or lured into it)
+    for (const f of this.game.braziers?.fires || []) {
+      if (f.t > 7) continue;
+      const ox = me.pos.x - f.x, oz = me.pos.z - f.z, d = Math.hypot(ox, oz), R = f.R + me.a.radius + 0.5;
+      if (d < R && d > 1e-3) { mx += (ox / d) * (R - d) * 2.5; mz += (oz / d) * (R - d) * 2.5; }
+    }
     // stuck (no navmesh; the level is mostly open): hop a low wall, otherwise walk round, trying the
     // other side if that fails too
     this.check.t += dt;

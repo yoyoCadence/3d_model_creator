@@ -11,6 +11,7 @@ import { Brain, BossBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
 import { Props, DROPS } from './props.js';
+import { Braziers } from './braziers.js';
 
 export const ROSTER = [
   { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', lod: 'assets/models/blender/anvil_lod1.glb', shading: 'pbr' },
@@ -292,6 +293,7 @@ export class Game {
     this.fx.ground = (x, z) => this.level.terrain(x, z);
     this.props = new Props(this.scene, this.level, this.fx);
     this.props.reset();
+    this.braziers = new Braziers(this.scene, this.level, this.fx, this.flicker);
   }
 
   async setCharacter(id, progress, keep = null) {
@@ -342,7 +344,7 @@ export class Game {
       this.events.push({ type: 'shoot', kind: ranged.kind, team: att.team, at: from.clone() });
       const blow = this._blow(att);  // decided when fired, not when it lands
       this.fx.shoot(from, dir, spec, 26, (p) => {
-        if (att.team === 'hero') { const u = this.props.at(p); if (u) return u; }
+        if (att.team === 'hero') { const u = this.props.at(p) || this.braziers.at(p); if (u) return u; }
         if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
         const t = this.opponents(att).find((o) => Game.inBody(o, p, 0.12));
         if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
@@ -350,6 +352,7 @@ export class Game {
       }, (hit) => {
         if (hit instanceof Player) this._damage(hit, att, dir, blow.amount, blow.big);
         else if (hit?.spot) this._smash(hit, dir);
+        else if (hit?.flames && this.braziers.topple(hit, dir)) this.events.push({ type: 'topple', at: new THREE.Vector3(hit.x, 1, hit.z) });
       });
       return;
     }
@@ -358,12 +361,14 @@ export class Game {
     let landed = false;
     if (att.team === 'hero') {
       for (const kind of this.props.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this._broke(kind); }
+      if (this.braziers.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this.events.push({ type: 'topple', at: att.pos.clone() }); }
     }
     for (const t of this.opponents(att)) {
       const dx = t.pos.x - att.pos.x, dz = t.pos.z - att.pos.z, d = Math.hypot(dx, dz);
       if (d - t.a.radius > reach) continue;
       const dy = t.pos.y - att.pos.y;
-      if (dy > A.height * 0.6 || dy < -t.a.height) continue;  // jumped over it / standing far below
+      // jumped over it / standing far below (a swing reaches at least 0.8 m up: a chibi can hit a foe on the low wall)
+      if (dy > Math.max(A.height * 0.6, 0.8) || dy < -t.a.height) continue;
       if (!wide && d > 1e-3 && (dx * fwd.x + dz * fwd.z) / d < arc) continue;
       if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, att, new THREE.Vector3(dx, 0, dz).normalize(), blow.amount, blow.big);
@@ -424,26 +429,46 @@ export class Game {
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo.n);
     }
     if (big) this.fx.sparks(at, '#fff2c0', 30, 1.6);
-    if (t.boss && !t.rage && t.hp > 0 && t.hp <= t.maxHp / 2) {  // second phase: enraged, calls in help
-      t.rage = true;
-      t.speedScale *= 1.25;
-      t.lead *= 0.85;
-      this.events.push({ type: 'enrage', name: t.a.spec.name, at: at.clone() });
-      this.fx.sparks(at, '#ff3b24', 50, 1.8);
-      this._summon(BOSS.minions);
-    }
-    if (t.hp <= 0) {
-      t.die(dir, 5);
-      if (t.boss) {  // its shells still in the air fizzle out
-        for (const s of this.shells) s.mark.life = 0;
-        this.shells = [];
-      }
-      if (t.team === 'foe') {
-        this.stats.kills++;
-        this.events.push({ type: 'kill', at: at.clone() });
-      }
-    } else t.hurt(dir, t === this.player ? 4.5 : big ? 7 : 2);  // short shoves keep a combo in reach; the finisher launches
+    this._phase(t, at);
+    if (t.hp <= 0) this._kill(t, dir, at);
+    else t.hurt(dir, t === this.player ? 4.5 : big ? 7 : 2);  // short shoves keep a combo in reach; the finisher launches
     this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone(), big });
+  }
+
+  // the boss's second phase: enraged below half health, calls in help
+  _phase(t, at) {
+    if (!t.boss || t.rage || t.hp <= 0 || t.hp > t.maxHp / 2) return;
+    t.rage = true;
+    t.speedScale *= 1.25;
+    t.lead *= 0.85;
+    this.events.push({ type: 'enrage', name: t.a.spec.name, at: at.clone() });
+    this.fx.sparks(at, '#ff3b24', 50, 1.8);
+    this._summon(BOSS.minions);
+  }
+
+  _kill(t, dir, at) {
+    t.die(dir, 5);
+    if (t.boss) {  // its shells still in the air fizzle out
+      for (const s of this.shells) s.mark.life = 0;
+      this.shells = [];
+    }
+    if (t.team === 'foe') {
+      this.stats.kills++;
+      this.events.push({ type: 'kill', at: at.clone() });
+    }
+  }
+
+  // a spilled brazier's fire: small ticks, no stagger, no hit-stop (opponents only)
+  _burn(t, dmg, f) {
+    if (!t.alive) return;
+    t.hp = Math.max(0, t.hp - dmg);
+    t.a.flash.value = Math.max(t.a.flash.value, 0.2);
+    const at = t.a.bonePos('chest', 0.6);
+    this.fx.sparks(at, '#ff8a3d', 8, 0.5);
+    this.stats.burned = (this.stats.burned || 0) + dmg;
+    this._phase(t, at);
+    if (t.hp <= 0) this._kill(t, new THREE.Vector3(t.pos.x - f.x, 0, t.pos.z - f.z).normalize(), at);
+    this.events.push({ type: 'burn', dmg, at });
   }
 
   // soft lock-on for the player's attack: the nearest opponent near the stick direction (or the facing)
@@ -491,6 +516,7 @@ export class Game {
     this.summoning = 0;
     this.combo = { n: 0, t: 0 };
     this.props?.reset();
+    this.braziers?.reset();
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
     this.mode = 'idle';
@@ -531,6 +557,7 @@ export class Game {
     if (k > 0) {  // breather between waves; the broken urns and crates are back
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
       this.props.restock();
+      this.braziers.relight();
     }
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
@@ -662,6 +689,7 @@ export class Game {
       this.fx.sparks(at, '#cbb497', 16, 1, { dust: true });
       this.fx.pop(at.clone().setY(at.y + 0.6), '#ff8a3d');
       for (const kind of this.props.blast(s.x, s.y, s.z, BOSS.shellR)) this._broke(kind);
+      if (this.braziers.blast(s.x, s.y, s.z, BOSS.shellR)) this.events.push({ type: 'topple', at });
       const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
       this.cam.shake = Math.max(this.cam.shake, 0.18 * Math.max(0, 1 - d / 14));
       this.events.push({ type: 'blast', at });
@@ -749,6 +777,7 @@ export class Game {
     this._aimLines();
     this._shocks(dt);
     this._shells(dt);
+    for (const b of this.braziers.update(dt, this.enemies)) this._burn(b.f, b.dmg, b.from);
     for (const kind of this.props.update(dt, p)) {
       const at = p.a.bonePos('chest', 0.6);
       if (kind === 'heal') p.hp = Math.min(p.maxHp, p.hp + DROPS.heal.hp);

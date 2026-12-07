@@ -12,7 +12,7 @@
 - 設計說明：[docs/character_design.md](docs/character_design.md)
 - 進度與交接：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 給 agent 的說明：[CLAUDE.md](CLAUDE.md)
-- **可玩原型「餘燼遺跡」**：`site/game.html`（three.js 第三人稱動作；12 個角色都能操控，WASD／跳躍／招式，三波對手＋巨型首領（跳躍重擊、飛彈齊射、半血暴怒）、三段連擊、無敵閃避、可打破的陶罐與掉落物、選角畫面、合成音效、個人紀錄，手機有觸控搖桿）
+- **可玩原型「餘燼遺跡」**：`site/game.html`（three.js 第三人稱動作；12 個角色都能操控，WASD／跳躍／招式，三波對手＋巨型首領（跳躍重擊、飛彈齊射、半血暴怒）、三段連擊、無敵閃避、可打破的陶罐與掉落物、可打翻的火盆（火堆燒對手）、選角畫面、合成音效、個人紀錄，手機有觸控搖桿）
   - 三波對手（其他角色的 LOD 版，AI 會追擊、遠程角色會拉開距離射擊）、血條、hit-stop、勝利／倒下結算
 
   ![遊戲操控](assets/renders/game/controller.png)
@@ -22,6 +22,7 @@
   ![首領戰](assets/renders/game/boss.png)
   ![打破陶罐](assets/renders/game/props.png)
   ![首領飛彈齊射](assets/renders/game/barrage.png)
+  ![打翻火盆](assets/renders/game/brazier.png)
 - 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
   - Godot 4.4 已實測：骨架、動作、物理骨鏈、卡通渲染（`tools/engine/godot/`，對照圖 `assets/renders/godot_toon_compare.png`）
 

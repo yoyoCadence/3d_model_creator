@@ -48,7 +48,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
-遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／props／sfx／main），共用 `site/js/viewer.js`。
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／props／braziers／sfx／main），共用 `site/js/viewer.js`。
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
 （`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒），只產生輸入、和玩家共用控制器；波次設定 `WAVES`（第 4 波首領）在 `main.js`。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；
