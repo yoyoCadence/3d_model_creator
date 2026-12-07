@@ -57,7 +57,7 @@ export class Brain {
     if (inRange && this.cool <= 0 && this.game.attackers() < 2 && P.state !== 'dead') {
       inp.attack = true;
       inp.aimYaw = inp.face;
-      this.cool = this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4;
+      this.cool = (this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4) * this.game.RD.rest;
       return inp;
     }
     // keep apart from the other opponents
@@ -178,7 +178,7 @@ export class BossBrain extends Brain {
     const under = dist < me.a.radius + 2.2;
     if (under && this.sinceSlam > 2.6) this.slamCool = Math.min(this.slamCool, 0.5);
     if (this.slamCool <= 0 && dist < 16) {
-      const rest = me.rage ? 3.5 + Math.random() * 1.5 : 5 + Math.random() * 2.5;
+      const rest = (me.rage ? 3.5 + Math.random() * 1.5 : 5 + Math.random() * 2.5) * this.game.RD.rest;
       if (this.last !== 'barrage') {  // right at its feet too: the first shell drops on the hugger
         this.game.bossBarrage(me);
         this.last = 'barrage';
@@ -196,7 +196,7 @@ export class BossBrain extends Brain {
     if (this.cool <= 0 && !under && dist < 18 && this.game.attackers() < 2 && this._clear(P)) {
       inp.attack = true;
       inp.aimYaw = inp.face;
-      this.cool = 2.2 + Math.random() * 1.3;
+      this.cool = (2.2 + Math.random() * 1.3) * this.game.RD.rest;
       return inp;
     }
     this.sideT -= dt;
