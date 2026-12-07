@@ -84,16 +84,18 @@ export class Fx {
     this.items.push({ kind: 'proj', obj, from: from.clone(), dir: d, speed, travelled: 0, range, hitTest, onEnd, color: spec.color || '#ffe2b0', t: 0, life: Infinity, tag: spec.tag });
   }
 
-  // a pulsing red circle where the boss is about to land; returns the item (set .life = 0 to remove it)
-  target(at, r) {
+  // a pulsing red circle where the boss is about to land (or a shell to strike); returns the item (set
+  // .life = 0 to remove it). grow > 0: the inner disc fills out over that many seconds, a countdown to impact
+  target(at, r, grow = 0) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48), flat('#ff3b24', 0.85));
     const fill = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 48), flat('#ff3b24', 0.18));
     const obj = new THREE.Group();
     obj.add(ring, fill);
     obj.rotation.x = -Math.PI / 2;
     obj.position.copy(at);
+    if (grow) fill.scale.setScalar(0.01);
     this.scene.add(obj);
-    const item = { kind: 'mark', obj, t: 0, life: Infinity };
+    const item = { kind: 'mark', obj, t: 0, life: Infinity, grow };
     this.items.push(item);
     return item;
   }
@@ -107,6 +109,21 @@ export class Fx {
     obj.scale.setScalar(0.01);
     this.scene.add(obj);
     this.items.push({ kind: 'shock', obj, t: 0, life: dur, R });
+  }
+
+  // a glowing shell dropping out of the sky onto `to` over `dur` seconds (the boss's barrage; main.js
+  // times the blast itself)
+  fall(to, dur, color = '#ff8a3d') {
+    const obj = new THREE.Group();
+    const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 2.2, 10), glow(color, 0.35));
+    trail.position.y = 1.2;  // streams out behind (above) the head
+    obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), glow('#ffd08a')),
+      new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), glow(color, 0.6)), trail);
+    const from = new THREE.Vector3(to.x + 1.6, to.y + 15, to.z - 0.9);
+    obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize());
+    obj.position.copy(from);
+    this.scene.add(obj);
+    this.items.push({ kind: 'fall', obj, from, to: to.clone(), t: 0, life: dur });
   }
 
   // shards of a smashed urn / crate: tumbling chips of its material that bounce on the ground and fade
@@ -148,6 +165,9 @@ export class Fx {
         const k = 0.75 + 0.25 * Math.sin(f.t * 18);
         f.obj.children[0].material.opacity = 0.85 * k;
         f.obj.children[1].material.opacity = 0.12 + 0.12 * Math.min(1, f.t / 0.7);
+        if (f.grow) f.obj.children[1].scale.setScalar(Math.max(0.01, Math.min(1, f.t / f.grow)));
+      } else if (f.kind === 'fall') {
+        f.obj.position.lerpVectors(f.from, f.to, Math.min(1, f.t / f.life));
       } else if (f.kind === 'debris') {
         for (const P of f.parts) {
           const p = P.m.position;

@@ -65,6 +65,10 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .boss .track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .boss .track i { display: block; height: 100%; background: linear-gradient(90deg, #a3201a, #ff4a2a 70%, #ff9a5a); transform-origin: left;
   transition: transform 0.2s ease-out; }
+.boss.rage { border-color: rgba(255, 74, 42, 0.7); animation: rage 0.9s ease-in-out infinite alternate; }
+.boss.rage b { color: #ff7a5a; }
+.boss.rage b::after { content: ' · 暴怒'; }
+@keyframes rage { from { box-shadow: 0 0 0 rgba(255, 60, 30, 0); } to { box-shadow: 0 0 18px rgba(255, 60, 30, 0.55); } }
 .banner { position: fixed; left: 0; right: 0; top: 30%; display: grid; justify-items: center; gap: 4px; pointer-events: none;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
 .banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
@@ -161,7 +165,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .banner, .num { animation-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage { animation: none; } .banner, .num { animation-duration: 0.01s; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -391,7 +395,9 @@ const hud = (game) => {
   for (const e of game.events.splice(0)) {
     if (e.type === 'wave' && e.boss) { banner('首領', `巨型 ${e.boss}`); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'wave') { banner(WAVE_NAME[e.k - 1] || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
-    else if (e.type === 'summon') banner('增援', `首領召來 ${e.n} 名部下`);
+    else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
+    else if (e.type === 'barrage') hear(game, 'barrage', e.at);
+    else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'hit') { floatNumber(game, e.at, e.big ? `${e.dmg}!` : e.dmg, e.big ? 'big' : ''); hear(game, 'hit', e.at, e.big ? 'big' : ''); }
@@ -422,6 +428,7 @@ const hud = (game) => {
   if (boss) {
     if ($('bossName').textContent !== boss.a.spec.name) $('bossName').textContent = boss.a.spec.name;
     $('bossFill').style.transform = `scaleX(${boss.hp / boss.maxHp})`;
+    $('boss').classList.toggle('rage', !!boss.rage);
   }
   for (const f of game.enemies) {
     if (f.boss) continue;  // the boss has its own bar at the top

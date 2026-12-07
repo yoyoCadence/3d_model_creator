@@ -149,6 +149,18 @@ export class Props {
     return out;
   }
 
+  // a blast on the ground (the boss's shells): everything standing within r of (x, z) shatters outward
+  blast(x, y, z, r) {
+    const out = [];
+    for (const it of this.items) {
+      if (!it.alive || Math.abs(it.spot.y - y) > 1.2) continue;
+      const dx = it.spot.x - x, dz = it.spot.z - z, d = Math.hypot(dx, dz);
+      if (d - it.r > r) continue;
+      out.push(this.smash(it, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1)));
+    }
+    return out;
+  }
+
   // a projectile point inside a standing prop
   at(p) {
     return this.items.find((it) => it.alive && p.y >= it.col.y0 && p.y <= it.col.y1 + 0.05

@@ -64,6 +64,7 @@ export class Player {
     this.vy = 0;
     this.yaw = yaw;
     this.grounded = true;
+    this.leaping = false;
     this.tilt = 0;
     this.gone = false;
     this._set('move');
@@ -132,6 +133,10 @@ export class Player {
     if (this.state === 'attack' && (!anim.shot || anim.shot.name !== this.atk.clip.name)) this._set('move');
     if (this.state === 'land' && (!anim.shot || anim.shot.done)) this._set('move');
     if (this.state === 'charge' && this.stateT >= this.chargeT) this._leap();
+    if (this.state === 'channel' && this.stateT >= this.chargeT) {
+      anim.loco(0.2);
+      this._set('move');
+    }
     if (this.state === 'dodge' && this.stateT >= DODGE.time) {
       anim.loco(0.15);
       this._set('move');
@@ -260,6 +265,14 @@ export class Player {
     this.chargeT = wind;
     this.a.anim.play('Jump', { from: 9 / 24, speed: 0, fade: 0.15, hold: true });
     this._set('charge');
+  }
+
+  // the boss calling in its barrage: stand still and play `clip` for `t` seconds
+  channel(t, clip, speed = 1) {
+    this.vel.set(0, 0, 0);
+    this.chargeT = t;
+    this.a.anim.play(clip, { speed, fade: 0.15, hold: true });
+    this._set('channel');
   }
 
   _leap() {
