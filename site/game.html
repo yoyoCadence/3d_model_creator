@@ -402,6 +402,8 @@ const hud = (game) => {
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'hit') { floatNumber(game, e.at, e.big ? `${e.dmg}!` : e.dmg, e.big ? 'big' : ''); hear(game, 'hit', e.at, e.big ? 'big' : ''); }
     else if (e.type === 'break') hear(game, 'break', null);
+    else if (e.type === 'topple') hear(game, 'topple', e.at);
+    else if (e.type === 'burn') { floatNumber(game, e.at, e.dmg, 'burn'); hear(game, 'sizzle', e.at, '', 0.6); }
     else if (e.type === 'pickup') {
       floatNumber(game, e.at, e.kind === 'heal' ? '+20' : '燃燒！', e.kind === 'heal' ? 'heal' : 'burn');
       sfx.play('pickup', 1, e.kind);

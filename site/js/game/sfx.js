@@ -159,6 +159,15 @@ export class Sfx {
         this._tone(t + 0.05, { dur: 1.0, type: 'sawtooth', f0: 109, f1: 77, vol: 0.22 * v, attack: 0.06, lp: 800 });
         this._noise(t, { dur: 1.2, type: 'lowpass', f0: 400, f1: 80, vol: 0.35 * v, attack: 0.1 });
         break;
+      case 'topple':  // an iron brazier crashing over: a clang, then the coals whooshing out
+        this._tone(t, { dur: 0.35, type: 'triangle', f0: 540, f1: 500, vol: 0.2 * v });
+        this._tone(t, { dur: 0.25, type: 'square', f0: 830, f1: 790, vol: 0.06 * v, lp: 2500 });
+        this._noise(t + 0.45, { dur: 0.6, type: 'lowpass', f0: 900, f1: 250, vol: 0.4 * v, attack: 0.05 });
+        this._tone(t + 0.45, { dur: 0.3, f0: 120, f1: 50, vol: 0.4 * v });
+        break;
+      case 'sizzle':  // a burn tick
+        this._noise(t, { dur: 0.14, type: 'highpass', f0: 2600, f1: 4000, vol: 0.14 * v, attack: 0.01 });
+        break;
       case 'won':
         [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));
         break;
