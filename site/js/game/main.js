@@ -35,6 +35,18 @@ export const WAVES = [
   { n: 4, hp: 120, speed: 0.82 },
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
+
+// endless mode: wave k (from 0) gains an opponent every third wave (up to 6), more health, speed and shooters;
+// once those top out (wave 13 or so) their hits grow 8% a wave. Every fifth wave is a boss, the two mechas
+// taking turns, 30% more health each time round
+export function endlessWave(k) {
+  if ((k + 1) % 5 === 0) {
+    const m = (k + 1) / 5 - 1;
+    return { n: 1, hp: Math.round(560 * (1 + 0.3 * m)), speed: 0.8, boss: true, scale: 1.75, alt: m % 2 === 1 };
+  }
+  return { n: Math.min(6, 2 + Math.floor(k / 3)), hp: Math.min(200, 80 + 10 * k), speed: Math.min(0.95, 0.7 + 0.02 * k),
+    ranged: Math.min(3, 1 + Math.floor(k / 5)), dmg: Math.round(DAMAGE.foe * (1 + 0.08 * Math.max(0, k - 11))) };
+}
 const DAMAGE = { hero: 34, foe: 10 };
 // difficulty, fixed when a run starts: opponents' health (boss and minions too), damage taken by the player,
 // wind-up (lead) and rest between attacks (rest), the heal between waves, extra opponents per regular wave
@@ -278,6 +290,8 @@ export class Game {
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
+    this.runMode = 'story';        // 'story' (three waves + boss) or 'endless'; copied to this.endless likewise
+    this.endless = false;
     this.RD = DIFFS.normal;
     this.events = [];  // drained by the page each frame (HUD, banners, results)
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
@@ -549,6 +563,8 @@ export class Game {
     this.reset();
     this.RD = DIFFS[this.diff] || DIFFS.normal;
     this.stats.diff = this.diff in DIFFS ? this.diff : 'normal';
+    this.endless = this.runMode === 'endless';
+    this.stats.mode = this.endless ? 'endless' : 'story';
     this.run = (this.run || 0) + 1;
     this.mode = 'play';
     this._queueWave();
@@ -583,14 +599,23 @@ export class Game {
     this.cam.snap(p);
   }
 
+  // the wave plan of the run under way (story: WAVES; endless: generated)
+  waveAt(k) { return this.endless ? endlessWave(k) : WAVES[k]; }
+  get waveTotal() { return this.endless ? Infinity : WAVES.length; }
+
   _pickWave(k) {
-    // the boss is a giant mecha (the other one when the player is a mecha)
-    if (WAVES[k].boss) return [ROSTER.find((c) => c.id === (this.spec.id === 'ironhawk' ? 'nightowl' : 'ironhawk'))];
+    // the boss is a giant mecha (the other one when the player is a mecha; endless bosses take turns)
+    const W = this.waveAt(k);
+    if (W.boss) {
+      const [a, b] = W.alt ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
+      return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
+    }
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
     // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
-    const regular = WAVES.filter((w) => !w.boss).length, maxRanged = k + 1 < regular ? 1 : 2, pick = [];
+    const regular = WAVES.filter((w) => !w.boss).length, pick = [];
+    const maxRanged = W.ranged ?? (k + 1 < regular ? 1 : 2);
     for (const c of pool) {
-      if (pick.length >= WAVES[k].n + (k > 0 ? this.RD.extra : 0)) break;
+      if (pick.length >= W.n + (k > 0 ? this.RD.extra : 0)) break;
       if (c.reach === 'ranged' && pick.filter((x) => x.reach === 'ranged').length >= maxRanged) continue;
       pick.push(c);
     }
@@ -599,7 +624,7 @@ export class Game {
 
   _queueWave() {
     const k = this.wave + 1;
-    if (k >= WAVES.length) {
+    if (k >= this.waveTotal) {
       this.mode = 'won';
       this.events.push({ type: 'won', stats: { ...this.stats } });
       return;
@@ -612,16 +637,16 @@ export class Game {
       this.braziers.relight();
     }
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
-    const W = { ...WAVES[k], specs, actors: null, readyAt: this.time + 1.8 };
+    const W = { ...this.waveAt(k), specs, actors: null, readyAt: this.time + 1.8 };
     W.n = specs.length;
     this.pending = W;
-    this.events.push({ type: 'wave', k: k + 1, total: WAVES.length, n: W.n, boss: W.boss ? specs[0].name : null });
+    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? specs[0].name : null });
     Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url, W.scale || 1))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
     }).catch((e) => this.events.push({ type: 'error', message: e.message }));
     // download the following wave while this one is fought
-    this.nextSpecs = k + 1 < WAVES.length ? this._pickWave(k + 1) : null;
+    this.nextSpecs = k + 1 < this.waveTotal ? this._pickWave(k + 1) : null;
     for (const c of this.nextSpecs || []) loadModel(c.lod || c.url).catch(() => {});
   }
 
@@ -638,6 +663,7 @@ export class Game {
       f.hp = f.maxHp = Math.round(W.hp * this.RD.hp);
       f.lead = 0.68 * this.RD.lead;  // a clear wind-up the player can read and dodge
       f.speedScale = W.speed;
+      if (W.dmg) f.dmg = W.dmg;
       f.onHit = (a, clip) => this._onHit(a, clip);
       actor.marker('#ff5a36');
       this.scene.add(actor.root);
