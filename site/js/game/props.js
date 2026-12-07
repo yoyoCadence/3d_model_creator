@@ -1,0 +1,203 @@
+// Breakable clay urns and wooden crates around the ruins, and the orbs they drop.
+// Built in three.js (no extra download). Placement is deterministic: next to pillars and walls, on open ground,
+// away from the spawn points. Each prop registers a cylinder collider with the level while it stands.
+//   heal orb (green): +20 HP.  ember orb (orange): 8 s of burning — 1.5x damage, quicker attacks.
+import * as THREE from 'three';
+import { NO_OUTLINE } from '../viewer.js';
+
+export const DROPS = { heal: { color: '#38d860', halo: '#8dffa8', hp: 20 }, ember: { color: '#ff6a1a', halo: '#ffb070', time: 8 } };
+const COUNT = 14;
+
+// small seeded PRNG (mulberry32): the same layout every run
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const glow = (c, o = 1) => {
+  const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.userData.outlineParameters = NO_OUTLINE;
+  return m;
+};
+const solid = (color, rough = 0.85) => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 });
+  m.userData.outlineParameters = NO_OUTLINE;
+  return m;
+};
+
+// shared look: built once, every prop is a mesh using these
+function kit() {
+  // urn: a lathe profile (radius, height): foot, round belly, narrow neck, lip
+  const prof = [[0, 0], [0.15, 0], [0.2, 0.05], [0.27, 0.2], [0.29, 0.32], [0.25, 0.46], [0.16, 0.56], [0.12, 0.62], [0.15, 0.67], [0.13, 0.69], [0, 0.66]]
+    .map(([r, h]) => new THREE.Vector2(r, h));
+  const clay = solid('#b4633b'), band = solid('#5e2f1b', 0.7), wood = solid('#8c6743'), strap = solid('#4d3522', 0.6);
+  return {
+    urn: new THREE.LatheGeometry(prof, 18),
+    band: new THREE.TorusGeometry(0.275, 0.018, 6, 24).rotateX(Math.PI / 2).translate(0, 0.36, 0),
+    crate: new THREE.BoxGeometry(0.62, 0.62, 0.62).translate(0, 0.31, 0),
+    strap: new THREE.BoxGeometry(0.65, 0.07, 0.65),
+    mats: { clay, band, wood, strap },
+  };
+}
+
+export class Props {
+  constructor(scene, level, fx) {
+    this.scene = scene;
+    this.level = level;
+    this.fx = fx;
+    this.kit = kit();
+    this.items = [];   // breakables
+    this.orbs = [];    // dropped pickups
+    this.spots = this._place();
+    this.rand = rng(99);
+  }
+
+  // candidate spots beside pillars and walls; keep the ones on open, flat ground
+  _place() {
+    const L = this.level, R = rng(7), out = [];
+    const avoid = [L.spawns.player, ...L.spawns.enemies.map((s) => [s[0] * 0.72, 0, s[2] * 0.72])];
+    const anchors = L.colliders.filter((c) => (c.type === 'cyl' ? c.r >= 0.35 : true) && Math.hypot(c.x, c.z) < 21);
+    for (let tries = 0; tries < 600 && out.length < COUNT; tries++) {
+      const a = anchors[Math.floor(R() * anchors.length)], ang = R() * Math.PI * 2;
+      const off = (a.type === 'cyl' ? a.r : Math.max(a.hx, a.hz)) + 0.55 + R() * 0.5;
+      const x = a.x + Math.cos(ang) * off, z = a.z + Math.sin(ang) * off;
+      const g = L.groundAt(x, z, 10, 0, 0);
+      if (Math.hypot(x, z) > 21 || Math.abs(g - L.terrain(x, z)) > 0.12) continue;          // on the ground, not a ledge
+      if (Math.abs(L.terrain(x + 0.4, z) - L.terrain(x - 0.4, z)) > 0.15) continue;          // flat enough
+      if (L.solidAt(x, g + 0.5, z, 0.4)) continue;                                            // room to stand
+      if (avoid.some((s) => Math.hypot(s[0] - x, s[2] - z) < 3.2)) continue;
+      if (out.some((s) => Math.hypot(s.x - x, s.z - z) < 1.8)) continue;
+      out.push({ x, z, y: g, crate: R() < 0.3, s: 0.85 + R() * 0.3, rot: R() * Math.PI * 2 });
+    }
+    return out;
+  }
+
+  _build(spot) {
+    const K = this.kit, M = K.mats, obj = new THREE.Group();
+    if (spot.crate) {
+      obj.add(new THREE.Mesh(K.crate, M.wood));
+      for (const h of [0.12, 0.5]) {
+        const m = new THREE.Mesh(K.strap, M.strap);
+        m.position.y = h;
+        obj.add(m);
+      }
+    } else {
+      obj.add(new THREE.Mesh(K.urn, M.clay), new THREE.Mesh(K.band, M.band));
+    }
+    obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    obj.position.set(spot.x, spot.y, spot.z);
+    obj.rotation.y = spot.rot;
+    obj.scale.setScalar(spot.s);
+    this.scene.add(obj);
+    const r = (spot.crate ? 0.4 : 0.29) * spot.s, h = (spot.crate ? 0.62 : 0.69) * spot.s;
+    const col = { type: 'cyl', x: spot.x, z: spot.z, r, y0: spot.y, y1: spot.y + h, prop: true };
+    this.level.colliders.push(col);
+    return { spot, obj, col, r, h, alive: true, mat: spot.crate ? M.wood : M.clay };
+  }
+
+  // a fresh set for a new run; restock() puts back the broken ones between waves
+  reset() {
+    for (const it of this.items) this._remove(it);
+    for (const o of this.orbs) this._dropOrb(o);
+    this.orbs = [];
+    this.items = this.spots.map((s) => this._build(s));
+  }
+
+  restock() {
+    this.items = this.items.map((it) => {
+      if (it.alive) return it;
+      const n = this._build(it.spot);
+      this.fx.sparks(new THREE.Vector3(it.spot.x, it.spot.y + 0.3, it.spot.z), '#ffe2b0', 10, 0.5);
+      return n;
+    });
+  }
+
+  _remove(it) {
+    if (!it.alive) return;
+    it.alive = false;
+    this.scene.remove(it.obj);
+    const i = this.level.colliders.indexOf(it.col);
+    if (i >= 0) this.level.colliders.splice(i, 1);
+  }
+
+  // shatter: debris, maybe an orb. Returns the drop kind (or null).
+  smash(it, dir) {
+    this._remove(it);
+    const at = new THREE.Vector3(it.spot.x, it.spot.y + it.h * 0.5, it.spot.z);
+    this.fx.debris(at, it.mat, it.spot.crate ? 9 : 12, it.r, dir);
+    this.fx.sparks(at, it.spot.crate ? '#d8b98c' : '#d98a5f', 14, 0.6, { dust: true });
+    const roll = this.rand();
+    const kind = roll < 0.4 ? 'heal' : roll < 0.6 ? 'ember' : null;
+    if (kind) this._spawnOrb(kind, at);
+    return kind;
+  }
+
+  // melee: everything within reach in front of the attacker (all round for spinning moves)
+  hitMelee(att, reach, fwd, wide, arcCos) {
+    const out = [];
+    for (const it of this.items) {
+      if (!it.alive) continue;
+      const dx = it.spot.x - att.pos.x, dz = it.spot.z - att.pos.z, d = Math.hypot(dx, dz);
+      if (d - it.r > reach || Math.abs(it.spot.y - att.pos.y) > 1) continue;
+      if (!wide && d > 1e-3 && (dx * fwd.x + dz * fwd.z) / d < arcCos) continue;
+      out.push(this.smash(it, new THREE.Vector3(dx, 0, dz).normalize()));
+    }
+    return out;
+  }
+
+  // a projectile point inside a standing prop
+  at(p) {
+    return this.items.find((it) => it.alive && p.y >= it.col.y0 && p.y <= it.col.y1 + 0.05
+      && Math.hypot(p.x - it.spot.x, p.z - it.spot.z) <= it.r + 0.05) || null;
+  }
+
+  _spawnOrb(kind, at) {
+    // a solid coloured core (additive alone washes out to white on the sunlit sand) inside a glowing halo
+    const D = DROPS[kind], obj = new THREE.Group(), core = new THREE.MeshBasicMaterial({ color: D.color, transparent: true });
+    core.userData.outlineParameters = NO_OUTLINE;
+    obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), core), new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), glow(D.halo, 0.35)));
+    obj.position.copy(at);
+    this.scene.add(obj);
+    // pops up and lands a little to the side
+    const a = this.rand() * Math.PI * 2;
+    this.orbs.push({ kind, obj, vel: new THREE.Vector3(Math.cos(a) * 1.4, 4.2, Math.sin(a) * 1.4), t: 0, life: 20, rest: false });
+  }
+
+  _dropOrb(o) {
+    this.scene.remove(o.obj);
+    o.obj.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); });
+  }
+
+  // bob, fall, drift to a nearby player, collect. Returns the kinds collected this step.
+  update(dt, player) {
+    const got = [], L = this.level;
+    for (const o of this.orbs) {
+      o.t += dt;
+      const p = o.obj.position, chest = player.pos.y + player.a.height * 0.5;
+      const dx = player.pos.x - p.x, dz = player.pos.z - p.z, dy = chest - p.y, d = Math.hypot(dx, dy, dz);
+      if (player.alive && o.t > 0.5 && d < 2.4) {  // magnet
+        const k = Math.min(1, (9 * dt) / Math.max(d, 1e-3));
+        p.x += dx * k; p.y += dy * k; p.z += dz * k;
+        if (d < 0.55) { o.t = o.life; got.push(o.kind); }
+        continue;
+      }
+      const g = L.groundAt(p.x, p.z, p.y + 0.5, 0.36, 0) + 0.45;
+      if (!o.rest) {
+        o.vel.y -= 14 * dt;
+        p.addScaledVector(o.vel, dt);
+        if (p.y <= g && o.vel.y < 0) { p.y = g; o.rest = true; o.base = g; }
+      } else p.y = o.base + Math.sin(o.t * 3) * 0.08;
+      o.obj.rotation.y += dt * 2;
+      const fade = o.life - o.t < 3 ? (Math.sin(o.t * 20) > 0 ? 1 : 0.25) : 1;  // blink before it goes
+      o.obj.children[0].material.opacity = fade;
+      o.obj.children[1].material.opacity = 0.35 * fade;
+    }
+    for (const o of this.orbs.filter((x) => x.t >= x.life)) this._dropOrb(o);
+    this.orbs = this.orbs.filter((x) => x.t < x.life);
+    return got;
+  }
+}
