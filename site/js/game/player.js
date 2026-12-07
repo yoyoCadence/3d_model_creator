@@ -18,7 +18,18 @@ export const DODGE = { time: 0.3, speed: 13, cool: 0.8 };  // ~2.6 m
 // untouchable from the press until just after touch-down
 export const BURST = { full: 100, wind: 0.2, vy: 7.5, guard: 1.3 };
 
+// turning toward the stick: eases in for small corrections, capped (~750 deg/s) for big ones, so a reversal
+// takes about a quarter second instead of snapping 40 deg in its first frame; an attack's auto-aim turns at
+// `snap` (a quick swivel, done well before the blow lands)
+export const TURN = { ease: 14, rate: 13, air: 5, snap: 26 };
+
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// rotate a toward b by at most `rate` rad/s, easing (`ease` /s) over the last part
+const turnCapped = (a, b, ease, rate, dt) => {
+  const d = angleTo(a, b), w = Math.min(Math.abs(d) * ease, rate);
+  return a + Math.sign(d) * Math.min(Math.abs(d), w * dt);
+};
 
 export class Player {
   constructor(actor, level) {
@@ -55,6 +66,7 @@ export class Player {
     this.lunge = null;    // { x, z, stop }: melee auto-aim target to step in toward (set by main.js)
     this.lungeT = 0;
     this.lungeV = new THREE.Vector3();
+    this.faceTo = null;   // attack aim the body is still swivelling to
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -158,7 +170,10 @@ export class Player {
     // --- horizontal motion ---------------------------------------------------------------------------
     const mobile = this.state === 'move' || this.state === 'air' || this.state === 'emote';
     const top = (inp.walk ? G.walk : inp.sprint ? G.sprint : G.run) * this.speedScale;
-    const target = mobile && wantsMove ? mag * top : 0;
+    // pivot: a sharp change of direction eases the runner off a little while the body comes round (80% at a
+    // full reversal) instead of sliding sideways at full speed; more than that made escaping a slam sluggish
+    const pivot = wantsMove && this.grounded ? 0.8 + 0.2 * Math.sqrt((1 + Math.cos(angleTo(this.yaw, Math.atan2(dx, dz)))) / 2) : 1;
+    const target = mobile && wantsMove ? mag * top * pivot : 0;
     let k;
     if (!this.grounded) k = 2.2;                      // a little air control
     else if (this.state === 'hurt' || this.state === 'dead') k = 5;  // slide out the knock-back
@@ -178,8 +193,13 @@ export class Player {
       this.vel.z += (dz * target - this.vel.z) * f;
     }
     if (wantsMove && (this.state === 'move' || this.state === 'air')) {
-      this.yaw = turnTo(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-(this.grounded ? 14 : 5) * dt));
+      this.yaw = this.grounded ? turnCapped(this.yaw, Math.atan2(dx, dz), TURN.ease, TURN.rate, dt)
+        : turnTo(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-TURN.air * dt));
     }
+    if (this.faceTo !== null && this.state === 'attack') {  // the attack's aim: swivel round quickly
+      this.yaw = turnCapped(this.yaw, this.faceTo, 40, TURN.snap, dt);
+      if (Math.abs(angleTo(this.yaw, this.faceTo)) < 0.01) this.faceTo = null;
+    } else this.faceTo = null;
     const x0 = this.pos.x, z0 = this.pos.z;
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
@@ -342,8 +362,9 @@ export class Player {
   // ~0.4 s after the press, fire onHit at the annotated frame
   _attack(yaw, aimYaw) {
     const clip = this.a.move;
-    if (aimYaw !== undefined && aimYaw !== null) this.yaw = aimYaw;  // lock-on wins over the raw stick
-    else if (yaw !== null) this.yaw = yaw;
+    // lock-on wins over the raw stick; turned to over the first few frames (update), not in one
+    if (aimYaw !== undefined && aimYaw !== null) this.faceTo = aimYaw;
+    else if (yaw !== null) this.faceTo = yaw;
     const hitT = clip.userData?.hit ?? 0.45 * clip.duration;
     // hero combo: a press soon after the last swing could be cancelled continues the chain; the third is a
     // heavier, slightly quicker finisher (main.js: more damage and knock-back)

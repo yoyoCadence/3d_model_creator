@@ -18,6 +18,7 @@ export class FollowCam {
     this.invertY = false;
     this.follow = true;
     this.shakeScale = 1;
+    this.mouseLook = false;  // pointer locked: the mouse steers, so no drifting (main.js sets it every frame)
   }
 
   frame(height) {
@@ -51,7 +52,7 @@ export class FollowCam {
     this.target.z += (goal.z - this.target.z) * (1 - Math.exp(-14 * dt));
     this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-6 * dt));  // jumps do not bob the view
     this.idle += dt;
-    if (this.follow && moving && this.idle > 1.5) {  // drift round behind a running character after the player lets go
+    if (this.follow && !this.mouseLook && moving && this.idle > 1.5) {  // drift round behind a runner after the player lets go
       const behind = player.yaw + Math.PI;
       this.yaw += Math.atan2(Math.sin(behind - this.yaw), Math.cos(behind - this.yaw)) * (1 - Math.exp(-0.9 * dt));
     }
