@@ -14,6 +14,9 @@ export const PHYS = {
 
 // dodge: a low dash where the stick points (a hop back with no stick); blows and shots pass through it
 export const DODGE = { time: 0.3, speed: 13, cool: 0.8 };  // ~2.6 m
+// burst (the hero's meter move): a short crouch, a leap straight up, a shockwave on landing (main.js);
+// untouchable from the press until just after touch-down
+export const BURST = { full: 100, wind: 0.2, vy: 7.5, guard: 1.3 };
 
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -48,6 +51,7 @@ export class Player {
     this.chainT = 9;      // seconds since the last attack started
     this.chainWin = 0;    // ...and how long the next press may wait to continue the chain
     this.power = 0;       // seconds of ember burning left (faster attacks; main.js adds damage)
+    this.burst = 0;       // burst meter (0..BURST.full), filled by main.js as blows land and are taken
     this.lunge = null;    // { x, z, stop }: melee auto-aim target to step in toward (set by main.js)
     this.lungeT = 0;
     this.lungeV = new THREE.Vector3();
@@ -65,6 +69,7 @@ export class Player {
     this.yaw = yaw;
     this.grounded = true;
     this.leaping = false;
+    this.bursting = false;
     this.tilt = 0;
     this.gone = false;
     this._set('move');
@@ -112,12 +117,13 @@ export class Player {
     }
     const wantsMove = mag > 0.08;
     // remember a press made a moment too early (mid-dodge, landing, attack recovery) for 0.2 s
-    for (const k of ['attack', 'jump', 'dodge']) if (inp[k]) this.buf = { k, t: 0.2 };
+    for (const k of ['attack', 'jump', 'dodge', 'ult']) if (inp[k]) this.buf = { k, t: 0.2 };
     const want = (k) => this.buf?.k === k && ((this.buf = null), true);
 
     // --- actions -----------------------------------------------------------------------------------
     if (this.grounded && this.free) {
       if (this.buf?.k === 'dodge' && this.dodgeCd <= 0 && want('dodge')) this._dodge(dx, dz, wantsMove);
+      else if (this.buf?.k === 'ult' && this.burst >= BURST.full && want('ult')) this._burst();
       else if (want('jump')) this._jump();
       else if (A.move && want('attack')) this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw ?? this.aim?.(inp));
       else if (inp.wave && anim.has('Wave') && this.state !== 'emote') {
@@ -258,8 +264,9 @@ export class Player {
   }
 
   // the boss's slam: crouch for `wind` seconds (the landing spot is marked meanwhile), then leap onto (x, z)
-  slam(x, z, wind = 0.75) {
+  slam(x, z, wind = 0.75, vy = 9.5) {
     this.slamTo = { x, z };
+    this.leapVy = vy;
     this.yaw = Math.atan2(x - this.pos.x, z - this.pos.z) || this.yaw;
     this.vel.set(0, 0, 0);
     this.chargeT = wind;
@@ -276,7 +283,7 @@ export class Player {
   }
 
   _leap() {
-    const vy = 9.5, T = (2 * vy) / PHYS.gravity;  // ~0.86 s in the air, ~2 m high
+    const vy = this.leapVy ?? 9.5, T = (2 * vy) / PHYS.gravity;  // boss: ~0.86 s in the air, ~2 m high
     const dx = this.slamTo.x - this.pos.x, dz = this.slamTo.z - this.pos.z, d = Math.hypot(dx, dz);
     const v = Math.min(d / T, 16);
     this.vel.set(d > 1e-3 ? (dx / d) * v : 0, 0, d > 1e-3 ? (dz / d) * v : 0);
@@ -285,6 +292,14 @@ export class Player {
     this.leaping = true;
     this.a.anim.play('Jump', { from: JUMP.takeoff, speed: 0, fade: 0.05, hold: true });
     this._set('air');
+  }
+
+  // the hero's burst: spend the meter, crouch, leap straight up (main.js sends the shockwave on landing)
+  _burst() {
+    this.burst = 0;
+    this.invuln = Math.max(this.invuln, BURST.guard);
+    this.slam(this.pos.x, this.pos.z, BURST.wind, BURST.vy);
+    this.bursting = true;
   }
 
   _jump() {

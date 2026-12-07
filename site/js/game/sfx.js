@@ -168,6 +168,14 @@ export class Sfx {
       case 'sizzle':  // a burn tick
         this._noise(t, { dur: 0.14, type: 'highpass', f0: 2600, f1: 4000, vol: 0.14 * v, attack: 0.01 });
         break;
+      case 'ready':  // burst meter full: a rising shimmer
+        [659, 880, 1319].forEach((f, i) => this._tone(t + i * 0.07, { dur: 0.45, type: 'sine', f0: f, f1: f * 1.01, vol: 0.12 * v }));
+        break;
+      case 'burst':  // the burst landing: a deep boom under a bright major chord
+        this._tone(t, { dur: 0.8, f0: 80, f1: 26, vol: 0.85 * v });
+        this._noise(t, { dur: 0.6, type: 'lowpass', f0: 2400, f1: 120, vol: 0.55 * v, attack: 0.004 });
+        [523, 659, 784, 1047].forEach((f) => this._tone(t + 0.02, { dur: 0.7, type: 'triangle', f0: f, f1: f * 1.005, vol: 0.1 * v, attack: 0.01 }));
+        break;
       case 'won':
         [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));
         break;
