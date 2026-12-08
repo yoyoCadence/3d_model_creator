@@ -190,6 +190,10 @@ export class Sfx {
       case 'lost':
         [440, 392, 349, 330].forEach((f, i) => this._tone(t + i * 0.22, { dur: 0.45, type: 'triangle', f0: f, vol: 0.22 * v }));
         break;
+      case 'skill':  // an E skill: a rising airy sweep under a bright chime
+        this._noise(t, { dur: 0.35, f0: 400, f1: 2600, q: 0.9, vol: 0.3 * v, attack: 0.06 });
+        [784, 1175].forEach((f, i) => this._tone(t + 0.05 + i * 0.06, { dur: 0.35, type: 'triangle', f0: f, f1: f * 1.01, vol: 0.12 * v }));
+        break;
       case 'charged':  // the charged attack is ready: a quick bright double ping
         this._tone(t, { dur: 0.16, type: 'sine', f0: 880, f1: 900, vol: 0.16 * v });
         this._tone(t + 0.07, { dur: 0.3, type: 'sine', f0: 1320, f1: 1340, vol: 0.14 * v });

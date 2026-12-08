@@ -59,7 +59,11 @@ export class Fx {
   shoot(from, dir, spec, range, hitTest, onEnd) {
     const len = { arrow: 0.55, tracer: 0.6, beam: 0.9, orb: 0 }[spec.kind] ?? 0.5;
     const obj = new THREE.Group();
-    if (spec.kind === 'arrow') {
+    if (spec.kind === 'blade') {  // a crescent of sword energy, flat and bulging forward (along +Y)
+      obj.add(new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 32, 1, Math.PI / 2 - 1.05, 2.1), glow(spec.color, 0.9)),
+        new THREE.Mesh(new THREE.RingGeometry(0.55, 1.08, 32, 1, Math.PI / 2 - 1.2, 2.4), glow(spec.color, 0.3)));
+      for (const m of obj.children) m.material.side = THREE.DoubleSide;
+    } else if (spec.kind === 'arrow') {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 6), new THREE.MeshStandardMaterial({ color: '#c9a36a' }));
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 8), new THREE.MeshStandardMaterial({ color: '#cfd6de', metalness: 0.8 }));
       tip.position.y = len / 2 + 0.03;
@@ -76,7 +80,10 @@ export class Fx {
     }
     if (spec.scale) obj.scale.setScalar(spec.scale);  // the hero's charged shot
     const d = dir.clone().normalize();
-    obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);  // geometry runs along +Y
+    if (spec.kind === 'blade') {  // keep the crescent level: its width (+X) stays horizontal
+      const side = new THREE.Vector3(-d.z, 0, d.x).normalize(), n = new THREE.Vector3().crossVectors(side, d);
+      obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, n));
+    } else obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);  // geometry runs along +Y
     obj.position.copy(from);
     this.scene.add(obj);
     // the comparison page slows projectiles down to read on screen; a game needs them quicker
@@ -87,9 +94,9 @@ export class Fx {
 
   // a pulsing red circle where the boss is about to land (or a shell to strike); returns the item (set
   // .life = 0 to remove it). grow > 0: the inner disc fills out over that many seconds, a countdown to impact
-  target(at, r, grow = 0) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48), flat('#ff3b24', 0.85));
-    const fill = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 48), flat('#ff3b24', 0.18));
+  target(at, r, grow = 0, color = '#ff3b24') {  // (the hero's skills mark theirs in gold)
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.86, r, 48), flat(color, 0.85));
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 48), flat(color, 0.18));
     const obj = new THREE.Group();
     obj.add(ring, fill);
     obj.rotation.x = -Math.PI / 2;
@@ -97,6 +104,17 @@ export class Fx {
     if (grow) fill.scale.setScalar(0.01);
     this.scene.add(obj);
     const item = { kind: 'mark', obj, t: 0, life: Infinity, grow };
+    this.items.push(item);
+    return item;
+  }
+
+  // a flat coloured disc (or ring) on the ground fading out over `life` seconds (the hero's skill areas)
+  decal(at, r, life, color, { ring = false, opacity = 0.35 } = {}) {
+    const obj = new THREE.Mesh(ring ? new THREE.RingGeometry(r * 0.82, r, 48) : new THREE.CircleGeometry(r, 48), flat(color, opacity));
+    obj.rotation.x = -Math.PI / 2;
+    obj.position.copy(at);
+    this.scene.add(obj);
+    const item = { kind: 'decal', obj, t: 0, life, base: opacity };
     this.items.push(item);
     return item;
   }
@@ -114,12 +132,22 @@ export class Fx {
 
   // a glowing shell dropping out of the sky onto `to` over `dur` seconds (the boss's barrage; main.js
   // times the blast itself)
-  fall(to, dur, color = '#ff8a3d') {
+  // head: 'shell' (glowing ball), 'arrow' (a thin streak), 'cube' (a solid block)
+  fall(to, dur, color = '#ff8a3d', head = 'shell') {
     const obj = new THREE.Group();
     const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 2.2, 10), glow(color, 0.35));
     trail.position.y = 1.2;  // streams out behind (above) the head
-    obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), glow('#ffd08a')),
-      new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), glow(color, 0.6)), trail);
+    if (head === 'cube') {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
+      box.castShadow = true;
+      obj.add(box, trail);
+    } else if (head === 'arrow') {
+      obj.add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6), glow(color)), trail);
+      trail.scale.set(0.3, 0.6, 0.3);
+    } else {
+      obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), glow('#ffd08a')),
+        new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), glow(color, 0.6)), trail);
+    }
     const from = new THREE.Vector3(to.x + 1.6, to.y + 15, to.z - 0.9);
     obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize());
     obj.position.copy(from);
@@ -167,6 +195,8 @@ export class Fx {
         f.obj.children[0].material.opacity = 0.85 * k;
         f.obj.children[1].material.opacity = 0.12 + 0.12 * Math.min(1, f.t / 0.7);
         if (f.grow) f.obj.children[1].scale.setScalar(Math.max(0.01, Math.min(1, f.t / f.grow)));
+      } else if (f.kind === 'decal') {  // fade in quickly, hold, fade out over the last quarter
+        f.obj.material.opacity = f.base * Math.min(1, f.t * 6, (f.life - f.t) / (f.life * 0.25));
       } else if (f.kind === 'fall') {
         f.obj.position.lerpVectors(f.from, f.to, Math.min(1, f.t / f.life));
       } else if (f.kind === 'debris') {
