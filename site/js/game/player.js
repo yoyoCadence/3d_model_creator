@@ -17,6 +17,12 @@ export const DODGE = { time: 0.3, speed: 13, cool: 0.8 };  // ~2.6 m
 // burst (the hero's meter move): a short crouch, a leap straight up, a shockwave on landing (main.js);
 // untouchable from the press until just after touch-down
 export const BURST = { full: 100, wind: 0.2, vy: 7.5, guard: 1.3 };
+// the hero's heavier versions of the signature move:
+//  charged - keep the attack button held after a swing: wind up (held pose, glowing), let go once charged
+//            (`full` s; letting go sooner throws a normal swing)
+//  plunge  - attack in the air: dive straight down, strike on landing (main.js: a small shockwave)
+//  dash    - attack within `dashWin` s of a dodge ending: a quick lunging strike (ranged: a three-shot fan)
+export const HEAVY = { start: 0.3, full: 0.65, max: 4, plungeVy: -16, dashWin: 0.3, dashGo: 2.4 };
 
 // turning toward the stick: eases in for small corrections, capped (~750 deg/s) for big ones, so a reversal
 // takes about a quarter second instead of snapping 40 deg in its first frame; an attack's auto-aim turns at
@@ -67,6 +73,12 @@ export class Player {
     this.lungeT = 0;
     this.lungeV = new THREE.Vector3();
     this.faceTo = null;   // attack aim the body is still swivelling to
+    this.holdT = 0;       // seconds the attack button has been held (hero)
+    this.sinceDodge = 9;  // seconds since the last dodge ended (dash attack window)
+    this.charged = false; // winding up and fully charged
+    this.plunging = false;
+    this.onAction = null; // (fighter, kind) => void: 'windup', 'full' (charged), and the heavy blows 'charged', 'dash', 'plunge'
+    this.ranged = false;  // the signature move is a shot (set by main.js)
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -82,6 +94,9 @@ export class Player {
     this.grounded = true;
     this.leaping = false;
     this.bursting = false;
+    this.plunging = this.charged = false;
+    this.holdT = 0;
+    this.sinceDodge = 9;
     this.tilt = 0;
     this.gone = false;
     this._set('move');
@@ -114,6 +129,7 @@ export class Player {
     this.invuln = Math.max(0, this.invuln - dt);
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.chainT += dt;
+    this.sinceDodge += dt;
     this.power = Math.max(0, this.power - dt);
     if (this.state === 'dead') inp = { x: 0, y: 0 };
     // camera-relative intent: forward = away from the camera on the ground plane
@@ -131,13 +147,18 @@ export class Player {
     // remember a press made a moment too early (mid-dodge, landing, attack recovery) for 0.2 s
     for (const k of ['attack', 'jump', 'dodge', 'ult']) if (inp[k]) this.buf = { k, t: 0.2 };
     const want = (k) => this.buf?.k === k && ((this.buf = null), true);
+    const hero = this.team === 'hero';
+    this.holdT = inp.hold ? this.holdT + dt : 0;
 
     // --- actions -----------------------------------------------------------------------------------
-    if (this.grounded && this.free) {
+    if (this.state === 'windup') this._windupTick(dt, inp, dx, dz, wantsMove, want);
+    else if (this.grounded && this.free) {
       if (this.buf?.k === 'dodge' && this.dodgeCd <= 0 && want('dodge')) this._dodge(dx, dz, wantsMove);
       else if (this.buf?.k === 'ult' && this.burst >= BURST.full && want('ult')) this._burst();
       else if (want('jump')) this._jump();
-      else if (A.move && want('attack')) this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw ?? this.aim?.(inp));
+      else if (A.move && want('attack')) {
+        this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw ?? this.aim?.(inp), hero && this.sinceDodge < HEAVY.dashWin ? 'dash' : null);
+      } else if (hero && A.move && inp.hold && this.holdT >= HEAVY.start) this._windup();
       else if (inp.wave && anim.has('Wave') && this.state !== 'emote') {
         anim.play('Wave', { speed: 1.15, fade: 0.2 });
         this._set('emote');
@@ -145,7 +166,7 @@ export class Player {
         anim.loco(this.state === 'attack' ? 0.16 : 0.12);
         this._set('move');
       }
-    }
+    } else if (hero && A.move && this.state === 'air' && !this.leaping && want('attack')) this._plunge();
     if (this.buf && (this.buf.t -= dt) <= 0) this.buf = null;
     if (this.state === 'emote' && anim.shot?.name !== 'Wave') this._set('move');
     if (this.state === 'attack' && (!anim.shot || anim.shot.name !== this.atk.clip.name)) this._set('move');
@@ -158,6 +179,7 @@ export class Player {
     if (this.state === 'dodge' && this.stateT >= DODGE.time) {
       anim.loco(0.15);
       this._set('move');
+      this.sinceDodge = 0;
     }
     if (this.state === 'hurt' && (anim.shot?.name !== 'Hit' || this.stateT > 0.5)) {
       if (anim.shot?.name === 'Hit') anim.loco(0.15);
@@ -258,6 +280,7 @@ export class Player {
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
   hurt(dir, power = 4) {
     if (!this.alive || this.armor) return;
+    this.plunging = this.charged = false;
     this.vel.set(dir.x * power, 0, dir.z * power);
     this.yaw = Math.atan2(-dir.x, -dir.z);
     this.a.anim.play('Hit', { fade: 0.05, speed: 1.25 });
@@ -266,6 +289,7 @@ export class Player {
 
   die(dir, power = 5) {
     if (!this.alive) return;
+    this.plunging = this.charged = false;
     this.vel.set(dir.x * power, 0, dir.z * power);
     this.yaw = Math.atan2(-dir.x, -dir.z);
     this.a.anim.play('Hit', { fade: 0.05, speed: 0.8, hold: true });
@@ -344,6 +368,17 @@ export class Player {
     this.vy = 0;
     this.leaping = false;
     if (leap) this.vel.set(0, 0, 0);
+    if (this.plunging) {  // the dive lands: main.js strikes round the spot, the move plays out from its blow
+      this.plunging = false;
+      this.vel.set(0, 0, 0);
+      this.onLand?.(this, false, true);
+      if (!this.alive || this.state === 'hurt') return;
+      const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+      this.atk = { clip, hitT, speed: 1.3, cancelAt: hitT + 0.35 * (clip.duration - hitT), kind: 'plunge' };
+      this.a.anim.play(clip.name, { from: hitT, speed: 1.3, fade: 0.04 });
+      this._set('attack');
+      return;
+    }
     this.onLand?.(this, leap);
     const anim = this.a.anim;
     if (this.state === 'attack' || this.state === 'hurt' || this.state === 'dead') return;
@@ -360,7 +395,38 @@ export class Player {
 
   // signature move: face the stick direction (or the camera's aim), speed the clip up so the blow lands
   // ~0.4 s after the press, fire onHit at the annotated frame
-  _attack(yaw, aimYaw) {
+  // the charged attack's wind-up: the move's pose part-way to the blow, held while the button stays down
+  _windup() {
+    const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+    this.charged = false;
+    this.a.anim.play(clip.name, { from: hitT * 0.45, speed: 0, fade: 0.12, hold: true });
+    this.vel.multiplyScalar(0.3);
+    this._set('windup');
+    this.onAction?.(this, 'windup');
+  }
+
+  _windupTick(dt, inp, dx, dz, wantsMove, want) {
+    if (wantsMove) this.yaw = turnCapped(this.yaw, Math.atan2(dx, dz), TURN.ease, TURN.rate * 0.6, dt);
+    if (!this.charged && this.stateT >= HEAVY.full) {
+      this.charged = true;
+      this.onAction?.(this, 'full');
+    }
+    if (this.dodgeCd <= 0 && want('dodge')) return this._dodge(dx, dz, wantsMove);  // dodging throws the charge away
+    if (!inp.hold || this.stateT >= HEAVY.max) this._attack(null, inp.aimYaw ?? this.aim?.(inp), this.charged ? 'charged' : null);
+  }
+
+  // plunge: dive from the air with the move's wind-up pose; _land() strikes
+  _plunge() {
+    const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+    this.plunging = true;
+    this.vy = Math.min(this.vy, HEAVY.plungeVy);
+    this.vel.multiplyScalar(0.25);
+    this.a.anim.play(clip.name, { from: hitT * 0.45, speed: 0, fade: 0.06, hold: true });
+    this._set('plunge');
+    this.onAction?.(this, 'plunge');
+  }
+
+  _attack(yaw, aimYaw, kind = null) {
     const clip = this.a.move;
     // lock-on wins over the raw stick; turned to over the first few frames (update), not in one
     if (aimYaw !== undefined && aimYaw !== null) this.faceTo = aimYaw;
@@ -368,23 +434,32 @@ export class Player {
     const hitT = clip.userData?.hit ?? 0.45 * clip.duration;
     // hero combo: a press soon after the last swing could be cancelled continues the chain; the third is a
     // heavier, slightly quicker finisher (main.js: more damage and knock-back)
-    this.chain = this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
+    // (a heavy attack - charged / dash - stands outside the chain and starts it over)
+    this.chain = kind ? 0 : this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
     const finisher = this.chain === 3;
-    const lead = this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1);
-    const speed = THREE.MathUtils.clamp(hitT / lead, 0.8, 2.6);
-    this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT), finisher };
+    // the charged blow starts from the wind-up pose and comes out fast; the dash strike is quick too
+    const from = kind === 'charged' ? hitT * 0.45 : 0;
+    const lead = this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1) * (kind === 'charged' ? 0.5 : kind === 'dash' ? 0.7 : 1);
+    const speed = THREE.MathUtils.clamp((hitT - from) / lead, 0.8, 2.6);
+    this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT), finisher, kind };
     this.chainT = 0;
     this.chainWin = this.atk.cancelAt / speed + 0.45;
     this.lungeT = 0;
+    const far = kind === 'dash' ? HEAVY.dashGo : 1.2;  // the dash strike carries much further
     if (this.lunge) {
-      const dx = this.lunge.x - this.pos.x, dz = this.lunge.z - this.pos.z, d = Math.hypot(dx, dz), go = Math.min(1.2, d - this.lunge.stop);
+      const dx = this.lunge.x - this.pos.x, dz = this.lunge.z - this.pos.z, d = Math.hypot(dx, dz), go = Math.min(far, d - this.lunge.stop);
       if (go > 0.05) {
         this.lungeT = 0.16;
         this.lungeV.set(dx / d, 0, dz / d).multiplyScalar(go / 0.16);
       }
-      this.lunge = null;
+    } else if (kind === 'dash' && !this.ranged) {  // nothing to aim at: lunge straight ahead
+      const a = this.faceTo ?? this.yaw;
+      this.lungeT = 0.16;
+      this.lungeV.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(1.6 / 0.16);
     }
-    this.a.anim.play(clip.name, { fade: 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
+    this.lunge = null;
+    this.a.anim.play(clip.name, { from, fade: kind === 'charged' ? 0.04 : 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
+    if (kind) this.onAction?.(this, kind);
     this.vel.multiplyScalar(0.3);
     this._set('attack');
   }

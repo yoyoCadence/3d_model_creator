@@ -190,6 +190,18 @@ export class Sfx {
       case 'lost':
         [440, 392, 349, 330].forEach((f, i) => this._tone(t + i * 0.22, { dur: 0.45, type: 'triangle', f0: f, vol: 0.22 * v }));
         break;
+      case 'charged':  // the charged attack is ready: a quick bright double ping
+        this._tone(t, { dur: 0.16, type: 'sine', f0: 880, f1: 900, vol: 0.16 * v });
+        this._tone(t + 0.07, { dur: 0.3, type: 'sine', f0: 1320, f1: 1340, vol: 0.14 * v });
+        break;
+      case 'heavy':  // a heavy blow let loose (charged / dash): a deep, broad whoosh with a low thump
+        this._noise(t, { dur: 0.3, f0: 320, f1: 1600, q: 0.8, vol: 0.5 * v, attack: 0.03 });
+        this._tone(t, { dur: 0.25, type: 'triangle', f0: 140, f1: 60, vol: 0.35 * v });
+        break;
+      case 'dive':  // the plunge: a short falling whistle
+        this._tone(t, { dur: 0.22, type: 'triangle', f0: 950, f1: 320, vol: 0.14 * v });
+        this._noise(t, { dur: 0.22, f0: 1800, f1: 600, q: 1.2, vol: 0.2 * v });
+        break;
       case 'click':
         this._tone(t, { dur: 0.05, type: 'square', f0: 900, f1: 700, vol: 0.08 * v, lp: 2500 });
         break;
