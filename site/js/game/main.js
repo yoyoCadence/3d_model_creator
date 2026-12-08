@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
 import { Actor, loadModel } from './actor.js';
-import { Player, BURST } from './player.js';
+import { Player, BURST, HEAVY } from './player.js';
 import { Brain, BossBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
@@ -63,7 +63,10 @@ const ULT = { R: 4.5, dmg: 70, hit: 8, big: 12, kill: 6, hurt: 0.6, ringT: 0.45 
 // enraged below half health: faster, slams twice in a row, a bigger barrage
 const BOSS = { beam: 16, crush: 26, ring: 18, R: 7, ringT: 0.7, minions: 2, minionHp: 60,
   shell: 14, shellR: 1.5, shells: 5, rageShells: 8, shellT: 1.25, shellGap: 0.17, fallT: 0.45 };
+const UP = new THREE.Vector3(0, 1, 0);
 const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
+// the hero's heavy attacks (player.js HEAVY): damage x, extra melee reach; the plunge strikes round where it lands
+const HEAVY_HIT = { charged: { mult: 2.2, reach: 1.0 }, dash: { mult: 1.5, reach: 0.4 }, plunge: { mult: 1.6, R: 2.4 } };
 
 // signature move per character and how it reaches (shown on the select cards)
 const MOVES = {
@@ -344,7 +347,9 @@ export class Game {
     const p = (this.player = new Player(actor, this.level));
     p.onHit = (f, clip) => this._onHit(f, clip);
     p.aim = (inp) => this._aim(inp);
-    p.onLand = (f, leap) => { if (leap && f.bursting) this._burst(f); };
+    p.onLand = (f, leap, plunge) => { if (plunge) this._plungeHit(f); else if (leap && f.bursting) this._burst(f); };
+    p.ranged = !!RANGED[actor.move?.name];
+    p.onAction = (f, kind) => this.events.push({ type: 'heavy', kind, at: f.a.bonePos('chest', 0.7) });
     const midRun = prev && this.mode === 'play';
     if (midRun) [p.hp, p.burst] = [prev.hp, prev.burst];  // switching characters mid-run keeps the damage taken
     const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
@@ -378,25 +383,45 @@ export class Game {
       const target = att.team === 'hero' ? (att.aimTarget?.alive ? att.aimTarget : null) : this.player;
       const dir = target ? target.a.bonePos('chest', 0.6).sub(from).normalize() : fwd;
       // opponents' shots are slow enough to read and sidestep (the aim line warned during the wind-up)
+      const kind = att.team === 'hero' ? att.atk?.kind : null;
       const spec = att.team === 'hero' ? { ...ranged, tag: 'hero' }
         : { ...ranged, fixedSpeed: ranged.kind === 'orb' ? 7 : 8.5, color: ranged.color || '#ffb08a', tag: 'foe' };
+      // charged: one big, fast shot that pierces everything in its line (it stops only at walls);
+      // dash: a fan of three
+      if (kind === 'charged') Object.assign(spec, { scale: 2.4, fixedSpeed: 34, color: '#ffd27a' });
       this.events.push({ type: 'shoot', kind: ranged.kind, team: att.team, at: from.clone() });
       const blow = this._blow(att);  // decided when fired, not when it lands
-      this.fx.shoot(from, dir, spec, 26, (p) => {
-        if (att.team === 'hero') { const u = this.props.at(p) || this.braziers.at(p); if (u) return u; }
-        if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
-        const t = this.opponents(att).find((o) => Game.inBody(o, p, 0.12));
-        if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
-        return t || null;
-      }, (hit) => {
-        if (hit instanceof Player) this._damage(hit, att, dir, blow.amount, blow.big);
-        else if (hit?.spot) this._smash(hit, dir);
-        else if (hit?.flames && this.braziers.topple(hit, dir)) this.events.push({ type: 'topple', at: new THREE.Vector3(hit.x, 1, hit.z) });
-      });
+      const dirs = kind === 'dash' ? [-0.2, 0, 0.2].map((a) => dir.clone().applyAxisAngle(UP, a)) : [dir];
+      for (const d of dirs) {
+        const pierced = new Set();
+        this.fx.shoot(from, d, spec, kind === 'charged' ? 32 : 26, (p) => {
+          if (att.team === 'hero') {
+            const u = this.props.at(p) || this.braziers.at(p);
+            if (u && kind === 'charged') { this._struck(u, d); return null; }
+            if (u) return u;
+          }
+          if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
+          const t = this.opponents(att).find((o) => Game.inBody(o, p, kind === 'charged' ? 0.3 : 0.12) && !pierced.has(o));
+          if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
+          if (t && kind === 'charged') { pierced.add(t); this._damage(t, att, d, blow.amount, blow.big); return null; }
+          return t || null;
+        }, (hit) => {
+          if (hit instanceof Player) this._damage(hit, att, d, blow.amount, blow.big);
+          else if (hit) this._struck(hit, d);
+        });
+      }
       return;
     }
-    const reach = this.reach(att), wide = WIDE.has(clip.name), arc = Math.cos(THREE.MathUtils.degToRad(70));
+    const kind = att.team === 'hero' ? att.atk?.kind : null;
+    const reach = this.reach(att) + (HEAVY_HIT[kind]?.reach ?? 0), arc = Math.cos(THREE.MathUtils.degToRad(70));
+    const wide = WIDE.has(clip.name) || kind === 'charged';  // the charged blow sweeps all the way round
     const blow = this._blow(att);
+    if (kind === 'charged') {
+      const at = att.pos.clone().setY(att.pos.y + 0.08);
+      this.fx.shockwave(at, reach, 0.28, '#ffd27a');
+      this.fx.sparks(at.setY(att.pos.y + 0.5), '#ffd27a', 40, 1.4);
+      this.cam.shake = Math.max(this.cam.shake, 0.2);
+    }
     let landed = false;
     if (att.team === 'hero') {
       for (const kind of this.props.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this._broke(kind); }
@@ -430,11 +455,38 @@ export class Game {
     return null;
   }
 
-  // the hero's blow: the combo finisher hits 1.6x, burning (ember orb) 1.5x on top
-  _blow(att) {
+  // the hero's blow: the combo finisher hits 1.6x, the heavy attacks per HEAVY_HIT, burning (ember orb) 1.5x on top
+  _blow(att, kind = att.atk?.kind) {
     if (att.team !== 'hero') return { amount: null, big: false };
-    const big = !!att.atk?.finisher;
-    return { amount: Math.round(DAMAGE.hero * (big ? 1.6 : 1) * (att.power > 0 ? 1.5 : 1)), big };
+    const big = !!att.atk?.finisher || !!kind;
+    // (a shooter's dash fires three arrows that can all land on one close target: 0.9x each)
+    const mult = kind === 'dash' && att.ranged ? 0.9 : HEAVY_HIT[kind]?.mult ?? (att.atk?.finisher ? 1.6 : 1);
+    return { amount: Math.round(DAMAGE.hero * mult * (att.power > 0 ? 1.5 : 1)), big };
+  }
+
+  // a shot struck a pot / crate (smashed) or a brazier (knocked over)
+  _struck(it, dir) {
+    if (it.spot) this._smash(it, dir);
+    else if (it.flames && this.braziers.topple(it, dir)) this.events.push({ type: 'topple', at: new THREE.Vector3(it.x, 1, it.z) });
+  }
+
+  // the plunge lands: a small shockwave round the spot
+  _plungeHit(p) {
+    const at = p.pos.clone(), R = HEAVY_HIT.plunge.R;
+    this.fx.shockwave(at.clone().setY(at.y + 0.06), R, 0.3, '#ffd27a');
+    this.fx.sparks(at.clone().setY(at.y + 0.1), '#cbb497', 30, 1.2, { dust: true });
+    this.fx.sparks(at.clone().setY(at.y + 0.4), '#ffd27a', 26, 1.2);
+    this.cam.shake = Math.max(this.cam.shake, 0.28);
+    this.events.push({ type: 'plunge', at: at.clone() });
+    for (const kind of this.props.blast(at.x, at.y, at.z, R * 0.8)) this._broke(kind);
+    if (this.braziers.blast(at.x, at.y, at.z, R * 0.8)) this.events.push({ type: 'topple', at });
+    const blow = this._blow(p, 'plunge');
+    for (const t of this.opponents(p)) {
+      const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
+      if (d - t.a.radius > R || Math.abs(t.pos.y - at.y) > 1.4) continue;
+      if (t.state === 'dodge') { this._evade(t); continue; }
+      this._damage(t, p, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), blow.amount, true);
+    }
   }
 
   _smash(it, dir) {
@@ -889,6 +941,13 @@ export class Game {
       }
     }
     p.a.tint.value.set(1, 0.45, 0.12, p.power > 0 ? 0.07 + 0.04 * Math.sin(this.time * 9) : 0);
+    if (p.state === 'windup') {  // winding up a charged blow: a rising gold glow, sparks at the weapon hand; pulsing once full
+      p.a.tint.value.set(1, 0.78, 0.3, p.charged ? 0.24 + 0.08 * Math.sin(this.time * 18) : 0.04 + 0.16 * Math.min(1, p.stateT / HEAVY.full));
+      if ((this.windT = (this.windT || 0) + dt) > 0.05) {
+        this.windT = 0;
+        this.fx.sparks(p.a.bonePos('handR', 0.6), '#ffd27a', p.charged ? 5 : 2, 0.35);
+      }
+    }
     if (p.power > 0 && (this.emberT = (this.emberT || 0) + dt) > 0.09) {  // burning: embers rise off the hero
       this.emberT = 0;
       const at = p.a.bonePos('chest', 0.6);

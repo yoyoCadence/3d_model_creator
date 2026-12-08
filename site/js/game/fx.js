@@ -74,6 +74,7 @@ export class Fx {
       obj.add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 8), glow(spec.color)),
         new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len * 1.1, 8), glow(spec.color, 0.3)));
     }
+    if (spec.scale) obj.scale.setScalar(spec.scale);  // the hero's charged shot
     const d = dir.clone().normalize();
     obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);  // geometry runs along +Y
     obj.position.copy(from);
