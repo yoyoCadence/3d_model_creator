@@ -79,6 +79,14 @@ export class Player {
     this.plunging = false;
     this.onAction = null; // (fighter, kind) => void: 'windup', 'full' (charged), and the heavy blows 'charged', 'dash', 'plunge'
     this.ranged = false;  // the signature move is a shot (set by main.js)
+    // E skill (hero): skills.js def set by main.js; onSkill(fighter, def) runs it. While it plays the hero is in
+    // 'skill': not staggered by blows (still hurt), moved by skillVel or steerable at skillMobile x run speed
+    this.skillDef = null;
+    this.onSkill = null;
+    this.skillCd = 0;
+    this.skillDur = 0;
+    this.skillVel = null;
+    this.skillMobile = 0;
   }
 
   get alive() { return this.state !== 'dead'; }
@@ -97,6 +105,8 @@ export class Player {
     this.plunging = this.charged = false;
     this.holdT = 0;
     this.sinceDodge = 9;
+    this.skillVel = null;
+    this.skillMobile = 0;
     this.tilt = 0;
     this.gone = false;
     this._set('move');
@@ -130,6 +140,7 @@ export class Player {
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.chainT += dt;
     this.sinceDodge += dt;
+    this.skillCd = Math.max(0, this.skillCd - dt);
     this.power = Math.max(0, this.power - dt);
     if (this.state === 'dead') inp = { x: 0, y: 0 };
     // camera-relative intent: forward = away from the camera on the ground plane
@@ -145,7 +156,7 @@ export class Player {
     }
     const wantsMove = mag > 0.08;
     // remember a press made a moment too early (mid-dodge, landing, attack recovery) for 0.2 s
-    for (const k of ['attack', 'jump', 'dodge', 'ult']) if (inp[k]) this.buf = { k, t: 0.2 };
+    for (const k of ['attack', 'jump', 'dodge', 'ult', 'skill']) if (inp[k]) this.buf = { k, t: 0.2 };
     const want = (k) => this.buf?.k === k && ((this.buf = null), true);
     const hero = this.team === 'hero';
     this.holdT = inp.hold ? this.holdT + dt : 0;
@@ -155,6 +166,7 @@ export class Player {
     else if (this.grounded && this.free) {
       if (this.buf?.k === 'dodge' && this.dodgeCd <= 0 && want('dodge')) this._dodge(dx, dz, wantsMove);
       else if (this.buf?.k === 'ult' && this.burst >= BURST.full && want('ult')) this._burst();
+      else if (this.buf?.k === 'skill' && this.skillDef && this.skillCd <= 0 && want('skill')) this._skill(inp);
       else if (want('jump')) this._jump();
       else if (A.move && want('attack')) {
         this._attack(wantsMove ? Math.atan2(dx, dz) : null, inp.aimYaw ?? this.aim?.(inp), hero && this.sinceDodge < HEAVY.dashWin ? 'dash' : null);
@@ -181,6 +193,12 @@ export class Player {
       this._set('move');
       this.sinceDodge = 0;
     }
+    if (this.state === 'skill' && this.stateT >= this.skillDur) {
+      anim.loco(0.15);
+      this._set('move');
+      this.skillVel = null;
+      this.skillMobile = 0;
+    }
     if (this.state === 'hurt' && (anim.shot?.name !== 'Hit' || this.stateT > 0.5)) {
       if (anim.shot?.name === 'Hit') anim.loco(0.15);
       this._set('move');
@@ -190,12 +208,12 @@ export class Player {
     }
 
     // --- horizontal motion ---------------------------------------------------------------------------
-    const mobile = this.state === 'move' || this.state === 'air' || this.state === 'emote';
+    const mobile = this.state === 'move' || this.state === 'air' || this.state === 'emote' || (this.state === 'skill' && this.skillMobile > 0);
     const top = (inp.walk ? G.walk : inp.sprint ? G.sprint : G.run) * this.speedScale;
     // pivot: a sharp change of direction eases the runner off a little while the body comes round (80% at a
     // full reversal) instead of sliding sideways at full speed; more than that made escaping a slam sluggish
     const pivot = wantsMove && this.grounded ? 0.8 + 0.2 * Math.sqrt((1 + Math.cos(angleTo(this.yaw, Math.atan2(dx, dz)))) / 2) : 1;
-    const target = mobile && wantsMove ? mag * top * pivot : 0;
+    const target = mobile && wantsMove ? mag * top * pivot * (this.state === 'skill' ? this.skillMobile : 1) : 0;
     let k;
     if (!this.grounded) k = 2.2;                      // a little air control
     else if (this.state === 'hurt' || this.state === 'dead') k = 5;  // slide out the knock-back
@@ -205,6 +223,8 @@ export class Player {
     if (this.state === 'dodge') {  // fast out, easing to a stop
       const v = DODGE.speed * (1 - (this.stateT / DODGE.time) ** 2) * this.speedScale;
       this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
+    } else if (this.state === 'skill' && this.skillVel) {  // a skill carrying the hero along (a dash)
+      this.vel.copy(this.skillVel);
     } else if (this.state === 'attack' && this.lungeT > 0) {  // step-in at the start of a swing
       this.lungeT -= dt;
       this.vel.copy(this.lungeV);
@@ -214,11 +234,11 @@ export class Player {
       this.vel.x += (dx * target - this.vel.x) * f;
       this.vel.z += (dz * target - this.vel.z) * f;
     }
-    if (wantsMove && (this.state === 'move' || this.state === 'air')) {
+    if (wantsMove && (this.state === 'move' || this.state === 'air' || (this.state === 'skill' && this.skillMobile > 0))) {
       this.yaw = this.grounded ? turnCapped(this.yaw, Math.atan2(dx, dz), TURN.ease, TURN.rate, dt)
         : turnTo(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-TURN.air * dt));
     }
-    if (this.faceTo !== null && this.state === 'attack') {  // the attack's aim: swivel round quickly
+    if (this.faceTo !== null && (this.state === 'attack' || this.state === 'skill')) {  // the attack's aim: swivel round quickly
       this.yaw = turnCapped(this.yaw, this.faceTo, 40, TURN.snap, dt);
       if (Math.abs(angleTo(this.yaw, this.faceTo)) < 0.01) this.faceTo = null;
     } else this.faceTo = null;
@@ -279,7 +299,7 @@ export class Player {
 
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
   hurt(dir, power = 4) {
-    if (!this.alive || this.armor) return;
+    if (!this.alive || this.armor || this.state === 'skill') return;  // a skill in progress is not knocked off
     this.plunging = this.charged = false;
     this.vel.set(dir.x * power, 0, dir.z * power);
     this.yaw = Math.atan2(-dir.x, -dir.z);
@@ -395,6 +415,23 @@ export class Player {
 
   // signature move: face the stick direction (or the camera's aim), speed the clip up so the blow lands
   // ~0.4 s after the press, fire onHit at the annotated frame
+  // E skill: face the aim, play the def's clip (the signature move or Wave), start the cooldown; main.js
+  // (onSkill) times the effect itself
+  _skill(inp) {
+    const def = this.skillDef, aim = inp.aimYaw ?? this.aim?.(inp);
+    this.lunge = null;
+    if (aim !== null && aim !== undefined) this.faceTo = aim;
+    const name = def.clip === 'Wave' && this.a.anim.has('Wave') ? 'Wave' : this.a.move.name;
+    this.a.anim.play(name, { fade: 0.08, speed: def.speed ?? 1 });
+    this.vel.multiplyScalar(0.3);
+    this.skillCd = def.cd;
+    this.skillDur = def.dur;
+    this.skillVel = null;
+    this.skillMobile = def.mobile ?? 0;
+    this._set('skill');
+    this.onSkill?.(this, def);
+  }
+
   // the charged attack's wind-up: the move's pose part-way to the blow, held while the button stays down
   _windup() {
     const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;

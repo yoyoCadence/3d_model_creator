@@ -7,6 +7,7 @@ import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
 import { Actor, loadModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
+import { SKILLS } from './skills.js';
 import { Brain, BossBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
@@ -75,6 +76,7 @@ const MOVES = {
   cuberanger: ['方塊揮砍', 'melee'], witch: ['藥水投擲', 'ranged'], mobai: ['墨劍', 'melee'], qinglian: ['傘舞', 'spin'],
 };
 for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
+for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), shown on the select card
 
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
 const SKY = { zenith: '#4c6aa3', horizon: '#efbf8e', ground: '#8a6a52', sun: '#fff0d2' };
@@ -122,7 +124,7 @@ class Input {
     this.canvas = canvas;
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'ult', KeyG: 'wave', KeyC: 'walk' };
+      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyG: 'wave', KeyC: 'walk' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -244,7 +246,7 @@ class Input {
     const s = {
       x, y,
       sprint: k.has('sprint'), walk: this.walkToggle,
-      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'),
+      jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'), skill: e.has('skill'),
       hold: k.has('attack'),  // attack button still down (J, the left button, the touch 招式 button)
     };
     e.clear();
@@ -302,6 +304,8 @@ export class Game {
     this.enemies = [];
     this.shocks = [];      // boss shockwave rings in flight
     this.shells = [];      // boss barrage shells on their way down
+    this.timers = [];      // skills' delayed effects: { t, fn, run }
+    this.zones = [];       // skills' lingering effects: { update(dt) -> keep?, dispose() }
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
@@ -350,6 +354,8 @@ export class Game {
     p.onLand = (f, leap, plunge) => { if (plunge) this._plungeHit(f); else if (leap && f.bursting) this._burst(f); };
     p.ranged = !!RANGED[actor.move?.name];
     p.onAction = (f, kind) => this.events.push({ type: 'heavy', kind, at: f.a.bonePos('chest', 0.7) });
+    p.skillDef = SKILLS[spec.id] || null;
+    p.onSkill = (f, def) => this._skill(f, def);
     const midRun = prev && this.mode === 'play';
     if (midRun) [p.hp, p.burst] = [prev.hp, prev.burst];  // switching characters mid-run keeps the damage taken
     const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
@@ -403,6 +409,7 @@ export class Game {
           if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
           const t = this.opponents(att).find((o) => Game.inBody(o, p, kind === 'charged' ? 0.3 : 0.12) && !pierced.has(o));
           if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
+          if (t && t.wardT > 0) { this.events.push({ type: 'block', at: p.clone() }); return 'wall'; }  // qinglian's umbrella
           if (t && kind === 'charged') { pierced.add(t); this._damage(t, att, d, blow.amount, blow.big); return null; }
           return t || null;
         }, (hit) => {
@@ -455,6 +462,97 @@ export class Game {
     return null;
   }
 
+  // ---- E skills (skills.js) --------------------------------------------------------------------------
+  // the skill's effect starts at its clip's hit frame (or def.fire), if the hero is still at it
+  _skill(f, def) {
+    const hit = def.clip === 'Wave' ? 0.35 : (f.a.move.userData?.hit ?? 0.45 * f.a.move.duration) / (def.speed ?? 1);
+    this.events.push({ type: 'skill', name: def.name, at: f.a.bonePos('chest', 0.9) });
+    this.later(def.fire ?? hit, () => { if (f.alive && f === this.player && f.state === 'skill') def.run(this, f); });
+  }
+
+  later(delay, fn) { this.timers.push({ t: delay, fn, run: this.run }); }
+  zone(z) { this.zones.push(z); }
+  ground(x, z, y) { return this.level.groundAt(x, z, y + 1, 0.36, 0); }
+
+  // the nearest opponent within `max` and in front (within ~75 deg of facing), else null
+  skillTarget(f, max) {
+    let best = null, score = Infinity;
+    for (const e of this.opponents(f)) {
+      const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dz);
+      const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - f.yaw), Math.cos(Math.atan2(dx, dz) - f.yaw)));
+      if (d > max || off > 1.3) continue;
+      if (d + off * 3 < score) { score = d + off * 3; best = e; }
+    }
+    return best;
+  }
+
+  // every opponent within R of `at` (dodgers evade); returns those hit
+  skillArea(f, at, R, dmg, opts = {}) {
+    const hits = [];
+    for (const t of this.opponents(f)) {
+      if (opts.hitSet?.has(t)) continue;
+      const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
+      if (d - t.a.radius > R || Math.abs(t.pos.y - at.y) > 1.8) continue;
+      if (t.state === 'dodge') { this._evade(t); continue; }
+      opts.hitSet?.add(t);
+      this.skillHit(f, t, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), dmg, opts);
+      hits.push(t);
+    }
+    return hits;
+  }
+
+  // one skill hit: a full blow (stagger, hit-stop) or `soft` (ticks: no stagger); burning adds 1.5x;
+  // skills do not refill the burst meter. stun / slow in seconds (the boss shrugs off most of a stun)
+  skillHit(f, t, dir, dmg, { stun, stunColor, slow, soft } = {}) {
+    if (!t.alive) return;
+    const amount = Math.round(dmg * (f.power > 0 ? 1.5 : 1));
+    if (soft) {
+      t.hp = Math.max(0, t.hp - amount);
+      t.a.flash.value = Math.max(t.a.flash.value, 0.35);
+      const at = t.a.bonePos('chest', 0.6);
+      this.fx.sparks(at, '#ffd27a', 10, 0.6);
+      this.events.push({ type: 'hit', dmg: amount, at, big: false, soft: true });
+      this._phase(t, at);
+      if (t.hp <= 0) this._kill(t, dir, at);
+    } else {
+      this.blasting = true;
+      this._damage(t, f, dir, amount, true);
+      this.blasting = false;
+    }
+    if (stun && t.alive) { t.stunT = Math.max(t.stunT || 0, t.boss ? stun * 0.35 : stun); t.stunColor = stunColor; }
+    if (slow && t.alive) t.slowT = Math.max(t.slowT || 0, slow);
+  }
+
+  // cocoa's shield: a glowing bubble that soaks `hp` damage for `time` s, then bursts round her
+  shieldUp(f, hp, time) {
+    const mat = new THREE.MeshBasicMaterial({ color: '#e8a860', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+    mesh.scale.setScalar(Math.max(f.a.radius * 1.9, f.a.height * 0.62));
+    this.scene.add(mesh);
+    f.shield = { hp, t: time };
+    this.zone({
+      update: (dt) => {
+        const S = f.shield;
+        if (!S) return false;
+        S.t -= dt;
+        mesh.position.set(f.pos.x, f.pos.y + f.a.height * 0.5, f.pos.z);
+        mat.opacity = 0.05 + 0.07 * (S.hp / hp) + 0.025 * Math.sin(this.time * 8);  // faint: the hero must stay visible
+        if (S.t > 0 && S.hp > 0 && f.alive) return true;
+        f.shield = null;
+        if (f.alive) {
+          const at = f.pos.clone();
+          this.fx.shockwave(at.clone().setY(at.y + 0.06), 3, 0.35, '#ffcf8a');
+          this.fx.sparks(at.clone().setY(at.y + 0.8), '#ffcf8a', 40, 1.6);
+          this.events.push({ type: 'blast', at });
+          this.skillArea(f, at, 3, 35);
+        }
+        return false;
+      },
+      dispose: () => { this.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); },
+    });
+  }
+
   // the hero's blow: the combo finisher hits 1.6x, the heavy attacks per HEAVY_HIT, burning (ember orb) 1.5x on top
   _blow(att, kind = att.atk?.kind) {
     if (att.team !== 'hero') return { amount: null, big: false };
@@ -500,7 +598,14 @@ export class Game {
 
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
-    const dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : 1));
+    let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : 1));
+    if (t.shield?.hp > 0) {  // a skill's shield soaks the blow first (cocoa)
+      const soak = Math.min(dmg, t.shield.hp);
+      t.shield.hp -= soak;
+      dmg -= soak;
+      this.events.push({ type: 'block', at: t.a.bonePos('chest', 0.8) });
+      if (dmg <= 0) { this.fx.sparks(t.a.bonePos('chest', 0.6), '#ffcf8a', 20, 0.8); return; }
+    }
     t.hp = Math.max(0, t.hp - dmg);
     const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
@@ -644,6 +749,10 @@ export class Game {
     this.pending = null;
     this.shocks = [];
     this.shells = [];
+    this.nextSpecs = null;  // picked for the last run's hero: a new run (maybe another character) picks afresh
+    this.timers = [];
+    for (const z of this.zones) z.dispose?.();
+    this.zones = [];
     this.summoning = 0;
     this.combo = { n: 0, t: 0 };
     this.props?.reset();
@@ -658,6 +767,9 @@ export class Game {
     p.invuln = 0;
     p.power = 0;
     p.burst = 0;
+    p.skillCd = 0;
+    p.shield = null;
+    p.wardT = 0;
     const s = this.level.spawns.player;
     p.spawn(s[0], s[1], s[2], Math.PI);
     this.cam.snap(p);
@@ -726,7 +838,7 @@ export class Game {
       f.team = 'foe';
       f.hp = f.maxHp = Math.round(W.hp * this.RD.hp);
       f.lead = 0.68 * this.RD.lead;  // a clear wind-up the player can read and dodge
-      f.speedScale = W.speed;
+      f.speedScale = f.baseSpeed = W.speed;
       if (W.dmg) f.dmg = W.dmg;
       f.onHit = (a, clip) => this._onHit(a, clip);
       actor.marker('#ff5a36');
@@ -911,11 +1023,26 @@ export class Game {
     const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
     for (const e of this.enemies) {
-      e.update(dt, e.brain.think(dt), 0);
+      // skills' statuses: stunned / rooted (no input), slowed (half speed)
+      e.stunT = Math.max(0, (e.stunT || 0) - dt);
+      e.slowT = Math.max(0, (e.slowT || 0) - dt);
+      if (e.baseSpeed) e.speedScale = e.baseSpeed * (e.rage ? 1.25 : 1) * (e.slowT > 0 ? 0.5 : 1);
+      if (e.stunT > 0 && e.alive && (e.stunFx = (e.stunFx || 0) + dt) > 0.12) {
+        e.stunFx = 0;
+        this.fx.sparks(e.a.bonePos('head', 1.0).setY(e.pos.y + e.a.height * 1.05), e.stunColor || '#fff2a0', 3, 0.25);
+      }
+      e.update(dt, e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt), 0);
       e.a.update(dt, e.animSpeed, L, this.time);
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
       if (e.mark && (!e.alive || e.state !== 'charge' && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
+    p.wardT = Math.max(0, (p.wardT || 0) - dt);
+    for (const T of this.timers) if (!T.done && (T.t -= dt) <= 0) { T.done = true; if (T.run === this.run) T.fn(); }
+    this.timers = this.timers.filter((T) => !T.done);
+    // (a zone may start another - a potion landing makes a pool: collect into a fresh list so none is lost)
+    const zones = this.zones;
+    this.zones = [];
+    for (const z of zones) if (z.update(dt) !== false) this.zones.push(z); else z.dispose?.();
     this._separate();
     this._aimLines();
     this._shocks(dt);
@@ -1046,7 +1173,7 @@ export class Game {
       const inp = this.input.read();
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
-      for (let i = 0; i < n; i++) this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false });
+      for (let i = 0; i < n; i++) this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false });
       this.render();
       this.hud?.(this);
       requestAnimationFrame(loop);

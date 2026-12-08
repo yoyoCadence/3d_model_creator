@@ -166,6 +166,9 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .burst span { font: 700 11px var(--f-ui); color: var(--dust); letter-spacing: 0.1em; }
 .burst.ready .track i { background: linear-gradient(90deg, #ffd27a, #fff2c0); }
 .burst.ready span { color: var(--gold); animation: ready 0.8s ease-in-out infinite alternate; }
+.burst.skill .track i { background: linear-gradient(90deg, #3a8fa0, #7fe3f0); }
+.burst.skill.ready .track i { background: linear-gradient(90deg, #7fe3f0, #d8fbff); }
+.burst.skill.ready span { color: #9ff0fa; animation: none; }
 @keyframes ready { from { opacity: 0.65; } to { opacity: 1; } }
 .stats div { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; }
 .stats b { font: 700 22px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -187,6 +190,10 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   background: conic-gradient(rgba(255, 210, 122, 0.55) calc(var(--fill) * 1%), rgba(22, 16, 12, 0.55) 0); }
 .pad button.ult.ready { background: radial-gradient(#ffe7a8, #ffb347); color: #1b0f06; border: none; animation: ready 0.8s ease-in-out infinite alternate; }
 .pad #padJump { grid-row: 2; } .pad #padDodge { grid-row: 3; } .pad #padRun { grid-row: 4; }
+/* skill button: its ring fills as the cool-down runs out */
+.pad button.skl { grid-column: 1; grid-row: 1; --fill: 100;
+  background: conic-gradient(rgba(127, 227, 240, 0.5) calc(var(--fill) * 1%), rgba(22, 16, 12, 0.55) 0); }
+.pad button.skl.ready { background: radial-gradient(#d8fbff, #4fb8c8); color: #0c1a1d; border: none; }
 .pad button:active, .pad button.on { filter: brightness(1.35); }
 .touch-hint { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 22px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
   font: 500 12px var(--f-ui); color: var(--dust); pointer-events: none; opacity: 0.8; }
@@ -221,6 +228,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   <div class="hp" id="hp" hidden><div class="track"><i id="hpFill"></i></div><span id="hpText">100</span></div>
   <div class="power" id="power" hidden><div class="track"><i id="powerFill"></i></div><span>燃燒</span></div>
   <div class="burst" id="burst" hidden><div class="track"><i id="burstFill"></i></div><span id="burstText">爆發</span></div>
+  <div class="burst skill" id="skill" hidden><div class="track"><i id="skillFill"></i></div><span id="skillText">技能</span></div>
 </div>
 
 <div class="tools plate" id="tools" hidden>
@@ -236,6 +244,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   <span>右鍵 / <kbd>Shift</kbd></span><b>閃避（無敵衝刺）</b>
   <span>按住 <kbd>Shift</kbd></span><b>衝刺</b>
   <span><kbd>空白</kbd></span><b>跳躍</b>
+  <span><kbd>E</kbd></span><b>角色技能（冷卻）</b>
   <span><kbd>Q</kbd></span><b>爆發（量表滿時）</b>
   <span><kbd>Esc</kbd> <kbd>M</kbd></span><b>暫停、音效</b>
 </div>
@@ -247,6 +256,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <div id="bannerSlot"></div>
 
 <div class="pad" id="pad" hidden>
+  <button type="button" class="skl" id="padSkill" aria-label="技能">技</button>
   <button type="button" class="ult" id="padUlt" aria-label="爆發">爆</button>
   <button type="button" id="padJump">跳</button>
   <button type="button" class="hit" id="padHit">招式</button>
@@ -338,10 +348,10 @@ for (const c of ROSTER) {
   $('roster').append(b);
 }
 $('howto').innerHTML = touch
-  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>招式</b><span>連按三段連擊；按住蓄力、放開重擊；空中按＝下落重擊；閃完馬上按＝衝刺攻擊</span><b>爆</b><span>爆發：外圈滿了按下，震飛周圍對手</span>'
+  ? '<b>左半邊拖曳</b><span>移動（輕推慢走）</span><b>右半邊拖曳</b><span>轉鏡頭、雙指縮放</span><b>招式</b><span>連按三段連擊；按住蓄力、放開重擊；空中按＝下落重擊；閃完馬上按＝衝刺攻擊</span><b>技／爆</b><span>技：角色技能（外圈轉滿可再用）；爆：爆發，外圈滿了按下</span>'
   : '<b>WASD</b><span>移動；按住 Shift 衝刺，C 切換慢走</span><b>滑鼠</b><span>轉視角，滾輪縮放；Esc 暫停</span>'
     + '<b>滑鼠左鍵</b><span>攻擊：連點三段連擊；按住蓄力，放開重擊</span><b>右鍵／Shift</b><span>閃避；閃完馬上攻擊＝衝刺攻擊</span>'
-    + '<b>空白鍵</b><span>跳躍；空中攻擊＝下落重擊</span><b>Q</b><span>爆發：量表滿了按下（只用鍵盤：J／K／L）</span>';
+    + '<b>空白鍵</b><span>跳躍；空中攻擊＝下落重擊</span><b>E／Q</b><span>E 角色技能；Q 爆發（只用鍵盤：J／K／L）</span>';
 
 const mb = (n) => (n / 1048576).toFixed(1);
 const got = { level: 0, char: 0 };
@@ -382,7 +392,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· ${REACH[spec.reach]} · ${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
+    ` ${spec.role} · 招式「${spec.move}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
 }
 
 let choosing = null;
@@ -412,7 +422,7 @@ async function choose(id) {
 // ---- HUD ----------------------------------------------------------------------------------------------
 const WAVE_NAME = ['第一波', '第二波', '第三波'];
 const bars = new Map();
-let lastHp = -1, lastWave = '', lastCombo = 0, lastBurst = -1, lastBrandH = -1;
+let lastHp = -1, lastWave = '', lastCombo = 0, lastBurst = -1, lastBrandH = -1, lastSkill = -1;
 const brandEl = document.querySelector('.brand');
 
 function toScreen(game, p) {
@@ -501,6 +511,9 @@ const hud = (game) => {
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
+    else if (e.type === 'skill') { floatNumber(game, e.at, e.name, 'big'); sfx.play('skill'); }
+    else if (e.type === 'heal') { floatNumber(game, e.at, `+${e.n}`, 'heal'); sfx.play('pickup', 1, 'heal'); }
+    else if (e.type === 'block') { floatNumber(game, e.at, '擋下', 'evade'); sfx.play('evade'); }
     else if (e.type === 'heavy') {  // the hero's heavy attacks
       if (e.kind === 'full') { floatNumber(game, e.at, '蓄滿', 'burn'); sfx.play('charged'); }
       else if (e.kind === 'charged' || e.kind === 'dash') sfx.play('heavy');
@@ -562,6 +575,16 @@ const hud = (game) => {
   if (touch) $('padDodge').classList.toggle('cool', p.dodgeCd > 0);
   const bh = brandEl.offsetHeight;  // phones stack the wave plate and the boss bar under the title plate
   if (bh !== lastBrandH) { lastBrandH = bh; document.documentElement.style.setProperty('--brand-h', `${bh}px`); }
+  // E skill: bar refilling as the cool-down runs out (and the touch button's ring); named when ready
+  const def = p.skillDef, ready = !def || p.skillCd <= 0, sk = def ? Math.floor(100 * (1 - p.skillCd / def.cd)) : 100;
+  if (`${def?.name}${sk}` !== lastSkill) {  // (keyed by name too: a character swap mid-pause relabels it)
+    lastSkill = `${def?.name}${sk}`;
+    $('skillFill').style.transform = `scaleX(${sk / 100})`;
+    $('skill').classList.toggle('ready', ready);
+    $('skillText').textContent = def ? (ready ? `${def.name}${touch ? '' : ' E'}` : `${Math.ceil(p.skillCd)} 秒`) : '技能';
+    $('padSkill').style.setProperty('--fill', sk);
+    $('padSkill').classList.toggle('ready', ready);
+  }
   // burst meter: bar under the health (and the touch button's ring); gold and prompting when full
   const bu = Math.floor(p.burst);
   if (bu !== lastBurst) {
@@ -657,7 +680,8 @@ function play(fresh) {
   $('card').hidden = true;
   $('keys').hidden = touch;
   $('pad').hidden = !touch;
-  $('wave').hidden = $('hp').hidden = $('burst').hidden = $('tools').hidden = false;
+  $('wave').hidden = $('hp').hidden = $('burst').hidden = $('skill').hidden = $('tools').hidden = false;
+  lastSkill = -1;
   game.start();
   game.input.lock();
   $('view').focus();
@@ -743,6 +767,7 @@ tap('padHit', () => { game.input.press('attack'); game.input.hold('attack', true
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('padHit').addEventListener(ev, () => game.input.hold('attack', false));
 tap('padDodge', () => game.input.press('dodge'));
 tap('padUlt', () => game.input.press('ult'));
+tap('padSkill', () => game.input.press('skill'));
 $('padRun').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   const on = !$('padRun').classList.contains('on');
