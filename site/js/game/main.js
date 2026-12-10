@@ -32,8 +32,8 @@ export const ROSTER = [
 // three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
 export const WAVES = [
   { n: 2, hp: 80, speed: 0.7 },
-  { n: 3, hp: 100, speed: 0.76 },
-  { n: 4, hp: 120, speed: 0.82 },
+  { n: 3, hp: 100, speed: 0.76, elites: 1 },
+  { n: 4, hp: 120, speed: 0.82, elites: 1 },
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
 ];
 
@@ -46,15 +46,23 @@ export function endlessWave(k) {
     return { n: 1, hp: Math.round(560 * (1 + 0.3 * m)), speed: 0.8, boss: true, scale: 1.75, alt: m % 2 === 1 };
   }
   return { n: Math.min(6, 2 + Math.floor(k / 3)), hp: Math.min(200, 80 + 10 * k), speed: Math.min(0.95, 0.7 + 0.02 * k),
-    ranged: Math.min(3, 1 + Math.floor(k / 5)), dmg: Math.round(DAMAGE.foe * (1 + 0.08 * Math.max(0, k - 11))) };
+    ranged: Math.min(3, 1 + Math.floor(k / 5)), dmg: Math.round(DAMAGE.foe * (1 + 0.08 * Math.max(0, k - 11))),
+    elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)) };
 }
+
+// elites (from the second wave): bigger, sturdier, a purple ring and a labelled bar; each casts its own
+// character's E skill (skills.js; its blows at skillDmg x, a red glow while it winds up) and has one trait:
+// shield (a bubble to break first), frenzy (quicker, attacks more often), guard (only heavy blows stagger
+// it). Felled: an orb drops and the burst meter gains `meter`
+const ELITE = { hp: 1.8, scale: 1.15, skillDmg: 0.3, shield: 60, meter: 18 };
+export const ELITE_TRAITS = { shield: '護盾', frenzy: '狂暴', guard: '堅甲' };
 const DAMAGE = { hero: 34, foe: 10 };
 // difficulty, fixed when a run starts: opponents' health (boss and minions too), damage taken by the player,
 // wind-up (lead) and rest between attacks (rest), the heal between waves, extra opponents per regular wave
 export const DIFFS = {
-  easy: { name: '簡單', hp: 0.75, dmg: 0.7, lead: 1.2, rest: 1.3, heal: 50, extra: 0 },
-  normal: { name: '普通', hp: 1, dmg: 1, lead: 1, rest: 1, heal: 35, extra: 0 },
-  hard: { name: '困難', hp: 1.25, dmg: 1.25, lead: 0.9, rest: 0.8, heal: 25, extra: 1 },  // extra from wave 2 on
+  easy: { name: '簡單', hp: 0.75, dmg: 0.7, lead: 1.2, rest: 1.3, heal: 50, extra: 0, elite: -1 },
+  normal: { name: '普通', hp: 1, dmg: 1, lead: 1, rest: 1, heal: 35, extra: 0, elite: 0 },
+  hard: { name: '困難', hp: 1.25, dmg: 1.25, lead: 0.9, rest: 0.8, heal: 25, extra: 1, elite: 1 },  // extra from wave 2 on
 };
 // burst meter: filled by blows landed (finishers more), knock-outs and damage taken; the landing shockwave
 // hits every opponent within R
@@ -464,11 +472,18 @@ export class Game {
 
   // ---- E skills (skills.js) --------------------------------------------------------------------------
   // the skill's effect starts at its clip's hit frame (or def.fire), if the hero is still at it
+  // (an elite casting one plays it slower - Player._skill - and glows red until it fires, at least 0.45 s)
   _skill(f, def) {
-    const hit = def.clip === 'Wave' ? 0.35 : (f.a.move.userData?.hit ?? 0.45 * f.a.move.duration) / (def.speed ?? 1);
-    this.events.push({ type: 'skill', name: def.name, at: f.a.bonePos('chest', 0.9) });
-    this.later(def.fire ?? hit, () => { if (f.alive && f === this.player && f.state === 'skill') def.run(this, f); });
+    const speed = (def.speed ?? 1) * (f.team === 'foe' ? 0.75 : 1);
+    const hit = def.clip === 'Wave' ? 0.35 : (f.a.move.userData?.hit ?? 0.45 * f.a.move.duration) / speed;
+    const fire = f.team === 'foe' ? Math.max(0.45, (def.fire ?? hit) / 0.75) : def.fire ?? hit;
+    f.skillFire = fire;
+    this.events.push({ type: 'skill', name: def.name, team: f.team, at: f.a.bonePos('chest', 0.9) });
+    this.later(fire, () => { if (f.alive && f.state === 'skill') def.run(this, f); });
   }
+
+  // skills mark their target areas: gold for the hero's, red for an elite's
+  markColor(f) { return f.team === 'hero' ? '#ffd27a' : '#ff3b24'; }
 
   later(delay, fn) { this.timers.push({ t: delay, fn, run: this.run }); }
   zone(z) { this.zones.push(z); }
@@ -505,7 +520,17 @@ export class Game {
   // skills do not refill the burst meter. stun / slow in seconds (the boss shrugs off most of a stun)
   skillHit(f, t, dir, dmg, { stun, stunColor, slow, soft } = {}) {
     if (!t.alive) return;
-    const amount = Math.round(dmg * (f.power > 0 ? 1.5 : 1));
+    const amount = Math.round(dmg * (f.power > 0 ? 1.5 : 1) * (f.team === 'foe' ? ELITE.skillDmg : 1));
+    if (soft && t === this.player) {  // an elite's ticks on the hero: no stagger, the difficulty's damage scale
+      const d = Math.max(1, Math.round(amount * this.RD.dmg));
+      t.hp = Math.max(0, t.hp - d);
+      this.stats.taken += d;
+      this.combo.n = 0;
+      t.a.flash.value = Math.max(t.a.flash.value, 0.3);
+      this.events.push({ type: 'hurt', dmg: d, at: t.a.bonePos('chest', 0.6) });
+      if (t.hp <= 0) t.die(dir, 3);
+      return;
+    }
     if (soft) {
       t.hp = Math.max(0, t.hp - amount);
       t.a.flash.value = Math.max(t.a.flash.value, 0.35);
@@ -519,13 +544,15 @@ export class Game {
       this._damage(t, f, dir, amount, true);
       this.blasting = false;
     }
+    if (t.team !== 'foe') return;  // the hero is not stunned or slowed by an elite's skill
     if (stun && t.alive) { t.stunT = Math.max(t.stunT || 0, t.boss ? stun * 0.35 : stun); t.stunColor = stunColor; }
     if (slow && t.alive) t.slowT = Math.max(t.slowT || 0, slow);
   }
 
-  // cocoa's shield: a glowing bubble that soaks `hp` damage for `time` s, then bursts round her
-  shieldUp(f, hp, time) {
-    const mat = new THREE.MeshBasicMaterial({ color: '#e8a860', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  // a glowing bubble that soaks `hp` damage for `time` s; cocoa's then bursts round her (burst), an elite's
+  // shield just breaks
+  shieldUp(f, hp, time, { burst = true, color = '#e8a860' } = {}) {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     mat.userData.outlineParameters = NO_OUTLINE;
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
     mesh.scale.setScalar(Math.max(f.a.radius * 1.9, f.a.height * 0.62));
@@ -540,7 +567,8 @@ export class Game {
         mat.opacity = 0.05 + 0.07 * (S.hp / hp) + 0.025 * Math.sin(this.time * 8);  // faint: the hero must stay visible
         if (S.t > 0 && S.hp > 0 && f.alive) return true;
         f.shield = null;
-        if (f.alive) {
+        if (f.alive && !burst) this.fx.sparks(f.a.bonePos('chest', 0.6), color, 40, 1.4);  // broken
+        else if (f.alive) {
           const at = f.pos.clone();
           this.fx.shockwave(at.clone().setY(at.y + 0.06), 3, 0.35, '#ffcf8a');
           this.fx.sparks(at.clone().setY(at.y + 0.8), '#ffcf8a', 40, 1.6);
@@ -654,6 +682,12 @@ export class Game {
       this.stats.kills++;
       this.events.push({ type: 'kill', at: at.clone() });
       if (!this.blasting) this._gain(ULT.kill);
+      if (t.elite) {  // an elite felled: an orb (heal more often than ember) and a chunk of the burst meter
+        this.props._spawnOrb(Math.random() < 0.6 ? 'heal' : 'ember', t.pos.clone().setY(t.pos.y + 0.6));
+        this._gain(ELITE.meter);
+        this.stats.elites = (this.stats.elites || 0) + 1;
+        this.events.push({ type: 'elite', at: at.clone() });
+      }
     }
   }
 
@@ -815,9 +849,12 @@ export class Game {
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...this.waveAt(k), specs, actors: null, readyAt: this.time + 1.8 };
     W.n = specs.length;
+    // the first few of the wave are elites (easy: none; hard: one more), each with a random trait
+    const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite) : 0, traits = Object.keys(ELITE_TRAITS);
+    W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
     this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? specs[0].name : null });
-    Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url, W.scale || 1))).then((actors) => {
+    Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
     }).catch((e) => this.events.push({ type: 'error', message: e.message }));
@@ -841,9 +878,20 @@ export class Game {
       f.speedScale = f.baseSpeed = W.speed;
       if (W.dmg) f.dmg = W.dmg;
       f.onHit = (a, clip) => this._onHit(a, clip);
-      actor.marker('#ff5a36');
+      const trait = W.elite?.[i];
+      actor.marker(trait ? '#b06bff' : '#ff5a36');
       this.scene.add(actor.root);
       f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), 3.5);
+      if (trait) {
+        f.elite = trait;
+        f.eliteName = ELITE_TRAITS[trait];
+        f.hp = f.maxHp = Math.round(f.maxHp * ELITE.hp);
+        f.skillDef = SKILLS[actor.spec.id];
+        f.onSkill = (a, def) => this._skill(a, def);
+        if (trait === 'frenzy') { f.baseSpeed *= 1.25; f.restMul = 0.65; }
+        if (trait === 'guard') f.guard = true;
+        if (trait === 'shield') this.shieldUp(f, Math.round(ELITE.shield * this.RD.hp), Infinity, { burst: false, color: '#8ac8ff' });
+      }
       f.brain = new Brain(f, this);
       if (W.boss) {
         f.boss = f.armor = true;
@@ -1026,7 +1074,13 @@ export class Game {
       // skills' statuses: stunned / rooted (no input), slowed (half speed)
       e.stunT = Math.max(0, (e.stunT || 0) - dt);
       e.slowT = Math.max(0, (e.slowT || 0) - dt);
+      e.wardT = Math.max(0, (e.wardT || 0) - dt);
       if (e.baseSpeed) e.speedScale = e.baseSpeed * (e.rage ? 1.25 : 1) * (e.slowT > 0 ? 0.5 : 1);
+      // elites: a red flicker while winding up a skill (read it and get clear), a hot glow when in a frenzy
+      if (e.elite && e.alive) {
+        const wind = e.state === 'skill' && e.stateT < (e.skillFire ?? 0);
+        e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.3 + 0.15 * Math.sin(this.time * 30) : e.elite === 'frenzy' ? 0.1 + 0.05 * Math.sin(this.time * 6) : 0);
+      }
       if (e.stunT > 0 && e.alive && (e.stunFx = (e.stunFx || 0) + dt) > 0.12) {
         e.stunFx = 0;
         this.fx.sparks(e.a.bonePos('head', 1.0).setY(e.pos.y + e.a.height * 1.05), e.stunColor || '#fff2a0', 3, 0.25);

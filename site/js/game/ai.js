@@ -17,12 +17,14 @@ export class Brain {
     this.detour = 0;
     this.dodgeT = 2 + Math.random() * 2;    // seconds until the next dodge is considered
     this.pressT = 0;                         // shooters: seconds a hero has been on top of them
+    this.skillWait = 3 + Math.random() * 2;  // elites: first skill a few seconds after landing
   }
 
   think(dt) {
     const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
     this.cool -= dt;
     this.dodgeT -= dt;
+    this.skillWait -= dt;
     if (!me.a.move || !me.alive || ['hurt', 'attack', 'dodge'].includes(me.state) || !P || !P.alive) return inp;
     const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
     const tx = dx / dist, tz = dz / dist;
@@ -51,18 +53,29 @@ export class Brain {
       // (otherwise they back off a step during every swing and lead a melee hero round the ruins)
       this.pressT = dist < 3.5 ? this.pressT + dt : 0;
       if (this.pressT > 3.7) this.pressT = 0;
-      if (dist > 11) [mx, mz, want] = [tx, tz, 1];
+      // no line of fire for 1.5 s (a wall between): go and find one (over a low wall if need be) rather than
+      // stand there - a hero outside the ring wall and a shooter inside it could otherwise wait forever
+      this.blindT = dist < 13 && !this._clear(P) ? (this.blindT || 0) + dt : 0;
+      if (dist > 11 || this.blindT > 1.5) [mx, mz, want] = [tx, tz, 1];
       else if (dist < 3.5) { if (this.pressT < 2.5) [mx, mz, want] = [-tx, -tz, 0.5]; }
       else [mx, mz, want] = [-tz * this.side, tx * this.side, 0.3];
     } else if (dist > reach * 0.85) [mx, mz, want] = [tx, tz, 1];
 
+    // elites: their character's E skill when the hero is within its reach (skills.js `range`)
+    const S = me.skillDef;
+    // (a healing skill is also worth casting from afar once hurt)
+    const wantSkill = dist < (S?.range ?? 6) || (S?.heal && me.hp < me.maxHp * 0.7);
+    if (S && me.skillCd <= 0 && this.skillWait <= 0 && wantSkill && this.game.attackers() < 2 && (S.self || this._clear(P))) {
+      this.skillWait = 2 + Math.random() * 2;
+      return Object.assign(inp, { skill: true, aimYaw: inp.face });
+    }
     // attack when in range, rested, and not more than two opponents swinging at once
     // shooters do not fire point-blank: a hero who closes in has earned the hit
     const inRange = this.ranged ? dist > 2.2 && dist < 13 && this._clear(P) : dist < reach;
     if (inRange && this.cool <= 0 && this.game.attackers() < 2 && P.state !== 'dead') {
       inp.attack = true;
       inp.aimYaw = inp.face;
-      this.cool = (this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4) * this.game.RD.rest;
+      this.cool = (this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4) * this.game.RD.rest * (me.restMul ?? 1);
       return inp;
     }
     // keep apart from the other opponents
