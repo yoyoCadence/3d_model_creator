@@ -194,6 +194,10 @@ export class Sfx {
         this._noise(t, { dur: 0.35, f0: 400, f1: 2600, q: 0.9, vol: 0.3 * v, attack: 0.06 });
         [784, 1175].forEach((f, i) => this._tone(t + 0.05 + i * 0.06, { dur: 0.35, type: 'triangle', f0: f, f1: f * 1.01, vol: 0.12 * v }));
         break;
+      case 'blink':  // the witch queen vanishing / appearing: a glassy upward shimmer
+        [988, 1480, 1976].forEach((f, i) => this._tone(t + i * 0.03, { dur: 0.25, type: 'sine', f0: f, f1: f * 1.3, vol: 0.09 * v }));
+        this._noise(t, { dur: 0.2, f0: 2500, f1: 6000, q: 1.5, vol: 0.12 * v });
+        break;
       case 'charged':  // the charged attack is ready: a quick bright double ping
         this._tone(t, { dur: 0.16, type: 'sine', f0: 880, f1: 900, vol: 0.16 * v });
         this._tone(t + 0.07, { dur: 0.3, type: 'sine', f0: 1320, f1: 1340, vol: 0.14 * v });
