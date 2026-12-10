@@ -299,7 +299,8 @@ export class Player {
 
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)
   hurt(dir, power = 4) {
-    if (!this.alive || this.armor || this.state === 'skill') return;  // a skill in progress is not knocked off
+    // a skill in progress is not knocked off; a guarded elite only by a heavy blow
+    if (!this.alive || this.armor || this.state === 'skill' || (this.guard && power < 6)) return;
     this.plunging = this.charged = false;
     this.vel.set(dir.x * power, 0, dir.z * power);
     this.yaw = Math.atan2(-dir.x, -dir.z);
@@ -422,10 +423,11 @@ export class Player {
     this.lunge = null;
     if (aim !== null && aim !== undefined) this.faceTo = aim;
     const name = def.clip === 'Wave' && this.a.anim.has('Wave') ? 'Wave' : this.a.move.name;
-    this.a.anim.play(name, { fade: 0.08, speed: def.speed ?? 1 });
+    const foe = this.team === 'foe';  // an elite: slower, readable, and less often
+    this.a.anim.play(name, { fade: 0.08, speed: (def.speed ?? 1) * (foe ? 0.75 : 1) });
     this.vel.multiplyScalar(0.3);
-    this.skillCd = def.cd;
-    this.skillDur = def.dur;
+    this.skillCd = def.cd * (foe ? 1.4 : 1);
+    this.skillDur = def.dur / (foe ? 0.75 : 1);
     this.skillVel = null;
     this.skillMobile = def.mobile ?? 0;
     this._set('skill');

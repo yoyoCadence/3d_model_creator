@@ -5,7 +5,9 @@
 //
 // The Game helpers used here (main.js): skillArea(f, at, R, dmg, opts) -> foes hit (opts: hitSet, stun,
 // stunColor, slow, soft = no stagger / hit-stop), skillHit(f, t, dir, dmg, opts), skillTarget(f, max),
-// later(s, fn), zone({ update(dt) -> keep?, dispose() }), ground(x, z, y), shieldUp(f, hp, s), fx, scene.
+// later(s, fn), zone({ update(dt) -> keep?, dispose() }), ground(x, z, y), shieldUp(f, hp, s), markColor(f), fx, scene.
+// Elite opponents cast these too (team 'foe': their target is the hero); `range` is how close the hero must
+// be for the AI to cast, `self` = needs no line of sight.
 import * as THREE from 'three';
 import { NO_OUTLINE } from '../viewer.js';
 
@@ -55,7 +57,7 @@ const fwd = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
 export const SKILLS = {
   // anvil: the hammer splits the ground - four eruptions marching out ahead, each foe struck once
   anvil: {
-    name: '地裂', cd: 7, clip: 'move', speed: 1.4, dur: 0.95,
+    name: '地裂', cd: 7, clip: 'move', speed: 1.4, dur: 0.95, range: 5.5,
     run(g, f) {
       const o = f.pos.clone(), d = fwd(f.yaw), hit = new Set();
       g.cam.shake = Math.max(g.cam.shake, 0.3);
@@ -75,7 +77,7 @@ export const SKILLS = {
 
   // verdant: a blessing of the grove - heals the hero and binds everyone close in vines for a moment
   verdant: {
-    name: '森林祝福', cd: 11, clip: 'move', speed: 1.2, dur: 0.9,
+    name: '森林祝福', cd: 11, clip: 'move', speed: 1.2, dur: 0.9, range: 3.4, self: true, heal: true,
     run(g, f) {
       const at = f.pos.clone(), heal = Math.min(25, f.maxHp - f.hp);
       f.hp += heal;
@@ -89,10 +91,10 @@ export const SKILLS = {
 
   // sora: a volley loosed high - arrows rain over the target's spot for a second
   sora: {
-    name: '箭雨', cd: 8, clip: 'move', speed: 1.4, dur: 0.85,
+    name: '箭雨', cd: 8, clip: 'move', speed: 1.4, dur: 0.85, range: 12,
     run(g, f) {
       const at = aimAt(g, f, 14, 7), R = 2.4;
-      g.fx.target(at.clone().setY(at.y + 0.04), R, 0, '#ffd27a').life = 1.5;
+      g.fx.target(at.clone().setY(at.y + 0.04), R, 0, g.markColor(f)).life = 1.5;
       for (let k = 0; k < 11; k++) {
         const a = Math.random() * Math.PI * 2, r = R * Math.sqrt(Math.random());
         const p = new THREE.Vector3(at.x + Math.cos(a) * r, 0, at.z + Math.sin(a) * r);
@@ -109,7 +111,7 @@ export const SKILLS = {
 
   // kai: a burning charge - dashes ~6 m (untouchable), skewering everyone in the way
   kai: {
-    name: '烈焰突進', cd: 6, clip: 'move', speed: 1.6, dur: 0.55, fire: 0.08,
+    name: '烈焰突進', cd: 6, clip: 'move', speed: 1.6, dur: 0.55, fire: 0.08, range: 7,
     run(g, f) {
       const t = g.skillTarget(f, 9), yaw = t ? Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : f.yaw;
       f.yaw = yaw;
@@ -133,7 +135,7 @@ export const SKILLS = {
 
   // pudding: a sugar whirlwind - spins for two seconds, steerable, nicking everything close every beat
   pudding: {
-    name: '甜點旋風', cd: 10, clip: 'move', speed: 1.5, dur: 2.2, fire: 0.05, mobile: 0.75,
+    name: '甜點旋風', cd: 10, clip: 'move', speed: 1.5, dur: 2.2, fire: 0.05, mobile: 0.75, range: 3, self: true,
     run(g, f) {
       let T = 0, beat = 0;
       const clip = f.a.move;
@@ -156,7 +158,7 @@ export const SKILLS = {
 
   // cocoa: a chocolate shield - soaks up 45 damage for 4 s, then bursts (or when broken), knocking foes back
   cocoa: {
-    name: '巧克力護盾', cd: 11, clip: 'Wave', speed: 1.4, dur: 0.5, fire: 0.2,
+    name: '巧克力護盾', cd: 11, clip: 'Wave', speed: 1.4, dur: 0.5, fire: 0.2, range: 6, self: true,
     run(g, f) {
       g.shieldUp(f, 45, 4);
       g.fx.sparks(fromChest(f), '#ffcf8a', 30, 1);
@@ -165,7 +167,7 @@ export const SKILLS = {
 
   // ironhawk: a sweeping beam - an 11 m ray swung across 70 degrees in front, burning through everyone it crosses
   ironhawk: {
-    name: '光束掃射', cd: 9, clip: 'move', speed: 0.9, dur: 1.3,
+    name: '光束掃射', cd: 9, clip: 'move', speed: 0.9, dur: 1.3, range: 10,
     run(g, f) {
       const yaw0 = f.yaw, L = 11, half = 0.62, dur = 0.6, hit = new Set();
       const pivot = new THREE.Group(), beam = new THREE.Group();
@@ -204,7 +206,7 @@ export const SKILLS = {
 
   // nightowl: a stun grenade - lobbed onto the target, bursts 2.6 m wide and leaves everyone dazed
   nightowl: {
-    name: '震撼彈', cd: 8, clip: 'Wave', speed: 1.5, dur: 0.6, fire: 0.25,
+    name: '震撼彈', cd: 8, clip: 'Wave', speed: 1.5, dur: 0.6, fire: 0.25, range: 10,
     run(g, f) {
       const to = aimAt(g, f, 12, 7);
       lob(g, f.a.bonePos('handR', 0.6), to.clone().setY(to.y + 0.15), 0.55, '#7dffb0', () => {
@@ -219,10 +221,14 @@ export const SKILLS = {
 
   // cuberanger: block drop - calls three blocks down on the nearest opponents (or ahead)
   cuberanger: {
-    name: '方塊轟炸', cd: 9, clip: 'Wave', speed: 1.2, dur: 0.7, fire: 0.3,
+    name: '方塊轟炸', cd: 9, clip: 'Wave', speed: 1.2, dur: 0.7, fire: 0.3, range: 10,
     run(g, f) {
       const foes = g.opponents(f).filter((t) => t.pos.distanceTo(f.pos) < 11).sort((a, b) => a.pos.distanceTo(f.pos) - b.pos.distanceTo(f.pos)).slice(0, 3);
       const spots = foes.map((t) => t.pos.clone());
+      if (f.team === 'foe' && spots.length) {  // an elite's: one on the hero, one either side of them
+        const s = new THREE.Vector3(Math.cos(f.yaw), 0, -Math.sin(f.yaw)).multiplyScalar(2);
+        spots.push(spots[0].clone().add(s), spots[0].clone().sub(s));
+      }
       while (spots.length < 3) {  // the rest land spread out ahead (left, middle, right)
         const k = spots.length;
         spots.push(f.pos.clone().addScaledVector(fwd(f.yaw + (k - 1) * 0.9), 4));
@@ -231,7 +237,7 @@ export const SKILLS = {
       spots.forEach((at, k) => {
         at.y = g.ground(at.x, at.z, f.pos.y);
         g.later(0.12 * k, () => {
-          g.fx.target(at.clone().setY(at.y + 0.04), 1.5, 0.7, '#ffd27a').life = 0.75;
+          g.fx.target(at.clone().setY(at.y + 0.04), 1.5, 0.7, g.markColor(f)).life = 0.75;
           g.fx.fall(at.clone().setY(at.y + 0.35), 0.7, colors[k], 'cube');
         });
         g.later(0.12 * k + 0.7, () => {
@@ -246,7 +252,7 @@ export const SKILLS = {
 
   // witch: a poison bog - the potion shatters into a pool that slows and eats at whoever stands in it
   witch: {
-    name: '毒沼', cd: 10, clip: 'move', speed: 1.3, dur: 0.8,
+    name: '毒沼', cd: 10, clip: 'move', speed: 1.3, dur: 0.8, range: 10,
     run(g, f) {
       const at = aimAt(g, f, 12, 6), R = 2.5, life = 4.5;
       lob(g, f.a.bonePos('handR', 0.6), at.clone().setY(at.y + 0.15), 0.5, '#b07aff', () => {
@@ -274,14 +280,14 @@ export const SKILLS = {
 
   // mobai: an ink sword-wave - a crescent of sword energy flies 14 m, cutting through everyone in its line
   mobai: {
-    name: '墨劍氣', cd: 6, clip: 'move', speed: 1.3, dur: 0.75,
+    name: '墨劍氣', cd: 6, clip: 'move', speed: 1.3, dur: 0.75, range: 12,
     run(g, f) {
       const t = g.skillTarget(f, 14), yaw = t ? Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : f.yaw, d = fwd(yaw);
       const from = f.pos.clone().addScaledVector(d, 0.6).setY(f.pos.y + f.a.height * 0.5), hit = new Set();
       g.events.push({ type: 'shoot', kind: 'tracer', team: 'hero', at: from.clone() });
       g.fx.shoot(from, d, { kind: 'blade', color: '#e6eeff', fixedSpeed: 18, scale: 1.4 }, 14, (p) => {
         if (g.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
-        const u = g.props.at(p) || g.braziers.at(p);
+        const u = f.team === 'hero' && (g.props.at(p) || g.braziers.at(p));
         if (u) g._struck(u, d);
         for (const o of g.opponents(f)) {
           if (hit.has(o) || Math.hypot(o.pos.x - p.x, o.pos.z - p.z) > o.a.radius + 0.9 || Math.abs(o.pos.y - f.pos.y) > 2) continue;
@@ -296,7 +302,7 @@ export const SKILLS = {
   // qinglian: the lotus umbrella - a spinning sweep that throws everyone close back, then for two seconds
   // turns aside every shot fired at her
   qinglian: {
-    name: '蓮傘護體', cd: 9, clip: 'move', speed: 1.3, dur: 1.0, fire: 0.15,
+    name: '蓮傘護體', cd: 9, clip: 'move', speed: 1.3, dur: 1.0, fire: 0.15, range: 3.2, self: true,
     run(g, f) {
       const at = f.pos.clone();
       f.wardT = 2.2;

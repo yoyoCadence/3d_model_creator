@@ -78,6 +78,11 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
   border: 1px solid rgba(255, 120, 80, 0.5); }
 .foe i { display: block; height: 100%; background: #ff5a36; border-radius: 2px; transform-origin: left; transition: transform 0.15s; }
+/* elites: a wider gold-rimmed bar with their trait over it */
+.foe.elite { width: 84px; margin-left: -42px; height: 7px; border-color: #ffd27a; box-shadow: 0 0 6px rgba(176, 107, 255, 0.7); }
+.foe.elite i { background: linear-gradient(90deg, #b06bff, #ff5a36); }
+.foe b { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); white-space: nowrap;
+  font: 700 10.5px/1 var(--f-ui); color: #ffd27a; letter-spacing: 0.08em; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 /* off-screen opponents: a small arrow on an ellipse round the screen centre (top = ahead, bottom = behind) */
 .edge { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: -9px 0 0 -10px; transform-origin: 10px 9px;
   border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 18px solid #ff5a36;
@@ -511,7 +516,9 @@ const hud = (game) => {
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
+    else if (e.type === 'skill' && e.team === 'foe') { floatNumber(game, e.at, `${e.name}！`, 'ouch'); hear(game, 'skill', e.at, '', 0.8); }
     else if (e.type === 'skill') { floatNumber(game, e.at, e.name, 'big'); sfx.play('skill'); }
+    else if (e.type === 'elite') floatNumber(game, e.at, '精英擊倒', 'burn');
     else if (e.type === 'heal') { floatNumber(game, e.at, `+${e.n}`, 'heal'); sfx.play('pickup', 1, 'heal'); }
     else if (e.type === 'block') { floatNumber(game, e.at, '擋下', 'evade'); sfx.play('evade'); }
     else if (e.type === 'heavy') {  // the hero's heavy attacks
@@ -559,8 +566,9 @@ const hud = (game) => {
     if (f.boss) continue;  // the boss has its own bar at the top
     let el = bars.get(f);
     if (!el) {
-      el = Object.assign(document.createElement('div'), { className: 'foe' });
+      el = Object.assign(document.createElement('div'), { className: f.elite ? 'foe elite' : 'foe' });
       el.append(document.createElement('i'));
+      if (f.elite) el.append(Object.assign(document.createElement('b'), { textContent: `精英・${f.eliteName}` }));
       $('bars').append(el);
       bars.set(f, el);
     }
