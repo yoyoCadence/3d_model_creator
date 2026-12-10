@@ -8,7 +8,7 @@ import { Level } from './level.js';
 import { Actor, loadModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
 import { SKILLS } from './skills.js';
-import { Brain, BossBrain } from './ai.js';
+import { Brain, BossBrain, WitchBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
 import { Props, DROPS } from './props.js';
@@ -72,6 +72,12 @@ const ULT = { R: 4.5, dmg: 70, hit: 8, big: 12, kill: 6, hurt: 0.6, ringT: 0.45 
 // enraged below half health: faster, slams twice in a row, a bigger barrage
 const BOSS = { beam: 16, crush: 26, ring: 18, R: 7, ringT: 0.7, minions: 2, minionHp: 60,
   shell: 14, shellR: 1.5, shells: 5, rageShells: 8, shellT: 1.25, shellGap: 0.17, fallT: 0.45 };
+// the second boss, the witch queen (a giant 方塊魔女; ai.js WitchBrain): keeps her distance and blinks away
+// from anyone at her skirts; a ring of slow orbs at knee height (slip through a gap, jump it or dodge), poison
+// pools marked round the hero, bolts. Enraged below half health: a second ring right behind the first,
+// spells come quicker, two minions leap in
+export const WITCH = { name: '巫后', title: '巫后・方塊魔女', hpMul: 0.82, scale: 1.6, bolt: 12, orb: 12, orbs: 14,
+  rageOrbs: 18, orbSpeed: 5.5, orbY: 0.75, ringT: 0.8, pool: 5, pools: 3, poolR: 1.8, poolT: 3.5, poolWarn: 0.9, blinkT: 0.35 };
 const UP = new THREE.Vector3(0, 1, 0);
 const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way round
 // the hero's heavy attacks (player.js HEAVY): damage x, extra melee reach; the plunge strikes round where it lands
@@ -770,6 +776,7 @@ export class Game {
     this.stats.mode = this.endless ? 'endless' : 'story';
     this.run = (this.run || 0) + 1;
     this.mode = 'play';
+    this.bossKind = Math.random() < 0.5 ? 'witch' : 'mecha';  // story: this run's boss
     this._queueWave();
   }
 
@@ -813,11 +820,20 @@ export class Game {
   waveAt(k) { return this.endless ? endlessWave(k) : WAVES[k]; }
   get waveTotal() { return this.endless ? Infinity : WAVES.length; }
 
+  // which boss a boss wave brings: story - picked at random when the run starts; endless - mecha, witch
+  // queen, the other mecha, witch queen... (a witch hero always meets a mecha)
+  _bossKind(k) {
+    const kind = this.endless ? (((k + 1) / 5 - 1) % 2 === 1 ? 'witch' : 'mecha') : this.bossKind;
+    return kind === 'witch' && this.spec.id !== 'witch' ? 'witch' : 'mecha';
+  }
+
   _pickWave(k) {
-    // the boss is a giant mecha (the other one when the player is a mecha; endless bosses take turns)
+    // the boss: a giant mecha (the other one when the player is a mecha; endless mechas take turns) or the
+    // witch queen
     const W = this.waveAt(k);
     if (W.boss) {
-      const [a, b] = W.alt ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
+      if (this._bossKind(k) === 'witch') return [ROSTER.find((c) => c.id === 'witch')];
+      const [a, b] = W.alt || (this.endless && (k + 1) % 20 === 15) ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
       return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
     }
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
@@ -849,11 +865,12 @@ export class Game {
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...this.waveAt(k), specs, actors: null, readyAt: this.time + 1.8 };
     W.n = specs.length;
+    if (W.boss && specs[0].id === 'witch') Object.assign(W, { kind: 'witch', hp: W.hp * WITCH.hpMul, scale: WITCH.scale });
     // the first few of the wave are elites (easy: none; hard: one more), each with a random trait
     const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite) : 0, traits = Object.keys(ELITE_TRAITS);
     W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
-    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? specs[0].name : null });
+    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? (W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
     Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
@@ -893,7 +910,15 @@ export class Game {
         if (trait === 'shield') this.shieldUp(f, Math.round(ELITE.shield * this.RD.hp), Infinity, { burst: false, color: '#8ac8ff' });
       }
       f.brain = new Brain(f, this);
-      if (W.boss) {
+      if (W.boss && W.kind === 'witch') {
+        f.boss = f.armor = true;
+        f.witch = true;
+        f.bossName = WITCH.name;
+        f.dmg = WITCH.bolt;
+        f.lead = 0.75 * this.RD.lead;
+        f.dodgeCd = Infinity;
+        f.brain = new WitchBrain(f, this);
+      } else if (W.boss) {
         f.boss = f.armor = true;
         f.dmg = BOSS.beam;
         f.lead = 0.8 * this.RD.lead;
@@ -947,6 +972,108 @@ export class Game {
 
   // barrage: the boss raises an arm and calls shells down around the player: the first on the player's
   // spot, the rest scattered 2-6.5 m round it, at least 1.9 m apart; each circle fills as its shell nears
+  // ---- the witch queen's spells (WitchBrain picks them) -------------------------------------------------
+  // a slow ring of orbs out from her at knee height (rage: a second, offset ring 0.55 s behind)
+  witchRing(f) {
+    f.channel(WITCH.ringT + 0.25, f.a.move.name, 0.55);
+    this.events.push({ type: 'charge', at: f.pos.clone() });
+    const fire = (offset) => {
+      if (!f.alive || this.mode !== 'play') return;
+      const n = f.rage ? WITCH.rageOrbs : WITCH.orbs, y = f.pos.y + WITCH.orbY;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + offset) / n) * Math.PI * 2, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+        const from = new THREE.Vector3(f.pos.x + d.x * (f.a.radius + 0.3), y, f.pos.z + d.z * (f.a.radius + 0.3));
+        this._foeShot(f, from, d, { kind: 'orb', color: '#c78bff', fixedSpeed: WITCH.orbSpeed * (f.rage ? 1.15 : 1), tag: 'foe' }, 18, WITCH.orb);
+      }
+      this.fx.shockwave(f.pos.clone().setY(f.pos.y + 0.1), 2.2, 0.3, '#c78bff');
+      this.events.push({ type: 'shoot', kind: 'orb', team: 'foe', at: f.pos.clone() });
+    };
+    this.later(WITCH.ringT, () => fire(0));
+    if (f.rage) this.later(WITCH.ringT + 0.55, () => fire(0.5));
+  }
+
+  // blink: vanish in a puff, reappear 6.5-9 m from the hero on the far side of her, then a quick bolt
+  witchBlink(f) {
+    const P = this.player;
+    this.fx.sparks(f.a.bonePos('chest', 0.6), '#c78bff', 50, 1.6);
+    this.events.push({ type: 'blink', at: f.pos.clone() });
+    f.channel(WITCH.blinkT, f.a.move.name, 0.01);  // (hidden meanwhile)
+    f.invuln = WITCH.blinkT + 0.1;
+    f.a.root.visible = false;
+    this.later(WITCH.blinkT, () => {
+      if (!f.alive) { f.a.root.visible = true; return; }
+      const away = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z);
+      let spot = null;
+      for (let k = 0; k < 24 && !spot; k++) {
+        const a = away + (Math.random() - 0.5) * 2.2, r = 6.5 + Math.random() * 2.5;
+        const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+        if (Math.hypot(x, z) > 8) continue;  // stay inside the arena ring
+        const y = this.ground(x, z, P.pos.y + 1);
+        if (!(Math.abs(y - P.pos.y) < 1.2) || this.level.solidAt(x, y + 1, z, f.a.radius)) continue;
+        spot = { x, y, z };
+      }
+      if (spot) { f.pos.set(spot.x, spot.y, spot.z); f.visY = spot.y; f.vel.set(0, 0, 0); }
+      f.yaw = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z);
+      f.a.root.visible = true;
+      f._apply();
+      this.fx.sparks(f.a.bonePos('chest', 0.6), '#c78bff', 50, 1.6);
+      this.events.push({ type: 'blink', at: f.pos.clone() });
+    });
+  }
+
+  // poison pools: three circles marked round the hero, each a pool of poison once the mark fills
+  witchPools(f) {
+    const P = this.player, spots = [];
+    f.channel(0.7, 'Wave', 1.1);
+    for (let tries = 0; spots.length < WITCH.pools && tries < 200; tries++) {
+      const r = spots.length ? 2.2 + Math.random() * 2.2 : 0.6, a = Math.random() * Math.PI * 2;
+      const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+      if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < WITCH.poolR * 1.6)) continue;
+      const y = this.ground(x, z, P.pos.y + 1);
+      if (!(Math.abs(y - P.pos.y) < 1.5)) continue;
+      spots.push({ x, y, z });
+    }
+    for (const s of spots) {
+      const at = new THREE.Vector3(s.x, s.y + 0.05, s.z);
+      this.fx.target(at, WITCH.poolR, WITCH.poolWarn).life = WITCH.poolWarn;
+      this.later(WITCH.poolWarn, () => {
+        if (!f.alive || this.mode !== 'play') return;
+        this.fx.decal(at, WITCH.poolR, WITCH.poolT, '#7ad94a', { opacity: 0.4 });
+        this.fx.sparks(at.clone().setY(at.y + 0.3), '#9cff6a', 26, 1.1);
+        let T = 0, tick = 0;
+        this.zone({
+          update: (dt) => {
+            T += dt;
+            if ((tick -= dt) <= 0 && f.alive) {
+              tick = 0.5;
+              if (Math.hypot(P.pos.x - at.x, P.pos.z - at.z) < WITCH.poolR + P.a.radius * 0.5 && P.pos.y - at.y < 1 && P.state !== 'dodge') {
+                this.skillHit(f, P, new THREE.Vector3(0, 0, 1), WITCH.pool / ELITE.skillDmg, { soft: true });
+              }
+            }
+            if (Math.random() < dt * 8) {
+              const a = Math.random() * Math.PI * 2, r = WITCH.poolR * Math.sqrt(Math.random());
+              this.fx.sparks(new THREE.Vector3(at.x + Math.cos(a) * r, at.y + 0.1, at.z + Math.sin(a) * r), '#9cff6a', 2, 0.3);
+            }
+            return T < WITCH.poolT;
+          },
+        });
+      });
+    }
+    this.events.push({ type: 'barrage', at: f.pos.clone(), n: spots.length });
+  }
+
+  // an opponent's shot from anywhere (the witch's orbs): stops at walls, flies through a dodge, turned aside
+  // by a ward; `dmg` to the hero
+  _foeShot(att, from, dir, spec, range, dmg) {
+    this.fx.shoot(from, dir, spec, range, (p) => {
+      if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
+      const t = this.opponents(att).find((o) => Game.inBody(o, p, 0.12));
+      if (t?.state === 'dodge') return this._evade(t);
+      if (t && t.wardT > 0) { this.events.push({ type: 'block', at: p.clone() }); return 'wall'; }
+      return t || null;
+    }, (hit) => { if (hit instanceof Player) this._damage(hit, att, dir, dmg); });
+  }
+
   bossBarrage(f) {
     const P = this.player, n = f.rage ? BOSS.rageShells : BOSS.shells, spots = [];
     f.channel(1.2, 'Wave', 1.2);
@@ -1111,6 +1238,7 @@ export class Game {
     }
     if ((this.combo.t += dt) > 2.5) this.combo.n = 0;
     // glows: the enraged boss pulses red, a burning hero orange (Actor.tint, mixed in after lighting)
+    for (const e of this.enemies) if (e.witch && !e.rage) e.a.tint.value.set(0.75, 0.45, 1, e.alive ? 0.09 + 0.04 * Math.sin(this.time * 3) : 0);
     for (const e of this.enemies) if (e.rage) {
       e.a.tint.value.set(1, 0.1, 0.03, e.alive ? 0.22 + 0.1 * Math.sin(this.time * 7) : 0);
       if (e.alive && (e.rageT = (e.rageT || 0) + dt) > 0.07) {

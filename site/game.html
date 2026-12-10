@@ -509,7 +509,8 @@ const hud = (game) => {
     $('hpText').textContent = hp;
   }
   for (const e of game.events.splice(0)) {
-    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · 巨型 ${e.boss}` : `巨型 ${e.boss}`); sfx.play('wave', 1, 'boss'); }
+    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss); sfx.play('wave', 1, 'boss'); }
+    else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') { banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
@@ -558,7 +559,8 @@ const hud = (game) => {
   const boss = game.enemies.find((f) => f.boss && f.alive);
   $('boss').hidden = !boss;
   if (boss) {
-    if ($('bossName').textContent !== boss.a.spec.name) $('bossName').textContent = boss.a.spec.name;
+    const bn = boss.bossName || boss.a.spec.name;
+    if ($('bossName').textContent !== bn) $('bossName').textContent = bn;
     $('bossFill').style.transform = `scaleX(${boss.hp / boss.maxHp})`;
     $('boss').classList.toggle('rage', !!boss.rage);
   }

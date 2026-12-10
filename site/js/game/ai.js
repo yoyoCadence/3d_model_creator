@@ -236,3 +236,64 @@ export class BossBrain extends Brain {
     return inp;
   }
 }
+
+// The witch queen (the second boss, a giant 方塊魔女): a caster who keeps 6-9 m away, circling. In turn she
+// throws a slow ring of orbs out all round her (slip through a gap, jump it, dodge), marks poison pools round
+// the hero, and fires bolts between them; anyone who gets in close is left behind by a blink (and the blink
+// comes now and then anyway). Enraged below half health (main.js _phase): a second ring, quicker spells.
+export class WitchBrain extends Brain {
+  constructor(me, game) {
+    super(me, game);
+    this.cool = 1.2;
+    this.spell = 3 + Math.random();      // seconds to the next ring / pools
+    this.next = Math.random() < 0.5 ? 'ring' : 'pools';
+    this.blinkCool = 4;
+    this.close = 0;                      // seconds the hero has been inside 3.5 m
+  }
+
+  think(dt) {
+    const me = this.me, P = this.game.player, inp = { x: 0, y: 0, face: null, aimYaw: null };
+    const quick = (me.rage ? 0.7 : 1) * this.game.RD.rest;
+    this.cool -= dt;
+    this.spell -= dt;
+    this.blinkCool -= dt;
+    if (!me.alive || !P || !P.alive) return inp;
+    const dx = P.pos.x - me.pos.x, dz = P.pos.z - me.pos.z, dist = Math.max(1e-3, Math.hypot(dx, dz));
+    // (counted whatever she is doing: casting or swinging at a hugger does not reset it)
+    this.close = dist < me.a.radius + 2.6 ? this.close + dt : 0;
+    if (me.state !== 'move' || !me.grounded) return inp;
+    const tx = dx / dist, tz = dz / dist;
+    inp.face = Math.atan2(tx, tz);
+    // at her skirts for a moment: blink away (a hugger gets ~1 s of hits in first)
+    if (this.blinkCool <= 0 && (this.close > 0.9 || Math.random() < dt / 9)) {
+      this.game.witchBlink(me);
+      this.blinkCool = (5 + Math.random() * 2) * quick;
+      this.close = 0;
+      this.cool = Math.min(this.cool, 0.6);  // a bolt soon after she reappears
+      return inp;
+    }
+    if (this.spell <= 0 && dist < 16) {
+      if (this.next === 'ring') this.game.witchRing(me);
+      else this.game.witchPools(me);
+      this.next = this.next === 'ring' ? 'pools' : 'ring';
+      this.spell = (4.5 + Math.random() * 2) * quick;
+      this.cool = Math.max(this.cool, 1.3);
+      return inp;
+    }
+    // bolts only from beyond arm's length: at her skirts her answer is the blink (like the other shooters,
+    // she does not fire point-blank)
+    if (this.cool <= 0 && dist > me.a.radius + 2.6 && dist < 16 && this.game.attackers() < 2 && this._clear(P)) {
+      inp.attack = true;
+      inp.aimYaw = inp.face;
+      this.cool = (1.8 + Math.random() * 1.2) * quick;
+      return inp;
+    }
+    // keep her distance: back off when pressed, come closer from afar, otherwise circle
+    this.sideT -= dt;
+    if (this.sideT < 0) { this.side = -this.side; this.sideT = 2.5 + Math.random() * 2; }
+    const [mx, mz, want] = dist > 10 ? [tx, tz, 0.8] : dist < 5 ? [-tx, -tz, 0.6] : [-tz * this.side, tx * this.side, 0.35];
+    inp.x = mx * want;
+    inp.y = -mz * want;
+    return inp;
+  }
+}

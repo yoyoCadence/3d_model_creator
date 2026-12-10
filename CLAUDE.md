@@ -50,7 +50,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/ou
 ```
 遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／props／braziers／sfx／main），共用 `site/js/viewer.js`。
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
-（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒），只產生輸入、和玩家共用控制器；波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
+（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js），只產生輸入、和玩家共用控制器；波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge, ult})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；
 `__game.newRun()` 開局、`reset()` 回選角狀態）。玩家設定（鏡頭靈敏度／反轉／自動跟隨／震動、音量、自動降解析度）在 game.html 的 `prefs`（`ember.prefs`）。
 按鍵（`Input`，main.js）：WASD、滑鼠轉視角（pointer lock，artifact iframe 允許）、左鍵攻擊、右鍵／Shift 閃避（按住 Shift 衝刺）、空白跳、Q 爆發；J／K／L 給只用鍵盤的人。轉向參數 `TURN`（player.js）。玩家的重擊（蓄力 `windup`→`charged`、空中 `plunge`、閃避後 `dash`）在 `HEAVY`（player.js）與 `HEAVY_HIT`（main.js），AI 不會用。E 技能（12 種，每角色一個）在 `site/js/game/skills.js`（`SKILLS`；共用工具 `skillArea`／`later`／`zone` 等在 main.js）。精英對手（`ELITE`／`ELITE_TRAITS`，main.js；波次的 `elites`）也用同一套技能。音效 `site/js/game/sfx.js` 全部 WebAudio 合成；選角卡片圖 `python3 tools/render/make_cards.py` → `site/img/cards/`。

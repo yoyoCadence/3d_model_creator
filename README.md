@@ -12,7 +12,7 @@
 - 設計說明：[docs/character_design.md](docs/character_design.md)
 - 進度與交接：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 給 agent 的說明：[CLAUDE.md](CLAUDE.md)
-- **可玩原型「餘燼遺跡」**：`site/game.html`（three.js 第三人稱動作；12 個角色都能操控，WASD／跳躍／招式，三波對手＋巨型首領（跳躍重擊、飛彈齊射、半血暴怒）、三段連擊、爆發必殺技、無敵閃避、可打破的陶罐與掉落物、可打翻的火盆（火堆燒對手）、選角畫面、三種難度、無盡模式（每 5 波一隻首領，比誰撐得久）、設定頁（鏡頭靈敏度／反轉、震動、音量）、畫面外對手指示箭頭、主流按鍵配置（WASD＋滑鼠轉視角、左鍵攻擊、右鍵／Shift 閃避、Q 爆發），每個角色都有連擊／蓄力／下落／衝刺攻擊與專屬 E 技能（地裂、箭雨、光束掃射、毒沼…12 種），精英對手（會用技能，帶護盾／狂暴／堅甲特性），合成音效、個人紀錄，手機有觸控搖桿）
+- **可玩原型「餘燼遺跡」**：`site/game.html`（three.js 第三人稱動作；12 個角色都能操控，WASD／跳躍／招式，三波對手＋兩種首領（巨型機甲：跳躍重擊、飛彈齊射；巫后：法球星環、毒沼、瞬移；都會半血暴怒）、三段連擊、爆發必殺技、無敵閃避、可打破的陶罐與掉落物、可打翻的火盆（火堆燒對手）、選角畫面、三種難度、無盡模式（每 5 波一隻首領，比誰撐得久）、設定頁（鏡頭靈敏度／反轉、震動、音量）、畫面外對手指示箭頭、主流按鍵配置（WASD＋滑鼠轉視角、左鍵攻擊、右鍵／Shift 閃避、Q 爆發），每個角色都有連擊／蓄力／下落／衝刺攻擊與專屬 E 技能（地裂、箭雨、光束掃射、毒沼…12 種），精英對手（會用技能，帶護盾／狂暴／堅甲特性），合成音效、個人紀錄，手機有觸控搖桿）
   - 三波對手（其他角色的 LOD 版，AI 會追擊、遠程角色會拉開距離射擊）、血條、hit-stop、勝利／倒下結算
 
   ![遊戲操控](assets/renders/game/controller.png)
@@ -31,6 +31,7 @@
   ![蓄力攻擊](assets/renders/game/heavy.png)
   ![12 種 E 技能](assets/renders/game/skills.png)
   ![精英對手](assets/renders/game/elites.png)
+  ![首領巫后](assets/renders/game/witch.png)
 - 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
   - Godot 4.4 已實測：骨架、動作、物理骨鏈、卡通渲染（`tools/engine/godot/`，對照圖 `assets/renders/godot_toon_compare.png`）
 
