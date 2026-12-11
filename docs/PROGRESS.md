@@ -3,6 +3,7 @@
 > 每個段落完成 → 更新本檔 → 開 PR → merge。接手者從「下一步」開始。
 
 ## 已完成
+- [x] 加入 Muse 作品集。茶杯夥伴 v2 收錄完成資產，時崎狂三 v4 收錄參考圖對照與相似度限制。見 [Muse 夥伴作品集](muse_companions.md)。
 - [x] 段落 1：專案骨架、角色設定（`config/characters.json`、`docs/character_design.md`）
 - [x] 段落 1：**Blender 程序化角色 v1**（兩隻皆完成）
   - Skin modifier 身體 + 原件組裝的盔甲/武器 → 單一 mesh、單一材質
