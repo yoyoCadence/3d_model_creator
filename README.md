@@ -2,6 +2,15 @@
 
 遊戲用 3D 角色開發：用**免費工具**做出兩個角色，並比較各工具的效果。
 
+## Muse 夥伴作品集
+
+| 作品 | 狀態 | 資產 |
+|---|---|---|
+| 茶杯夥伴 v2 | 可匯入的原創角色 | [角色 GLB](assets/models/muse/tea-companion.glb) · [茶杯 GLB](assets/models/muse/tea-companion-cup.glb) · [預覽](assets/renders/muse/tea-companion.png) |
+| 時崎狂三 v4 | 角色相似度研究，同人建模 | [研究版 GLB](assets/models/muse/kurumi-study.glb) · [參考圖對照](assets/renders/muse/kurumi-reference-comparison.png) |
+
+[製程、驗收與目前限制](docs/muse_companions.md)
+
 ![Blender 程序化角色](assets/renders/blender/turnaround_studio.png)
 
 | 角色 | 定位 | 檔案 |
