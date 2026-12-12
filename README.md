@@ -4,7 +4,7 @@
 
 ## Muse 夥伴作品集
 
-[日系角色母模 v1 實作計畫](docs/muse-base/README.md) · [Agent 分工卡](docs/muse-base/agents.md) · [製作與驗收規格](docs/muse-base/production.md)
+**當前任務**　[先精修狂三 v5，再由通過版提煉新圖製程](docs/muse-base/README.md) · [v5 原件與參考圖](art/muse/studies/kurumi-v5/)（未通過）
 
 | 作品 | 狀態 | 資產 |
 |---|---|---|

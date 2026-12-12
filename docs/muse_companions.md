@@ -8,6 +8,10 @@
 - [茶杯道具 GLB](../assets/models/muse/tea-companion-cup.glb)
 - [回讀渲染預覽](../assets/renders/muse/tea-companion.png)
 
+## 時崎狂三 v5 研究起點
+
+[當前任務與 v5 檔案](muse-base/README.md)。v5 仍未通過，以下 v4 保留歷史對照。
+
 ## 時崎狂三 v4
 
 以《約會大作戰》的時崎狂三為題的同人造型研究。依三視圖的相對尺度調整臉部輪廓、眼型、瀏海走向與帽沿。頭骨、五官、眼皮、髮束與時鐘刻度是網格，頭部使用材質與頂點色。身體服裝保留內嵌色彩貼圖。
