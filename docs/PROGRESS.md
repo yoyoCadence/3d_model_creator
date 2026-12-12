@@ -63,6 +63,7 @@
   （第 1 批：頁面＋資料＋模型＋縮圖 60 MB；第 2 批：16 張概念圖 8 MB）；發布後刪除本機 *.b64.txt
 
 ## 進行中 / 下一步
+- 狂三 v11 同時做 A 版五官修整和 B 版臉型、髮型重建。建議以 B 繼續，尚待使用者驗收。[對照、重建材料與回讀紀錄](muse-base/runs/kurumi-v11-head-rebuild.md)。
 - 狂三 v10 對照動畫 IV 設定與兩組多角度原型照片，重塑頭飾、瀏海與虹膜高光。候選仍有正面表情和外側髮束差距，尚待驗收。[v10 對照、參考來源及離線重建](muse-base/runs/kurumi-v10-external-reference.md)。
 
 - 狂三 v9 重校側臉深度、虹膜與膚色。v8 已撤回驗收判定，v9 仍待確認。[v9 同尺度對照、數據與離線重建](muse-base/runs/kurumi-v9-reference-fit.md)。
