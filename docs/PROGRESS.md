@@ -63,6 +63,9 @@
   （第 1 批：頁面＋資料＋模型＋縮圖 60 MB；第 2 批：16 張概念圖 8 MB）；發布後刪除本機 *.b64.txt
 
 ## 進行中 / 下一步
+
+**Muse 母模 v1（2026-12-12）**　[交接入口](muse-base/README.md) 與 [A–H 分工](muse-base/agents.md) 已建立。原創雙角色配置與預檢完成，模型未製作。下一步並行 A 美術設定、B 灰模接口、G 測試環境。G0 後才整合五官與髮型。
+
 使用者新需求（2026-11-25）：再加 **4 組不同風格、比現有更精緻** 的模型（每種風格 1 個原創角色，每段一個 PR）
 1. [x] 段落 10：Q版潮玩公仔風「布丁」（`blender/build_chibi.py`）— 164 零件、64,988 tris、clearcoat、Blink morph（`bc.tag_blink`）
 2. [x] 段落 11：科幻機甲硬表面「鐵鷹 MK-II」（`blender/build_mecha.py`）— 192 零件、36k tris；陷阱：`to_mesh()` 會把 material_index 夾到 0，要在 `set_mat` 之後才設定內嵌面材質
