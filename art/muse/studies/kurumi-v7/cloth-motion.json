@@ -1,0 +1,37 @@
+{
+  "garmentPrimitives": 8,
+  "maxDisplacement": [
+    [
+      "Fitted_satin_corset/Fitted_satin_corset",
+      0.003476556046407856
+    ],
+    [
+      "Shoulder_straps_and_scalloped_trim/Satin_shoulder_strap002",
+      0.0035730924914367562
+    ],
+    [
+      "Shoulder_straps_and_scalloped_trim/Satin_shoulder_strap002_1",
+      0.004331590791975681
+    ],
+    [
+      "Cuff_and_sleeve_R/Pressed_satin_sleeve001",
+      0.009454070453951503
+    ],
+    [
+      "Cuff_and_sleeve_R/Pressed_satin_sleeve001_1",
+      0.00955296787391713
+    ],
+    [
+      "Cuff_and_sleeve_L/Pressed_satin_sleeve002",
+      0.2844062224084382
+    ],
+    [
+      "Cuff_and_sleeve_L/Pressed_satin_sleeve002_1",
+      0.2900355861973271
+    ],
+    [
+      "Charcoal_petticoat/Charcoal_petticoat",
+      0
+    ]
+  ]
+}
