@@ -1,0 +1,41 @@
+{
+  "base": "muse-human-v1",
+  "characters": [
+    {
+      "id": "aster",
+      "shape": {
+        "jaw": 0.1,
+        "eyeTilt": 0.45,
+        "cheek": -0.2
+      },
+      "modules": {
+        "eyes": "ember",
+        "hair": "bob",
+        "outfit": "jacket"
+      },
+      "palette": {
+        "iris": "#C57B30",
+        "hair": "#222C46",
+        "cloth": "#F3EBDC"
+      }
+    },
+    {
+      "id": "neri",
+      "shape": {
+        "jaw": -0.25,
+        "eyeTilt": -0.35,
+        "cheek": 0.3
+      },
+      "modules": {
+        "eyes": "lagoon",
+        "hair": "low_tail",
+        "outfit": "cape"
+      },
+      "palette": {
+        "iris": "#30877F",
+        "hair": "#7F382E",
+        "cloth": "#354271"
+      }
+    }
+  ]
+}
