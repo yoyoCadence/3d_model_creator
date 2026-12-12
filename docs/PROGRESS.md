@@ -64,7 +64,9 @@
 
 ## 進行中 / 下一步
 
-- Muse 狂三 v8 臉部已完成正面、雙側斜視和眨眼自審。保留作臉部基準，完整成品仍待驗收。[比較圖、離線建置和測試](muse-base/runs/kurumi-v8-face.md)。
+- 狂三 v9 重校側臉深度、虹膜與膚色。v8 已撤回驗收判定，v9 仍待確認。[v9 同尺度對照、數據與離線重建](muse-base/runs/kurumi-v9-reference-fit.md)。
+
+- Muse 狂三 v8 完成技術回讀，臉部相似度被使用者退件。[比較圖、離線建置和測試](muse-base/runs/kurumi-v8-face.md)。
 
 - Muse 狂三 v7 已重建衣裝，保留 v6 頭部候選。待精修袖口交界、手靴與側髮並提交完整美術驗收。[對照、離線工作檔重建與測試](muse-base/runs/kurumi-v7-outfit.md)。
 
