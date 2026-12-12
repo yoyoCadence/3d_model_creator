@@ -1,0 +1,23 @@
+[
+  {
+    "width": 142,
+    "height": 200,
+    "pixels": 7284,
+    "meanRGB": 1.692,
+    "p95RGB": 6.0
+  },
+  {
+    "width": 540,
+    "height": 760,
+    "pixels": 97541,
+    "meanRGB": 2.885,
+    "p95RGB": 13.333
+  },
+  {
+    "width": 540,
+    "height": 760,
+    "pixels": 275564,
+    "meanRGB": 3.003,
+    "p95RGB": 12.0
+  }
+]
