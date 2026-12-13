@@ -1,0 +1,26 @@
+{
+  "HQ": {
+    "triangles": 1077377,
+    "bytes": 39124092,
+    "faceMAE": 0.0,
+    "smallMAE": 0.0
+  },
+  "Lite": {
+    "triangles": 300273,
+    "bytes": 14084640,
+    "faceMAE": 2.723,
+    "smallMAE": 1.87
+  },
+  "Mini": {
+    "triangles": 169729,
+    "bytes": 9682408,
+    "faceMAE": 4.181,
+    "smallMAE": 3.684
+  },
+  "Pocket": {
+    "triangles": 107156,
+    "bytes": 7607848,
+    "faceMAE": 5.614,
+    "smallMAE": 5.052
+  }
+}
