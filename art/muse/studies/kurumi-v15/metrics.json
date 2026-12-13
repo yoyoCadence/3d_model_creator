@@ -1,0 +1,86 @@
+{
+  "HQ": {
+    "vertices": 21152,
+    "bodyTriangles": 42300,
+    "components": 1,
+    "boundaryEdges": 0,
+    "nonmanifoldEdges": 0,
+    "triangles": 1084260,
+    "bytes": 35988704,
+    "wave": {
+      "samples": 31,
+      "edges": 63450,
+      "worst": 1.797054860320617,
+      "min": 0.5511459921864741,
+      "peakP99": 1.5057930309175305
+    },
+    "validator": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0
+    }
+  },
+  "Lite": {
+    "vertices": 12298,
+    "bodyTriangles": 24592,
+    "components": 1,
+    "boundaryEdges": 0,
+    "nonmanifoldEdges": 0,
+    "triangles": 313520,
+    "bytes": 11202436,
+    "wave": {
+      "samples": 31,
+      "edges": 36888,
+      "worst": 1.7988046220542802,
+      "min": 0.5563530001886184,
+      "peakP99": 1.50786989475561
+    },
+    "validator": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0
+    }
+  },
+  "Mini": {
+    "vertices": 8466,
+    "bodyTriangles": 16928,
+    "components": 1,
+    "boundaryEdges": 0,
+    "nonmanifoldEdges": 0,
+    "triangles": 170370,
+    "bytes": 6387848,
+    "wave": {
+      "samples": 31,
+      "edges": 25392,
+      "worst": 1.8008299488177453,
+      "min": 0.5397733650036973,
+      "peakP99": 1.5063200361046787
+    },
+    "validator": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0
+    }
+  },
+  "Pocket": {
+    "vertices": 5706,
+    "bodyTriangles": 11408,
+    "components": 1,
+    "boundaryEdges": 0,
+    "nonmanifoldEdges": 0,
+    "triangles": 102999,
+    "bytes": 4164132,
+    "wave": {
+      "samples": 31,
+      "edges": 17112,
+      "worst": 1.7968220421043215,
+      "min": 0.5410509183302341,
+      "peakP99": 1.5165922721834735
+    },
+    "validator": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0
+    }
+  }
+}
