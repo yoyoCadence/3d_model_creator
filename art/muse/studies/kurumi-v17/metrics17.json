@@ -1,0 +1,146 @@
+{
+  "HQ": {
+    "bytes": 47780596,
+    "triangles": 1116688,
+    "draws": 57,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 63450,
+      "worst": 1.797054860320617,
+      "min": 0.5050318075001367,
+      "peakP99": 1.5057930309175305
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.001930891135299635,
+      "max": 0.0019336942000695878,
+      "peak": 0.028073056810264244,
+      "seam": 0
+    }
+  },
+  "Lite": {
+    "bytes": 15371176,
+    "triangles": 345948,
+    "draws": 57,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 36888,
+      "worst": 1.7988046220542802,
+      "min": 0.49968911835800084,
+      "peakP99": 1.50786989475561
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019305922996641417,
+      "max": 0.0019333815035877055,
+      "peak": 0.028073055918334706,
+      "seam": 0
+    }
+  },
+  "Mini": {
+    "bytes": 8521308,
+    "triangles": 188290,
+    "draws": 57,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 25392,
+      "worst": 1.8008299488177453,
+      "min": 0.481742341816084,
+      "peakP99": 1.5063200361046787
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019298348808124786,
+      "max": 0.0019326265828854146,
+      "peak": 0.028076599785631193,
+      "seam": 0
+    }
+  },
+  "Pocket": {
+    "bytes": 5980280,
+    "triangles": 120919,
+    "draws": 57,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 17112,
+      "worst": 1.7968220421043215,
+      "min": 0.48883161659376523,
+      "peakP99": 1.5165922721834735
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019260163428630453,
+      "max": 0.0019288084857292799,
+      "peak": 0.028115667448642925,
+      "seam": 0
+    }
+  }
+}
