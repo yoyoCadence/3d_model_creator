@@ -1,0 +1,12 @@
+{
+  "Pocket": {
+    "startup": 1.474,
+    "measurement": "7.3 FPS\u3000\u00b7\u3000P95 266.6 ms\u3000\u00b7\u3000390 \u00d7 397",
+    "renderer": "Chromium SwiftShader, 390x844 CSS pixels, DPR 1"
+  },
+  "Lite": {
+    "startup": 2.827,
+    "measurement": "3.4 FPS\u3000\u00b7\u3000P95 566.7 ms\u3000\u00b7\u3000390 \u00d7 397",
+    "renderer": "Chromium SwiftShader, 390x844 CSS pixels, DPR 1"
+  }
+}
