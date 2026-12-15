@@ -1,0 +1,30 @@
+{
+  "Pocket": {
+    "bytes": 6633392,
+    "triangles": 145429,
+    "fullDraws": 40,
+    "identicalToV25": true,
+    "sha256": "1e369738fa025d350acb638ebca34a348c952a746c392c55ff240bd90d23f688"
+  },
+  "Mini": {
+    "bytes": 9515564,
+    "triangles": 214370,
+    "fullDraws": 40,
+    "identicalToV25": true,
+    "sha256": "b2a95308a1178c8b8d3cb2ed3e6e9ce8f3c33602a5b271642422914a3ea09503"
+  },
+  "Lite": {
+    "bytes": 16608336,
+    "triangles": 390167,
+    "fullDraws": 40,
+    "identicalToV25": true,
+    "sha256": "8d3eadb499991b9b4251a52e80b4531f6e020441dce5e4f6e872991846b4c477"
+  },
+  "HQ": {
+    "bytes": 48676508,
+    "triangles": 1166860,
+    "fullDraws": 40,
+    "identicalToV25": true,
+    "sha256": "f81bbb3ec8cf96f2b375558de0337b780835e59e0b638d4cb7e264e90bce54ed"
+  }
+}
