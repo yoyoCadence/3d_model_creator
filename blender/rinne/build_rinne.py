@@ -234,6 +234,67 @@ def scale_head(objs):
 
 
 # ---------------------------------------------------------------------------------------------------
+# 3b. her own face: one smooth space warp applied to every head part and every shape key alike (skull,
+#     eyeballs, eyelids, ears), so lids, eyes and skin stay registered. Measured on the scaled head:
+#     chin z 0.836, mouth 0.850, nose tip 0.860, eye centres x +-0.023 at z 0.878.
+# ---------------------------------------------------------------------------------------------------
+FACE = dict(chin_drop=0.0042, jaw_narrow=0.07, eye_long=1.07, eye_tall=0.92, eye_tilt=5.0,
+            bridge=0.0011, cheek_slim=0.0015, mouth_calm=0.0008)
+EYE_C = (0.0235, -0.072, 0.8783)
+
+
+def face_warp(p):
+    F = FACE
+    x, y, z = p
+    front = smoothstep((-0.03 - y) / 0.03)
+    q = Vector(p)
+    # lower face: a touch longer, chin and jaw narrower (a more mature oval)
+    low = smoothstep((0.857 - z) / 0.022) * front
+    q.z -= F["chin_drop"] * low
+    q.x -= x * F["jaw_narrow"] * low
+    # eyes: longer and slightly narrower, outer corners lifted
+    for side in (1, -1):
+        c = Vector((EYE_C[0] * side, EYE_C[1], EYE_C[2]))
+        d = Vector(p) - c
+        r = math.hypot(d.x / 0.020, d.z / 0.014)
+        w = (1 - smoothstep((r - 0.6) / 0.6)) * front
+        if w <= 0:
+            continue
+        a = math.radians(F["eye_tilt"]) * side
+        sx, sz = d.x * F["eye_long"], d.z * F["eye_tall"]
+        tx, tz = sx * math.cos(a) - sz * math.sin(a), sx * math.sin(a) + sz * math.cos(a)
+        q.x += (tx - d.x) * w
+        q.z += (tz - d.z) * w
+    # a slightly higher nose bridge, slimmer cheeks
+    bridge = smoothstep((z - 0.857) / 0.006) * (1 - smoothstep((z - 0.874) / 0.008))
+    q.y -= F["bridge"] * math.exp(-(x / 0.006) ** 2) * bridge * front
+    cheek = smoothstep((z - 0.843) / 0.008) * (1 - smoothstep((z - 0.866) / 0.008))
+    q.x -= math.copysign(F["cheek_slim"], x) * smoothstep((abs(x) - 0.025) / 0.02) * cheek * front
+    # a calm mouth: the corners eased down a little (the base's mouth curves into a grin)
+    for side in (1, -1):
+        dc = math.hypot((x - 0.0115 * side) / 0.0055, (z - 0.8505) / 0.0035)
+        q.z -= F["mouth_calm"] * (1 - smoothstep((dc - 0.4) / 0.8)) * front
+    return q
+
+
+def smoothstep(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def reshape_face(objs):
+    for name in ("Head", "Eyes", "Eyelids", "Ears"):
+        me = objs[name].data
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks:
+                for d in kb.data:
+                    d.co = face_warp(d.co)
+        for v in me.vertices:
+            v.co = face_warp(v.co)
+        me.update()
+
+
+# ---------------------------------------------------------------------------------------------------
 # 4. the dress form: an hourglass torso lofted from superellipse sections, bust lobes about three times
 #    the study's volume. It is the base layer of her blouse (R3 tailors collar, buttons and sleeves on it).
 # ---------------------------------------------------------------------------------------------------
@@ -465,6 +526,7 @@ def main():
     restyle_eyes(objs["Eyes"], objs["Eyelids"])
     soften_lips(objs["Head"])
     scale_head(objs)
+    reshape_face(objs)
     blouse = form_mesh("Blouse")
     measure_form(blouse)
     skin(blouse, arm, ["hips", "spine", "chest", "neck", "shoulder.L", "shoulder.R"])
