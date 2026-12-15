@@ -345,6 +345,125 @@ def skirt(fig, name, z_top, z_hem, flare, pleats, pleat_depth, lift, seg=192, ro
 
 
 # ---------------------------------------------------------------------------------------------------
+# the capelet: navy, draped over the shoulders and sleeves from the collar base, open at the centre
+# front, a folded hem; silver embroidery painted along the hem and the front edges after the bake
+# ---------------------------------------------------------------------------------------------------
+CAPE_OPEN = 0.20        # half-angle of the front opening (radians)
+
+
+def capelet(fig):
+    cols, rows = 168, 30
+    a0, a1 = CAPE_OPEN, 2 * math.pi - CAPE_OPEN
+    colsets = []
+    for k in range(cols):
+        a = a0 + (a1 - a0) * k / (cols - 1)
+        r = Vector((math.sin(a), -math.cos(a), 0))
+        front = math.cos(a)                                   # 1 at the front, -1 at the back
+        hem = 0.700 + 0.042 * smooth(front)                    # rests on the upper bust in front
+        top_axis = Vector((0.0, -0.014, 0.812))
+        top_r = fig.radius(top_axis, r) + 0.0045
+        zs = [0.812 + (hem - 0.812) * smooth(j / (rows - 1)) ** 0.85 for j in range(rows)]
+        rads = [fig.radius(Vector((0.0, -0.02 if z < 0.80 else -0.014, z)), r) for z in zs]
+        env = drape(zs, rads, slope=0.9)
+        col = []
+        for j, z in enumerate(zs):
+            t = j / (rows - 1)
+            ripple = 0.0025 * math.sin(a * 11) * smooth((t - 0.35) / 0.6)    # soft folds toward the hem
+            rr = max(env[j] + 0.0055 + 0.010 * smooth(t) ** 1.5 + ripple, top_r if j == 0 else 0)
+            col.append(Vector((0.0, -0.02 if z < 0.80 else -0.014, z)) + r * rr)
+        colsets.append(col)
+    rings = [[colsets[k][j] for k in range(cols)] for j in range(rows)]
+    # folded hem: a short return on the inside so the edge reads as cloth with thickness
+    last = rings[-1]
+    axis = Vector((0.0, -0.02, last[0].z))
+    rings.append([p + (axis - Vector((0, 0, p.z - axis.z)) - p).normalized() * 0.0022 + Vector((0, 0, 0.0005)) for p in last])
+    rings.append([p + Vector((0, 0, 0.0022)) for p in rings[-1]])
+    return ring_mesh("Capelet", rings, closed=False)
+
+
+def clasp(fig):
+    """An ice-crystal crescent clasp at the throat, closing the capelet."""
+    hit = fig.surface(Vector((0.0, -0.4, 0.797)), Vector((0, 1, 0)))
+    p, n = (hit[0], hit[1]) if hit else (Vector((0, -0.05, 0.797)), Vector((0, -1, 0)))
+    bm = bmesh.new()
+    seg = 20
+    outer = [Vector((math.cos(a) * 0.011, math.sin(a) * 0.011)) for a in
+             (math.radians(60 + 240 * i / seg) for i in range(seg + 1))]
+    inner = [Vector((0.0045, 0)) + Vector((math.cos(b) * 0.0088, math.sin(b) * 0.0088)) for b in
+             (math.radians(75 + 210 * i / seg) for i in range(seg + 1))]
+    lat, up = Vector((1, 0, 0)), Vector((0, 0, 1))
+    layers = []
+    for depth in (0.0035, 0.0055):
+        lay = []
+        for po, pi_ in zip(outer, inner):
+            for q in (po, pi_):
+                lay.append(bm.verts.new(p + n * depth + lat * q.x + up * q.y))
+        layers.append(lay)
+    for L in layers:
+        for i in range(seg):
+            bm.faces.new((L[2 * i], L[2 * i + 2], L[2 * i + 3], L[2 * i + 1]))
+    for i in range(seg):
+        for a_, b_ in ((2 * i, 2 * i + 2), (2 * i + 3, 2 * i + 1)):
+            bm.faces.new((layers[0][a_], layers[0][b_], layers[1][b_], layers[1][a_]))
+    me = bpy.data.meshes.new("Cape clasp")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Cape clasp", me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    return ob
+
+
+def piping(name, ring_pts, radius=0.0011, seg=6):
+    """A thin tube following a closed ring of points (corset edges)."""
+    n = len(ring_pts)
+    rings = []
+    for i in range(seg):
+        pass
+    tube = []
+    for i, c in enumerate(ring_pts):
+        tan = (ring_pts[(i + 1) % n] - ring_pts[i - 1]).normalized()
+        u = tan.cross(Vector((0, 0, 1))).normalized()
+        v = tan.cross(u).normalized()
+        tube.append([c + (u * math.cos(2 * math.pi * k / seg) + v * math.sin(2 * math.pi * k / seg)) * radius for k in range(seg)])
+    verts, faces = [], []
+    for r in tube:
+        verts.extend(r)
+    for i in range(n):
+        for k in range(seg):
+            a, b = i * seg + k, i * seg + (k + 1) % seg
+            c, d = ((i + 1) % n) * seg + (k + 1) % seg, ((i + 1) % n) * seg + k
+            faces.append((a, b, c, d))
+    return mesh_from(name, verts, faces)
+
+
+def paint_trim(ob, base_hex, trim_hex, pick, pattern=None):
+    """Repaint corners chosen by pick(vertex co) with the trim colour, keeping the baked light (the ratio
+    of the baked colour to the base colour)."""
+    me = ob.data
+    col = me.color_attributes["Col"]
+    base = [srgb_to_lin(int(base_hex[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+    trim = [srgb_to_lin(int(trim_hex[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+    lb = sum(base) / 3
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            w = pick(co)
+            if w <= 0:
+                continue
+            if pattern:
+                w *= pattern(co)
+            c = col.data[li].color
+            light = (sum(c[:3]) / 3) / lb
+            t = [min(1.0, x * light) for x in trim]
+            col.data[li].color = (c[0] + (t[0] - c[0]) * w, c[1] + (t[1] - c[1]) * w, c[2] + (t[2] - c[2]) * w, c[3])
+
+
+# ---------------------------------------------------------------------------------------------------
 # the base legs, recoloured: white stockings, navy boots, ice-blue ribbons, silver lace
 # ---------------------------------------------------------------------------------------------------
 def recolor_legs(legs):
@@ -416,20 +535,50 @@ def build(objs, arm, kit):
         sl, joints = sleeve(arm, side)
         sleeves[side] = (sl, joints)
         out[sl.name] = sl
+    # the capelet drapes over blouse, collar and sleeves
+    fig_cape = Figure({**objs, **out}, ("Blouse", "Collar", "Sleeve L", "Sleeve R"))
+    out["Capelet"] = capelet(fig_cape)
+    out["Cape clasp"] = clasp(fig_cape)
+    out["Corset piping"] = piping("Corset piping", body_ring(fig, zs[-1] + 0.001, 96, 0.0044))
+    out["Corset piping low"] = piping("Corset piping low", body_ring(fig, zs[0] + 0.001, 96, 0.0044))
     occl = [objs["Head"], objs["Shoulders"], objs["Blouse"]] + list(out.values())
     paint = {
         "Corset": (NAVY, (0.55, 0.58, 0.72)), "Corset lacing": (SILVER, (0.7, 0.72, 0.82)),
         "Petticoat": (SNOW, (0.70, 0.73, 0.86)), "Skirt": (NAVY, (0.55, 0.58, 0.72)),
         "Collar": (SNOW, (0.70, 0.73, 0.86)), "Placket": (SNOW, (0.72, 0.75, 0.88)),
         "Buttons": (SILVER, (0.6, 0.63, 0.75)), "Sleeve L": (SNOW, (0.70, 0.73, 0.86)),
-        "Sleeve R": (SNOW, (0.70, 0.73, 0.86)),
+        "Sleeve R": (SNOW, (0.70, 0.73, 0.86)), "Capelet": (NAVY, (0.52, 0.55, 0.70)),
+        "Cape clasp": ("#8fd0f5", (0.6, 0.65, 0.8)), "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
+        "Corset piping low": (SILVER, (0.65, 0.68, 0.8)),
     }
     for name, ob in out.items():
         base, tint = paint[name]
         bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob])
         unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
                "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
-               "Corset lacing": "Silver lacing"}.get(name, "Snow sleeve"), ob)
+               "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",
+               "Corset piping": "Silver piping", "Corset piping low": "Silver piping"}.get(name, "Snow sleeve"), ob)
+    # silver trims painted over the bake: skirt hem line, capelet border embroidery and front edges
+    hem_z = min(v.co.z for v in out["Skirt"].data.vertices)
+    paint_trim(out["Skirt"], NAVY, SILVER, lambda co: 1.0 if co.z < hem_z + 0.0045 else 0.0)
+    cape = out["Capelet"].data
+    def cape_hem(co):
+        a = math.atan2(co.x, -(co.y + 0.02))
+        front = math.cos(a)
+        hem = 0.700 + 0.042 * smooth(front)
+        return 1.0 if hem + 0.0015 < co.z < hem + 0.012 else 0.0
+    def motif(co):
+        a = math.atan2(co.x, -(co.y + 0.02))
+        front = math.cos(a)
+        hem = 0.700 + 0.042 * smooth(front)
+        h = (co.z - hem) / 0.012                                # 0 at the hem .. 1 at the band top
+        tooth = abs(((a * 24 / math.pi) % 2) - 1)               # a row of points (snow-crystal teeth)
+        return 1.0 if (h < 0.25 or 0.65 < h < 0.8 or (0.25 <= h <= 0.65 and tooth > h * 1.4)) else 0.0
+    paint_trim(out["Capelet"], NAVY, SILVER, cape_hem, motif)
+    def front_edge(co):
+        a = abs(math.atan2(co.x, -(co.y + 0.02)))
+        return 1.0 if a < CAPE_OPEN + 0.035 else 0.0
+    paint_trim(out["Capelet"], NAVY, SILVER, front_edge)
     for name, ob in out.items():
         if name.startswith("Sleeve"):
             side = name[-1]
@@ -437,5 +586,8 @@ def build(objs, arm, kit):
         elif name in ("Skirt", "Petticoat"):
             skin(ob, arm, ["hips", "spine", "thigh.L", "thigh.R"], power=3.0)
         else:
-            skin(ob, arm, ["hips", "spine", "chest", "neck", "head"] if name == "Collar" else ["hips", "spine", "chest"])
+            bones = (["hips", "spine", "chest", "neck", "head"] if name == "Collar" else
+                     ["chest", "neck", "shoulder.L", "shoulder.R", "upper_arm.L", "upper_arm.R"] if name == "Capelet" else
+                     ["chest", "neck"] if name == "Cape clasp" else ["hips", "spine", "chest"])
+            skin(ob, arm, bones)
     return out

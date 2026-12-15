@@ -60,7 +60,7 @@ def sph(azim, elev):
 class Body:
     def __init__(self, objs):
         dg = bpy.context.evaluated_depsgraph_get()
-        names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Sleeve L", "Sleeve R")
+        names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Sleeve L", "Sleeve R", "Capelet")
         self.trees = [BVHTree.FromObject(objs[n], dg) for n in names if n in objs]
         self.head = self.trees[0]
         self.top = max(v.co.z for v in objs["Head"].data.vertices)
@@ -489,6 +489,10 @@ def braid(body, sheet, ribbon_sheet):
                                 (0.080, -0.088, 0.770), (0.075, -0.140, 0.730), (0.071, -0.150, 0.690),
                                 (0.068, -0.132, 0.648))]
     centre = [body.push_out(p, 0.014) for p in resample(ctrl, 60)]
+    for _ in range(3):                         # smooth out kinks from the push, then make sure it is outside
+        for _ in range(8):
+            centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
+        centre = [body.push_out(p, 0.0135) for p in centre]
     centre = resample(centre, 90)
     n = len(centre)
     for strand in range(3):
