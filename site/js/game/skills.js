@@ -324,6 +324,25 @@ export const SKILLS = {
     },
   },
 
+  // rinne: 霜月・冰華綻放 (frost-moon bloom) - a ring of frost blooms under the target, then shatters:
+  // everyone inside is frozen solid for a moment and slowed afterwards
+  rinne: {
+    name: '霜月・冰華綻放', cd: 9, clip: 'move', speed: 1.0, dur: 0.8, fire: 0.45, range: 11,
+    run(g, f) {
+      const to = aimAt(g, f, 11, 6), at = to.clone().setY(to.y + 0.05);
+      g.fx.decal(at, 2.8, 0.55, '#9fe3ff', { ring: true, opacity: 0.8 });
+      g.fx.sparks(f.a.bonePos('handR', 0.6), '#cfefff', 18, 0.7);
+      g.later(0.45, () => {
+        g.fx.shockwave(at, 2.8, 0.35, '#bfeaff');
+        g.fx.sparks(at.clone().setY(at.y + 0.5), '#e6f7ff', 46, 1.5);
+        g.fx.decal(at, 2.4, 2.2, '#9fe3ff', { opacity: 0.45 });
+        g.cam.shake = Math.max(g.cam.shake, 0.15);
+        g.events.push({ type: 'blast', at: to });
+        g.skillArea(f, to, 2.8, 32, { stun: 1.4, stunColor: '#9fe3ff', slow: 3 });
+      });
+    },
+  },
+
   // qinglian: the lotus umbrella - a spinning sweep that throws everyone close back, then for two seconds
   // turns aside every shot fired at her
   qinglian: {

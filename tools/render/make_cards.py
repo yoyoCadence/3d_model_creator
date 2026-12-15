@@ -15,6 +15,7 @@ CHARS = [
     "chibi/pudding", "chibi/cocoa", "mecha/ironhawk", "mecha/nightowl",
     "voxel/cuberanger", "voxel/witch", "ink/mobai", "ink/qinglian",
     "muse/kurumi-game=kurumi",  # render name = game id when they differ
+    "rinne/rinne=rinne",
 ]
 CROP = (75, 30, 405, 470)  # from the 480x600 studio render: the figure, head to feet
 SIZE = (180, 240)

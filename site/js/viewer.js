@@ -107,6 +107,7 @@ export const RANGED = {
   Aim: { kind: 'beam', speed: 10, color: '#6fe7ff' },       // Iron Hawk's beam rifle
   Cast: { kind: 'orb', speed: 3.2, color: '#a8ff8a' },      // Verdant's staff / the witch's potion
   Pistol: { kind: 'tracer', speed: 16, color: '#ffcf6a' },  // Kurumi's flintlock (Muse study, game build)
+  Frost: { kind: 'orb', speed: 9, color: '#9fe3ff' },       // Rinne's crescent staff: an ice bolt
 };
 const SPAR = { hitstop: 0.08, flash: 0.5, flashFade: 0.22, out: 0.14, hold: 0.3, back: 0.55 };  // seconds; flash = white mix (linear)
 

@@ -773,6 +773,9 @@ Artifact 發布狀態（2026-12-02）：
       產出 `art/original/rinne/r3a/`。下一步 R3b：兜帽短斗篷（銀刺繡、新月扣）、腰封滾邊、布料皺褶、裙襬銀線
     - **R3b（段落 76）**：短斗篷（銀雪晶齒紋刺繡、前緣銀邊、內折邊）、新月扣、腰封滾邊、裙襬銀線；頭髮以斗篷為碰撞體；側辮中心線平滑。
       兜帽被長髮蓋住所以不做。產出 `art/original/rinne/r3b/`。下一步 R4：遊戲版（新月法杖、施法動作、LOD、加入遊戲）
+    - **R4（段落 77）**：`blender/rinne/game.py` → `assets/models/rinne/rinne.glb`／`rinne_lod1.glb`；招式 `Frost`、新月法杖（試了四種掛法：沿手指方向待機時指地，
+      改成橫在拳中、待機與移動時手肘前彎讓法杖直立、施法時高舉）；遊戲第 14 位角色「霜月璃音」：`RANGED.Frost`、技能「霜月・冰華綻放」、選角卡片。
+      重現：`blender -b --python-exit-code 1 -P blender/rinne/game.py -- art/original/rinne/Rinne.glb assets/models/rinne/rinne.glb player`（`lod1` 同理）
 
 待辦（下一步建議）：
 - 原創女角璃音 R2（頭髮），見 art/original/rinne/README.md

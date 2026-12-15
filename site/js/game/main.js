@@ -31,6 +31,7 @@ export const ROSTER = [
   // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
     note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v21），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
+  { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/models/rinne/rinne.glb', lod: 'assets/models/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66 },
 ];
 
 // three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
@@ -92,7 +93,7 @@ const MOVES = {
   anvil: ['戰錘重擊', 'melee'], verdant: ['自然法球', 'ranged'], sora: ['風之箭', 'ranged'], kai: ['烈焰突刺', 'melee'],
   pudding: ['甜點迴旋', 'spin'], cocoa: ['巧克力斬', 'melee'], ironhawk: ['光束步槍', 'ranged'], nightowl: ['狙擊', 'ranged'],
   cuberanger: ['方塊揮砍', 'melee'], witch: ['藥水投擲', 'ranged'], mobai: ['墨劍', 'melee'], qinglian: ['傘舞', 'spin'],
-  kurumi: ['古式短槍', 'ranged'],
+  kurumi: ['古式短槍', 'ranged'], rinne: ['冰月術', 'ranged'],
 };
 for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
 for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), shown on the select card
