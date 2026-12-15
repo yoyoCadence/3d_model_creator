@@ -722,6 +722,9 @@ Artifact 發布狀態（2026-12-02）：
       blender -b -P blender/muse_game.py -- art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb assets/models/muse/kurumi-game.glb player
       blender -b -P blender/muse_game.py -- art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb assets/models/muse/kurumi-game_lod1.glb lod1
       ```
+    - **同段再換 v20**（#88，髮絲紋理與細髮輪廓，形狀鍵／動作沿用 v19）：同樣兩行指令換成 `kurumi-v20/Kurumi-v20-Pocket.glb` →
+      玩家版 135,693 面 7.3 MB、對手版 76,575 面 3.85 MB（頭髮、臉兩張貼圖都轉 JPEG）。v20 說明提到「未驗證遊戲端降面後的 UV 接縫」：
+      近拍比對玩家版與原檔完全相同；對手版袖口與後腦有少數暗點（減面後的 UV／頂點色），以對手的畫面大小看不出來。`kurumi_check` 重跑全部通過
 
 待辦（下一步建議）：
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
