@@ -1,0 +1,90 @@
+{
+  "Pocket": {
+    "bytes": 6716920,
+    "triangles": 148469,
+    "calls": 40,
+    "sha256": "c0f36f05558c85b7aad8f3226ff2a05017dce92c67bdbfea08e042ecfbd0dfcc",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v27": {
+      "tailSpanBelowY082": 0.42085,
+      "rearBowSpan": 0.14914
+    },
+    "v28": {
+      "tailSpanBelowY082": 0.43159,
+      "rearBowSpan": 0.16348
+    }
+  },
+  "Mini": {
+    "bytes": 9630212,
+    "triangles": 218038,
+    "calls": 40,
+    "sha256": "e9f4e7ed7c95e946479fbd9c4083180834839517b3a3f6afc05b2b91f8e91f41",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v27": {
+      "tailSpanBelowY082": 0.42085,
+      "rearBowSpan": 0.14909
+    },
+    "v28": {
+      "tailSpanBelowY082": 0.42558,
+      "rearBowSpan": 0.16333
+    }
+  },
+  "Lite": {
+    "bytes": 16489580,
+    "triangles": 389442,
+    "calls": 40,
+    "sha256": "c283292befbaaabf43c62284f36413fa15bf54fe9455ed736c1fd2eb61c7a6b1",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v27": {
+      "tailSpanBelowY082": 0.42096,
+      "rearBowSpan": 0.14941
+    },
+    "v28": {
+      "tailSpanBelowY082": 0.42529,
+      "rearBowSpan": 0.16334
+    }
+  },
+  "HQ": {
+    "bytes": 46285300,
+    "triangles": 1120156,
+    "calls": 40,
+    "sha256": "b0d397522669badc729d2cb47095350b4d0220d46d34c25aaf145151b4aed319",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v27": {
+      "tailSpanBelowY082": 0.42094,
+      "rearBowSpan": 0.14945
+    },
+    "v28": {
+      "tailSpanBelowY082": 0.43404,
+      "rearBowSpan": 0.16374
+    }
+  }
+}
