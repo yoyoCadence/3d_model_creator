@@ -104,7 +104,7 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 // the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look)
 export const LEVELS = {
   ember: { name: '餘燼遺跡', file: 'assets/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
-  frost: { name: '霜月古城', file: 'assets/level/frost', tip: '結冰的水窪會打滑：起步、煞車、轉向都變慢', calm: '古城重歸寧靜' },
+  frost: { name: '霜月古城', file: 'assets/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
