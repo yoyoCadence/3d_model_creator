@@ -1,11 +1,11 @@
 # Muse 角色開發｜先做出通過的樣本，再複製製程
 
-**使用者選定 v11 B 的方向。[v24 雙馬尾、玫瑰與花邊](../../art/muse/studies/kurumi-v24/)為最新候選。[v23 側臉、虹膜與裙襬](../../art/muse/studies/kurumi-v23/)。[v22 肩線與提花](../../art/muse/studies/kurumi-v22/)。[v21 後髮與模型優化](../../art/muse/studies/kurumi-v21/)。[v20 髮束與模型](../../art/muse/studies/kurumi-v20/)。[v19 眉眼及服裝](runs/kurumi-v19.md)。[v17 臉部、肩頸與服裝](runs/kurumi-v17-atelier.md)已完成回讀，整體美術仍待確認。** 見 [v13 正面、側面與重建紀錄](runs/kurumi-v13-face-profile.md)。 repo 既有模型只供技術參考。先把狂三做成使用者願意接受的完整 3D 作品。通過後才從實作紀錄提煉規格，最後用未參與開發的新圖測試能否穩定重現。現階段不啟動 Aster、Neri、八組換裝或原 A–H 分工。
+**使用者選定 v11 B 的方向。[v25 即時光影](../../art/muse/studies/kurumi-v25/)為最新候選，沿用 [v24 雙馬尾、玫瑰與花邊](../../art/muse/studies/kurumi-v24/)。[v23 側臉、虹膜與裙襬](../../art/muse/studies/kurumi-v23/)。[v22 肩線與提花](../../art/muse/studies/kurumi-v22/)。[v21 後髮與模型優化](../../art/muse/studies/kurumi-v21/)。[v20 髮束與模型](../../art/muse/studies/kurumi-v20/)。[v19 眉眼及服裝](runs/kurumi-v19.md)。[v17 臉部、肩頸與服裝](runs/kurumi-v17-atelier.md)已完成回讀，整體美術仍待確認。** 見 [v13 正面、側面與重建紀錄](runs/kurumi-v13-face-profile.md)。 repo 既有模型只供技術參考。先把狂三做成使用者願意接受的完整 3D 作品。通過後才從實作紀錄提煉規格，最後用未參與開發的新圖測試能否穩定重現。現階段不啟動 Aster、Neri、八組換裝或原 A–H 分工。
 
 ## 直接交給下一位 agent
 
 ```text
-從 yoyoCadence/3d_model_creator 最新 main 讀 CLAUDE.md、docs/PROGRESS.md 和 docs/muse-base/README.md。從 v13 紀錄取得離線建置材料和固定鏡頭。先核對下眼瞼、頰邊髮束與側面帽褶，再確認新的高解析參考是否和主圖同造型。保持側視雙緞帶分離，沿用 ribbons.py 量測。從 v24 重建包和四尺寸回讀圖接續。優先查其他揮手角度、驚訝時上眼瞼與嘴型協調性、後髮高光和肩峰形變，小屋先測 Pocket 與 Lite 載入、記憶體和持續幀率。自己檢查同尺度正面、左右斜面與側面，退件就修，保留更好的版本。每輪交可編輯檔、回讀圖、精確重現步驟及未解問題。依序推進 K2、K3、K4。不可用平面整臉或髮型貼片，不可把提交、測試通過或 agent 自評視為使用者驗收。先不開發母模和第二角色。照 repo 規則分段更新進度、開 PR 和合併，保留 v5 原件。
+從 yoyoCadence/3d_model_creator 最新 main 讀 CLAUDE.md、docs/PROGRESS.md 和 docs/muse-base/README.md。從 v13 紀錄取得離線建置材料和固定鏡頭。先核對下眼瞼、頰邊髮束與側面帽褶，再確認新的高解析參考是否和主圖同造型。保持側視雙緞帶分離，沿用 ribbons.py 量測。從 v25 光影與 v24 模型重建包和四尺寸回讀圖接續。優先查其他揮手角度、驚訝時上眼瞼與嘴型協調性、後髮高光和肩峰形變，小屋先測 Pocket 與 Lite 載入、記憶體和持續幀率。自己檢查同尺度正面、左右斜面與側面，退件就修，保留更好的版本。每輪交可編輯檔、回讀圖、精確重現步驟及未解問題。依序推進 K2、K3、K4。不可用平面整臉或髮型貼片，不可把提交、測試通過或 agent 自評視為使用者驗收。先不開發母模和第二角色。照 repo 規則分段更新進度、開 PR 和合併，保留 v5 原件。
 ```
 
 ## K0　確認拿到同一份材料
