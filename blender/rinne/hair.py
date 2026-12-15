@@ -1,12 +1,18 @@
-"""璃音's hair (R2): silver-white, straight bangs, cheek-length side locks to the chest, waist-length back
-hair, one low braid over the left shoulder with a blue ribbon, a crescent ornament on the right.
+"""璃音's hair (R2b, commercial-quality pass): silver-white, a full straight fringe in a few large shaped
+clumps, face-framing locks to the chest, waist-length back hair, one low braid over the left shoulder
+with a blue ribbon, an ice-crystal crescent ornament on the right.
 
-Method follows the Muse study (art/muse/studies/kurumi-v13 source: locks.py / hair.py): every lock is a
-thick, flattened, tapering clump swept along a smooth path, painted with per-corner colour (strand
-threads, a light band across the crown, cool shadow) for unlit rendering. Instead of anchors traced from
-a reference sheet, each lock *grows* from a root on the scalp: it starts along the scalp, gravity takes
-over toward the tip, and it is pushed out of the head, shoulders and bust (BVH nearest-surface test), so
-it drapes over the figure it is built for.
+How it is built (anime game-hair practice, Muse-style per-corner colour):
+1. A *volume shell* - the hair mass as one closed-looking surface: a cap lifted off the skull (crown
+   volume, thinner at the hairline) that continues into a curtain down the back. Nothing behind the
+   clumps can show through, and the silhouette is clean. It carries the darker inner tone.
+2. *Clumps* on the shell - wide lens-section locks (thick middle, thin edges, a slight wrap), smooth
+   pointed tips that curl inward, some split into two points. Every clump grows from a root: it leaves
+   along the scalp, lifts to the shell, gravity takes over toward the tip, and it is pushed out of the
+   head, shoulders, bust and shell (BVH nearest-surface test).
+3. *Paint* (unlit, baked): cool cel shadow with a crisp terminator, ambient occlusion, clump edges and
+   undersides in shade, a serrated angel-ring highlight across the crown, lighter cooler tips, and a
+   fine strand texture (UV: across / along each clump) multiplied with the vertex colour.
 
 Coordinates: Blender, metres of a 1.0-tall model, front = -Y, her left = +X.
 """
@@ -20,9 +26,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-HAIR_LIGHT = "#e2e7f1"
-HAIR_MID = "#9aa3bf"
-HAIR_SHADOW = "#555d80"
+PAL = dict(high="#ffffff", light="#e5eaf4", mid="#b4bcd3", shadow="#7c85a7", deep="#4d5578")
 RIBBON = "#2f63b8"
 KEY = Vector((-0.36, -0.9, 0.63)).normalized()
 
@@ -45,61 +49,83 @@ def smooth(t):
     return t * t * (3 - 2 * t)
 
 
+def sph(azim, elev):
+    a, e = math.radians(azim), math.radians(elev)
+    return Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+
+
 # ---------------------------------------------------------------------------------------------------
-# colliders: the figure the hair lies on
+# the figure the hair lies on
 # ---------------------------------------------------------------------------------------------------
 class Body:
     def __init__(self, objs):
         dg = bpy.context.evaluated_depsgraph_get()
         self.trees = [BVHTree.FromObject(objs[n], dg) for n in ("Head", "Ears", "Shoulders", "Blouse")]
         self.head = self.trees[0]
-        hz = [v.co.z for v in objs["Head"].data.vertices]
-        self.top = max(hz)
+        self.top = max(v.co.z for v in objs["Head"].data.vertices)
         self.center = Vector((0.001, -0.012, self.top - 0.058))      # middle of the cranium
+        self.extra = []                                             # the hair shell, once built
 
-    def push_out(self, p, clearance):
-        """Move p outside every collider by `clearance` (nearest-surface test, outward normals)."""
+    def colliders(self, shell=True):
+        return self.trees + (self.extra if shell else [])
+
+    def push_out(self, p, clearance, shell=True, shell_clear=0.0018):
         for _ in range(3):
             moved = False
-            for tr in self.trees:
+            for tr in self.colliders(shell):
+                c = shell_clear if tr in self.extra else clearance
                 hit = tr.find_nearest(p, 0.08)
                 if hit[0] is None:
                     continue
                 loc, n = hit[0], hit[1]
                 d = (p - loc).dot(n)
-                if d < clearance:
-                    p = p + n * (clearance - d)
+                if d < c:
+                    p = p + n * (c - d)
                     moved = True
             if not moved:
                 break
         return p
 
-    def normal_at(self, p):
+    def normal_at(self, p, shell=True):
         best = None
-        for tr in self.trees:
+        for tr in self.colliders(shell):
             hit = tr.find_nearest(p, 0.2)
             if hit[0] is not None and (best is None or hit[3] < best[3]):
                 best = hit
         return best[1] if best else (p - self.center).normalized()
 
-    def scalp(self, azim, elev, lift=0.0035):
-        """Point on the skull seen from the cranium centre at azimuth (0 = front, + = her left) and
-        elevation (degrees), lifted off the skin; with its surface normal."""
-        a, e = math.radians(azim), math.radians(elev)
-        d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    def scalp(self, azim, elev, lift=0.0):
+        d = sph(azim, elev)
         hit = self.head.ray_cast(self.center + d * 0.25, -d, 0.3)
         if hit[0] is None:
             return self.center + d * 0.06, d
         return hit[0] + hit[1] * lift, hit[1]
 
 
+def tangent_down(azim, elev):
+    """Unit vector along the scalp toward lower elevation at the same azimuth."""
+    a, e = math.radians(azim), math.radians(elev)
+    return Vector((math.sin(a) * math.sin(e), -math.cos(a) * math.sin(e), -math.cos(e)))
+
+
+# crown volume: how far the hair mass stands off the skull (thick on top and at the back, thin at the
+# hairline so the fringe still sits close to the forehead)
+def volume(azim, elev):
+    a = abs(((azim + 180) % 360) - 180)
+    crown = smooth((elev - 5) / 55)
+    back = smooth((a - 60) / 80)
+    return 0.0035 + 0.006 * crown + 0.0015 * back * smooth((elev + 10) / 40)
+
+
 # ---------------------------------------------------------------------------------------------------
 # growing a lock
 # ---------------------------------------------------------------------------------------------------
-def grow(body, root, d0, length, rings=20, gravity=1.0, stiff=0.0, flow=None, clearance=0.004, z_end=None):
-    """Path from `root`: starts along d0, bends toward gravity (more toward the tip), optional flow
-    field, kept outside the figure. Stops at `length` or when it drops below z_end."""
+def grow(body, root, d0, length, rings=30, gravity=1.0, stiff=0.0, flow=None, clearance=None,
+         z_end=None, curl=0.0, shell=True):
+    """Path from `root`: starts along d0, gravity takes over toward the tip, optional flow field, kept
+    outside the figure (clearance may vary along the lock), tip curled inward by `curl`."""
     step = length / rings
+    clearance = clearance or (lambda u: 0.004)
     p, d = root.copy(), d0.normalized()
     path = [p.copy()]
     for i in range(rings):
@@ -107,7 +133,9 @@ def grow(body, root, d0, length, rings=20, gravity=1.0, stiff=0.0, flow=None, cl
         gw = min(0.9, gravity * (0.05 + 0.45 * u) / (1.0 + stiff))
         bias = flow(p, u) if flow else Vector()
         d = (d * (1 - gw) + Vector((0, 0, -1)) * gw + bias * 0.3).normalized()
-        q = body.push_out(p + d * step, clearance)
+        if curl and u > 0.72:
+            d = (d - body.normal_at(p, shell) * curl * (u - 0.72) / 0.28).normalized()
+        q = body.push_out(p + d * step, clearance(u), shell)
         d = (q - p).normalized()
         p = q
         path.append(p.copy())
@@ -117,7 +145,6 @@ def grow(body, root, d0, length, rings=20, gravity=1.0, stiff=0.0, flow=None, cl
 
 
 def resample(path, n):
-    """n points evenly spaced along a polyline (Catmull-Rom between the samples)."""
     seg = [0.0]
     for a, b in zip(path, path[1:]):
         seg.append(seg[-1] + (b - a).length)
@@ -136,37 +163,46 @@ def resample(path, n):
 
 
 # ---------------------------------------------------------------------------------------------------
-# sweeping a clump: flattened, slightly crescent cross-section, pointed tip, threads in the colour
+# meshes: clumps (lens section) and the shell (grid)
 # ---------------------------------------------------------------------------------------------------
 class Sheet:
-    """Accumulates clumps into one mesh (verts, faces, per-vertex strand data for painting)."""
+    """Accumulates clumps into one mesh; keeps per-vertex strand data and UVs for painting."""
 
-    def __init__(self, name):
-        self.name, self.verts, self.faces, self.data = name, [], [], []
+    def __init__(self, name, layer=1.0):
+        self.name, self.layer = name, layer
+        self.verts, self.faces, self.data, self.uv = [], [], [], []
 
-    def clump(self, body, path, width, thick, seg=10, rings=18, index=0, taper=2.2, root_pinch=0.75,
-              bend=0.35, twist=0.0, outward=None):
+    def clump(self, body, path, width, thick, seg=12, rings=24, index=0, tip=0.5, tip_pow=1.6,
+              root_pinch=0.55, wrap=0.35, twist=0.0, outward=None, fork=0.0, shell=True):
+        """A lens-section lock: full width until `tip` (fraction of length), then a smooth point.
+        `fork` > 0 splits the last part of the lock into two points (a notch along the middle)."""
         pts = resample(path, rings)
         base = len(self.verts)
         for j, c in enumerate(pts):
             s = j / (rings - 1)
             tan = (pts[min(rings - 1, j + 1)] - pts[max(0, j - 1)]).normalized()
-            out = outward(c) if outward else body.normal_at(c)
+            out = outward(c) if outward else body.normal_at(c, shell)
             out = (out - tan * out.dot(tan)).normalized()
             lat = tan.cross(out).normalized()
             if twist:
                 a = twist * math.sin(math.pi * s)
                 lat, out = lat * math.cos(a) + out * math.sin(a), out * math.cos(a) - lat * math.sin(a)
-            w = width * (root_pinch + (1 - root_pinch) * smooth(s / 0.18)) * max(0.02, 1 - s ** taper)
-            t = thick * max(0.25, 1 - 0.6 * s)
+            taper = 1.0 if s < tip else max(0.015, 1 - ((s - tip) / (1 - tip)) ** tip_pow)
+            ramp = root_pinch + (1 - root_pinch) * smooth(s / 0.12)
+            w = width * ramp * taper
+            t = thick * ramp * max(0.3, taper ** 0.7)
+            notch = fork * smooth((s - 0.55) / 0.25)
             for k in range(seg):
                 a = 2 * math.pi * k / seg
                 u, f = math.sin(a), math.cos(a)
-                thread = math.sin(17 * u + s * 2.2 + index) + 0.58 * math.sin(32 * u - s * 2.4 + index * 3)
-                edge = 1 + 0.03 * thread
-                p = c + lat * (u * w * edge) + out * (f * t - bend * w * (1 - u * u) * 0.5 + bend * w * 0.25)
+                lens = f * t * (1 - 0.55 * u * u)                    # thick middle, thin edges
+                wrapz = -wrap * w * u * u * 0.5                      # edges hug the shape below
+                v_notch = -notch * t * 1.6 * math.exp(-(u / 0.22) ** 2) if f > 0 else 0.0
+                spread = 1 + notch * 0.35 * (1 if abs(u) > 0.2 else 0)
+                p = c + lat * (u * w * spread) + out * (lens + wrapz + v_notch + w * wrap * 0.18)
                 self.verts.append(p)
-                self.data.append((s, u, f, thread, index))
+                self.data.append((s, u, f, index))
+                self.uv.append((k / seg, s))
             if j:
                 for k in range(seg):
                     a0 = base + (j - 1) * seg + k
@@ -176,100 +212,225 @@ class Sheet:
         self.faces.append(tuple(range(base + (rings - 1) * seg, base + rings * seg)))
 
     def mesh(self):
-        me = bpy.data.meshes.new(self.name)
-        me.from_pydata([tuple(v) for v in self.verts], [], self.faces)
-        me.update()
-        for p in me.polygons:
-            p.use_smooth = True
-        ob = bpy.data.objects.new(self.name, me)
-        bpy.context.scene.collection.objects.link(ob)
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(me)
-        bm.free()
-        me.update()
-        return ob
+        return make_mesh(self.name, self.verts, self.faces, self.uv)
+
+
+def make_mesh(name, verts, faces, uv=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    if uv:
+        layer = me.uv_layers.new(name="UVMap")
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                layer.data[li].uv = uv[me.loops[li].vertex_index]
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return ob
+
+
+def shell(body, rnd):
+    """The hair mass: a cap lifted off the skull (crown volume) continuing into a curtain down the back
+    to the waist, with a jagged hem. Returns (object, per-vertex data)."""
+    cols, cap_rows = 72, 18
+    verts, uv, data, grid = [], [], [], []
+    hairline = lambda a: 44 - 36 * smooth((abs(a) - 35) / 60) - 34 * smooth((abs(a) - 110) / 50)
+    for r in range(cap_rows):
+        row = []
+        for c in range(cols):
+            a = -180 + 360 * c / cols
+            t = r / (cap_rows - 1)
+            el = 88 - t * (88 - hairline(a))
+            p, n = body.scalp(a, el)
+            p = p + n * volume(a, el)
+            row.append(len(verts))
+            verts.append(p)
+            uv.append((c / cols, t * 0.3))
+            data.append((t * 0.3, 0.0, 1.0, c))
+        grid.append(row)
+    # the curtain: a smooth surface hanging down the back from the cap's lower edge. Each column hangs
+    # straight below the widest point of the figure above it (hair drapes, it does not follow the waist
+    # in), with a gentle V hem (longest at the centre back).
+    back = [c for c in range(cols) if abs(-180 + 360 * c / cols) >= 100]
+    curtain_rows = 30
+    cur = {}
+    figure = [t for t in body.trees]
+    for c in back:
+        a = -180 + 360 * c / cols
+        rel = 180 - abs(a)                                   # 0 at the centre back
+        top = verts[grid[-1][c]]
+        k_clump = int((a % 360 - 100) / (160 / 14))          # 14 clumps across the back
+        a0 = 100 + (k_clump + 0.5) * 160 / 14
+        t_cl = min(1.0, abs((a % 360) - a0) / (80 / 14))
+        z_end = 0.585 + 0.055 * smooth(rel / 80) + 0.035 * t_cl ** 1.6
+        widest = 0.0
+        col_pts = []
+        for j in range(1, curtain_rows):
+            s = j / (curtain_rows - 1)
+            z = top.z + (z_end - top.z) * s
+            # the curtain narrows toward the hem: side columns swing in behind the shoulders
+            a_eff = a + (math.copysign(180, a) - a) * 0.22 * smooth(s / 0.6)
+            r = Vector((math.sin(math.radians(a_eff)), -math.cos(math.radians(a_eff)), 0))
+            axis = Vector((0.0, -0.02, z))
+            rad = 0.0
+            for tr in figure:
+                hit = tr.ray_cast(axis + r * 0.35, -r, 0.35)
+                if hit[0] is not None:
+                    rad = max(rad, (hit[0] - axis).dot(r))
+            widest = max(widest, rad)
+            clear = 0.010 + 0.010 * smooth((0.80 - z) / 0.2)
+            hang = axis + r * (widest + clear)
+            blend = smooth(s / 0.18)                         # ease out of the cap's lower edge
+            p = top.lerp(hang, blend) if blend < 1 else hang
+            col_pts.append(p)
+        cur[c] = []
+        for j, p in enumerate(col_pts, 1):
+            cur[c].append(len(verts))
+            verts.append(p)
+            sv = j / (curtain_rows - 1)
+            uv.append((c / cols * 6, 0.3 + 0.7 * sv))
+            data.append((0.3 + 0.7 * sv, math.copysign(t_cl, (a % 360) - a0) * smooth(sv / 0.3), 1.0, 500 + k_clump))
+    faces = []
+    for r in range(cap_rows - 1):
+        for c in range(cols):
+            faces.append((grid[r][c], grid[r][(c + 1) % cols], grid[r + 1][(c + 1) % cols], grid[r + 1][c]))
+    for c in back:
+        c2 = (c + 1) % cols
+        if c2 not in cur:
+            continue
+        a_col = [grid[-1][c]] + cur[c]
+        b_col = [grid[-1][c2]] + cur[c2]
+        for j in range(curtain_rows - 1):
+            faces.append((a_col[j], b_col[j], b_col[j + 1], a_col[j + 1]))
+    ob = make_mesh("Hair mass", verts, faces, uv)
+    return ob, data
 
 
 # ---------------------------------------------------------------------------------------------------
-# the hairstyle
+# the hairstyle (clumps over the shell)
 # ---------------------------------------------------------------------------------------------------
-def tangent_down(azim, elev):
-    """Unit vector along the scalp toward lower elevation at the same azimuth."""
-    a, e = math.radians(azim), math.radians(elev)
-    return Vector((math.sin(a) * math.sin(e), -math.cos(a) * math.sin(e), -math.cos(e)))
+def root_on_shell(body, azim, elev, sink=0.0025):
+    p, n = body.scalp(azim, elev)
+    return p + n * (volume(azim, elev) - sink)
+
+
+def crown(body, sheet, rnd):
+    """Large clumps over the top and back of the head, flowing from the crown whorl down the back."""
+    k = 0
+    for i in range(12):
+        a = 112 + 136 * (i + 0.5) / 12 + rnd.uniform(-3, 3)
+        el = rnd.uniform(52, 70)
+        root = root_on_shell(body, a, el)
+        length = rnd.uniform(0.26, 0.32)
+        flow = lambda p, u, a=a: Vector((math.sin(math.radians(a)) * 0.10 * u, 0.12 * u, 0))
+        path = grow(body, root, tangent_down(a, el), length, rings=44, gravity=1.0, flow=flow,
+                    clearance=lambda u: 0.006, curl=0.5)
+        sheet.clump(body, path, width=rnd.uniform(0.036, 0.046), thick=0.0062, seg=12, rings=34, index=k,
+                    tip=0.55, wrap=0.4, twist=rnd.uniform(-0.25, 0.25), fork=0.6 if k % 4 == 1 else 0.0)
+        k += 1
+
+
+def scalp_at_z(body, azim, z, lift):
+    """Point on the skull at azimuth `azim` whose height is z (bisection over elevation), lifted."""
+    lo, hi = -30.0, 85.0
+    for _ in range(24):
+        mid = (lo + hi) / 2
+        p, _ = body.scalp(azim, mid)
+        lo, hi = (mid, hi) if p.z < z else (lo, mid)
+    p, n = body.scalp(azim, (lo + hi) / 2)
+    return p + n * lift
+
+
+def bang_path(body, a, el, z_end, lift_mid=0.0055):
+    """A fringe lock that follows the forehead: crown root -> over the hairline -> down the forehead ->
+    tip just above the brows, a fixed small distance off the skin (no brim)."""
+    root = root_on_shell(body, a, el, sink=0.003)
+    ctrl = [root]
+    for e in (el - 12, el - 24):
+        p, n = body.scalp(a, e)
+        ctrl.append(p + n * (volume(a, e) + 0.002))
+    zs = [ctrl[-1].z - (ctrl[-1].z - z_end) * t for t in (0.35, 0.7, 1.0)]
+    for i, z in enumerate(zs):
+        ctrl.append(scalp_at_z(body, a * (1 + 0.06 * (i + 1) * (1 if abs(a) > 20 else 0)), z, lift_mid - 0.0008 * i))
+    return [body.push_out(p, 0.0032, shell=False) for p in resample(ctrl, 40)]
+
+
+BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height
+    (-56, 9, 0.8790), (-41, 8, 0.8900), (-27, 8, 0.8955), (-13, 8, 0.8985),
+    (1, 8, 0.8995), (15, 8, 0.8975), (29, 8, 0.8940), (43, 8, 0.8880), (57, 9, 0.8780)]
+
+
+def fringe(body, rnd):
+    """The fringe as one continuous sheet following the forehead, its hem cut into pointed clumps
+    (notches between them); clump index and position across the clump are kept for the crease shading."""
+    cols, rows = 73, 30
+    verts, uv, data, grid = [], [], [], []
+    for c in range(cols):
+        a = -64 + 128 * c / (cols - 1)
+        i = min(range(len(BANG_CLUMPS)), key=lambda k: abs(a - BANG_CLUMPS[k][0]) / BANG_CLUMPS[k][1])
+        ca, hw, tip = BANG_CLUMPS[i]
+        t = min(1.0, abs(a - ca) / hw)
+        z_end = tip + 0.011 * t ** 1.5
+        path = resample(bang_path(body, a, 70 - 6 * smooth(abs(a) / 64), z_end), rows)
+        col = []
+        for j, p in enumerate(path):
+            s = j / (rows - 1)
+            col.append(len(verts))
+            verts.append(p)
+            uv.append((c / (cols - 1) * 4, s))
+            data.append((s, math.copysign(t, a - ca), 1.0, 100 + i))
+        grid.append(col)
+    faces = [(grid[c][j], grid[c + 1][j], grid[c + 1][j + 1], grid[c][j + 1]) for c in range(cols - 1) for j in range(rows - 1)]
+    return make_mesh("Bangs", verts, faces, uv), data
 
 
 def bangs(body, sheet, rnd):
-    """Straight-cut fringe: 11 broad clumps from the front of the crown over the forehead, ending just
-    above the eyes in the middle and a little lower toward the temples, with thin wisps between them."""
-    n = 11
-    for i in range(n):
-        t = (i + 0.5) / n * 2 - 1                         # -1 (her right) .. 1 (her left)
-        azim = t * 64 + rnd.uniform(-2, 2)
-        root, _ = body.scalp(azim, 60 - 10 * abs(t))
-        end_z = 0.8985 - 0.012 * t * t + rnd.choice((-0.004, 0.0, 0.003))
-        d0 = tangent_down(azim, 60)
-        fwd = lambda p, u: Vector((0, -0.6, 0)) * (1 - u)
-        path = grow(body, root, d0, 0.12, rings=30, gravity=0.7, flow=fwd, clearance=0.0045, z_end=end_z)
-        sheet.clump(body, path, width=0.019 + 0.003 * (1 - abs(t)), thick=0.0030, seg=10, rings=16,
-                    index=i, taper=2.2, bend=0.45, twist=0.2 * t)
-    for i in range(n - 1):                                # wisps in the gaps
-        t = (i + 1) / n * 2 - 1
-        azim = t * 64
-        root, _ = body.scalp(azim, 57 - 10 * abs(t))
-        end_z = 0.9005 - 0.012 * t * t + rnd.uniform(-0.002, 0.004)
-        fwd = lambda p, u: Vector((0, -0.6, 0)) * (1 - u)
-        path = grow(body, root, tangent_down(azim, 57), 0.12, rings=30, gravity=0.7, flow=fwd,
-                    clearance=0.0058, z_end=end_z)
-        sheet.clump(body, path, width=0.008, thick=0.0018, seg=8, rings=14, index=11 + i, taper=1.6, bend=0.3)
+    """The fringe: eight designed clumps from the front of the crown, a centre parting-less straight cut
+    ending just above the eyes, longer side bangs sweeping toward the cheeks, plus a few fine accents."""
+    # (azimuth, root elevation, end z, width, fork)
+    design = [(-6, 66, 0.8985, 0.026, 0.0), (7, 66, 0.8975, 0.025, 0.5), (-19, 62, 0.8970, 0.024, 0.0),
+              (20, 62, 0.8960, 0.024, 0.0), (-33, 58, 0.8930, 0.023, 0.5), (34, 58, 0.8920, 0.023, 0.0),
+              (-48, 52, 0.8840, 0.022, 0.0), (49, 52, 0.8830, 0.022, 0.4)]
+    for i, (a, el, z_end, w, fork) in enumerate(design):
+        side = 1 if a > 0 else -1
+        path = bang_path(body, a, el, z_end)
+        sheet.clump(body, path, width=w, thick=0.0042, seg=12, rings=22, index=100 + i, tip=0.45, tip_pow=1.4,
+                    wrap=0.45, twist=0.12 * side, fork=fork)
+    for i, (a, el, z_end) in enumerate(((0, 64, 0.9005), (-27, 60, 0.8975), (27, 60, 0.8965), (-41, 56, 0.891))):
+        path = bang_path(body, a, el, z_end, lift_mid=0.0075)
+        sheet.clump(body, path, width=0.0095, thick=0.0024, seg=10, rings=18, index=120 + i, tip=0.35, wrap=0.3)
 
 
 def side_locks(body, sheet, rnd):
-    """Face-framing locks from the temples, in front of the ears, down onto the chest."""
+    """Face-framing locks from the temples, in front of the ears, down onto the chest, tips curled in."""
     k = 0
     for side in (-1, 1):
-        for j, (az, el, ln, w) in enumerate(((84, 34, 0.21, 0.022), (72, 44, 0.18, 0.019), (95, 27, 0.23, 0.024))):
-            root, _ = body.scalp(side * az, el)
-            d0 = tangent_down(side * az, el)
-            fwd = lambda p, u, s=side: Vector((s * 0.06, -0.55 * smooth(u / 0.5), 0)) * (0.3 + u)
-            path = grow(body, root, d0, ln, rings=34, gravity=1.0, flow=fwd, clearance=0.005)
-            sheet.clump(body, path, width=w, thick=0.0032, seg=10, rings=22, index=20 + k, taper=2.0,
-                        bend=0.35, twist=0.3 * side)
-            k += 1
-
-
-def back_hair(body, sheet, rnd):
-    """Waist-length back hair: two layers of clumps over the back of the head and down the back."""
-    k = 0
-    for layer, (el0, el1, count, ln, w, th, cl) in enumerate(((22, 52, 16, 0.44, 0.030, 0.0042, 0.006),
-                                                              (40, 72, 14, 0.42, 0.027, 0.0038, 0.011))):
-        for i in range(count):
-            t = (i + 0.5) / count
-            azim = 100 + 160 * t + rnd.uniform(-3, 3)
-            el = el0 + (el1 - el0) * rnd.random()
-            root, _ = body.scalp(azim, el)
-            d0 = tangent_down(azim, el)
-            spread = math.sin(math.radians(azim))            # outward a little toward the sides
-            flow = lambda p, u, sp=spread: Vector((sp * 0.12 * u, 0.10 * u, 0))
-            length = ln * rnd.uniform(0.93, 1.05) * (1 - 0.25 * abs(math.cos(math.radians(azim - 180))) ** 3 * 0)
-            path = grow(body, root, d0, length, rings=36, gravity=1.0, flow=flow, clearance=cl)
-            sheet.clump(body, path, width=w * rnd.uniform(0.9, 1.1), thick=th, seg=10, rings=24, index=40 + k,
-                        taper=1.8, bend=0.3, twist=rnd.uniform(-0.3, 0.3))
+        for (az, el, ln, w, fork) in ((80, 36, 0.24, 0.030, 0.5), (68, 44, 0.20, 0.024, 0.0), (93, 28, 0.25, 0.028, 0.0)):
+            root = root_on_shell(body, side * az, el)
+            fwd = lambda p, u, s=side: Vector((s * 0.05, -0.6 * smooth(u / 0.45), 0)) * (0.3 + u)
+            path = grow(body, root, tangent_down(side * az, el), ln, rings=44, gravity=1.0, flow=fwd,
+                        clearance=lambda u: 0.006, curl=0.6)
+            sheet.clump(body, path, width=w, thick=0.0050, seg=12, rings=30, index=200 + k, tip=0.5,
+                        wrap=0.4, twist=0.25 * side, fork=fork)
             k += 1
 
 
 def braid(body, sheet, ribbon_sheet):
     """One low braid behind her left ear, over the left shoulder and down the front, tied with a ribbon
     and ending in a short tuft."""
-    ctrl = [Vector(p) for p in ((0.046, 0.030, 0.872), (0.060, 0.010, 0.835), (0.074, -0.030, 0.800),
-                                (0.076, -0.085, 0.770), (0.072, -0.135, 0.730), (0.068, -0.145, 0.690),
-                                (0.066, -0.128, 0.650))]
-    centre = []
-    for p in resample(ctrl, 60):
-        centre.append(body.push_out(p, 0.013))
-    centre = resample(centre, 80)
+    ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.064, 0.012, 0.836), (0.078, -0.030, 0.800),
+                                (0.080, -0.088, 0.770), (0.075, -0.140, 0.730), (0.071, -0.150, 0.690),
+                                (0.068, -0.132, 0.648))]
+    centre = [body.push_out(p, 0.014) for p in resample(ctrl, 60)]
+    centre = resample(centre, 90)
     n = len(centre)
     for strand in range(3):
         path = []
@@ -279,78 +440,38 @@ def braid(body, sheet, ribbon_sheet):
             out = body.normal_at(c)
             out = (out - tan * out.dot(tan)).normalized()
             lat = tan.cross(out).normalized()
-            ph = s * 2 * math.pi * 7 + strand * 2 * math.pi / 3
-            r = 0.0062 * (1 - 0.25 * s)
+            ph = s * 2 * math.pi * 8 + strand * 2 * math.pi / 3
+            r = 0.0068 * (1 - 0.25 * s)
             path.append(c + lat * (math.sin(ph) * r) + out * (math.sin(2 * ph) * r * 0.45))
-        sheet.clump(body, path, width=0.0105, thick=0.0058, seg=10, rings=110, index=70 + strand, taper=8,
-                    root_pinch=0.6, bend=0.15)
-    # the tuft below the tie and the ribbon bow
+        sheet.clump(body, path, width=0.0125, thick=0.0068, seg=12, rings=130, index=300 + strand, tip=0.97,
+                    root_pinch=0.6, wrap=0.15)
     end = centre[-1]
     tan = (centre[-1] - centre[-4]).normalized()
-    for i, off in enumerate((-0.004, 0.0, 0.004)):
-        lat = tan.cross(Vector((0, -1, 0))).normalized()
-        tuft = [end + lat * off * s + tan * 0.035 * s + Vector((off * 0.6 * s, 0, 0)) for s in (0, 0.33, 0.66, 1.0)]
-        sheet.clump(body, tuft, width=0.0085, thick=0.004, seg=10, rings=10, index=80 + i, taper=1.6, root_pinch=1.0)
+    lat = tan.cross(Vector((0, -1, 0))).normalized()
+    for i, off in enumerate((-0.0045, 0.0, 0.0045)):
+        tuft = [end + lat * off * s + tan * 0.04 * s + Vector((off * 0.7 * s, 0, 0)) for s in (0, 0.33, 0.66, 1.0)]
+        sheet.clump(body, tuft, width=0.010, thick=0.0045, seg=10, rings=12, index=310 + i, tip=0.3, root_pinch=1.0)
     bow(ribbon_sheet, body, end + tan * 0.004, tan)
 
 
 def bow(sheet, body, at, tan):
-    """A small ribbon bow: two loops and two tails, flat bands."""
+    """A ribbon bow: two full loops and two tails, flat bands."""
     out = body.normal_at(at)
     out = (out - tan * out.dot(tan)).normalized()
     lat = tan.cross(out).normalized()
     for side in (-1, 1):
-        loop = [at + lat * side * 0.017 * math.sin(math.pi * s) * 1.0 - tan * 0.010 * math.sin(2 * math.pi * s) * side * 0 +
-                out * 0.004 * math.sin(math.pi * s) + tan * (0.006 * (1 - math.cos(2 * math.pi * s))) * -1 for s in
-                [i / 8 for i in range(9)]]
-        sheet.clump(body, loop, width=0.0075, thick=0.0012, seg=8, rings=14, index=90, taper=50, root_pinch=1.0,
-                    bend=0.1, outward=lambda c, o=out: o)
-        tail = [at + lat * side * 0.004 * s + tan * 0.03 * s for s in (0, 0.5, 1.0)]
-        sheet.clump(body, tail, width=0.0065, thick=0.0011, seg=8, rings=8, index=91, taper=40, root_pinch=1.0,
-                    bend=0.1, outward=lambda c, o=out: o)
-
-
-def scalp_cap(body):
-    """Hair cap over the skull above the hairline (fills between the roots)."""
-    bm = bmesh.new()
-    rows, cols = 16, 48
-    grid = []
-    for r in range(rows):
-        el = 90 - r * (110 / (rows - 1))                     # crown down to below the ears at the back
-        ring = []
-        for c in range(cols):
-            az = 360 * c / cols
-            a = ((az + 180) % 360) - 180                     # -180..180, 0 = front
-            hairline = 46 - 40 * smooth((abs(a) - 30) / 70) - 22 * smooth((abs(a) - 110) / 60)
-            p, n = body.scalp(a, el, lift=0.0025)
-            ring.append((bm.verts.new(p), el >= hairline))
-        grid.append(ring)
-    for r in range(rows - 1):
-        for c in range(cols):
-            q = [grid[r][c], grid[r][(c + 1) % cols], grid[r + 1][(c + 1) % cols], grid[r + 1][c]]
-            if all(k for _, k in q):
-                bm.faces.new([v for v, _ in q])
-    loose = [v for v in bm.verts if not v.link_faces]
-    bmesh.ops.delete(bm, geom=loose, context="VERTS")
-    me = bpy.data.meshes.new("Hair cap")
-    bm.to_mesh(me)
-    bm.free()
-    for p in me.polygons:
-        p.use_smooth = True
-    ob = bpy.data.objects.new("Hair cap", me)
-    bpy.context.scene.collection.objects.link(ob)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    return ob
+        loop = [at + lat * side * 0.019 * math.sin(math.pi * s) + out * 0.005 * math.sin(math.pi * s) -
+                tan * 0.007 * math.sin(2 * math.pi * s) * 0.5 for s in [i / 10 for i in range(11)]]
+        sheet.clump(body, loop, width=0.009, thick=0.0013, seg=8, rings=16, index=400, tip=0.99, root_pinch=1.0,
+                    wrap=0.1, outward=lambda c, o=out: o)
+        tail = [at + lat * side * 0.006 * s + tan * 0.034 * s for s in (0, 0.5, 1.0)]
+        sheet.clump(body, tail, width=0.0075, thick=0.0012, seg=8, rings=8, index=401, tip=0.85, root_pinch=1.0,
+                    wrap=0.1, outward=lambda c, o=out: o)
 
 
 def on_hair(body, hair_objs, azim, elev, lift=0.0025):
     """Outer surface of the finished hair seen from the cranium centre (for things worn on the hair)."""
-    a, e = math.radians(azim), math.radians(elev)
-    d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    d = sph(azim, elev)
     dg = bpy.context.evaluated_depsgraph_get()
     best = None
     for o in hair_objs:
@@ -365,21 +486,15 @@ def on_hair(body, hair_objs, azim, elev, lift=0.0025):
 
 def crescent(body, hair_objs):
     """Her hair ornament: an ice-crystal crescent moon with a deep blue stone, on the right side."""
-    root, n = on_hair(body, hair_objs, -84, 26, lift=0.008)   # worn on the side hair, above her right ear
+    root, n = on_hair(body, hair_objs, -84, 26, lift=0.008)
     bm = bmesh.new()
     seg = 28
     ring_out, ring_in = [], []
     for i in range(seg + 1):
         a = math.radians(60 + 240 * i / seg)              # outer arc, thick middle at 180 deg
-        ro = 0.019
-        ri_c = Vector((0.0075, 0))
-        ri = 0.0155
-        po = Vector((math.cos(a) * ro, math.sin(a) * ro))
-        # inner arc of the crescent (an offset circle), clamped to stay inside the outer one
         b = math.radians(75 + 210 * i / seg)
-        pi_ = ri_c + Vector((math.cos(b) * ri, math.sin(b) * ri))
-        ring_out.append(po)
-        ring_in.append(pi_)
+        ring_out.append(Vector((math.cos(a) * 0.019, math.sin(a) * 0.019)))
+        ring_in.append(Vector((0.0075, 0)) + Vector((math.cos(b) * 0.0155, math.sin(b) * 0.0155)))
     lat = n.cross(Vector((0, 0, 1))).normalized()
     up = lat.cross(n).normalized()
     layers = []
@@ -387,7 +502,7 @@ def crescent(body, hair_objs):
         lay = []
         for po, pi_ in zip(ring_out, ring_in):
             for q in (po, pi_):
-                lay.append(bm.verts.new(root + n * depth + (lat * q.x + up * q.y) * 1.0))
+                lay.append(bm.verts.new(root + n * depth + lat * q.x + up * q.y))
         layers.append(lay)
     for L in layers:
         for i in range(seg):
@@ -412,7 +527,7 @@ def crescent(body, hair_objs):
 
 
 # ---------------------------------------------------------------------------------------------------
-# painting (unlit, baked): cool cel shadow, AO, a light band across the crown, strand threads
+# painting
 # ---------------------------------------------------------------------------------------------------
 def hemisphere(n, k=8):
     t = n.orthogonal().normalized()
@@ -425,38 +540,52 @@ def hemisphere(n, k=8):
     return out
 
 
-def paint_hair(ob, body, data, occluders, ring_z, light=HAIR_LIGHT, mid=HAIR_MID, dark=HAIR_SHADOW):
+def tri(x):
+    """Triangle wave 0..1..0 with period 1."""
+    x = x % 1.0
+    return 1 - abs(2 * x - 1)
+
+
+def paint_hair(ob, body, data, occluders, ring_z, inner=False):
     me = ob.data
     if "Col" not in me.color_attributes:
         me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     col = me.color_attributes["Col"]
     dg = bpy.context.evaluated_depsgraph_get()
     trees = body.trees + [BVHTree.FromObject(o, dg) for o in occluders]
-    L, M, D = hexrgb(light), hexrgb(mid), hexrgb(dark)
+    H, L, M, S, D = (hexrgb(PAL[k]) for k in ("high", "light", "mid", "shadow", "deep"))
+    rnd = random.Random(7)
+    band_shift = {}
     vc = {}
     for v in me.vertices:
         n = v.normal
         p = v.co + n * 0.0012
-        free = sum(1 for d in hemisphere(n) if all(tr.ray_cast(p, d, 0.035)[0] is None for tr in trees))
-        ao = 0.35 + 0.65 * free / 8
+        free = sum(1 for d in hemisphere(n) if all(tr.ray_cast(p, d, 0.03)[0] is None for tr in trees))
+        ao = 0.40 + 0.60 * free / 8
         shadowed = any(tr.ray_cast(p, KEY, 0.25)[0] is not None for tr in trees)
-        lam = n.dot(KEY)
-        lit = smooth((lam + 0.02) / 0.26) * (0.25 if shadowed else 1.0)
-        s, u, f, thread, idx = data[v.index] if v.index < len(data) else (0, 0, 1, 0, 0)
-        shade_col = mix(D, M, ao * 0.75)
-        lit_col = mix(M, L, 0.15 + 0.85 * ao)
-        c = mix(shade_col, lit_col, lit)
-        # clump separation: the sides and underside of each clump fall into shade
-        edge = 1 - 0.30 * abs(u) ** 2 - (0.18 if f < -0.2 else 0)
-        # along the clump: roots sit in the shadow of the mass, the middle catches light, tips cool off
-        along = 0.80 + 0.20 * smooth(s / 0.35) - 0.06 * smooth((s - 0.7) / 0.3)
-        val = edge * along * (1 + 0.07 * thread + 0.03 * math.sin(idx * 1.71))
-        # the light band ("angel ring") across the crown, broken up by the threads, only where lit
-        facing = max(0.0, n.dot(Vector((0, -0.6, 0.8)).normalized()))
-        band = math.exp(-((v.co.z - ring_z) / 0.008) ** 2) * facing * lit * max(0.0, 0.55 + 0.45 * thread)
-        c = [min(1.0, x * val * (1 - 0.6 * band) + 0.95 * band) for x in c]
-        c = [c[0] * 0.98, c[1] * 0.99, c[2] * 1.04]           # a cool cast
-        vc[v.index] = c
+        lit = smooth((n.dot(KEY) + 0.02) / 0.16) * (0.2 if shadowed else 1.0)
+        s, u, f, idx = data[v.index]
+        if inner and idx >= 500:                            # the back curtain: painted like clumps
+            inner_v = False
+        else:
+            inner_v = inner
+        if inner_v:                                         # the shell cap: the hair mass seen between clumps
+            c = mix(D, S, smooth(ao * 1.1 - 0.1) * (0.4 + 0.6 * lit))
+        else:
+            c = mix(mix(D, S, ao), mix(M, L, 0.25 + 0.75 * ao), lit)
+            # clump volume: edges and underside fall into shade
+            c = mix(c, mix(S, D, 0.35), min(0.7, 0.38 * abs(u) ** 2.4 + (0.22 if f < -0.3 else 0.0)))
+            # roots sit in the shadow of the mass, tips catch a cool light
+            c = mix(c, S, 0.25 * (1 - smooth(s / 0.25)))
+            c = mix(c, [x * 1.04 for x in L], 0.18 * smooth((s - 0.7) / 0.3) * lit)
+            # serrated angel ring across the crown (each clump's band at its own height, spiky edges)
+            if idx not in band_shift:
+                band_shift[idx] = rnd.uniform(-0.004, 0.004)
+            dz = v.co.z - (ring_z + band_shift[idx])
+            spike = 0.0035 + 0.006 * tri(u * 1.5 + idx * 0.37)
+            band = max(0.0, 1 - abs(dz) / spike) * max(0.0, n.dot(Vector((0, -0.55, 0.83)).normalized())) * lit
+            c = mix(c, H, min(1.0, band * 1.3))
+        vc[v.index] = [c[0] * 0.985, c[1] * 0.995, min(1.0, c[2] * 1.03)]
     for poly in me.polygons:
         for li in poly.loop_indices:
             col.data[li].color = (*vc[me.loops[li].vertex_index], 1.0)
@@ -477,27 +606,89 @@ def paint_flat(ob, hexcol, light_mul=1.0):
 
 
 def paint_ornament(ob):
-    """Ice-crystal crescent (bright rim light, cool shadow) and the deep blue stone (last 162 verts)."""
     me = ob.data
     if "Col" not in me.color_attributes:
         me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     col = me.color_attributes["Col"]
-    silver, stone = hexrgb("#8fd0f5"), hexrgb("#2f6fd0")   # ice-crystal crescent (reads against silver hair)
+    crystal, stone = hexrgb("#8fd0f5"), hexrgb("#2f6fd0")   # ice-crystal crescent (reads against silver hair)
     gem_start = len(me.vertices) - 162
     for poly in me.polygons:
         for li in poly.loop_indices:
             vi = me.loops[li].vertex_index
             n = me.vertices[vi].normal
             t = smooth((n.dot(KEY) + 0.05) / 0.3)
-            base = stone if vi >= gem_start else silver
+            base = stone if vi >= gem_start else crystal
             k = 0.55 + 0.45 * t + (0.25 if t > 0.9 else 0)
             col.data[li].color = (min(1, base[0] * k), min(1, base[1] * k), min(1, base[2] * k), 1.0)
 
 
 # ---------------------------------------------------------------------------------------------------
+# material: unlit, vertex colour x fine strand texture (the importer's unlit node layout, so the glTF
+# exporter writes KHR_materials_unlit with a base colour texture and COLOR_0)
+# ---------------------------------------------------------------------------------------------------
+_TEX = None
+
+
+def strand_texture():
+    global _TEX
+    if _TEX:
+        return _TEX
+    import numpy as np
+    w, h = 256, 512
+    rnd = np.random.default_rng(1215)
+    x = np.arange(w)[None, :] / w
+    y = np.arange(h)[:, None] / h
+    img = np.ones((h, w))
+    for _ in range(46):                                    # fine filaments running along the lock
+        cx, amp, ph = rnd.random(), rnd.uniform(0.002, 0.01), rnd.uniform(0, 6.3)
+        width, depth = rnd.uniform(0.003, 0.010), rnd.uniform(0.02, 0.06)
+        centre = cx + amp * np.sin(y * 6.3 * 2 + ph)
+        d = np.minimum(np.abs(x - centre), 1 - np.abs(x - centre))
+        img -= depth * np.exp(-(d / width) ** 2)
+    img = np.clip(img + 0.03, 0.88, 1.0)
+    rgba = np.stack([img, img, img * 1.0, np.ones_like(img)], axis=-1).astype(np.float32)
+    im = bpy.data.images.new("Silver filament", w, h, alpha=False)
+    im.pixels.foreach_set(rgba.ravel())
+    im.pack()
+    _TEX = im
+    return im
+
+
+def hair_material(name, textured=True):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    vcol = nt.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Col"
+    emit = nt.nodes.new("ShaderNodeEmission")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    ms = nt.nodes.new("ShaderNodeMixShader")
+    if textured:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = strand_texture()
+        mx = nt.nodes.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.blend_type = "MULTIPLY"
+        mx.inputs["Factor"].default_value = 1.0
+        nt.links.new(tex.outputs["Color"], mx.inputs["A"])
+        nt.links.new(vcol.outputs["Color"], mx.inputs["B"])
+        nt.links.new(mx.outputs["Result"], emit.inputs["Color"])
+    else:
+        nt.links.new(vcol.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(lp.outputs["Is Camera Ray"], ms.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], ms.inputs[1])
+    nt.links.new(emit.outputs["Emission"], ms.inputs[2])
+    nt.links.new(ms.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------
 # skinning: head above the neck, the torso below (long hair follows the body, not the head turn)
 # ---------------------------------------------------------------------------------------------------
-def skin_hair(ob, arm, front_follow_chest=False):
+def skin_hair(ob, arm):
     groups = {n: ob.vertex_groups.new(name=n) for n in ("head", "neck", "chest", "spine")}
     for v in ob.data.vertices:
         z = v.co.z
@@ -522,38 +713,37 @@ def build(objs, arm, unlit):
     """Make every hair part; returns {name: object}."""
     rnd = random.Random(20261215)
     body = Body(objs)
-    parts = {}
-    cap = scalp_cap(body)
-    front = Sheet("Bangs")
-    bangs(body, front, rnd)
+    mass, mass_data = shell(body, rnd)
+    dg = bpy.context.evaluated_depsgraph_get()
+    body.extra = [BVHTree.FromObject(mass, dg)]
+    top = Sheet("Crown and back hair")
+    crown(body, top, rnd)
+    fringe_ob, fringe_data = fringe(body, rnd)
     sides = Sheet("Side locks")
     side_locks(body, sides, rnd)
-    back = Sheet("Back hair")
-    back_hair(body, back, rnd)
     br = Sheet("Braid")
     rib = Sheet("Braid ribbon")
     braid(body, br, rib)
-    meshes = {"Hair cap": (cap, None), "Bangs": (front.mesh(), front.data), "Side locks": (sides.mesh(), sides.data),
-              "Back hair": (back.mesh(), back.data), "Braid": (br.mesh(), br.data)}
-    ribbon = rib.mesh()
-    hair_objs = [o for o, _ in meshes.values()]
-    orn = crescent(body, [o for o in hair_objs if o.name != "Hair cap"])
-    ring_z = body.top - 0.030
-    for name, (ob, data) in meshes.items():
-        others = [o for o in hair_objs if o is not ob]
-        if name == "Hair cap":
-            paint_flat(ob, HAIR_MID, 0.95)
-        else:
-            paint_hair(ob, body, data, others, ring_z)
-        unlit("Silver hair" if name != "Hair cap" else "Silver hair shade", ob)
+    parts = {"Hair mass": (mass, mass_data, True), "Bangs": (fringe_ob, fringe_data, False)}
+    for sh in (top, sides, br):
+        parts[sh.name] = (sh.mesh(), sh.data, False)
+    objs_only = [o for o, _, _ in parts.values()]
+    ring_z = body.top - 0.024
+    mats = {False: hair_material("Silver hair"), True: hair_material("Silver hair mass")}
+    out = {}
+    for name, (ob, data, inner) in parts.items():
+        paint_hair(ob, body, data, [o for o in objs_only if o is not ob], ring_z, inner=inner)
+        ob.data.materials.append(mats[inner])
         skin_hair(ob, arm)
-        parts[name] = ob
+        out[name] = ob
+    ribbon = rib.mesh()
     paint_flat(ribbon, RIBBON)
     unlit("Ice blue ribbon", ribbon)
     skin_hair(ribbon, arm)
-    parts["Braid ribbon"] = ribbon
+    out["Braid ribbon"] = ribbon
+    orn = crescent(body, [o for o in objs_only if o is not mass])
     paint_ornament(orn)
     unlit("Ice crescent", orn)
     skin_hair(orn, arm)
-    parts["Crescent ornament"] = orn
-    return parts
+    out["Crescent ornament"] = orn
+    return out
