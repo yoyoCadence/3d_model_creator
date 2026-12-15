@@ -748,6 +748,8 @@ Artifact 發布狀態（2026-12-02）：
     - 產出：`art/original/rinne/r1/Rinne-r1.glb`（57,620 面）、`Rinne-r1-Board.jpg`
     - 重現：`blender -b --python-exit-code 1 -P blender/rinne/build_rinne.py -- art/muse/studies/kurumi-v23/Kurumi-v23-Pocket.glb art/original/rinne/r1/Rinne-r1.glb`
     - 下一輪：R2 頭髮 → R3 服裝 → R4 烘焙／LOD／進遊戲 → R5 臉型重塑與驗收
+    - **R1b（段落 71）**：使用者要求胸型照《惡魔高校 D×D》莉雅絲的比例（粉絲資料庫 172 cm、B99／W58／H90，相對身高 0.576／0.337／0.523）。
+      胸型改成橢球頂蓋（圓、不尖），`measure_form()` 以環的凸包周長量三圍：胸 0.576、腰 0.341、臀 0.525；比例板 `art/original/rinne/r1/Rinne-r1-Proportions.jpg`。只取比例，長相與配色維持原創
 
 待辦（下一步建議）：
 - 原創女角璃音 R2（頭髮），見 art/original/rinne/README.md
