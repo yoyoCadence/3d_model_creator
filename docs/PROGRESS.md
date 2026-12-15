@@ -3,6 +3,7 @@
 > 每個段落完成 → 更新本檔 → 開 PR → merge。接手者從「下一步」開始。
 
 ## 已完成
+- 狂三 v19 的 [Pocket GLB](../art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb) 已補上。[非官方粉絲創作、非營利聲明](../art/muse/studies/kurumi-v19/README.md)。
 - 狂三 v19 已回測五項表情控制及窄體型揮手側腰，待上眼瞼、髮束及實機驗收。[回讀與重建](muse-base/runs/kurumi-v19.md)。
 - [x] 加入 Muse 作品集。茶杯夥伴 v2 收錄完成資產，時崎狂三 v4 收錄參考圖對照與相似度限制。見 [Muse 夥伴作品集](muse_companions.md)。
 - [x] 段落 1：專案骨架、角色設定（`config/characters.json`、`docs/character_design.md`）
@@ -647,7 +648,7 @@ Artifact 發布狀態（2026-12-02）：
     - 截圖 `assets/renders/game/witch.png`（星環擴散＋三個毒池）
 
 56. [x] 段落 65：**時崎狂三（Muse 研究版）加入遊戲，第 13 位可操作角色**
-    - 來源：另一位 agent 的 Muse 狂三。**v14–v19 的成品 GLB 沒有進 repo**（各版重建包只有補丁腳本，依賴未提交的 `Kurumi-v18-*.glb` 等），
+    - 來源：另一位 agent 的 Muse 狂三。當時 v14–v19 的成品 GLB 尚未進 repo（後續已補 v19 Pocket）（各版重建包只有補丁腳本，依賴未提交的 `Kurumi-v18-*.glb` 等），
       repo 內能完整重建的最新版是 **v13**（`art/muse/studies/kurumi-v13/Kurumi-v13-Rebuild.zip` 內含原始碼、三視圖與基本身體）
     - 重建：Ubuntu 的 Blender 4.0.2 即可（原紀錄為 4.3.2），40 秒得到精細版 1,077,377 面、Lite 300,274 面，與原紀錄一致；外觀與 v13 對照圖相符
     - 遊戲版 `blender/muse_game.py`（從 v13 工作檔 `Kurumi-Editable.blend` 產出，不改寫工作檔）：
