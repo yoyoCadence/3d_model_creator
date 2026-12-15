@@ -62,13 +62,14 @@ class Body:
         dg = bpy.context.evaluated_depsgraph_get()
         names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Sleeve L", "Sleeve R", "Capelet")
         self.trees = [BVHTree.FromObject(objs[n], dg) for n in names if n in objs]
+        self.face = []      # (eyes and lids are not colliders: pushing locks off them crumples the fringe)
         self.head = self.trees[0]
         self.top = max(v.co.z for v in objs["Head"].data.vertices)
         self.center = Vector((0.001, -0.012, self.top - 0.058))      # middle of the cranium
         self.extra = []                                             # the hair shell, once built
 
     def colliders(self, shell=True):
-        return self.trees + (self.extra if shell else [])
+        return self.trees + self.face + (self.extra if shell else [])
 
     def push_out(self, p, clearance, shell=True, shell_clear=0.0018):
         for _ in range(3):
@@ -107,6 +108,15 @@ def tangent_down(azim, elev):
     """Unit vector along the scalp toward lower elevation at the same azimuth."""
     a, e = math.radians(azim), math.radians(elev)
     return Vector((math.sin(a) * math.sin(e), -math.cos(a) * math.sin(e), -math.cos(e)))
+
+
+def HAIRLINE(a):
+    """Elevation (deg, seen from the cranium centre) of the hairline at azimuth a: high over the forehead
+    (the fringe covers it), down in front of the ears (sideburns) and to the ear tops at the sides, the nape
+    at the back."""
+    a = abs(((a + 180) % 360) - 180)
+    side = smooth((a - 62) / 14) * (1 - smooth((a - 125) / 30))     # only behind the eyes (outer corners ~40 deg)
+    return 44 - 36 * smooth((a - 35) / 60) - 34 * smooth((a - 110) / 50) - 45 * side
 
 
 # crown volume: how far the hair mass stands off the skull (thick on top and at the back, thin at the
@@ -243,7 +253,7 @@ def shell(body, rnd):
     to the waist, with a jagged hem. Returns (object, per-vertex data)."""
     cols, cap_rows = 72, 18
     verts, uv, data, grid = [], [], [], []
-    hairline = lambda a: 44 - 36 * smooth((abs(a) - 35) / 60) - 34 * smooth((abs(a) - 110) / 50)
+    hairline = HAIRLINE
     for r in range(cap_rows):
         row = []
         for c in range(cols):
@@ -421,12 +431,24 @@ def bang_path(body, a, el, z_end, lift_mid=0.0055):
     zs = [ctrl[-1].z - (ctrl[-1].z - z_end) * t for t in (0.35, 0.7, 1.0)]
     for i, z in enumerate(zs):
         ctrl.append(scalp_at_z(body, a * (1 + 0.06 * (i + 1) * smooth((abs(a) - 10) / 30)), z, lift_mid - 0.0008 * i))
-    return [body.push_out(p, 0.0032, shell=False) for p in resample(ctrl, 40)]
+    pts = resample(ctrl, 40)
+    # never inside the skull: project each point radially (from the cranium centre) onto the outer surface
+    # plus a lift - a nearest-surface push fails for points deep inside (it can find the inside of an eye
+    # socket and leave the lock behind the face, showing through the gaps round the eyes)
+    out = []
+    for i, p in enumerate(pts):
+        d = (p - body.center).normalized()
+        hit = body.head.ray_cast(body.center + d * 0.3, -d, 0.3)
+        lift = 0.0035 + 0.0025 * (1 - i / (len(pts) - 1))
+        if hit[0] is not None and (p - body.center).length < (hit[0] - body.center).length + lift:
+            p = hit[0] + d * lift
+        out.append(p)
+    return out
 
 
-BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height
-    (-56, 9, 0.8790), (-41, 8, 0.8900), (-27, 8, 0.8955), (-13, 8, 0.8985),
-    (1, 8, 0.8995), (15, 8, 0.8975), (29, 8, 0.8940), (43, 8, 0.8880), (57, 9, 0.8780)]
+BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height (resting at the brows, clear of the lids)
+    (-56, 9, 0.8810), (-41, 8, 0.8925), (-27, 8, 0.8985), (-13, 8, 0.9015),
+    (1, 8, 0.9025), (15, 8, 0.9005), (29, 8, 0.8970), (43, 8, 0.8905), (57, 9, 0.8800)]
 
 
 def fringe(body, rnd):

@@ -205,7 +205,7 @@ def collar(fig):
     rings = []
     for j in range(rows):
         t = j / (rows - 1)
-        z = 0.800 + 0.036 * t
+        z = 0.798 + 0.027 * t
         axis = Vector((0.0, -0.010 - 0.006 * t, z))
         ring = []
         for k in range(seg):
@@ -213,12 +213,12 @@ def collar(fig):
             r = Vector((math.sin(a), -math.cos(a), 0))
             rad = max(fig.radius(axis, r), 0.024)
             front_open = 0.0015 * math.exp(-((a - 0) / 0.18) ** 2 if a < math.pi else -((a - 2 * math.pi) / 0.18) ** 2)
-            ring.append(axis + r * (rad + 0.0035 + 0.0012 * math.sin(math.pi * t) + front_open))
+            ring.append(axis + r * (rad + 0.0024 + 0.0008 * math.sin(math.pi * t) + front_open))
         rings.append(ring)
     # roll the top edge outward a little
     top = rings[-1]
-    axis = Vector((0.0, -0.016, 0.836))
-    rings.append([axis + (p - axis) * 1.06 + Vector((0, 0, -0.002)) for p in top])
+    axis = Vector((0.0, -0.016, 0.825))
+    rings.append([axis + (p - axis) * 1.025 + Vector((0, 0, -0.0015)) for p in top])
     return ring_mesh("Collar", rings)
 
 

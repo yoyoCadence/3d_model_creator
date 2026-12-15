@@ -778,6 +778,9 @@ Artifact 發布狀態（2026-12-02）：
       重現：`blender -b --python-exit-code 1 -P blender/rinne/game.py -- art/original/rinne/Rinne.glb assets/models/rinne/rinne.glb player`（`lod1` 同理）
     - **R5（段落 78）**：`reshape_face()`：頭部所有零件與形狀鍵套同一個空間變形（下臉加長、下巴收窄、眼睛加長＋外眼角上揚、鼻樑、臉頰、嘴角放鬆），
       眨眼仍正確；對手版 74,819 面；臉型對照 `art/original/rinne/r5/Rinne-r5-Face.jpg`；遊戲版與卡片已更新。下一步：等使用者驗收，或繼續表情預設
+    - **R6（段落 79）**：使用者：頭、臉不夠精緻、不像人類。修：太陽穴露頭皮（`HAIRLINE()` 在眼睛後方降到耳朵＋頭皮塗髮色）、瀏海從眼窩透出（瀏海點改徑向投影到頭骨外）、
+      立領變矮、嘴縮窄＋唇線變柔、眉毛壓低加深、大腿加粗、臉部頭髮投影＋AO。撤回：眼睛加入頭髮碰撞（鬢髮被推到臉前）。對照 `art/original/rinne/r6/`。
+      下一步：臉部手繪式光影色塊、嘴眉細節、腿與上身比例
 
 待辦（下一步建議）：
 - 原創女角璃音 R2（頭髮），見 art/original/rinne/README.md

@@ -155,8 +155,13 @@ def soften_lips(head):
             c = col.data[li].color
             r, g, b = (lin_to_srgb(x) for x in c[:3])
             h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            co = me.vertices[me.loops[li].vertex_index].co
+            near_mouth = 0.843 < co.z < 0.859 and abs(co.x) < 0.022 and co.y < -0.06
             if s > 0.38 and (h > 0.9 or h < 0.05):
                 nr, ng, nb = colorsys.hsv_to_rgb(0.985, s * 0.62, min(1.0, v * 1.12 + 0.08))
+                col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
+            elif near_mouth and v < 0.5 and s > 0.15:           # the heavy dark lip line -> a soft rose-brown
+                nr, ng, nb = colorsys.hsv_to_rgb(0.99, 0.38, 0.42 + 0.5 * v)
                 col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
 
 
@@ -186,7 +191,7 @@ def restyle_eyes(eyes, lids):
             r, g, b = (lin_to_srgb(x) for x in c[:3])
             h, s, v = colorsys.rgb_to_hsv(r, g, b)
             if z > brow_z and v < 0.45:              # brows: soft silver-grey with a cool cast
-                nr, ng, nb = colorsys.hsv_to_rgb(0.61, 0.16, 0.48 + 0.25 * v)
+                nr, ng, nb = colorsys.hsv_to_rgb(0.61, 0.20, 0.36 + 0.25 * v)
             elif s > 0.18 and in_disc(discs, co.x, co.z):   # iris (red / gold in the study)
                 nr, ng, nb = iris_color(r, g, b)
             else:
@@ -239,7 +244,7 @@ def scale_head(objs):
 #     chin z 0.836, mouth 0.850, nose tip 0.860, eye centres x +-0.023 at z 0.878.
 # ---------------------------------------------------------------------------------------------------
 FACE = dict(chin_drop=0.0042, jaw_narrow=0.07, eye_long=1.07, eye_tall=0.92, eye_tilt=5.0,
-            bridge=0.0011, cheek_slim=0.0015, mouth_calm=0.0008)
+            bridge=0.0011, cheek_slim=0.0015, mouth_calm=0.0008, mouth_narrow=0.16, brow_drop=0.0015)
 EYE_C = (0.0235, -0.072, 0.8783)
 
 
@@ -270,6 +275,11 @@ def face_warp(p):
     q.y -= F["bridge"] * math.exp(-(x / 0.006) ** 2) * bridge * front
     cheek = smoothstep((z - 0.843) / 0.008) * (1 - smoothstep((z - 0.866) / 0.008))
     q.x -= math.copysign(F["cheek_slim"], x) * smoothstep((abs(x) - 0.025) / 0.02) * cheek * front
+    # a smaller mouth (the base's is wide), the brows a little lower and closer to the eyes
+    dm = math.hypot(x / 0.016, (z - 0.8505) / 0.006)
+    q.x -= x * F["mouth_narrow"] * (1 - smoothstep((dm - 0.5) / 0.7)) * front
+    brow = smoothstep((z - 0.8885) / 0.003) * (1 - smoothstep((z - 0.900) / 0.004)) * smoothstep((abs(x) - 0.004) / 0.006)
+    q.z -= F["brow_drop"] * brow * front
     # a calm mouth: the corners eased down a little (the base's mouth curves into a grin)
     for side in (1, -1):
         dc = math.hypot((x - 0.0115 * side) / 0.0055, (z - 0.8505) / 0.0035)
@@ -515,6 +525,77 @@ def export(objs, arm):
                               export_animations=True, export_animation_mode="NLA_TRACKS", export_morph=True)
 
 
+def fuller_thighs(objs, gain=0.14):
+    """The base legs are a slim teen's under an adult hourglass hip: widen each thigh radially (about the
+    leg's own axis at that height), full at the top, nothing from the knee down; shape keys follow."""
+    for name in ("Leg L", "Leg R"):
+        me = objs[name].data
+        band = {}
+        for v in me.vertices:
+            band.setdefault(round(v.co.z, 2), []).append(v.co)
+        axis = {k: (sum(p.x for p in ps) / len(ps), sum(p.y for p in ps) / len(ps)) for k, ps in band.items()}
+
+        def widen(co):
+            k = smoothstep((co.z - 0.30) / 0.13)
+            if k <= 0:
+                return co
+            ax, ay = axis.get(round(co.z, 2), (co.x, co.y))
+            f = 1 + gain * k
+            return Vector((ax + (co.x - ax) * f, ay + (co.y - ay) * f, co.z))
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks:
+                for d in kb.data:
+                    d.co = widen(d.co)
+        for v in me.vertices:
+            v.co = widen(v.co)
+        me.update()
+
+
+def shade_face(objs, hair):
+    """Commercial anime face light on top of the base's colour: the hair's shadow on the forehead and
+    temples, the jaw's shadow on the neck, occlusion in the creases (warm shadow tint); and the scalp above
+    the hairline painted the hair's shade, so no skin can ever show between the locks."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    hair_names = [n for n in objs if n.startswith(("Bangs", "Side locks", "Back hair", "Hair mass", "Braid"))]
+    trees = [BVHTree.FromObject(objs[n], dg) for n in hair_names] + [BVHTree.FromObject(objs["Head"], dg)]
+    centre = Vector((0.001, -0.012, max(v.co.z for v in objs["Head"].data.vertices) - 0.058))
+    shade = [0.80, 0.66, 0.72]                                     # warm pink-violet shadow
+    scalp = hexrgb("#7c85a7")
+    for name in ("Head", "Ears"):
+        me = objs[name].data
+        col = me.color_attributes["Col"]
+        fac = {}
+        for v in me.vertices:
+            n, p = v.normal, v.co + v.normal * 0.0008
+            d = p - centre
+            az = math.degrees(math.atan2(d.x, -d.y))
+            el = math.degrees(math.asin(max(-1.0, min(1.0, d.z / max(d.length, 1e-6)))))
+            if name == "Head" and el > hair.HAIRLINE(az) - 2 and d.length > 0.045:
+                fac[v.index] = None                                # under the hair
+                continue
+            lit = 1.0
+            for tr in trees:
+                if tr.ray_cast(p, KEY, 0.12)[0] is not None:
+                    lit = 0.0
+                    break
+            free = 0
+            for dd in hemisphere(n, 8):
+                if all(tr.ray_cast(p, dd, 0.018)[0] is None for tr in trees):
+                    free += 1
+            ao = 0.6 + 0.4 * free / 8
+            fac[v.index] = (0.55 + 0.45 * lit) * ao
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                f = fac[me.loops[li].vertex_index]
+                c = col.data[li].color
+                if f is None:
+                    col.data[li].color = (*scalp, c[3])
+                    continue
+                t = max(0.0, min(1.0, f))
+                col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
+
+
 def rename_rig(arm):
     arm.name = "Rinne Rig"
     arm.data.name = "Rinne Rig"
@@ -536,8 +617,10 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import hair
     import outfit
+    fuller_thighs(objs)
     objs.update(outfit.build(objs, arm, {"skin": skin, "bake_cel": bake_cel, "unlit": unlit}))
     objs.update(hair.build(objs, arm, unlit))
+    shade_face(objs, hair)
     # the base's bare shoulders are now fully covered by collar, blouse and sleeves: used for fitting only
     bpy.data.objects.remove(objs.pop("Shoulders"), do_unlink=True)
     arm.data.pose_position = "POSE"
