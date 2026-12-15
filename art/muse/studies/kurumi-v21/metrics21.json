@@ -1,0 +1,186 @@
+{
+  "HQ": {
+    "bytes": 46362104,
+    "triangles": 1135920,
+    "draws": 40,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 63450,
+      "worst": 1.797054860320617,
+      "min": 0.5050318075001367,
+      "peakP99": 1.5057930309175305
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "BrowLift",
+        "BrowFocus",
+        "Smile",
+        "JawOpen",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.001930891135299635,
+      "max": 0.0019336942000695878,
+      "peak": 0.028073056810264244,
+      "seam": 0
+    },
+    "mouth": {
+      "poses": 121,
+      "triangles": 2388,
+      "flips": 0,
+      "minimumSignedDoubleArea": 0.004926513099102747
+    }
+  },
+  "Lite": {
+    "bytes": 15306668,
+    "triangles": 368415,
+    "draws": 40,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 36888,
+      "worst": 1.7988046220542802,
+      "min": 0.49968911835800084,
+      "peakP99": 1.50786989475561
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "BrowLift",
+        "BrowFocus",
+        "Smile",
+        "JawOpen",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019305922996641417,
+      "max": 0.0019333815035877055,
+      "peak": 0.028073055918334706,
+      "seam": 0
+    },
+    "mouth": {
+      "poses": 121,
+      "triangles": 1328,
+      "flips": 0,
+      "minimumSignedDoubleArea": 0.0003163553774356842
+    }
+  },
+  "Mini": {
+    "bytes": 8744064,
+    "triangles": 202966,
+    "draws": 40,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 25392,
+      "worst": 1.8008299488177453,
+      "min": 0.481742341816084,
+      "peakP99": 1.5063200361046787
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "BrowLift",
+        "BrowFocus",
+        "Smile",
+        "JawOpen",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019298348808124786,
+      "max": 0.0019326265828854146,
+      "peak": 0.028076599785631193,
+      "seam": 0
+    },
+    "mouth": {
+      "poses": 121,
+      "triangles": 667,
+      "flips": 0,
+      "minimumSignedDoubleArea": 0.0003829652237072878
+    }
+  },
+  "Pocket": {
+    "bytes": 6068788,
+    "triangles": 135561,
+    "draws": 40,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "wave": {
+      "samples": 31,
+      "edges": 17112,
+      "worst": 1.7968220421043215,
+      "min": 0.48883161659376523,
+      "peakP99": 1.5165922721834735
+    },
+    "walk": {
+      "shapes": [
+        "Shoulders",
+        "Frame",
+        "Waist",
+        "BrowLift",
+        "BrowFocus",
+        "Smile",
+        "JawOpen",
+        "Blink",
+        "HalfBlink",
+        "Skirt",
+        "HemDrift",
+        "Cuff",
+        "Calf"
+      ],
+      "samples": 49,
+      "min": 0.0019260163428630453,
+      "max": 0.0019288084857292799,
+      "peak": 0.028115667448642925,
+      "seam": 0
+    },
+    "mouth": {
+      "poses": 121,
+      "triangles": 424,
+      "flips": 0,
+      "minimumSignedDoubleArea": 0.00042192358485237946
+    }
+  }
+}
