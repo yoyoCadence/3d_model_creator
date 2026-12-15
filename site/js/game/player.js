@@ -14,6 +14,8 @@ export const PHYS = {
 
 // dodge: a low dash where the stick points (a hop back with no stick); blows and shots pass through it
 export const DODGE = { time: 0.3, speed: 13, cool: 0.8 };  // ~2.6 m
+// grip on ice (rates for the velocity chase above; normal ground: accel 9, brake 13, attack 16, hurt 5)
+export const ICE = { accel: 2.4, brake: 1.2, attack: 3, hurt: 1.3 };
 // burst (the hero's meter move): a short crouch, a leap straight up, a shockwave on landing (main.js);
 // untouchable from the press until just after touch-down
 export const BURST = { full: 100, wind: 0.2, vy: 7.5, guard: 1.3 };
@@ -214,14 +216,17 @@ export class Player {
     // full reversal) instead of sliding sideways at full speed; more than that made escaping a slam sluggish
     const pivot = wantsMove && this.grounded ? 0.8 + 0.2 * Math.sqrt((1 + Math.cos(angleTo(this.yaw, Math.atan2(dx, dz)))) / 2) : 1;
     const target = mobile && wantsMove ? mag * top * pivot * (this.state === 'skill' ? this.skillMobile : 1) : 0;
+    // ice (霜月古城's frozen puddles): little grip, so starting, stopping and turning all drift
+    const ice = this.onIce = this.grounded && L.onIce(this.pos.x, this.pos.z, this.pos.y);
     let k;
     if (!this.grounded) k = 2.2;                      // a little air control
-    else if (this.state === 'hurt' || this.state === 'dead') k = 5;  // slide out the knock-back
-    else if (this.state === 'attack') k = 16;          // plant the feet
-    else k = target > this.vel.length() ? 9 : 13;      // accelerate / brake
+    else if (this.state === 'hurt' || this.state === 'dead') k = ice ? ICE.hurt : 5;  // slide out the knock-back
+    else if (this.state === 'attack') k = ice ? ICE.attack : 16;  // plant the feet
+    else if (target > this.vel.length()) k = ice ? ICE.accel : 9;  // accelerate
+    else k = ice ? ICE.brake : 13;                     // brake
     const f = 1 - Math.exp(-k * dt);
-    if (this.state === 'dodge') {  // fast out, easing to a stop
-      const v = DODGE.speed * (1 - (this.stateT / DODGE.time) ** 2) * this.speedScale;
+    if (this.state === 'dodge') {  // fast out, easing to a stop (on ice it keeps sliding afterwards)
+      const v = DODGE.speed * (1 - (ice ? 0.55 : 1) * (this.stateT / DODGE.time) ** 2) * this.speedScale;
       this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
     } else if (this.state === 'skill' && this.skillVel) {  // a skill carrying the hero along (a dash)
       this.vel.copy(this.skillVel);

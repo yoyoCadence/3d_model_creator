@@ -6,6 +6,56 @@ import { loadGLTF, NO_OUTLINE } from '../viewer.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
+// one shared look for the ice sheets: pale blue, glossy, a frosted rim and a few white cracks
+let iceMat = null;
+function iceMaterial() {
+  if (iceMat) return iceMat;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const c = cv.getContext('2d'), g = c.createRadialGradient(128, 128, 30, 128, 128, 128);
+  g.addColorStop(0, '#82bdeb'); g.addColorStop(0.72, '#acd6f5'); g.addColorStop(1, '#f2f8ff');
+  c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  let s = 5;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1.6;
+  for (let k = 0; k < 9; k++) {  // cracks: short zigzags out from near the middle
+    let x = 128 + (rnd() - 0.5) * 90, y = 128 + (rnd() - 0.5) * 90, a = rnd() * Math.PI * 2;
+    c.beginPath(); c.moveTo(x, y);
+    for (let j = 0; j < 5; j++) { a += (rnd() - 0.5) * 1.2; x += Math.cos(a) * 18; y += Math.sin(a) * 18; c.lineTo(x, y); }
+    c.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  iceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.88,
+    emissive: '#2c5d92', emissiveIntensity: 0.35, envMapIntensity: 2.0, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+  iceMat.name = 'ice_sheet';
+  iceMat.userData.outlineParameters = NO_OUTLINE;
+  return iceMat;
+}
+
+// an irregular disc that follows the ground under it (the arena floor, or terrain off it)
+function iceSheet(level, p) {
+  const n = 30, pos = [0, 0, 0], uv = [0.5, 0.5], idx = [];
+  const ph = [Math.random() * 6, Math.random() * 6];
+  for (let k = 0; k <= n; k++) {
+    const a = (k / n) * Math.PI * 2, rr = p.r * (0.9 + 0.07 * Math.sin(a * 3 + ph[0]) + 0.05 * Math.sin(a * 5 + ph[1]));
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    pos.push(x, level.groundAt(p.x + x, p.z + z, p.y + 0.2, 0.2, 0) - p.y, z);
+    uv.push(0.5 + x / (2 * p.r), 0.5 - z / (2 * p.r));
+    if (k) idx.push(0, k + 1, k);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, iceMaterial());
+  m.position.set(p.x, p.y + 0.012, p.z);
+  m.receiveShadow = true;
+  m.name = 'ice_sheet';
+  return m;
+}
+
 export class Level {
   static async load(base, onProgress) {
     const [data, gltf] = await Promise.all([
@@ -36,6 +86,17 @@ export class Level {
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
       o.castShadow = !/ground|far|fire/.test(o.material.name);
     });
+    // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
+    this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));
+    for (const p of this.ice) scene.add(iceSheet(this, p));
+  }
+
+  // standing on one of the ice sheets (feet on its surface, not on a ledge above or below it)
+  onIce(x, z, feet) {
+    for (const p of this.ice) {
+      if ((x - p.x) ** 2 + (z - p.z) ** 2 < (p.r * 0.9) ** 2 && Math.abs(feet - p.y) < 0.15) return true;
+    }
+    return false;
   }
 
   // bilinear ground height; rows run along z, columns along x, both from -size/2

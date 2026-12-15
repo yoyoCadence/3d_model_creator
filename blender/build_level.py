@@ -59,7 +59,11 @@ THEMES = {
                         "hemi": {"sky": "#7f98d0", "ground": "#222b3e", "intensity": 0.55},
                         "ambient": {"color": "#9fb4e0", "intensity": 0.3},
                         # night haze sits close so the moonlit snowfield past the cliffs fades into the sky
-                        "fog": {"color": "#2a3a5e", "near": 10, "far": 52}, "env": 0.25, "exposure": 0.9, "snow": True}),
+                        "fog": {"color": "#2a3a5e", "near": 10, "far": 52}, "env": 0.25, "exposure": 0.9, "snow": True,
+                        # frozen puddles [x, z, r] in three.js coordinates: three on the arena floor (clear of the
+                        # spawn and the braziers), four on the approaches; slippery in the game (Level.onIce)
+                        "ice": [[-3.6, -1.8, 1.6], [3.4, 1.9, 1.4], [0.8, -4.4, 1.2],
+                                [-12.5, 4.5, 2.2], [11.5, -10.5, 2.0], [9.5, 13.0, 1.9], [-3.0, 16.0, 1.8]]}),
 }
 T = THEMES["ember"]
 

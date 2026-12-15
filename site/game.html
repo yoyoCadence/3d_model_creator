@@ -514,7 +514,10 @@ const hud = (game) => {
   for (const e of game.events.splice(0)) {
     if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
-    else if (e.type === 'wave') { banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲`); sfx.play('wave'); }
+    else if (e.type === 'wave') {
+      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲${e.k === 1 && game.levelId === 'frost' ? '・小心結冰的水窪' : ''}`);
+      sfx.play('wave');
+    }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
@@ -547,7 +550,7 @@ const hud = (game) => {
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
     else if (e.type === 'dodge') hear(game, 'dodge', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'evade' && e.team === 'hero') { floatNumber(game, e.at, '閃避', 'evade'); sfx.play('evade'); }
-    else if (e.type === 'won') { banner('勝利', '遺跡重歸平靜'); sfx.play('won'); setTimeout(() => showResult(true, e.stats), 1600); }
+    else if (e.type === 'won') { banner('勝利', LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); setTimeout(() => showResult(true, e.stats), 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
   }
@@ -647,7 +650,7 @@ function setChoice(group, k) {
 }
 for (const [group, opts] of [['level', LEVEL_SHORT], ['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
   for (const [k, name] of Object.entries(opts)) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? LEVELS[k].name : '' });
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? `${LEVELS[k].name}：${LEVELS[k].tip}` : '' });
     b.setAttribute('role', 'radio');
     b.dataset.k = k;
     b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice(group, k); });
