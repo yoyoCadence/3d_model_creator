@@ -1,0 +1,432 @@
+"""霜月璃音 (Shimotsuki Rinne) — an original character built on the shared Muse base.
+
+  blender -b --python-exit-code 1 -P blender/rinne/build_rinne.py -- \
+      art/muse/studies/kurumi-v23/Kurumi-v23-Pocket.glb assets/models/rinne/rinne.glb
+
+The Muse Kurumi study (art/muse/studies/kurumi-v23) supplies only the generic base ("母模" in the Muse
+docs): skull and jaw with Smile / JawOpen, eyeballs with BrowLift / BrowFocus, eyelids with Blink /
+HalfBlink, ears, neck and shoulders, hands, legs, the 19-bone rig and its Idle / Wave / Walk / Blink clips.
+Every identity part is rebuilt here: eye colour (no clock dial), brows and lashes, proportions and bust,
+hair, headwear, outfit and boots. Kurumi's own hair, bonnet, dress, sleeves and ribbons are dropped.
+
+Colours follow the Muse convention: unlit materials whose look lives in per-corner vertex colours
+(lighting baked in), so the model reads the same in any engine.
+"""
+from __future__ import annotations
+
+import colorsys
+import math
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+SRC, OUT = Path(argv[0]).resolve(), Path(argv[1]).resolve()
+
+# generic base parts kept from the Muse study (everything else is Kurumi's identity and is removed)
+KEEP = {
+    "Kurumi": "Shoulders",                                  # neck, shoulders and upper chest skin
+    "Sculpted skull and jaw": "Head",
+    "Eyes, clock face and facial details": "Eyes",
+    "Articulated eyelids": "Eyelids",
+    "Ear cartilage": "Ears",
+    "Hand L": "Hand L",
+    "Hand R": "Hand R",
+    "Stocking and boot L": "Leg L",
+    "Stocking and boot R": "Leg R",
+}
+# Kurumi garments used only as measuring tape for the new outfit's form (then deleted)
+FORM_REFS = ("Fitted satin corset", "Gathered overskirt", "Waist bow and sewn edge")
+
+
+def srgb_to_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def lin_to_srgb(c):
+    c = max(0.0, c)
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    return [srgb_to_lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
+
+
+def corner_colors(obj):
+    me = obj.data
+    return me, me.color_attributes["Col"]
+
+
+# ---------------------------------------------------------------------------------------------------
+# 1. import and strip
+# ---------------------------------------------------------------------------------------------------
+def load():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(SRC))
+    objs = {}
+    for o in list(bpy.context.scene.objects):
+        base = o.name.split(".")[0] if o.name.startswith("Articulated eyelids") else o.name
+        if o.type == "MESH" and base in KEEP:
+            o.name = KEEP[base]
+            objs[o.name] = o
+        elif o.type == "MESH" and base not in FORM_REFS:
+            bpy.data.objects.remove(o, do_unlink=True)
+    refs = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name in FORM_REFS]
+    arm = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+    return objs, refs, arm
+
+
+# ---------------------------------------------------------------------------------------------------
+# 2. eyes, brows and lashes: her own colours; the clock dial of the study's left eye is removed
+# ---------------------------------------------------------------------------------------------------
+IRIS_HUE = 0.565          # ice blue (about 203 degrees)
+
+
+def iris_color(r, g, b):
+    """Recolour a saturated iris sample (red or gold in the study) to her ice blue, keeping its value
+    structure (dark rim, bright lower glow) so the etching and highlights still read."""
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    v2 = 0.18 + 0.82 * v ** 0.9
+    s2 = min(0.9, 0.42 + 0.45 * (1 - v) + 0.2 * s)
+    h2 = IRIS_HUE + 0.035 * (1 - v)          # deeper, slightly more violet blue in the shadowed top
+    return colorsys.hsv_to_rgb(h2, s2, v2)
+
+
+def iris_discs(me, col, brow_z):
+    """Centre and radius (front projection, x/z) of each eye's coloured iris, from the saturated samples."""
+    pts = {1: [], -1: []}
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if co.z > brow_z:
+                continue
+            r, g, b = (lin_to_srgb(x) for x in col.data[li].color[:3])
+            if colorsys.rgb_to_hsv(r, g, b)[1] > 0.35:
+                pts[1 if co.x > 0 else -1].append((co.x, co.z))
+    discs = {}
+    for side, p in pts.items():
+        cx = sum(q[0] for q in p) / len(p)
+        cz = sum(q[1] for q in p) / len(p)
+        d = sorted(math.hypot(q[0] - cx, q[1] - cz) for q in p)
+        discs[side] = (cx, cz, d[int(len(d) * 0.97)])
+    return discs
+
+
+def in_disc(discs, x, z, grow=1.0):
+    cx, cz, r = discs[1 if x > 0 else -1]
+    return math.hypot(x - cx, z - cz) <= r * grow
+
+
+def mirror_iris(eyes, discs, brow_z):
+    """One iris design for both eyes: the study's eyes differ (heterochromia, a dial on one side), so the
+    +x iris takes the colours of the -x iris at the same relative spot, sample by sample (nearest corner, KD-tree)."""
+    from mathutils.kdtree import KDTree
+    me, col = corner_colors(eyes)
+    src = [(li, me.vertices[me.loops[li].vertex_index].co.copy()) for p in me.polygons for li in p.loop_indices
+           if me.vertices[me.loops[li].vertex_index].co.x < 0]
+    kd = KDTree(len(src))
+    for i, (li, co) in enumerate(src):
+        kd.insert(co, i)
+    kd.balance()
+    (lx, lz, lr), (rx, rz, rr) = discs[1], discs[-1]
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if co.x <= 0 or co.z > brow_z or not in_disc(discs, co.x, co.z, 1.02):
+                continue
+            # same spot relative to the other iris (the two eyes are not exact mirror images)
+            q = Vector((rx + (co.x - lx) * rr / lr, co.y, rz + (co.z - lz) * rr / lr))  # translated, not mirrored: highlights on the same side
+            _, i, _ = kd.find(q)
+            col.data[li].color = col.data[src[i][0]].color[:]
+
+
+def soften_lips(head):
+    """Her mouth: a soft rose instead of the study's deep red."""
+    me, col = corner_colors(head)
+    for poly in me.polygons:
+        z = sum(me.vertices[v].co.z for v in poly.vertices) / len(poly.vertices)
+        if z > 0.862:
+            continue
+        for li in poly.loop_indices:
+            c = col.data[li].color
+            r, g, b = (lin_to_srgb(x) for x in c[:3])
+            h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            if s > 0.38 and (h > 0.9 or h < 0.05):
+                nr, ng, nb = colorsys.hsv_to_rgb(0.985, s * 0.62, min(1.0, v * 1.12 + 0.08))
+                col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
+
+
+def restyle_eyes(eyes, lids):
+    brow_z = 0.8935                       # brows sit above the eye openings
+    me, col = corner_colors(eyes)
+    discs = iris_discs(me, col, brow_z)
+    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith("Fine clock dial ink"))
+    # the clock dial: ink faces inside the study's left (+x) iris only (the brow shares the material)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    dial = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index == ink and c.x > 0.004 and c.z < brow_z and in_disc(discs, c.x, c.z, 1.03):
+            dial.append(f)
+    bmesh.ops.delete(bm, geom=dial, context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    me, col = corner_colors(eyes)
+    for poly in me.polygons:
+        z = sum(me.vertices[v].co.z for v in poly.vertices) / len(poly.vertices)
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            c = col.data[li].color
+            r, g, b = (lin_to_srgb(x) for x in c[:3])
+            h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            if z > brow_z and v < 0.45:              # brows: soft silver-grey with a cool cast
+                nr, ng, nb = colorsys.hsv_to_rgb(0.61, 0.16, 0.48 + 0.25 * v)
+            elif s > 0.18 and in_disc(discs, co.x, co.z):   # iris (red / gold in the study)
+                nr, ng, nb = iris_color(r, g, b)
+            else:
+                continue
+            col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
+    mirror_iris(eyes, discs, brow_z)
+    # lashes: deep slate instead of plum (silver hair, still a dark lash line for a clear eye shape)
+    me, col = corner_colors(lids)
+    lash = next(i for i, m in enumerate(me.materials) if "lashes" in m.name)
+    for poly in me.polygons:
+        if poly.material_index != lash:
+            continue
+        for li in poly.loop_indices:
+            c = col.data[li].color
+            r, g, b = (lin_to_srgb(x) for x in c[:3])
+            h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.32, 0.12 + 0.9 * v)
+            col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
+    for m in me.materials:
+        if "lashes" in m.name:
+            m.name = "Slate lashes"
+    for m in eyes.data.materials:
+        if m.name.startswith("Fine clock"):
+            m.name = "Iris ink"
+        elif m.name.startswith("Authored ocular"):
+            m.name = "Ice ocular pigments"
+
+
+# ---------------------------------------------------------------------------------------------------
+# 3. adult proportions: a slightly smaller head (about 7 heads tall instead of 6.7)
+# ---------------------------------------------------------------------------------------------------
+HEAD_SCALE = 0.95
+NECK = Vector((0.001, -0.013, 0.834))       # head bone root (rest pose)
+
+
+def scale_head(objs):
+    for name in ("Head", "Eyes", "Eyelids", "Ears"):
+        me = objs[name].data
+        blocks = me.shape_keys.key_blocks if me.shape_keys else []
+        for v in me.vertices:
+            v.co = NECK + (v.co - NECK) * HEAD_SCALE
+        for kb in blocks:
+            for d in kb.data:
+                d.co = NECK + (d.co - NECK) * HEAD_SCALE
+
+
+# ---------------------------------------------------------------------------------------------------
+# 4. the dress form: an hourglass torso lofted from superellipse sections, bust lobes about three times
+#    the study's volume. It is the base layer of her blouse (R3 tailors collar, buttons and sleeves on it).
+# ---------------------------------------------------------------------------------------------------
+# station: z, half width, front (y), back (y)   (Blender: front = -Y, model 1.0 tall)
+STATIONS = [
+    (0.500, 0.100, -0.056, 0.058), (0.550, 0.101, -0.060, 0.057), (0.600, 0.082, -0.060, 0.038),
+    (0.640, 0.058, -0.058, 0.018), (0.680, 0.066, -0.064, 0.012), (0.720, 0.076, -0.068, 0.012),
+    (0.755, 0.080, -0.066, 0.012), (0.785, 0.078, -0.060, 0.009), (0.805, 0.055, -0.052, 0.002),
+    (0.818, 0.032, -0.044, -0.004),
+]
+BUST = dict(x=0.040, z=0.722, depth=0.030, sx=0.034, up=0.040, down=0.038)  # ~3x the study's bust volume
+
+
+def station(z):
+    for a, b in zip(STATIONS, STATIONS[1:]):
+        if a[0] <= z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            t = t * t * (3 - 2 * t)
+            return [a[i] + (b[i] - a[i]) * t for i in (1, 2, 3)]
+    return list((STATIONS[0] if z < STATIONS[0][0] else STATIONS[-1])[1:])
+
+
+def bust_bump(x, z):
+    B = BUST
+    dz = z - B["z"]
+    gz = math.exp(-(dz / (B["up"] if dz > 0 else B["down"])) ** 2)
+    ax = abs(x)
+    gx = math.exp(-((ax - B["x"]) / B["sx"]) ** 2) if ax > B["x"] else 0.86 + 0.14 * (ax / B["x"]) ** 2
+    return B["depth"] * gz * gx
+
+
+def form_mesh(name, inflate=0.0, rows=None, segs=72):
+    rows = rows or [0.50 + i * 0.004 for i in range(80)]
+    bm = bmesh.new()
+    rings = []
+    for z in rows:
+        w, f, k = station(z)
+        cy, dy_f, dy_b = (f + k) / 2, (k - f) / 2, (k - f) / 2
+        ring = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs                    # 0 = front (-Y), counter-clockwise seen from above
+            ca, sa = math.cos(a), math.sin(a)
+            e = 2.2                                       # superellipse exponent: a rounded torso
+            x = (w + inflate) * math.copysign(abs(sa) ** (2 / e), sa)
+            y = cy - (dy_f + inflate) * math.copysign(abs(ca) ** (2 / e), ca)
+            if ca > 0:                                    # front half: bust
+                y -= bust_bump(x, z) * min(1.0, ca * 1.6)
+                x += math.copysign(bust_bump(x, z) * 0.22 * abs(sa), x)
+            ring.append(bm.verts.new((x, y, z)))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(segs):
+            bm.faces.new((r0[i], r0[(i + 1) % segs], r1[(i + 1) % segs], r1[i]))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+# ---------------------------------------------------------------------------------------------------
+# skinning for new parts: distance-weighted bone segments (top three, normalised), parented to the rig
+# ---------------------------------------------------------------------------------------------------
+def seg_dist(p, a, b):
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+    return (a + ab * t - p).length
+
+
+def skin(ob, arm, bones, power=4.0, top=3):
+    mw = arm.matrix_world
+    segs = {n: (mw @ arm.data.bones[n].head_local, mw @ arm.data.bones[n].tail_local) for n in bones}
+    groups = {n: ob.vertex_groups.new(name=n) for n in bones}
+    for v in ob.data.vertices:
+        d = sorted(((seg_dist(v.co, *segs[n]) + 1e-4) ** -power, n) for n in bones)[-top:]
+        tot = sum(w for w, _ in d)
+        for w, n in d:
+            groups[n].add([v.index], w / tot, "REPLACE")
+    mod = ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    ob.parent = arm
+
+
+# ---------------------------------------------------------------------------------------------------
+# baked cel light for new parts (Muse look: unlit + per-corner colour). Key light from the front left
+# above (the study's light field), cool shadow side, soft terminator, a little ambient occlusion.
+# ---------------------------------------------------------------------------------------------------
+KEY = Vector((-0.36, -0.9, 0.63)).normalized()
+
+
+def hemisphere(n, k=10):
+    """k fixed directions around normal n (cosine-ish spread), deterministic."""
+    t = n.orthogonal().normalized()
+    u = n.cross(t)
+    out = []
+    for i in range(k):
+        a = 2 * math.pi * (i + 0.5) / k
+        r = 0.75 if i % 2 else 0.45
+        out.append((n * math.sqrt(1 - r * r) + (t * math.cos(a) + u * math.sin(a)) * r).normalized())
+    return out
+
+
+def bake_cel(ob, base, shadow_tint=(0.68, 0.71, 0.86), occluders=(), ao_reach=0.06, ao_floor=0.62):
+    """Per-corner colour = base x two-tone key light (soft terminator) x ambient occlusion."""
+    from mathutils.bvhtree import BVHTree
+    me = ob.data
+    if "Col" not in me.color_attributes:
+        me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    col = me.color_attributes["Col"]
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = [BVHTree.FromObject(o, dg) for o in (ob, *occluders)]
+    base = hexrgb(base) if isinstance(base, str) else base
+    vert_light = {}
+    for v in me.vertices:
+        n = v.normal
+        p = v.co + n * 0.0015
+        free = 0
+        dirs = hemisphere(n)
+        for d in dirs:
+            if all(tr.ray_cast(p, d, ao_reach)[0] is None for tr in trees):
+                free += 1
+        ao = ao_floor + (1 - ao_floor) * free / len(dirs)
+        shadowed = any(tr.ray_cast(p, KEY, 0.3)[0] is not None for tr in trees)
+        lam = n.dot(KEY)
+        t = max(0.0, min(1.0, (lam + 0.02) / 0.22))
+        t = t * t * (3 - 2 * t) * (0.25 if shadowed else 1.0)
+        vert_light[v.index] = (t, ao, n.z)
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            t, ao, nz = vert_light[me.loops[li].vertex_index]
+            up = 0.94 + 0.06 * max(0.0, nz)
+            c = [base[i] * (shadow_tint[i] + (1 - shadow_tint[i]) * t) * ao * up for i in range(3)]
+            col.data[li].color = (*c, 1.0)
+
+
+def unlit(name, ob):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    attr = nt.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Col"
+    emit = nt.nodes.new("ShaderNodeBackground")      # the glTF exporter writes Background as KHR_materials_unlit
+    nt.links.new(attr.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(emit.outputs["Background"], out.inputs["Surface"])
+    ob.data.materials.append(m)
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------
+# export
+# ---------------------------------------------------------------------------------------------------
+def export(objs, arm):
+    # shape-key clips left active by the glTF import (Blink) go onto NLA tracks, or the NLA export drops them
+    for ob in objs.values():
+        sk = ob.data.shape_keys
+        ad = sk.animation_data if sk else None
+        if ad and ad.action and not ad.nla_tracks:
+            t = ad.nla_tracks.new()
+            t.name = ad.action.name.split("_")[0]
+            t.strips.new(t.name, int(ad.action.frame_range[0]), ad.action)
+            ad.action = None
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    for o in list(objs.values()) + [arm]:
+        o.select_set(True)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(OUT), export_format="GLB", use_selection=True,
+                              export_animations=True, export_animation_mode="NLA_TRACKS", export_morph=True)
+
+
+def rename_rig(arm):
+    arm.name = "Rinne Rig"
+    arm.data.name = "Rinne Rig"
+
+
+def main():
+    objs, refs, arm = load()
+    restyle_eyes(objs["Eyes"], objs["Eyelids"])
+    soften_lips(objs["Head"])
+    scale_head(objs)
+    blouse = form_mesh("Blouse")
+    skin(blouse, arm, ["hips", "spine", "chest", "neck", "shoulder.L", "shoulder.R"])
+    unlit("Snow blouse", blouse)
+    bake_cel(blouse, "#f3f4f8", occluders=[objs["Shoulders"], objs["Head"]])
+    objs["Blouse"] = blouse
+    rename_rig(arm)
+    export(objs, arm)
+    print("RINNE", OUT, sum(len(o.data.polygons) for o in objs.values()), "faces")
+
+
+main()

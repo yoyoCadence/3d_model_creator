@@ -736,7 +736,17 @@ Artifact 發布狀態（2026-12-02）：
       v21 原檔用 8 位元權重／16 位元索引壓到 5.9 MB，Blender 重新匯出會變回一般格式，所以遊戲版仍是 7.3 MB。
       後腦近拍：玩家版、對手版都保留分線；`kurumi_check` 全部通過（射擊 34、蓄力 75、七之彈貫穿 2 名各 30、當精英對手會射擊、選角卡片不需捲動）
 
+60. [x] 段落 70：**原創女角「霜月璃音」R1**（使用者：比照 Muse 狂三的做法與精細度做原創女角；選 A 霜月法師、共用 Muse 母模、胸部約三倍）
+    - 設定、色票、分輪計畫與限制：[art/original/rinne/README.md](../art/original/rinne/README.md)；概念圖由本機 LCM 生成（FLUX Space 匿名額度用完）
+    - `blender/rinne/build_rinne.py`：從狂三 v23 Pocket 只留通用母模（頭骨、眼、眼皮、耳、頸肩、手、腿、骨架、動作），
+      眼睛改冰藍（移除時鐘刻度、兩眼同款虹膜）、眉改銀灰、睫毛改深石板色、唇色改柔和玫瑰色、頭部 95%（約 7 頭身、成年比例），
+      沙漏人台（超橢圓截面放樣）＋胸型約母模三倍體積（`BUST`），新零件以 `bake_cel()` 烘焙光影進頂點色（無光照材質，和 Muse 一致）
+    - 產出：`art/original/rinne/r1/Rinne-r1.glb`（57,620 面）、`Rinne-r1-Board.jpg`
+    - 重現：`blender -b --python-exit-code 1 -P blender/rinne/build_rinne.py -- art/muse/studies/kurumi-v23/Kurumi-v23-Pocket.glb art/original/rinne/r1/Rinne-r1.glb`
+    - 下一輪：R2 頭髮 → R3 服裝 → R4 烘焙／LOD／進遊戲 → R5 臉型重塑與驗收
+
 待辦（下一步建議）：
+- 原創女角璃音 R2（頭髮），見 art/original/rinne/README.md
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
