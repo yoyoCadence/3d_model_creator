@@ -473,7 +473,11 @@ def main():
     objs["Blouse"] = blouse
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import hair
+    import outfit
+    objs.update(outfit.build(objs, arm, {"skin": skin, "bake_cel": bake_cel, "unlit": unlit}))
     objs.update(hair.build(objs, arm, unlit))
+    # the base's bare shoulders are now fully covered by collar, blouse and sleeves: used for fitting only
+    bpy.data.objects.remove(objs.pop("Shoulders"), do_unlink=True)
     arm.data.pose_position = "POSE"
     rename_rig(arm)
     export(objs, arm)

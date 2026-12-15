@@ -60,7 +60,8 @@ def sph(azim, elev):
 class Body:
     def __init__(self, objs):
         dg = bpy.context.evaluated_depsgraph_get()
-        self.trees = [BVHTree.FromObject(objs[n], dg) for n in ("Head", "Ears", "Shoulders", "Blouse")]
+        names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Sleeve L", "Sleeve R")
+        self.trees = [BVHTree.FromObject(objs[n], dg) for n in names if n in objs]
         self.head = self.trees[0]
         self.top = max(v.co.z for v in objs["Head"].data.vertices)
         self.center = Vector((0.001, -0.012, self.top - 0.058))      # middle of the cranium
