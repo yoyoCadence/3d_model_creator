@@ -39,7 +39,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換配色＋松樹＋冰晶，`theme` 寫進 JSON） |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
-| 原創女角 霜月璃音 | `blender/rinne/build_rinne.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md` |
+| 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`）→ 母檔；`game.py` → 遊戲版 | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
 | 四種新風格（程序化） | `build_chibi.py`／`build_mecha.py`／`build_voxel.py`／`build_ink.py` | `--char pudding|cocoa`、`ironhawk|nightowl`、`cuberanger|witch`、`mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
