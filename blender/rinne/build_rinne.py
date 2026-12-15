@@ -238,13 +238,20 @@ def scale_head(objs):
 #    the study's volume. It is the base layer of her blouse (R3 tailors collar, buttons and sleeves on it).
 # ---------------------------------------------------------------------------------------------------
 # station: z, half width, front (y), back (y)   (Blender: front = -Y, model 1.0 tall)
+# Proportion standard (user, 2026-12-15): Rias Gremory's figures as fan databases list them - 172 cm,
+# B99 / W58 / H90 - taken as ratios to height (0.576 / 0.337 / 0.523). The form is tuned so the tape
+# measures (convex-hull perimeter of a ring) hit those ratios: see measure_form().
 STATIONS = [
-    (0.500, 0.100, -0.056, 0.058), (0.550, 0.101, -0.060, 0.057), (0.600, 0.082, -0.060, 0.038),
-    (0.640, 0.058, -0.058, 0.018), (0.680, 0.066, -0.064, 0.012), (0.720, 0.076, -0.068, 0.012),
-    (0.755, 0.080, -0.066, 0.012), (0.785, 0.078, -0.060, 0.009), (0.805, 0.055, -0.052, 0.002),
+    (0.500, 0.098, -0.056, 0.058), (0.550, 0.099, -0.060, 0.057), (0.600, 0.082, -0.060, 0.038),
+    (0.640, 0.0625, -0.060, 0.020), (0.680, 0.069, -0.064, 0.012), (0.720, 0.080, -0.068, 0.012),
+    (0.755, 0.082, -0.066, 0.012), (0.785, 0.078, -0.060, 0.009), (0.805, 0.055, -0.052, 0.002),
     (0.818, 0.032, -0.044, -0.004),
 ]
-BUST = dict(x=0.040, z=0.722, depth=0.030, sx=0.034, up=0.040, down=0.038)  # ~3x the study's bust volume
+BUST = dict(x=0.046, z=0.722, depth=0.074, sx=0.052, up=0.060, down=0.050, bridge=0.6)
+PROPORTION = dict(height=0.973, bust=0.576, waist=0.337, hip=0.523)   # targets (ratio to body height)
+# command-line override for trying shapes: ... -- <src> <out> --bust depth=0.04,sx=0.038
+if "--bust" in argv:
+    BUST.update({k: float(v) for k, v in (kv.split("=") for kv in argv[argv.index("--bust") + 1].split(","))})
 
 
 def station(z):
@@ -257,12 +264,20 @@ def station(z):
 
 
 def bust_bump(x, z):
+    """Forward fullness of the bust at (x, z): an ellipsoid cap per side (round, not conical), a short soft
+    tail past its rim so the blouse eases back into the torso, and fabric bridging between the two sides."""
     B = BUST
     dz = z - B["z"]
-    gz = math.exp(-(dz / (B["up"] if dz > 0 else B["down"])) ** 2)
+    rz = B["up"] if dz > 0 else B["down"]
     ax = abs(x)
-    gx = math.exp(-((ax - B["x"]) / B["sx"]) ** 2) if ax > B["x"] else 0.86 + 0.14 * (ax / B["x"]) ** 2
-    return B["depth"] * gz * gx
+    dx = 0.0 if ax < B["x"] else ax - B["x"]
+    r2 = (dx / B["sx"]) ** 2 + (dz / rz) ** 2
+    cap = max(0.0, 1 - r2) ** 0.62
+    tail = 0.18 * math.exp(-((math.sqrt(r2) - 1) / 0.28) ** 2) if r2 > 1 else 0.18 + 0.82 * cap
+    g = max(cap, tail)
+    if ax < B["x"]:                       # between the two sides the blouse spans across
+        g *= B["bridge"] + (1 - B["bridge"]) * (ax / B["x"]) ** 2
+    return B["depth"] * g
 
 
 def form_mesh(name, inflate=0.0, rows=None, segs=72):
@@ -295,6 +310,36 @@ def form_mesh(name, inflate=0.0, rows=None, segs=72):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def hull_perimeter(pts):
+    pts = sorted(set(pts))
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    h = lo[:-1] + up[:-1]
+    return sum(math.dist(h[i], h[(i + 1) % len(h)]) for i in range(len(h)))
+
+
+def measure_form(ob):
+    """Tape measures of the form as ratios to body height (a tape spans the hollows: convex hull)."""
+    rings = {}
+    for v in ob.data.vertices:
+        rings.setdefault(round(v.co.z, 4), []).append((v.co.x, v.co.y))
+    per = {z: hull_perimeter(p) / PROPORTION["height"] for z, p in rings.items()}
+    pick = lambda lo, hi, f: f((r, z) for z, r in per.items() if lo <= z <= hi)
+    out = {"bust": pick(0.69, 0.76, max), "waist": pick(0.61, 0.68, min), "hip": pick(0.50, 0.60, max)}
+    print("RINNE tape", {k: f"{r:.3f} (target {PROPORTION[k]}) @z{z:.3f}" for k, (r, z) in out.items()})
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -420,6 +465,7 @@ def main():
     soften_lips(objs["Head"])
     scale_head(objs)
     blouse = form_mesh("Blouse")
+    measure_form(blouse)
     skin(blouse, arm, ["hips", "spine", "chest", "neck", "shoulder.L", "shoulder.R"])
     unlit("Snow blouse", blouse)
     bake_cel(blouse, "#f3f4f8", occluders=[objs["Shoulders"], objs["Head"]])
