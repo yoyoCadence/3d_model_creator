@@ -1,0 +1,32 @@
+{
+  "full": {
+    "v29": {
+      "outerMAE": 12.323,
+      "maskIoU": 0.72
+    },
+    "v30": {
+      "outerMAE": 4.456,
+      "maskIoU": 0.7645
+    }
+  },
+  "rear": {
+    "v29": {
+      "outerMAE": 10.304,
+      "maskIoU": 0.7445
+    },
+    "v30": {
+      "outerMAE": 6.671,
+      "maskIoU": 0.7529
+    }
+  },
+  "profilebody": {
+    "v29": {
+      "outerMAE": 10.189,
+      "maskIoU": 0.637
+    },
+    "v30": {
+      "outerMAE": 6.866,
+      "maskIoU": 0.6694
+    }
+  }
+}
