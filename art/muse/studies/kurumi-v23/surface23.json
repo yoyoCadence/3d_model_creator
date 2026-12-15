@@ -1,0 +1,30 @@
+{
+  "Pocket": {
+    "poses": 121,
+    "faces": 2151,
+    "minNormalDot": 0.7317873945056012,
+    "anchors": 48,
+    "maxGap": 0.0
+  },
+  "Mini": {
+    "poses": 121,
+    "faces": 3212,
+    "minNormalDot": 0.6071550089793945,
+    "anchors": 48,
+    "maxGap": 1.862645149230957e-09
+  },
+  "Lite": {
+    "poses": 121,
+    "faces": 5916,
+    "minNormalDot": 0.7438451232595076,
+    "anchors": 48,
+    "maxGap": 1.2417634281947088e-09
+  },
+  "HQ": {
+    "poses": 121,
+    "faces": 11984,
+    "minNormalDot": 0.7599893554482376,
+    "anchors": 48,
+    "maxGap": 2.4835268563894175e-09
+  }
+}
