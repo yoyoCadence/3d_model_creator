@@ -299,6 +299,31 @@ export const SKILLS = {
     },
   },
 
+  // kurumi: 刻々帝・七之彈 (the seventh bullet) - a slow golden shot that stops time for everyone it passes
+  // through: each is frozen where they stand for 2.5 s, a clock dial at their feet
+  kurumi: {
+    name: '刻々帝・七之彈', cd: 9, clip: 'move', speed: 1.1, dur: 0.75, range: 13,
+    run(g, f) {
+      const t = g.skillTarget(f, 14), yaw = t ? Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z) : f.yaw, d = fwd(yaw);
+      const from = f.a.bonePos('handR', 0.6).addScaledVector(d, 0.15), hit = new Set();
+      from.y = Math.max(from.y, f.pos.y + f.a.height * 0.5);
+      g.events.push({ type: 'shoot', kind: 'tracer', team: f.team, at: from.clone() });
+      g.fx.sparks(from, '#ffd27a', 20, 0.8);
+      g.fx.shoot(from, d, { kind: 'orb', color: '#ffd27a', fixedSpeed: 12, scale: 1.6 }, 15, (p) => {
+        if (g.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
+        for (const o of g.opponents(f)) {
+          if (hit.has(o) || Math.hypot(o.pos.x - p.x, o.pos.z - p.z) > o.a.radius + 0.5 || Math.abs(o.pos.y - f.pos.y) > 2) continue;
+          hit.add(o);
+          g.skillHit(f, o, d, 30, { stun: 2.5, stunColor: '#ffd27a' });
+          const at = o.pos.clone().setY(o.pos.y + 0.05);
+          g.fx.decal(at, o.a.radius + 0.55, 2.5, '#ffd27a', { ring: true, opacity: 0.7 });
+          g.fx.shockwave(at, o.a.radius + 0.7, 0.3, '#ffd27a');
+        }
+        return null;
+      });
+    },
+  },
+
   // qinglian: the lotus umbrella - a spinning sweep that throws everyone close back, then for two seconds
   // turns aside every shot fired at her
   qinglian: {

@@ -150,8 +150,10 @@ export class Actor {
     return new Actor(await loadModel(url, onProgress), spec, scale);
   }
 
+  // spec.scale: a model built at another size (the Muse Kurumi is modelled 1 m tall)
   constructor(gltf, spec, scale = 1) {
     this.spec = spec;
+    scale *= spec.scale || 1;
     this.root = new THREE.Group();  // position = feet, rotation.y = facing (glTF front is +Z)
     this.root.rotation.order = 'YXZ';  // yaw first, then a knock-down tilt about the body's own x axis
     this.model = cloneSkinned(gltf.scene);
@@ -177,7 +179,8 @@ export class Actor {
     this.anim = new Animator(this.model, gltf.animations);
     this.springs = new SpringBones(this.model);
     // signature move = the clip that is not one of the shared ones (Attack, Thrust, Shoot, Cast, ...)
-    this.move = gltf.animations.find((c) => !BASE_CLIPS.includes(c.name)) || null;
+    // (Blink is a face clip, not a move: the Muse Kurumi carries one)
+    this.move = gltf.animations.find((c) => !BASE_CLIPS.includes(c.name) && c.name !== 'Blink') || null;
     const walk = this.anim.clip('Walk'), run = this.anim.clip('Run');
     const walkStride = LOCO.Walk * this.leg, runStride = LOCO.Run * this.leg;
     const natWalk = walk ? walkStride / walk.duration : 1.4, natRun = run ? runStride / run.duration : 3;

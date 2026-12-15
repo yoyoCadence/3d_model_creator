@@ -27,6 +27,9 @@ export const ROSTER = [
   { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/models/voxel/witch.glb', shading: 'pbr' },
   { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/models/ink/mobai.glb', lod: 'assets/models/ink/mobai_lod1.glb', shading: 'ink' },
   { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink' },
+  // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from
+  // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
+  { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58 },
 ];
 
 // three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
@@ -88,6 +91,7 @@ const MOVES = {
   anvil: ['戰錘重擊', 'melee'], verdant: ['自然法球', 'ranged'], sora: ['風之箭', 'ranged'], kai: ['烈焰突刺', 'melee'],
   pudding: ['甜點迴旋', 'spin'], cocoa: ['巧克力斬', 'melee'], ironhawk: ['光束步槍', 'ranged'], nightowl: ['狙擊', 'ranged'],
   cuberanger: ['方塊揮砍', 'melee'], witch: ['藥水投擲', 'ranged'], mobai: ['墨劍', 'melee'], qinglian: ['傘舞', 'spin'],
+  kurumi: ['古式短槍', 'ranged'],
 };
 for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
 for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), shown on the select card

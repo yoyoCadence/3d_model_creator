@@ -38,6 +38,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
 | 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點） |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
+| Muse 狂三遊戲版 | `blender/muse_game.py` | 從 v13 重建包的 `Kurumi-Editable.blend` 減面＋加遊戲動作與燧發槍（指令見 PROGRESS 第 56 項）；同人研究，只限私人原型 |
 | 四種新風格（程序化） | `build_chibi.py`／`build_mecha.py`／`build_voxel.py`／`build_ink.py` | `--char pudding|cocoa`、`ironhawk|nightowl`、`cuberanger|witch`、`mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
