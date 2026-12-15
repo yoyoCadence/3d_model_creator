@@ -25,6 +25,11 @@ Khronos glTF Validator 回報零錯誤及零警告。Three.js 驗證 19 骨架�
 
 相似度仍未達參考圖。眼周表情、瀏海與鬢髮的銜接、側面帽飾的布褶仍有可見差距。GLB 約 22 萬三角面，手機 Muse 效能與照明留待實機驗證。
 
+## 時崎狂三 v13 遊戲版
+
+從 v13 重建包產出、加上遊戲動作與燧發槍的版本，給「餘燼遺跡」使用：[玩家版 GLB](../assets/models/muse/kurumi-game.glb)（約 10.7 萬面）、[對手版 GLB](../assets/models/muse/kurumi-game_lod1.glb)。
+製程見 `blender/muse_game.py` 與 [進度第 56 項](PROGRESS.md)。授權限制同上，只用於私人原型。
+
 ## 共同匯入方式
 
 把完整 `gltf.scene` 掛到 Three.js 角色容器，再對整個場景建立 AnimationMixer。GLB 內嵌材質。用現有場景容器調整方向與縮放，從 `gltf.animations` 讀取實際 clip 名稱。

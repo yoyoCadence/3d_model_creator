@@ -14,6 +14,7 @@ CHARS = [
     "blender/anvil", "blender/verdant", "anime-blender/sora", "anime-blender/kai",
     "chibi/pudding", "chibi/cocoa", "mecha/ironhawk", "mecha/nightowl",
     "voxel/cuberanger", "voxel/witch", "ink/mobai", "ink/qinglian",
+    "muse/kurumi-game=kurumi",  # render name = game id when they differ
 ]
 CROP = (75, 30, 405, 470)  # from the 480x600 studio render: the figure, head to feet
 SIZE = (180, 240)
@@ -23,10 +24,11 @@ def main():
     out = ROOT / "site/img/cards"
     out.mkdir(parents=True, exist_ok=True)
     for c in CHARS:
+        c, _, card = c.partition("=")
         tool, name = c.split("/")
         im = Image.open(ROOT / f"assets/renders/{tool}/{name}_studio_three_quarter.png").convert("RGB")
-        im.crop(CROP).resize(SIZE, Image.LANCZOS).save(out / f"{name}.jpg", quality=80)
-        print(out / f"{name}.jpg")
+        im.crop(CROP).resize(SIZE, Image.LANCZOS).save(out / f"{card or name}.jpg", quality=80)
+        print(out / f"{card or name}.jpg")
 
 
 if __name__ == "__main__":

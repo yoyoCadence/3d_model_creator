@@ -646,6 +646,32 @@ Artifact 發布狀態（2026-12-02）：
     - 測試（`witch_check`）：星環站著 −12、站空隙 0、跳過 0、朝她閃避 0；毒池站著 3 秒 −30（舊數值）、走開 0；貼身 4 秒內瞬移到 7 m 外；暴怒雙環
     - 截圖 `assets/renders/game/witch.png`（星環擴散＋三個毒池）
 
+56. [x] 段落 65：**時崎狂三（Muse 研究版）加入遊戲，第 13 位可操作角色**
+    - 來源：另一位 agent 的 Muse 狂三。**v14–v19 的成品 GLB 沒有進 repo**（各版重建包只有補丁腳本，依賴未提交的 `Kurumi-v18-*.glb` 等），
+      repo 內能完整重建的最新版是 **v13**（`art/muse/studies/kurumi-v13/Kurumi-v13-Rebuild.zip` 內含原始碼、三視圖與基本身體）
+    - 重建：Ubuntu 的 Blender 4.0.2 即可（原紀錄為 4.3.2），40 秒得到精細版 1,077,377 面、Lite 300,274 面，與原紀錄一致；外觀與 v13 對照圖相符
+    - 遊戲版 `blender/muse_game.py`（從 v13 工作檔 `Kurumi-Editable.blend` 產出，不改寫工作檔）：
+      - 減面沿用 Muse v14 Pocket 的各部位比例（臉、眼、有形狀鍵的網格保留，42 片瀏海先合併，虹膜格點減半）→ 玩家版 107,289 面 5.1 MB；
+        對手版再降一級、貼圖 1024 → 61,050 面 3.2 MB（皆 JPEG 貼圖，原本 PNG 但沒用到透明）
+      - 骨架本來就是本 repo 的 19 骨命名、正面 −Y → 直接套 `build_character.py` 的 Walk／Run／Jump／Hit；保留她自己的 Idle／Wave／Blink（眨眼形狀鍵）
+      - 新招式 `Pistol`（命中影格 12）：單手舉起古式短槍瞄準、後座力；右手骨上加一把低面數燧發槍（鋼管＋金環＋木握把）
+      - 模型本身 1 m 高，遊戲用 ROSTER `scale: 1.58`（`Actor` 支援 `spec.scale`）
+    - 遊戲：招式「古式短槍」（遠程，`RANGED.Pistol` 金色子彈）；E 技能 **刻々帝・七之彈**（金色慢速子彈貫穿整條線，30 傷害，被打中的對手時間停止 2.5 秒、腳下出現時鐘環）；
+      也會以對手（含精英）身分出現；選角畫面改 7 欄（13 名角色在 1100×680 仍不需捲動）；選角卡片 `site/img/cards/kurumi.jpg`
+    - 修正：`Actor` 把第一個非共用動作當招式 → 狂三的 `Blink` 會被誤認，改成排除 `Blink`
+    - 測試（`kurumi_check`）：載入 2.3 秒、身高 1.58 m、招式 `Pistol`、眨眼網格 2；一般射擊 34、蓄力 75、七之彈貫穿兩名各 30 並暫停；
+      當對手時能射擊；機器人用狂三整局兩場都通關
+    - **授權**：這是《約會大作戰》角色的同人相似度研究（Muse 文件已註明尚未取得商用授權），只放在這個私人原型裡，不可作為商用預設
+    - 重現：
+      ```bash
+      mkdir k13 && cd k13 && unzip -q ../art/muse/studies/kurumi-v13/Kurumi-v13-Rebuild.zip
+      blender -b -t 4 --python-exit-code 1 -P source/finish.py -- source/inputs master
+      blender -b master/Kurumi-Editable.blend --python-exit-code 1 -P ../blender/muse_game.py -- source ../assets/models/muse/kurumi-game.glb player
+      blender -b master/Kurumi-Editable.blend --python-exit-code 1 -P ../blender/muse_game.py -- source ../assets/models/muse/kurumi-game_lod1.glb lod1
+      ```
+    - 未做：v14 的日系材質烘焙（`bake.py`，需要編譯 `light.cpp`）與 v15–v19 的身形、表情改動；若之後把 v19 Pocket GLB 提交進 repo，
+      因骨架相同，可改從 GLB 匯入再加同一組動作（注意 glTF 匯入後骨頭軸向會變，key_rot 的手臂換算要重新確認）
+
 待辦（下一步建議）：
 - 第二張場景，或更多首領招式
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
