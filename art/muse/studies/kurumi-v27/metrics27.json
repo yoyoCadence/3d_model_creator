@@ -1,0 +1,90 @@
+{
+  "Pocket": {
+    "bytes": 6962100,
+    "triangles": 151573,
+    "calls": 40,
+    "sha256": "a4a4dad035c704faebbf94ac5fddef6f62a03ae57c8bc9bf81f4150842e416eb",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v26": {
+      "tailSpanBelowY082": 0.48219,
+      "bowSpan": 0.12948
+    },
+    "v27": {
+      "tailSpanBelowY082": 0.42085,
+      "bowSpan": 0.14917
+    }
+  },
+  "Mini": {
+    "bytes": 9899048,
+    "triangles": 221538,
+    "calls": 40,
+    "sha256": "4b0a56161eb8e0ee9195f2f3113d9c678724443134e4a9b189995625718bf6b7",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v26": {
+      "tailSpanBelowY082": 0.48219,
+      "bowSpan": 0.12943
+    },
+    "v27": {
+      "tailSpanBelowY082": 0.42085,
+      "bowSpan": 0.14912
+    }
+  },
+  "Lite": {
+    "bytes": 17101372,
+    "triangles": 399383,
+    "calls": 40,
+    "sha256": "763b8a38b8cef17ae289f42829634e657f1b496ed70f61ac9fff863fb5a21e18",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v26": {
+      "tailSpanBelowY082": 0.48208,
+      "bowSpan": 0.12967
+    },
+    "v27": {
+      "tailSpanBelowY082": 0.42096,
+      "bowSpan": 0.14941
+    }
+  },
+  "HQ": {
+    "bytes": 49333912,
+    "triangles": 1179148,
+    "calls": 40,
+    "sha256": "29540f4697060ecc0a70fff6dd1db410c09ccf3e83ce408f6093419677dfbb85",
+    "errors": 0,
+    "warnings": 0,
+    "clips": [
+      "Blink",
+      "Idle",
+      "Wave",
+      "Walk"
+    ],
+    "v26": {
+      "tailSpanBelowY082": 0.48213,
+      "bowSpan": 0.1297
+    },
+    "v27": {
+      "tailSpanBelowY082": 0.42094,
+      "bowSpan": 0.14945
+    }
+  }
+}
