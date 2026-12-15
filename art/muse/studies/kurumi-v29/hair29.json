@@ -1,0 +1,62 @@
+{
+  "Pocket": {
+    "fringeFlips": 0,
+    "maxTipLift": 0.007399082183837891,
+    "midlineGap": 0.0,
+    "sweep": {
+      "triangles": 3672,
+      "minDoubleArea": 2.881291511760558e-06,
+      "openEdges": 284
+    },
+    "ties": {
+      "triangles": 1344,
+      "minDoubleArea": 6.159792205170485e-06,
+      "openEdges": 0
+    }
+  },
+  "Mini": {
+    "fringeFlips": 0,
+    "maxTipLift": 0.0073989033699035645,
+    "midlineGap": 0.0,
+    "sweep": {
+      "triangles": 5292,
+      "minDoubleArea": 2.0297276431661695e-06,
+      "openEdges": 336
+    },
+    "ties": {
+      "triangles": 1344,
+      "minDoubleArea": 6.159792205170485e-06,
+      "openEdges": 0
+    }
+  },
+  "Lite": {
+    "fringeFlips": 0,
+    "maxTipLift": 0.00739741325378418,
+    "midlineGap": 0.0,
+    "sweep": {
+      "triangles": 9396,
+      "minDoubleArea": 5.31866683499743e-07,
+      "openEdges": 440
+    },
+    "ties": {
+      "triangles": 3456,
+      "minDoubleArea": 2.3771199150975045e-06,
+      "openEdges": 0
+    }
+  },
+  "HQ": {
+    "fringeFlips": 0,
+    "maxTipLift": 0.0073999762535095215,
+    "midlineGap": 0.0,
+    "sweep": {
+      "triangles": 18576,
+      "minDoubleArea": 2.2488887645386124e-07,
+      "openEdges": 604
+    },
+    "ties": {
+      "triangles": 3456,
+      "minDoubleArea": 2.3771199150975045e-06,
+      "openEdges": 0
+    }
+  }
+}
