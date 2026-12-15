@@ -4,6 +4,8 @@
 
 ## 已完成
 
+- 狂三 [v26 動漫光影](../art/muse/studies/kurumi-v26/) 已驗證分割與三組滑桿。遊戲接入需要 luster.js 和 field.js。下一步確認轉檔後髮絲 UV、髮影位置與真機耗時。
+
 - 狂三 [v25 光影與即時對照](../art/muse/studies/kurumi-v25/) 沿用 v24 GLB，分割畫面已驗證。遊戲接入需 luster.js。下一步檢查轉檔後材質名稱和實機效能。
 
 - 狂三 [v24 Pocket 和全身對照](../art/muse/studies/kurumi-v24/) 已回讀，新增髮束、玫瑰外瓣、拇指甲及第二層花邊。下一步檢查揮手與轉身時髮尾、袖口的間距及手機效能。
