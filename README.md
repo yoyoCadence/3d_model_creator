@@ -4,7 +4,7 @@
 
 ## Muse 夥伴作品集
 
-時崎狂三為非官方、非營利粉絲創作。[中英文聲明與 v22 模型](art/muse/studies/kurumi-v22/) · [v21 模型](art/muse/studies/kurumi-v21/) · [v20 模型](art/muse/studies/kurumi-v20/) · [v19 Pocket](art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb)
+時崎狂三為非官方、非營利粉絲創作。[中英文聲明與 v23 模型](art/muse/studies/kurumi-v23/) · [v22 模型](art/muse/studies/kurumi-v22/) · [v21 模型](art/muse/studies/kurumi-v21/) · [v20 模型](art/muse/studies/kurumi-v20/) · [v19 Pocket](art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb)
 
 **當前任務**　[先精修狂三 v5，再由通過版提煉新圖製程](docs/muse-base/README.md) · [v5 原件與參考圖](art/muse/studies/kurumi-v5/)（未通過）
 
