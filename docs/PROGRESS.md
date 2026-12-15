@@ -3,6 +3,7 @@
 > 每個段落完成 → 更新本檔 → 開 PR → merge。接手者從「下一步」開始。
 
 ## 已完成
+- 狂三 [v20 Pocket 與髮束重建](../art/muse/studies/kurumi-v20/) 已回讀，保留 v19，遊戲端整合和實機待驗。
 - 狂三 v19 的 [Pocket GLB](../art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb) 已補上。[非官方粉絲創作、非營利聲明](../art/muse/studies/kurumi-v19/README.md)。
 - 狂三 v19 已回測五項表情控制及窄體型揮手側腰，待上眼瞼、髮束及實機驗收。[回讀與重建](muse-base/runs/kurumi-v19.md)。
 - [x] 加入 Muse 作品集。茶杯夥伴 v2 收錄完成資產，時崎狂三 v4 收錄參考圖對照與相似度限制。見 [Muse 夥伴作品集](muse_companions.md)。
