@@ -8,8 +8,8 @@
   launches an ice bolt at the hit frame (viewer.js RANGED.Frost)
 - a crescent staff in the right hand (riding the hand bone; shaft along the fingers so the crescent leads
   the thrust)
-- `lod1` (opponents): hair and outfit pieces decimated to half; the face, eyelids and hands keep their
-  shape keys and detail
+- `lod1` (opponents): hair sheets and skirts to 32 %, other outfit pieces to 45 %; the face, eyelids and
+  hands keep their shape keys and detail
 """
 from __future__ import annotations
 
@@ -44,7 +44,8 @@ if LOD1:
             continue
         bpy.context.view_layer.objects.active = ob
         m = ob.modifiers.new("Game LOD", "DECIMATE")
-        m.ratio = 0.5
+        dense = ob.name.startswith(("Bangs", "Back hair", "Hair mass", "Side locks", "Braid", "Skirt", "Petticoat", "Capelet"))
+        m.ratio = 0.32 if dense else 0.45
         m.use_collapse_triangulate = True
         bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0)
         bpy.ops.object.modifier_apply(modifier=m.name)
