@@ -103,8 +103,8 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 
 // the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look)
 export const LEVELS = {
-  ember: { name: '餘燼遺跡', file: 'assets/level/level' },
-  frost: { name: '霜月古城', file: 'assets/level/frost' },
+  ember: { name: '餘燼遺跡', file: 'assets/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
+  frost: { name: '霜月古城', file: 'assets/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -440,6 +440,14 @@ export class Game {
     obj.frustumCulled = false;
     this.scene.add(obj);
     this.snow = { obj, sp };
+  }
+
+  // ice spray behind anyone sliding fast on a frozen puddle
+  _skid(c, dt) {
+    if (!c.onIce || !c.alive || c.vel.x ** 2 + c.vel.z ** 2 < 6) { c.skidT = 0; return; }
+    if ((c.skidT = (c.skidT || 0) + dt) < 0.09) return;
+    c.skidT = 0;
+    this.fx.sparks(c.pos.clone().setY(c.pos.y + 0.08), '#eef7ff', 4, 0.35, { dust: true });
   }
 
   _snowStep(dt) {
@@ -1320,6 +1328,7 @@ export class Game {
       if (e.mark && (!e.alive || e.state !== 'charge' && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
     p.wardT = Math.max(0, (p.wardT || 0) - dt);
+    for (const c of [p, ...this.enemies]) this._skid(c, dt);
     for (const T of this.timers) if (!T.done && (T.t -= dt) <= 0) { T.done = true; if (T.run === this.run) T.fn(); }
     this.timers = this.timers.filter((T) => !T.done);
     // (a zone may start another - a potion landing makes a pool: collect into a fresh list so none is lost)
