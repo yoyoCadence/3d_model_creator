@@ -29,7 +29,8 @@ export const ROSTER = [
   { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink' },
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from
   // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
-  { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58 },
+  { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
+    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v19），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
 ];
 
 // three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)

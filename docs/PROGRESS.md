@@ -706,6 +706,22 @@ Artifact 發布狀態（2026-12-02）：
     - 介面：第一波橫幅加「小心結冰的水窪」；場景按鈕的提示文字說明場景特色；勝利橫幅依場景（遺跡重歸平靜／古城重歸寧靜）
     - 測試（`ice_check`）：冰面 7 片；`onIce` 在冰上 true、冰上方 1 m（跳起）false、旁邊 false、通道外 true；機器人：鐵砧通關、カイ輸巫后（差 7 血）
 
+59. [x] 段落 69：**狂三換成 Muse v19**（使用者提交 `art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb`，#86）
+    - `muse_game.py` 吃 GLB 模式：玩家版不減面 127,893 面 6.9 MB；v19 自帶的 Walk 保留，加上 Run／Jump／Hit／Pistol 與燧發槍
+    - 對手版（lod1）原本只能 6.1 MB／10.6 萬面：v19 多數網格帶「身形滑桿」形狀鍵（Shoulders／Frame／Waist／Skirt／Cuff／Calf…），
+      有形狀鍵的網格不能減面。實際只有眼皮的 Blink 被動作驅動 → lod1 先把**沒有動作驅動的形狀鍵**以目前數值烘進網格再減面
+      （頭飾 0.3、其他 0.45；眼睛與眼皮不動）→ **73,065 面、3.6 MB**，外觀和玩家版幾乎一樣
+    - v19 是無光照材質（KHR_materials_unlit → MeshBasicMaterial）：受擊閃白、染色 shader 掛勾一樣能用（MeshBasic 也有 `outgoingLight`／`opaque_fragment`）；
+      在霜月古城的夜色裡也不會過亮（深色服裝）
+    - 選角資訊列加「非官方粉絲作品」，滑鼠移上去顯示完整聲明（`noteLong`，ROSTER）
+    - 測試（`kurumi_check`）：載入 2.3 秒、身高 1.58、招式 Pistol、眨眼網格 2；一般 34、蓄力 75、七之彈貫穿兩名各 30 並停住；當精英對手會射擊；
+      選角卡片 1100×680 仍不需捲動；工作室截圖與卡片圖重拍
+    - 重現：
+      ```bash
+      blender -b -P blender/muse_game.py -- art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb assets/models/muse/kurumi-game.glb player
+      blender -b -P blender/muse_game.py -- art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb assets/models/muse/kurumi-game_lod1.glb lod1
+      ```
+
 待辦（下一步建議）：
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

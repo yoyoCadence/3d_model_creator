@@ -8,7 +8,8 @@ gives master/Kurumi-Editable.blend). This script never saves over it.
   blender -b -P blender/muse_game.py -- <Kurumi-vNN-Pocket.glb> <out.glb> [player|lod1]   (a finished Muse GLB)
 
 A finished Muse GLB (v14 onwards ships Pocket / Lite / Mini builds) needs no working file: `player` keeps its
-meshes as they are, `lod1` applies a generic reduction (face, eyes and shape-keyed meshes kept). glTF import
+meshes as they are, `lod1` applies a generic reduction (eyes and clip-driven shape keys kept; static
+shape-key sliders such as v19's body shape are baked into the mesh first so it can be decimated). glTF import
 gives the bones the same rest axes as the working file, so the same clips apply. Clips the GLB already has
 (v16+ ship their own Walk) are kept, not replaced; shape-key clips (Blink, expressions) stay too.
 
@@ -77,10 +78,26 @@ def sample_irises(ob, step):
     ob.data.update()
 
 
+def animated_keys(ob):
+    """Shape keys some clip drives (Blink on the eyelids); the rest are static sliders (body shape, brows, smile)."""
+    ad = ob.data.shape_keys and ob.data.shape_keys.animation_data
+    return bool(ad and (ad.action or len(ad.nla_tracks)))
+
+
+EYES = ("Eyes", "Kurumi", "Curved crimson eye", "Articulated eyelids")
+
+
 def fraction(ob):
     if FROM_GLB:  # an already reduced Muse build: only the opponents' copy is cut further
-        keep = ob.data.shape_keys or ob.name.startswith(("Eyes", "Kurumi")) or len(ob.data.polygons) < 550
-        return 1.0 if not LOD1 or keep else 0.5
+        if not LOD1 or ob.name.startswith(EYES) or animated_keys(ob) or len(ob.data.polygons) < 550:
+            return 1.0
+        if ob.data.shape_keys:  # static sliders: bake the current mix into the mesh so it can be decimated
+            mix = ob.shape_key_add(name="mix", from_mix=True)
+            co = [d.co.copy() for d in mix.data]
+            ob.shape_key_clear()
+            for v, c in zip(ob.data.vertices, co):
+                v.co = c
+        return 0.3 if len(ob.data.polygons) > 15000 else 0.45
     if ob.name == "Eyes, clock face and facial details":
         sample_irises(ob, 2)  # (the grid is 130 x 76 quads: halving is the coarsest step that fits it)
         return 1.0
