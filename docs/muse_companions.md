@@ -25,10 +25,12 @@ Khronos glTF Validator 回報零錯誤及零警告。Three.js 驗證 19 骨架�
 
 相似度仍未達參考圖。眼周表情、瀏海與鬢髮的銜接、側面帽飾的布褶仍有可見差距。GLB 約 22 萬三角面，手機 Muse 效能與照明留待實機驗證。
 
-## 時崎狂三 v13 遊戲版
+## 時崎狂三遊戲版（v19）
 
-從 v13 重建包產出、加上遊戲動作與燧發槍的版本，給「餘燼遺跡」使用：[玩家版 GLB](../assets/models/muse/kurumi-game.glb)（約 10.7 萬面）、[對手版 GLB](../assets/models/muse/kurumi-game_lod1.glb)。
-製程見 `blender/muse_game.py` 與 [進度第 56 項](PROGRESS.md)。授權限制同上，只用於私人原型。
+從 [v19 Pocket GLB](../art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb) 加上遊戲動作（Run／Jump／Hit／Pistol）與燧發槍的版本，給「餘燼遺跡」使用：
+[玩家版 GLB](../assets/models/muse/kurumi-game.glb)（127,893 面、6.9 MB）、[對手版 GLB](../assets/models/muse/kurumi-game_lod1.glb)（73,065 面、3.6 MB）。
+製程見 `blender/muse_game.py` 與 [進度第 56、59 項](PROGRESS.md)（第一版遊戲版取自 v13 重建包）。
+這是《約會大作戰》時崎狂三的非官方粉絲創作，僅供非營利的個人學習與技術研究，見 [v19 聲明](../art/muse/studies/kurumi-v19/README.md)。
 
 ## 共同匯入方式
 
