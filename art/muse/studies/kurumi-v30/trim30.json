@@ -1,0 +1,34 @@
+{
+  "Pocket": {
+    "poses": 27,
+    "flips": 0,
+    "minDoubleArea": 3.7259996031412613e-06,
+    "additionalTriangles": 1008,
+    "boundaryEdges": 792,
+    "eyelets": 36
+  },
+  "Mini": {
+    "poses": 27,
+    "flips": 0,
+    "minDoubleArea": 3.1499132074717633e-06,
+    "additionalTriangles": 1152,
+    "boundaryEdges": 936,
+    "eyelets": 36
+  },
+  "Lite": {
+    "poses": 27,
+    "flips": 0,
+    "minDoubleArea": 2.3635296702382015e-06,
+    "additionalTriangles": 1440,
+    "boundaryEdges": 1224,
+    "eyelets": 36
+  },
+  "HQ": {
+    "poses": 27,
+    "flips": 0,
+    "minDoubleArea": 1.9535213908038515e-06,
+    "additionalTriangles": 1872,
+    "boundaryEdges": 1656,
+    "eyelets": 36
+  }
+}

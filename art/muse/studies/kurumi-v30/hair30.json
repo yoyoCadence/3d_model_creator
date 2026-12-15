@@ -1,0 +1,94 @@
+{
+  "Pocket": {
+    "7/0": {
+      "flips": 0,
+      "triangles": 2026
+    },
+    "8/0": {
+      "flips": 0,
+      "triangles": 10160
+    },
+    "9/0": {
+      "flips": 0,
+      "triangles": 17298
+    },
+    "newTriangles": 1232,
+    "10/0": {
+      "flips": 0,
+      "triangles": 13466
+    },
+    "10/1": {
+      "flips": 0,
+      "triangles": 9582
+    }
+  },
+  "Mini": {
+    "7/0": {
+      "flips": 0,
+      "triangles": 3324
+    },
+    "8/0": {
+      "flips": 0,
+      "triangles": 16790
+    },
+    "9/0": {
+      "flips": 0,
+      "triangles": 21352
+    },
+    "newTriangles": 1496,
+    "10/0": {
+      "flips": 0,
+      "triangles": 15050
+    },
+    "10/1": {
+      "flips": 0,
+      "triangles": 10209
+    }
+  },
+  "Lite": {
+    "7/0": {
+      "flips": 0,
+      "triangles": 8108
+    },
+    "8/0": {
+      "flips": 0,
+      "triangles": 33482
+    },
+    "9/0": {
+      "flips": 0,
+      "triangles": 44436
+    },
+    "newTriangles": 2530,
+    "10/0": {
+      "flips": 0,
+      "triangles": 28306
+    },
+    "10/1": {
+      "flips": 0,
+      "triangles": 11990
+    }
+  },
+  "HQ": {
+    "7/0": {
+      "flips": 0,
+      "triangles": 81092
+    },
+    "8/0": {
+      "flips": 0,
+      "triangles": 129800
+    },
+    "9/0": {
+      "flips": 0,
+      "triangles": 114888
+    },
+    "newTriangles": 4620,
+    "10/0": {
+      "flips": 0,
+      "triangles": 79648
+    },
+    "10/1": {
+      "flips": 0,
+      "triangles": 34952
+    }
+  }
+}
