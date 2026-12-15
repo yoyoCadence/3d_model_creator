@@ -1,0 +1,441 @@
+"""璃音's outfit (R3a): bishop sleeves, a stand collar and button placket on the blouse, a navy underbust
+corset with silver lacing, a two-layer pleated skirt (navy over a white lace petticoat), and the shared
+base legs recoloured (white stockings, navy boots, ice-blue ribbons).
+
+Same conventions as the rest of the build: Blender metres of a 1.0-tall model, front = -Y, her left = +X;
+unlit materials with lighting baked into per-corner colour (bake_cel from build_rinne).
+"""
+from __future__ import annotations
+
+import colorsys
+import math
+
+import bmesh
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+NAVY, NAVY_DARK, SILVER, SNOW, ICE = "#25335a", "#141d36", "#cfd7e6", "#f3f4f8", "#5aa8e6"
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def srgb_to_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def lin_to_srgb(c):
+    c = max(0.0, c)
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def mesh_from(name, verts, faces):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return ob
+
+
+def ring_mesh(name, rings, closed=True, cap_ends=False):
+    """Faces between consecutive rings of equal length (lists of Vectors)."""
+    verts, faces = [], []
+    n = len(rings[0])
+    for r in rings:
+        verts.extend(r)
+    for j in range(len(rings) - 1):
+        for i in range(n if closed else n - 1):
+            a, b = j * n + i, j * n + (i + 1) % n
+            faces.append((a, b, b + n, a + n))
+    if cap_ends:
+        faces.append(tuple(range(n - 1, -1, -1)))
+        faces.append(tuple(range((len(rings) - 1) * n, len(rings) * n)))
+    return mesh_from(name, verts, faces)
+
+
+class Figure:
+    """Ray casts against the figure for tailoring (the dress form, shoulders, head)."""
+
+    def __init__(self, objs, names=("Blouse", "Shoulders", "Head")):
+        dg = bpy.context.evaluated_depsgraph_get()
+        self.trees = [BVHTree.FromObject(objs[n], dg) for n in names if n in objs]
+
+    def radius(self, axis, r):
+        rad = 0.0
+        for tr in self.trees:
+            hit = tr.ray_cast(axis + r * 0.4, -r, 0.4)
+            if hit[0] is not None:
+                rad = max(rad, (hit[0] - axis).dot(r))
+        return rad
+
+    def surface(self, p, d):
+        """First hit along d from p (or None)."""
+        best = None
+        for tr in self.trees:
+            hit = tr.ray_cast(p, d, 0.5)
+            if hit[0] is not None and (best is None or hit[3] < best[3]):
+                best = hit
+        return best
+
+
+def drape(zs, rads, slope=0.7):
+    n = len(zs)
+    env = []
+    for i in range(n):
+        e = rads[i]
+        for j in range(i + 1, n):
+            e = max(e, rads[j] - slope * abs(zs[i] - zs[j]))
+        env.append(e)
+    for i in range(1, n):
+        env[i] = max(env[i], env[i - 1])
+    return env
+
+
+# ---------------------------------------------------------------------------------------------------
+# sleeves: shoulder cap to wrist along the bones, a bishop puff on the forearm gathered into a cuff
+# ---------------------------------------------------------------------------------------------------
+def bone_points(arm, side):
+    mw = arm.matrix_world
+    b = arm.data.bones
+    return [mw @ b[f"upper_arm.{side}"].head_local, mw @ b[f"forearm.{side}"].head_local,
+            mw @ b[f"hand.{side}"].head_local]
+
+
+def sleeve(arm, side):
+    sh, el, wr = bone_points(arm, side)
+    start = sh + (sh - el).normalized() * 0.030 + Vector((-0.020 if side == "L" else 0.020, 0, 0.008))   # cap over the shoulder
+    path = []
+    n_up, n_lo = 22, 30
+    for i in range(n_up):
+        path.append(start.lerp(el, i / n_up))
+    for i in range(n_lo + 1):
+        path.append(el.lerp(wr, i / n_lo))
+    seg = 20
+    rings = []
+    total = len(path)
+    for j, c in enumerate(path):
+        s = j / (total - 1)
+        tan = (path[min(total - 1, j + 1)] - path[max(0, j - 1)]).normalized()
+        ref = Vector((0, -1, 0))
+        u = tan.cross(ref).normalized()
+        v = u.cross(tan).normalized()
+        # radius profile: shoulder cap, fitted upper arm, puff over the forearm, gathered at the wrist
+        up = s * total / n_up if j < n_up else 1.0
+        lo = 0.0 if j < n_up else (j - n_up) / n_lo
+        r = 0.031 - 0.006 * smooth(up) if j < n_up else 0.025 + 0.012 * math.sin(math.pi * min(1.0, lo / 0.9)) ** 1.4
+        if lo > 0.9:
+            r = 0.019 + 0.003 * (1 - (lo - 0.9) / 0.1)          # cuff band
+        gather = 0.0 if lo < 0.45 else 0.0022 * smooth((lo - 0.45) / 0.35) * (1 - smooth((lo - 0.9) / 0.05))
+        ring = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            fold = gather * math.sin(a * 7) + 0.0008 * math.sin(a * 3 + s * 6)
+            ring.append(c + (u * math.cos(a) + v * math.sin(a)) * (r + fold))
+        rings.append(ring)
+    # a short frill out of the cuff over the back of the hand
+    c = path[-1]
+    tan = (path[-1] - path[-2]).normalized()
+    u = tan.cross(Vector((0, -1, 0))).normalized()
+    v = u.cross(tan).normalized()
+    for t in (0.35, 0.7, 1.0):
+        ring = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            r = 0.020 + 0.012 * t + 0.003 * math.sin(a * 9) * t
+            ring.append(c + tan * (0.010 * t) + (u * math.cos(a) + v * math.sin(a)) * r)
+        rings.append(ring)
+    ob = ring_mesh(f"Sleeve {side}", rings)
+    return ob, (sh, el, wr)
+
+
+def skin_chain(ob, arm, side, joints):
+    """Sleeve weights along shoulder -> upper arm -> forearm -> hand with soft joints."""
+    sh, el, wr = joints
+    names = [f"shoulder.{side}", f"upper_arm.{side}", f"forearm.{side}", f"hand.{side}", "chest"]
+    g = {n: ob.vertex_groups.new(name=n) for n in names}
+    for v in ob.data.vertices:
+        p = v.co
+        t_up = (p - sh).dot(el - sh) / (el - sh).length_squared
+        t_lo = (p - el).dot(wr - el) / (wr - el).length_squared
+        w = {}
+        if t_up < 0.15:
+            k = smooth((0.15 - t_up) / 0.35)
+            w["chest"] = 0.35 * k
+            w[f"shoulder.{side}"] = 0.65 * k
+            w[f"upper_arm.{side}"] = 1 - k
+        elif t_lo < 0:
+            k = smooth((t_up - 0.85) / 0.3)
+            w[f"upper_arm.{side}"] = 1 - k
+            w[f"forearm.{side}"] = k
+        elif t_lo < 0.92:
+            k = smooth(0.5 - t_lo / 0.3) if t_lo < 0.15 else 0.0
+            w[f"upper_arm.{side}"] = k
+            w[f"forearm.{side}"] = 1 - k
+        else:
+            k = smooth((t_lo - 0.92) / 0.12)
+            w[f"forearm.{side}"] = 1 - k
+            w[f"hand.{side}"] = k
+        tot = sum(w.values()) or 1
+        for n, x in w.items():
+            if x > 1e-4:
+                g[n].add([v.index], x / tot, "REPLACE")
+    mod = ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    ob.parent = arm
+
+
+# ---------------------------------------------------------------------------------------------------
+# blouse details: stand collar, centre-front placket with silver buttons
+# ---------------------------------------------------------------------------------------------------
+def collar(fig):
+    """A stand collar round the neck: a band from the blouse neckline up the neck, rolled top edge."""
+    seg, rows = 48, 8
+    rings = []
+    for j in range(rows):
+        t = j / (rows - 1)
+        z = 0.800 + 0.036 * t
+        axis = Vector((0.0, -0.010 - 0.006 * t, z))
+        ring = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            r = Vector((math.sin(a), -math.cos(a), 0))
+            rad = max(fig.radius(axis, r), 0.024)
+            front_open = 0.0015 * math.exp(-((a - 0) / 0.18) ** 2 if a < math.pi else -((a - 2 * math.pi) / 0.18) ** 2)
+            ring.append(axis + r * (rad + 0.0035 + 0.0012 * math.sin(math.pi * t) + front_open))
+        rings.append(ring)
+    # roll the top edge outward a little
+    top = rings[-1]
+    axis = Vector((0.0, -0.016, 0.836))
+    rings.append([axis + (p - axis) * 1.06 + Vector((0, 0, -0.002)) for p in top])
+    return ring_mesh("Collar", rings)
+
+
+def placket_and_buttons(fig):
+    """The front placket (a narrow raised strip down the centre front over the bust) and silver buttons."""
+    zs = [0.790 - i * 0.004 for i in range(26)]
+    strip_rows, buttons = [], []
+    for z in zs:
+        row = []
+        for x in (-0.0065, -0.003, 0.0, 0.003, 0.0065):
+            hit = fig.surface(Vector((x, -0.4, z)), Vector((0, 1, 0)))
+            p = hit[0] if hit else Vector((x, -0.08, z))
+            n = hit[1] if hit else Vector((0, -1, 0))
+            row.append(p + n * (0.0018 + 0.0006 * (1 - abs(x) / 0.0065)))
+        strip_rows.append(row)
+    verts, faces = [], []
+    for r in strip_rows:
+        verts.extend(r)
+    for j in range(len(strip_rows) - 1):
+        for i in range(4):
+            a = j * 5 + i
+            faces.append((a, a + 1, a + 6, a + 5))
+    placket = mesh_from("Placket", verts, faces)
+    bm = bmesh.new()
+    for z in (0.782, 0.758, 0.734, 0.712):
+        hit = fig.surface(Vector((0, -0.4, z)), Vector((0, 1, 0)))
+        if not hit:
+            continue
+        p, n = hit[0], hit[1]
+        geo = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.0032)
+        for v in geo["verts"]:
+            local = v.co.copy()
+            local.y *= 0.45
+            v.co = p + n * 0.0032 + local
+    me = bpy.data.meshes.new("Buttons")
+    bm.to_mesh(me)
+    bm.free()
+    btn = bpy.data.objects.new("Buttons", me)
+    bpy.context.scene.collection.objects.link(btn)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return placket, btn
+
+
+# ---------------------------------------------------------------------------------------------------
+# underbust corset and the skirt
+# ---------------------------------------------------------------------------------------------------
+def body_ring(fig, z, seg, lift):
+    axis = Vector((0.0, -0.022, z))
+    out = []
+    for k in range(seg):
+        a = 2 * math.pi * k / seg
+        r = Vector((math.sin(a), -math.cos(a), 0))
+        out.append(axis + r * (fig.radius(axis, r) + lift))
+    return out
+
+
+def corset(fig):
+    seg = 64
+    zs = [0.598 + i * 0.004 for i in range(26)]                  # hip line to just under the bust
+    rings = []
+    for z in zs:
+        t = (z - zs[0]) / (zs[-1] - zs[0])
+        rings.append(body_ring(fig, z, seg, 0.0032 + 0.0008 * math.sin(math.pi * t)))
+    # the top edge dips at the centre front (a sweetheart curve under the bust)
+    ob = ring_mesh("Corset", rings)
+    return ob, zs
+
+
+def lacing(fig, zs):
+    """Silver cords criss-crossing a centre-front gap (thin tubes)."""
+    bm = bmesh.new()
+    pts = []
+    for i, z in enumerate(zs[2:-2:2]):
+        for x in (-0.0055, 0.0055):
+            hit = fig.surface(Vector((x, -0.4, z)), Vector((0, 1, 0)))
+            if hit:
+                pts.append((i, x, hit[0] + hit[1] * 0.0052))
+    by_row = {}
+    for i, x, p in pts:
+        by_row.setdefault(i, {})[x] = p
+    rows = sorted(by_row)
+    for i0, i1 in zip(rows, rows[1:]):
+        a, b = by_row[i0], by_row[i1]
+        for (x0, x1) in ((-0.0055, 0.0055), (0.0055, -0.0055)):
+            if x0 in a and x1 in b:
+                p0, p1 = a[x0], b[x1]
+                d = p1 - p0
+                geo = bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.0007, radius2=0.0007, depth=d.length)
+                q = d.to_track_quat("Z", "Y")
+                for v in geo["verts"]:
+                    v.co = (p0 + p1) / 2 + q @ v.co
+    me = bpy.data.meshes.new("Corset lacing")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Corset lacing", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def skirt(fig, name, z_top, z_hem, flare, pleats, pleat_depth, lift, seg=192, rows=26, scallop=0.0):
+    """A pleated skirt: hugs the figure at the waist, drapes over the hips (never moving back in),
+    flares toward the hem; knife pleats grow deeper toward the hem; optional scalloped (lace) hem."""
+    cols = []
+    for k in range(seg):
+        a = 2 * math.pi * k / seg
+        r = Vector((math.sin(a), -math.cos(a), 0))
+        zs = [z_top + (z_hem - z_top) * j / (rows - 1) for j in range(rows)]
+        rads = [fig.radius(Vector((0.0, -0.022, z)), r) for z in zs]
+        env = drape(zs, rads, slope=1.2)
+        col = []
+        for j, z in enumerate(zs):
+            t = j / (rows - 1)
+            saw = (a * pleats / (2 * math.pi)) % 1.0                     # knife pleat profile
+            pleat = pleat_depth * (0.25 + 0.75 * smooth(t / 0.6)) * (saw - 0.5)
+            hem_z = z
+            if scallop and j == rows - 1:
+                hem_z = z + scallop * (1 - abs(math.sin(a * pleats)) ** 0.6)
+            p = Vector((0.0, -0.022, hem_z)) + r * (env[j] + lift + flare * smooth(t) ** 1.2 + pleat)
+            col.append(p)
+        cols.append(col)
+    rings = [[cols[k][j] for k in range(seg)] for j in range(rows)]
+    return ring_mesh(name, rings)
+
+
+# ---------------------------------------------------------------------------------------------------
+# the base legs, recoloured: white stockings, navy boots, ice-blue ribbons, silver lace
+# ---------------------------------------------------------------------------------------------------
+def recolor_legs(legs):
+    """Material roles are read for both legs before anything is renamed (the legs share materials).
+    In the base mesh the boot shaft and the stocking share one material, so they are split by height:
+    below the top of the boot facing it is boot leather."""
+    roles = {}
+    for ob in legs:
+        for m in ob.data.materials:
+            base = m.name.split(".")[0]
+            roles[m.name] = ("skin" if base.startswith("Porcelain") else "hose" if base.startswith("Smoke")
+                             else "facing" if base.startswith("Black satin") else "sole")
+    for ob in legs:
+        me = ob.data
+        col = me.color_attributes["Col"]
+        names = [roles[m.name] for m in me.materials]
+        # (the facing material also covers the lace band at the stocking top: only count it below the knee)
+        boot_top = max((me.vertices[v].co.z for p in me.polygons if names[p.material_index] == "facing"
+                        for v in p.vertices if me.vertices[v].co.z < 0.36), default=0.25)
+        for poly in me.polygons:
+            role = names[poly.material_index]
+            if role == "skin":
+                continue
+            face_role = role
+            for li in poly.loop_indices:
+                role = face_role
+                if role == "hose" and me.vertices[me.loops[li].vertex_index].co.z < boot_top + 0.004:
+                    role = "facing"                               # per corner: a clean line at the cuff
+                c = col.data[li].color
+                r, g, b = (lin_to_srgb(x) for x in c[:3])
+                h, s, v = colorsys.rgb_to_hsv(r, g, b)
+                if s > 0.35 and (h > 0.9 or h < 0.06):          # the study's red ribbons and laces
+                    nr, ng, nb = colorsys.hsv_to_rgb(0.57, 0.62, min(1.0, 0.45 + 0.7 * v))
+                elif role == "hose":                              # hosiery -> white stockings
+                    nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.06, min(1.0, 0.62 + 0.9 * v))
+                elif role == "facing":                            # boots -> navy leather
+                    nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.55, 0.12 + 0.9 * v)
+                else:                                             # soles
+                    nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.35, 0.08 + 0.6 * v)
+                col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
+    rename = {"Smoke hosiery": "Snow stockings", "Black satin facing": "Navy boot leather", "Stacked outsole": "Navy sole"}
+    for ob in legs:
+        for m in ob.data.materials:
+            base = m.name.split(".")[0]
+            if base in rename:
+                m.name = rename[base]
+
+
+def build(objs, arm, kit):
+    """Every outfit part; returns {name: object}. kit: skin, bake_cel, unlit from build_rinne."""
+    skin, bake_cel, unlit = kit["skin"], kit["bake_cel"], kit["unlit"]
+    fig = Figure(objs)
+    out = {}
+    recolor_legs([objs["Leg L"], objs["Leg R"]])
+    # corset first (the skirt and lacing sit on it)
+    cor, zs = corset(fig)
+    out["Corset"] = cor
+    fig_c = Figure({**objs, "Corset": cor}, ("Blouse", "Corset", "Shoulders"))
+    lace = lacing(fig, zs)
+    out["Corset lacing"] = lace
+    under = skirt(fig_c, "Petticoat", 0.612, 0.430, 0.050, 36, 0.003, 0.004, scallop=0.006)
+    over = skirt(fig_c, "Skirt", 0.618, 0.448, 0.046, 28, 0.0075, 0.0085)
+    out["Petticoat"], out["Skirt"] = under, over
+    col = collar(fig)
+    placket, buttons = placket_and_buttons(fig)
+    out["Collar"], out["Placket"], out["Buttons"] = col, placket, buttons
+    sleeves = {}
+    for side in ("L", "R"):
+        sl, joints = sleeve(arm, side)
+        sleeves[side] = (sl, joints)
+        out[sl.name] = sl
+    occl = [objs["Head"], objs["Shoulders"], objs["Blouse"]] + list(out.values())
+    paint = {
+        "Corset": (NAVY, (0.55, 0.58, 0.72)), "Corset lacing": (SILVER, (0.7, 0.72, 0.82)),
+        "Petticoat": (SNOW, (0.70, 0.73, 0.86)), "Skirt": (NAVY, (0.55, 0.58, 0.72)),
+        "Collar": (SNOW, (0.70, 0.73, 0.86)), "Placket": (SNOW, (0.72, 0.75, 0.88)),
+        "Buttons": (SILVER, (0.6, 0.63, 0.75)), "Sleeve L": (SNOW, (0.70, 0.73, 0.86)),
+        "Sleeve R": (SNOW, (0.70, 0.73, 0.86)),
+    }
+    for name, ob in out.items():
+        base, tint = paint[name]
+        bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob])
+        unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
+               "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
+               "Corset lacing": "Silver lacing"}.get(name, "Snow sleeve"), ob)
+    for name, ob in out.items():
+        if name.startswith("Sleeve"):
+            side = name[-1]
+            skin_chain(ob, arm, side, sleeves[side][1])
+        elif name in ("Skirt", "Petticoat"):
+            skin(ob, arm, ["hips", "spine", "thigh.L", "thigh.R"], power=3.0)
+        else:
+            skin(ob, arm, ["hips", "spine", "chest", "neck", "head"] if name == "Collar" else ["hips", "spine", "chest"])
+    return out
