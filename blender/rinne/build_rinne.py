@@ -461,6 +461,7 @@ def rename_rig(arm):
 
 def main():
     objs, refs, arm = load()
+    arm.data.pose_position = "REST"          # build and bake against the rest shape, not frame 0 of a clip
     restyle_eyes(objs["Eyes"], objs["Eyelids"])
     soften_lips(objs["Head"])
     scale_head(objs)
@@ -470,6 +471,10 @@ def main():
     unlit("Snow blouse", blouse)
     bake_cel(blouse, "#f3f4f8", occluders=[objs["Shoulders"], objs["Head"]])
     objs["Blouse"] = blouse
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import hair
+    objs.update(hair.build(objs, arm, unlit))
+    arm.data.pose_position = "POSE"
     rename_rig(arm)
     export(objs, arm)
     print("RINNE", OUT, sum(len(o.data.polygons) for o in objs.values()), "faces")
