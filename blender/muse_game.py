@@ -5,6 +5,12 @@ The source is the Muse v13 working file, rebuilt from the repo with the other ag
 gives master/Kurumi-Editable.blend). This script never saves over it.
 
   blender -b master/Kurumi-Editable.blend -P blender/muse_game.py -- <v13 source dir> <out.glb> [player|lod1]
+  blender -b -P blender/muse_game.py -- <Kurumi-vNN-Pocket.glb> <out.glb> [player|lod1]   (a finished Muse GLB)
+
+A finished Muse GLB (v14 onwards ships Pocket / Lite / Mini builds) needs no working file: `player` keeps its
+meshes as they are, `lod1` applies a generic reduction (face, eyes and shape-keyed meshes kept). glTF import
+gives the bones the same rest axes as the working file, so the same clips apply. Clips the GLB already has
+(v16+ ship their own Walk) are kept, not replaced; shape-key clips (Blink, expressions) stay too.
 
 - decimation per part follows the Muse v14 Pocket build (art/muse/studies/kurumi-v14 src/lod.py, by the
   Muse agent): face, eyes and every shape-keyed mesh stay whole, the 42 forelock pieces are joined first,
@@ -30,15 +36,23 @@ import build_character as bc  # noqa: E402
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out = Path(argv[0]).resolve(), Path(argv[1]).resolve()
 mode = argv[2] if len(argv) > 2 else "player"
-sys.path.insert(0, str(src))
-from sculpt_head import join  # noqa: E402  (Muse v13 helper)
-
-# ---- 1. reduce (Muse v14 lod.py ratios; lod1 a further step down) ---------------------------------------
-selected = {o.name for o in bpy.context.selected_objects}  # the working file's export set
-fringe = [ob for ob in bpy.context.selected_objects if ob.name.startswith("Forelock")]
-assert len(fringe) == 42, len(fringe)
-hair = join("Forelock group", sorted(fringe, key=lambda o: o.name))
 LOD1 = mode == "lod1"
+FROM_GLB = src.suffix.lower() == ".glb"
+if FROM_GLB:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(src))
+    for ob in bpy.context.scene.objects:
+        ob.select_set(True)
+    selected = {o.name for o in bpy.context.scene.objects}
+    hair = None
+else:
+    sys.path.insert(0, str(src))
+    from sculpt_head import join  # noqa: E402  (Muse v13 helper)
+    # ---- 1. reduce (Muse v14 lod.py ratios; lod1 a further step down) -----------------------------------
+    selected = {o.name for o in bpy.context.selected_objects}  # the working file's export set
+    fringe = [ob for ob in bpy.context.selected_objects if ob.name.startswith("Forelock")]
+    assert len(fringe) == 42, len(fringe)
+    hair = join("Forelock group", sorted(fringe, key=lambda o: o.name))
 
 
 def sample_irises(ob, step):
@@ -64,6 +78,9 @@ def sample_irises(ob, step):
 
 
 def fraction(ob):
+    if FROM_GLB:  # an already reduced Muse build: only the opponents' copy is cut further
+        keep = ob.data.shape_keys or ob.name.startswith(("Eyes", "Kurumi")) or len(ob.data.polygons) < 550
+        return 1.0 if not LOD1 or keep else 0.5
     if ob.name == "Eyes, clock face and facial details":
         sample_irises(ob, 2)  # (the grid is 130 x 76 quads: halving is the coarsest step that fits it)
         return 1.0
@@ -127,7 +144,11 @@ def pistol_keys(a):
 CLIPS = {"Walk": bc.walk_keys, "Run": bc.run_keys, "Jump": bc.jump_keys, "Hit": bc.hit_keys, "Pistol": pistol_keys}
 arm.animation_data_create()
 keep = arm.animation_data.action
+have = {t.name for t in arm.animation_data.nla_tracks} | ({keep.name.split("_")[0]} if keep else set())
 for name, fn in CLIPS.items():
+    if name in have:  # the model's own clip of that name wins (v16+ Walk)
+        print(f"MUSE_GAME keeps its own {name}")
+        continue
     act = bpy.data.actions.new(name)
     arm.animation_data.action = act
     bc.reset_pose(arm)
@@ -139,6 +160,15 @@ for name, fn in CLIPS.items():
     track.mute = True
 arm.animation_data.action = keep
 bc.reset_pose(arm)
+# a shape-key clip left active after a glTF import (not on an NLA track) would be dropped by the NLA export
+for ob in bpy.context.scene.objects:
+    sk = ob.data.shape_keys if ob.type == "MESH" else None
+    ad = sk.animation_data if sk else None
+    if ad and ad.action and not ad.nla_tracks:
+        t = ad.nla_tracks.new()
+        t.name = ad.action.name.split("_")[0]
+        t.strips.new(t.name, int(ad.action.frame_range[0]), ad.action)
+        ad.action = None
 
 # ---- 2b. her flintlock: a small pistol in the right hand (rides the hand bone; barrel along the fingers) ---
 from mathutils import Matrix  # noqa: E402
@@ -198,11 +228,13 @@ if LOD1:  # opponents: the 2048 atlas at half size
     for img in bpy.data.images:
         if img.size[0] > 1024:
             img.scale(img.size[0] // 2, img.size[1] // 2)
-# the textures are opaque (alpha unused): JPEG, like the repo's other characters
+# v13's textures are opaque (alpha unused): JPEG, like the repo's other characters; a build whose materials
+# blend or clip (a later Muse version might) keeps its own image format
+opaque = all(m.blend_method == "OPAQUE" for m in bpy.data.materials if m.users)
 gun.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_animations=True,
                           export_animation_mode="NLA_TRACKS", export_skins=True,
-                          export_image_format="JPEG", export_jpeg_quality=90)
+                          export_image_format="JPEG" if opaque else "AUTO", export_jpeg_quality=90)
 bc.set_clip_extras(str(out), bc.clip_extras(CLIPS))
 tris = sum(len(p.vertices) - 2 for o in bpy.context.selected_objects if o.type == "MESH" for p in o.data.polygons)
 print(f"MUSE_GAME {mode}: {out.name} {os.path.getsize(out) / 1e6:.2f} MB, ~{tris} triangles before export")

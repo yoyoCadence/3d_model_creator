@@ -669,8 +669,17 @@ Artifact 發布狀態（2026-12-02）：
       blender -b master/Kurumi-Editable.blend --python-exit-code 1 -P ../blender/muse_game.py -- source ../assets/models/muse/kurumi-game.glb player
       blender -b master/Kurumi-Editable.blend --python-exit-code 1 -P ../blender/muse_game.py -- source ../assets/models/muse/kurumi-game_lod1.glb lod1
       ```
-    - 未做：v14 的日系材質烘焙（`bake.py`，需要編譯 `light.cpp`）與 v15–v19 的身形、表情改動；若之後把 v19 Pocket GLB 提交進 repo，
-      因骨架相同，可改從 GLB 匯入再加同一組動作（注意 glTF 匯入後骨頭軸向會變，key_rot 的手臂換算要重新確認）
+    - 未做：v14 的日系材質烘焙（`bake.py`，需要編譯 `light.cpp`）與 v15–v19 的身形、表情改動
+    - **v19 接手準備（段落 66）**：`muse_game.py` 也能直接吃成品 GLB（使用者會把 v19 模型提交進 repo）：
+      ```bash
+      blender -b -P blender/muse_game.py -- <Kurumi-v19-Pocket.glb> assets/models/muse/kurumi-game.glb player
+      blender -b -P blender/muse_game.py -- <Kurumi-v19-Pocket.glb> assets/models/muse/kurumi-game_lod1.glb lod1
+      python3 tools/render/make_cards.py   # 先用 shoot.mjs 重拍 assets/renders/muse/kurumi-game_studio_three_quarter.png
+      ```
+      - player 不再減面（Pocket 已減過），lod1 對沒有形狀鍵、超過 550 面的網格減半；GLB 已有的同名動作（v16 起自帶 Walk）保留不覆蓋；
+        匯入後留在 active 的形狀鍵動作（Blink、表情）推進 NLA，避免匯出時遺失；材質有透明時保留原貼圖格式（不強制 JPEG）
+      - 已用 v13 Lite GLB 驗證：glTF 匯入後骨頭靜止軸向和工作檔完全相同（Blender 顯示的是相對父骨的軸），走／跑／舉槍／受擊姿勢和工作檔版一致，8 個動作與 Pistol 命中影格都在
+      - 待 v19 進來後要再確認：v19 用 KHR_materials_unlit（無光照材質），遊戲的受擊閃白、染色 shader 掛勾要在 MeshBasicMaterial 上實測
 
 待辦（下一步建議）：
 - 第二張場景，或更多首領招式
