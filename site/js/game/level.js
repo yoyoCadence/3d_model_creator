@@ -28,6 +28,7 @@ export class Level {
     this.platforms = data.platforms.map(prep);
     this.boundsR = data.bounds_r;
     this.spawns = data.spawns;
+    this.theme = data.theme || null;  // sky / lights / fog for the game (build_level.py --theme); none = the default look
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.material.userData.outlineParameters = NO_OUTLINE;

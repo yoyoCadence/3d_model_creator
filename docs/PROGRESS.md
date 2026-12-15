@@ -681,8 +681,23 @@ Artifact 發布狀態（2026-12-02）：
       - 已用 v13 Lite GLB 驗證：glTF 匯入後骨頭靜止軸向和工作檔完全相同（Blender 顯示的是相對父骨的軸），走／跑／舉槍／受擊姿勢和工作檔版一致，8 個動作與 Pistol 命中影格都在
       - 待 v19 進來後要再確認：v19 用 KHR_materials_unlit（無光照材質），遊戲的受擊閃白、染色 shader 掛勾要在 MeshBasicMaterial 上實測
 
+57. [x] 段落 67：**第二張場景「霜月古城」**（下雪的月夜；`LEVELS`／`setLevel`／`_look`，main.js；`build_level.py --theme frost`）
+    - 場景：`blender/build_level.py` 加 `THEMES`（`ember` 原本的黃昏遺跡／`frost` 霜月古城）；`--theme frost` 換整套配色
+      （雪地＋壓實的雪路、霜藍石材、銀色飾邊、藍色旗幟、深灰藍的崖壁）、南側枯樹換成積雪松樹、崖邊加發光冰晶 →
+      `assets/level/frost.glb`（1.84 MB、16 draw calls、38,088 面）
+    - **玩法幾何完全相同**：高度圖、碰撞、平台、出生點和 `level.json` 一模一樣（松樹仍抽同樣的亂數，碰撞不會偏），所以 AI、首領、道具都不用改
+    - 外觀資料寫在 level JSON 的 `theme`（天空三色＋月亮、月光方向／顏色、補光、霧、曝光、`snow`）；遊戲 `_look()` 套用，沒有 `theme` 時用 `LOOK`（原本的黃昏）
+    - 霧拉近（10–52 m）：月夜要讓崖外整片雪地淡進夜空，否則地平線會有一條亮帶（射線檢查確認是 40 m 外的雪地）
+    - 雪花：900 顆圓形粒子、一個 draw call，在鏡頭附近 34×14×34 m 的世界座標盒子裡循環（跟著鏡頭換格，不會整片跟著移動）
+    - 選角畫面多一列「場景：遺跡／古城」，切換時重新載入場景、陶罐與火盆重建，選擇記在 `ember.level`；暫停時隱藏；選角資訊列顯示場景名
+    - `Props`／`Braziers` 加 `dispose()`；`Level` 讀 `theme`
+    - 測試（`level_check`）：遺跡 → 古城 → 遺跡切換後霧／月光／雪、道具 14、火盆 4、碰撞 79 都正確；重新整理記得古城；
+      選角卡片 1100×680 不需捲動；手機（iPhone 13）場景列放得下；機器人用カイ在古城整局通關（無錯誤）
+    - 截圖 `assets/renders/game/frost.png`
+    - 重現：`blender -b --factory-startup -P blender/build_level.py -- --out assets/level/frost.glb --theme frost`
+
 待辦（下一步建議）：
-- 第二張場景，或更多首領招式
+- 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）

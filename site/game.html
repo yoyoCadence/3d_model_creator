@@ -129,7 +129,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .diff { display: flex; gap: 6px; justify-content: center; align-items: center; font: 500 13px var(--f-ui); color: var(--dust); margin-right: 8px; }
 .diff span { margin-right: 4px; }
 .diff button { font: 600 13px var(--f-ui); color: var(--dust); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
-  border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  border-radius: 999px; padding: 5px 11px; cursor: pointer; }
 .diff button[aria-checked="true"] { color: #1b0f06; background: var(--gold); border-color: transparent; }
 .diff button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -288,6 +288,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
       <div class="actions">
+        <div class="diff" id="level" role="radiogroup" aria-label="場景"><span>場景</span></div>
         <div class="diff" id="mode" role="radiogroup" aria-label="模式"><span>模式</span></div>
         <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
@@ -329,7 +330,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 </div>
 
 <script type="module">
-import { Game, ROSTER, WAVES, DIFFS } from './js/game/main.js';
+import { Game, ROSTER, WAVES, DIFFS, LEVELS } from './js/game/main.js';
 import { Sfx } from './js/game/sfx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -368,6 +369,8 @@ const progress = (k, n) => {
 // ---- difficulty (remembered) and best runs per character and difficulty (this browser only) ----------------
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
 let mode = store.get('ember.mode') === 'endless' ? 'endless' : 'story';
+let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
+const LEVEL_SHORT = { ember: '遺跡', frost: '古城' };
 const MODES = { story: '關卡', endless: '無盡' };
 const LEAD = {
   story: '對手分三波從城門、石台、斷牆和樹林躍入遺跡。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
@@ -397,7 +400,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
+    ` ${spec.role} · 招式「${spec.move}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${LEVELS[levelId].name}・${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}`);
 }
 
 let choosing = null;
@@ -610,8 +613,29 @@ const hud = (game) => {
 
 const game = new Game($('view'), hud);
 // mode and difficulty: two radio groups on the select card, remembered; both are fixed once a run starts
+// the scene: loaded on the select card (the next run starts there); before boot, only remembered
+let levelLoading = null;
+async function setLevel(k) {
+  levelId = k;
+  store.set('ember.level', k);
+  if (!game.level || game.levelId === k) return;
+  const was = levelLoading = k;
+  $('go').disabled = $('restart').disabled = true;
+  $('selInfo').textContent = `載入 ${LEVELS[k].name}…`;
+  try {
+    await game.setLevel(k, progress);
+    if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
+  } catch (e) {
+    $('selInfo').textContent = `載入失敗：${e.message}`;
+    return;
+  } finally {
+    if (levelLoading === was) { levelLoading = null; $('go').disabled = $('restart').disabled = false; }
+  }
+  if (game.spec) showWho(game.spec);
+}
 function setChoice(group, k) {
   if (group === 'diff') { diff = game.diff = k; store.set('ember.diff', k); }
+  else if (group === 'level') setLevel(k);
   else {
     mode = game.runMode = k;
     store.set('ember.mode', k);
@@ -621,15 +645,16 @@ function setChoice(group, k) {
   badges();
   if (game.spec) showWho(game.spec);
 }
-for (const [group, opts] of [['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
+for (const [group, opts] of [['level', LEVEL_SHORT], ['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
   for (const [k, name] of Object.entries(opts)) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? LEVELS[k].name : '' });
     b.setAttribute('role', 'radio');
     b.dataset.k = k;
     b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice(group, k); });
     $(group).append(b);
   }
 }
+setChoice('level', levelId);
 setChoice('mode', mode);
 setChoice('diff', diff);
 window.__game = game;  // headless tests step the simulation through this
@@ -650,7 +675,7 @@ function openCard(kind) {
   $('cardTitle').textContent = kind === 'pause' ? '暫停' : '餘燼遺跡';
   $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : 'EMBER RUINS';
   $('pickLead').hidden = kind === 'pause';
-  $('diff').hidden = $('mode').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
+  $('diff').hidden = $('mode').hidden = $('level').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
   if (document.pointerLockElement) document.exitPointerLock?.();
@@ -789,7 +814,7 @@ if (touch) $('touchHint').hidden = false;
 // ---- boot ---------------------------------------------------------------------------------------------
 async function boot(saved = {}) {
   try {
-    await game.init(progress);
+    await game.init(progress, levelId);
     applyPrefs();
     const keep = saved.pos ? { x: saved.pos[0], y: saved.pos[1], z: saved.pos[2], yaw: saved.yaw } : null;
     const first = saved.char || store.get('ember.char') || 'anvil';

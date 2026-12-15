@@ -107,6 +107,14 @@ export class Props {
     this.items = this.spots.map((s) => this._build(s));
   }
 
+  // the level is being swapped out: take everything off the scene
+  dispose() {
+    for (const it of this.items) this.scene.remove(it.obj);
+    for (const o of this.orbs) this._dropOrb(o);
+    this.items = [];
+    this.orbs = [];
+  }
+
   restock() {
     this.items = this.items.map((it) => {
       if (it.alive) return it;

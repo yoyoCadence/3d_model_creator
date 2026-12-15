@@ -99,6 +99,19 @@ for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), s
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
 const SKY = { zenith: '#4c6aa3', horizon: '#efbf8e', ground: '#8a6a52', sun: '#fff0d2' };
 const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun from the south-west: lights the player's front on the opening view north
+// (a level's theme may move it: the sky's sun disc and the shadows follow)
+
+// the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look)
+export const LEVELS = {
+  ember: { name: '餘燼遺跡', file: 'assets/level/level' },
+  frost: { name: '霜月古城', file: 'assets/level/frost' },
+};
+// the default look (a late afternoon); a level.json "theme" overrides any part of it
+const LOOK = {
+  sky: SKY, sunDir: [-0.5, 0.55, 0.48], sun: { color: '#ffd9a8', intensity: 3.0 },
+  hemi: { sky: '#bcd0ff', ground: '#6a4a32', intensity: 0.75 }, ambient: { color: '#ffe2c4', intensity: 0.45 },
+  fog: { color: SKY.horizon, near: 26, far: 95 }, env: 0.35, exposure: 1.0, snow: false,
+};
 
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
@@ -304,9 +317,9 @@ export class Game {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
-    scene.add(new THREE.HemisphereLight('#bcd0ff', '#6a4a32', 0.75));
+    scene.add((this.hemi = new THREE.HemisphereLight('#bcd0ff', '#6a4a32', 0.75)));
     // soft fill: toon / ink characters get no environment light, so in a wall's shadow dark outfits went black
-    scene.add(new THREE.AmbientLight('#ffe2c4', 0.45));
+    scene.add((this.ambient = new THREE.AmbientLight('#ffe2c4', 0.45)));
     // the four arena braziers (blender/build_arena.py: radius 6.2 at 45 deg + k * 90 deg)
     this.flicker = [];
     for (let k = 0; k < 4; k++) {
@@ -348,15 +361,100 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
-  async init(progress) {
-    this.level = await Level.load('assets/level/level', (n) => progress('level', n));
-    this.scene.add(this.level.scene);
+  async init(progress, levelId = 'ember') {
+    await this._loadLevel(levelId, progress);
     this.cam = new FollowCam(this.camera, this.level);
     this.input = new Input(this.canvas, this.cam);
-    this.fx.ground = (x, z) => this.level.terrain(x, z);
-    this.props = new Props(this.scene, this.level, this.fx);
+  }
+
+  // switch scenes (from the select card): the old level, its urns, crates and braziers go, the new one's come
+  async setLevel(id, progress) {
+    if (!(id in LEVELS) || id === this.levelId) return;
+    await this._loadLevel(id, progress);
+    if (this.player) this.reset();  // back to the spawn on the new ground
+  }
+
+  async _loadLevel(id, progress) {
+    const L = LEVELS[id] || LEVELS.ember;
+    const level = await Level.load(L.file, (n) => progress?.('level', n));
+    if (this.level) {
+      this.props.dispose();
+      this.braziers.dispose();
+      this.scene.remove(this.level.scene);
+      this.level.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    }
+    this.level = level;
+    this.levelId = id in LEVELS ? id : 'ember';
+    this.scene.add(level.scene);
+    this.fx.ground = (x, z) => level.terrain(x, z);
+    this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
-    this.braziers = new Braziers(this.scene, this.level, this.fx, this.flicker);
+    this.braziers = new Braziers(this.scene, level, this.fx, this.flicker);
+    if (this.cam) this.cam.level = level;
+    if (this.player) this.player.level = level;
+    this._look(level.theme || {});
+  }
+
+  // sky, sun (or moon), fill lights, fog and exposure for the level; snow where the theme asks for it
+  _look(theme) {
+    const L = { ...LOOK, ...theme }, u = this.sky.material.uniforms;
+    for (const k of ['zenith', 'horizon', 'ground', 'sun']) u[k].value.set(L.sky[k]);
+    SUN_DIR.set(...L.sunDir).normalize();
+    this.sun.color.set(L.sun.color);
+    this.sun.intensity = L.sun.intensity;
+    this.hemi.color.set(L.hemi.sky);
+    this.hemi.groundColor.set(L.hemi.ground);
+    this.hemi.intensity = L.hemi.intensity;
+    this.ambient.color.set(L.ambient.color);
+    this.ambient.intensity = L.ambient.intensity;
+    Object.assign(this.scene.fog, { near: L.fog.near, far: L.fog.far });
+    this.scene.fog.color.set(L.fog.color);
+    this.scene.environmentIntensity = L.env;
+    this.renderer.toneMappingExposure = L.exposure;
+    this._snowOn(L.snow);
+  }
+
+  // falling snow: a box of slow flakes kept round the camera (one draw call)
+  _snowOn(on) {
+    if (!on) {
+      if (this.snow) { this.scene.remove(this.snow.obj); this.snow.obj.geometry.dispose(); this.snow.obj.material.map.dispose(); this.snow.obj.material.dispose(); this.snow = null; }
+      return;
+    }
+    if (this.snow) return;
+    const n = 900, pos = new Float32Array(n * 3), sp = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos.set([(Math.random() - 0.5) * 34, Math.random() * 14, (Math.random() - 0.5) * 34], i * 3);
+      sp[i] = 0.6 + Math.random() * 0.8;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    // a soft round flake (points are square without a sprite, which shows on the ones right by the camera)
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    const mat = new THREE.PointsMaterial({ color: '#f4f8ff', size: 0.09, map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.9, depthWrite: false });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const obj = new THREE.Points(geo, mat);
+    obj.frustumCulled = false;
+    this.scene.add(obj);
+    this.snow = { obj, sp };
+  }
+
+  _snowStep(dt) {
+    if (!this.snow) return;
+    // flakes live in world space (running through them streams them past); any that leave the 34 x 14 x 34 m
+    // box round the camera wrap to its far side
+    const { obj, sp } = this.snow, P = obj.geometry.attributes.position, c = this.cam.target, t = this.time;
+    const wrap = (v, c0) => c0 + ((((v - c0 + 17) % 34) + 34) % 34) - 17, y0 = c.y - 4;
+    for (let i = 0; i < sp.length; i++) {
+      let y = P.getY(i) - sp[i] * dt;
+      if (y < y0) y += 14;
+      else if (y > y0 + 14) y -= 14;
+      P.setXYZ(i, wrap(P.getX(i) + Math.sin(t * 0.7 + i) * 0.25 * dt, c.x), y, wrap(P.getZ(i) + Math.cos(t * 0.5 + i * 1.7) * 0.25 * dt, c.z));
+    }
+    P.needsUpdate = true;
   }
 
   async setCharacter(id, progress, keep = null) {
@@ -1304,6 +1402,7 @@ export class Game {
     this.cam.mouseLook = !!this.input?.locked;
     this.cam.update(dt, p, mag > 0.1 && inp.y / mag > 0.5);
     this.sky.position.copy(this.camera.position);
+    this._snowStep(dt);
     this.fx.update(dt);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
     const c = p.a.root.position, texel = 30 / 2048;
