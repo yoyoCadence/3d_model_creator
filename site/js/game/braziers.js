@@ -259,4 +259,12 @@ export class Braziers {
     for (const f of this.fires) this._endFire(f);
     this.fires = [];
   }
+
+  // the level is being swapped out
+  dispose() {
+    for (const f of this.fires) this._endFire(f);
+    this.fires = [];
+    for (const it of this.items) this.scene.remove(it.outer);
+    this.items = [];
+  }
 }

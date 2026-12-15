@@ -17,7 +17,13 @@ Next to the GLB, level.json describes the gameplay geometry in three.js coordina
   platforms   walkable tops: same shapes, the character can stand on y1 (dais, steps, arena floor)
   spawns      {"player": [x, y, z], "enemies": [[x, y, z], ...]}
 
-Usage: blender -b --factory-startup -P blender/build_level.py -- --out assets/level/level.glb
+Usage: blender -b --factory-startup -P blender/build_level.py -- --out assets/level/level.glb [--theme ember|frost]
+
+--theme frost: 「霜月古城」 Frostmoon Keep, the same layout and gameplay geometry on a snowy moonlit night: snow
+terrain with packed-snow paths, frost-blue stone, silver trim, blue banners, icy cliffs, snow-laden pines where
+the dead trees stand (same trunks, same colliders) and glowing ice crystals among the rim rocks. Material names
+stay the same (the game finds the braziers by them). level.json then carries a "theme" for the game's sky,
+lights and fog (the default level has none: the game keeps its own late-afternoon look).
 """
 from __future__ import annotations
 
@@ -38,6 +44,24 @@ from build_character import cyl_between, ellipsoid, hex_rgb, mesh_from_bmesh, re
 
 SIZE, RES = 64.0, 65  # terrain extent (m) and height samples per side (1 m spacing)
 COLLIDERS, PLATFORMS = [], []
+
+# per-theme palette: material colours, terrain vertex colours (base, path, patches, rock), extras, game look
+THEMES = {
+    "ember": dict(stone="#9E8C74", stone_dark="#7D6E5C", brass="#C9A045", iron="#4A4744", crimson="#9A2B2B",
+                  green="#1F6F5C", cliff="#8E7A6A", wood="#6B4A2E", wood_dark="#4A3626", far="#6E6478",
+                  terrain=("#9C8160", "#6E5640", "#7A7A44", "#7C6C5E"), pines=False, crystals=False, game=None),
+    "frost": dict(stone="#A3ACB9", stone_dark="#6F7889", brass="#C3CCD8", iron="#3C4250", crimson="#2C4A8C",
+                  green="#5B7BA3", cliff="#6F819C", wood="#4E3A2C", wood_dark="#3A2C24", far="#2C3652",
+                  terrain=("#DCE4EE", "#9EAABB", "#C6D3E2", "#7F8B9E"), pines=True, crystals=True,
+                  game={"name": "霜月古城",
+                        "sky": {"zenith": "#0a1330", "horizon": "#465a82", "ground": "#1b2437", "sun": "#e4ecff"},
+                        "sunDir": [-0.45, 0.62, 0.45], "sun": {"color": "#b8ccff", "intensity": 1.4},
+                        "hemi": {"sky": "#7f98d0", "ground": "#222b3e", "intensity": 0.55},
+                        "ambient": {"color": "#9fb4e0", "intensity": 0.3},
+                        # night haze sits close so the moonlit snowfield past the cliffs fades into the sky
+                        "fog": {"color": "#2a3a5e", "near": 10, "far": 52}, "env": 0.25, "exposure": 0.9, "snow": True}),
+}
+T = THEMES["ember"]
 
 
 # ----------------------------------------------------------------------------------------
@@ -70,7 +94,7 @@ def terrain(M):
     me = obj.data
     col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     # colour attributes are linear: write sRGB design colours through hex_rgb (sRGB -> linear)
-    sand, dirt, grass, rock = (Vector(hex_rgb(h)) for h in ("#9C8160", "#6E5640", "#7A7A44", "#7C6C5E"))
+    sand, dirt, grass, rock = (Vector(hex_rgb(h)) for h in T["terrain"])
     for poly in me.polygons:
         for li in poly.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co
@@ -239,7 +263,7 @@ def west_walls(M):
 
 
 def south_grove(M):
-    """Dead trees and boulders on the south side (Blender -y)."""
+    """Dead trees (frost: snow-laden pines on the same trunks) and boulders on the south side (Blender -y)."""
     objs = []
     rng = random.Random(9)
     for (x, y) in ((-5, -17), (4, -19), (9, -15), (-11, -21), (1, -23.5), (-8, -14.5), (12, -21)):
@@ -248,12 +272,19 @@ def south_grove(M):
         top = Vector((x + rng.uniform(-0.4, 0.4), y + rng.uniform(-0.4, 0.4), z + h))
         objs.append(cyl_between("trunk", (x, y, z - 0.1), top, 0.28, 0.1, M["wood_dark"], 8))
         add_cyl(x, y, 0.32, z, z + h)
-        for k in range(rng.randint(3, 5)):  # bare branches
+        if T["pines"]:  # four tiers of needles, each with a snow cap, narrowing to the top
+            for k in range(4):
+                c = Vector((x, y, z)).lerp(top, 0.3 + 0.19 * k)
+                r = 1.55 - 0.3 * k
+                objs.append(cyl_between("pine", c, c + Vector((0, 0, 1.25)), r, 0.05, M["pine"], 10))
+                objs.append(cyl_between("pine_snow", c + Vector((0, 0, 0.42)), c + Vector((0, 0, 1.32)), r * 0.72, 0.03, M["snow"], 10))
+        for k in range(rng.randint(3, 5)):  # bare branches (drawn for pines too: same random sequence, same colliders)
             t = rng.uniform(0.45, 0.85)
             p0 = Vector((x, y, z)).lerp(top, t)
             a = rng.uniform(0, 2 * math.pi)
             p1 = p0 + Vector((math.cos(a), math.sin(a), rng.uniform(0.4, 0.9))) * rng.uniform(0.9, 1.6)
-            objs.append(cyl_between("branch", p0, p1, 0.09, 0.02, M["wood_dark"], 6))
+            if not T["pines"]:
+                objs.append(cyl_between("branch", p0, p1, 0.09, 0.02, M["wood_dark"], 6))
     for (x, y, s) in ((-2, -13.5, 0.9), (6.5, -17.5, 1.3), (-13, -17, 1.1), (14, -16, 0.8)):
         z = ground_z(x, y)
         o = ellipsoid("boulder", (x, y, z + s * 0.45), (s * 1.3, s, s * 0.8), M["cliff"], 8, 6, rot=(0.3, 0.1, rng.random()))
@@ -282,6 +313,26 @@ def rim_cliffs(M):
     return objs
 
 
+def ice_crystals(M):
+    """Frost only: clusters of glowing hexagonal ice crystals among the rim rocks and by the west walls
+    (decoration, no collision)."""
+    objs = []
+    rng = random.Random(17)
+    spots = [(r * math.cos(a), r * math.sin(a)) for a, r in ((2 * math.pi * k / 11 + 0.3, 24.5 + (k % 3)) for k in range(11))]
+    spots += [(-15.5, 3.5), (-17, -4), (14.5, -9), (-6, 15.5)]
+    for (x, y) in spots:
+        z = ground_z(x, y)
+        for k in range(rng.randint(3, 5)):
+            a, tilt = rng.uniform(0, 2 * math.pi), rng.uniform(0.1, 0.55)
+            h = rng.uniform(0.6, 1.8)
+            base = Vector((x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6), z - 0.1))
+            tip = base + Vector((math.cos(a) * math.sin(tilt), math.sin(a) * math.sin(tilt), math.cos(tilt))) * h
+            objs.append(cyl_between("crystal", base, tip, rng.uniform(0.12, 0.26), 0.0, M["ice"], 6))
+    for o in objs:
+        ba.tint(o, 0.85, 1.0)
+    return objs
+
+
 def far_mountains(M):
     """Low-poly mountain silhouettes far away (horizon only, no collision)."""
     bm = bmesh.new()
@@ -307,23 +358,31 @@ def far_mountains(M):
 # ----------------------------------------------------------------------------------------
 
 def main():
+    global T
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = os.path.abspath(argv[argv.index("--out") + 1] if "--out" in argv else "assets/level/level.glb")
+    T = THEMES[argv[argv.index("--theme") + 1] if "--theme" in argv else "ember"]
     reset_scene()
     random.seed(7)
     M = dict(
-        stone=ba.pbr("stone", "#9E8C74", 0.9), stone_dark=ba.pbr("stone_dark", "#7D6E5C", 0.95),
-        brass=ba.pbr("brass", "#C9A045", 0.4, 0.9), iron=ba.pbr("iron", "#4A4744", 0.6, 0.8),
-        crimson=ba.pbr("banner_crimson", "#9A2B2B", 0.85), green=ba.pbr("banner_green", "#1F6F5C", 0.85),
+        stone=ba.pbr("stone", T["stone"], 0.9), stone_dark=ba.pbr("stone_dark", T["stone_dark"], 0.95),
+        brass=ba.pbr("brass", T["brass"], 0.4, 0.9), iron=ba.pbr("iron", T["iron"], 0.6, 0.8),
+        crimson=ba.pbr("banner_crimson", T["crimson"], 0.85), green=ba.pbr("banner_green", T["green"], 0.85),
         fire=ba.pbr("fire", "#FF6A1A", 0.5, 0, emit=2.2), fire_core=ba.pbr("fire_core", "#FFC25A", 0.5, 0, emit=3.5),
-        cliff=ba.pbr("cliff", "#8E7A6A", 0.95), ground=ba.pbr("ground", "#FFFFFF", 0.95),
-        wood=ba.pbr("wood", "#6B4A2E", 0.85), wood_dark=ba.pbr("wood_dark", "#4A3626", 0.9),
-        far=ba.pbr("far", "#6E6478", 1.0),
+        cliff=ba.pbr("cliff", T["cliff"], 0.95), ground=ba.pbr("ground", "#FFFFFF", 0.95),
+        wood=ba.pbr("wood", T["wood"], 0.85), wood_dark=ba.pbr("wood_dark", T["wood_dark"], 0.9),
+        far=ba.pbr("far", T["far"], 1.0),
     )
+    if T["pines"]:
+        M.update(pine=ba.pbr("pine", "#2C4A3D", 0.9), snow=ba.pbr("snow", "#F1F5FA", 0.8))
+    if T["crystals"]:
+        M["ice"] = ba.pbr("ice", "#9FDFFF", 0.15, 0.0, emit=0.7)
     terr, hm = terrain(M)
     objs = terr + ba.floor(M) + ba.wall_and_pillars(M) + ba.braziers(M)
     arena_colliders()
     objs += paths(M) + north_gate(M) + east_dais(M) + west_walls(M) + south_grove(M) + rim_cliffs(M) + far_mountains(M)
+    if T["crystals"]:
+        objs += ice_crystals(M)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
     groups = {}
     for o in objs:
@@ -346,6 +405,8 @@ def main():
             "colliders": COLLIDERS, "platforms": PLATFORMS, "bounds_r": 25.0,
             "spawns": {"player": [0.0, 0.07, 3.0],
                        "enemies": [[0.0, 0.07, -24.0], [20.0, 0.0, -2.0], [-20.0, 0.0, 0.0], [0.0, 0.0, 22.0]]}}
+    if T["game"]:
+        data["theme"] = T["game"]
     with open(out.replace(".glb", ".json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))
     print(f"LEVEL {len(groups)} draw calls, {tris} tris, {len(COLLIDERS)} colliders, {len(PLATFORMS)} platforms -> {out}")
