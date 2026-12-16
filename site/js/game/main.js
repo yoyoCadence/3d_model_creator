@@ -31,7 +31,8 @@ export const ROSTER = [
   // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
     note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v21），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
-  { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/models/rinne/rinne.glb', lod: 'assets/models/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66 },
+  { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/models/rinne/rinne.glb', lod: 'assets/models/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
+    outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
 
 // three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
