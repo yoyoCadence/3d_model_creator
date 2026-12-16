@@ -117,22 +117,22 @@
  },
  "A6_full_hair": {
   "full": {
-   "outerMAE_upper": 11.777,
+   "outerMAE_upper": 11.786,
    "darkIoU_upper": 0.7451,
    "darkIoU_full": 0.7877,
-   "figureIoU_full": 0.7964,
+   "figureIoU_full": 0.7963,
    "deltaE_mean": 7.51,
-   "SSIM": 0.7778,
-   "SSIM_head": 0.7139,
-   "deltaE_head": 11.91,
+   "SSIM": 0.7779,
+   "SSIM_head": 0.7144,
+   "deltaE_head": 11.89,
    "SSIM_body": 0.7971,
    "deltaE_body": 6.32
   },
   "rear": {
-   "outerMAE_upper": 10.894,
+   "outerMAE_upper": 10.889,
    "darkIoU_upper": 0.7563,
-   "darkIoU_full": 0.8037,
-   "figureIoU_full": 0.8046,
+   "darkIoU_full": 0.8036,
+   "figureIoU_full": 0.8045,
    "deltaE_mean": 6.95,
    "SSIM": 0.7798,
    "SSIM_head": 0.7472,
@@ -141,14 +141,14 @@
    "deltaE_body": 6.53
   },
   "profilebody": {
-   "outerMAE_upper": 13.867,
-   "darkIoU_upper": 0.6826,
-   "darkIoU_full": 0.7423,
-   "figureIoU_full": 0.7623,
-   "deltaE_mean": 13.24,
+   "outerMAE_upper": 13.901,
+   "darkIoU_upper": 0.6827,
+   "darkIoU_full": 0.7424,
+   "figureIoU_full": 0.7621,
+   "deltaE_mean": 13.23,
    "SSIM": 0.7528,
-   "SSIM_head": 0.6894,
-   "deltaE_head": 16.63,
+   "SSIM_head": 0.6892,
+   "deltaE_head": 16.61,
    "SSIM_body": 0.772,
    "deltaE_body": 12.22
   }
@@ -197,18 +197,18 @@
    "deltaE_body": 12.6
   },
   "A6_full_hair_front_back": {
-   "outerMAE_upper": 14.263,
-   "darkIoU_upper": 0.684,
-   "darkIoU_full": 0.7436,
-   "figureIoU_full": 0.7626,
-   "deltaE_mean": 13.89,
+   "outerMAE_upper": 14.348,
+   "darkIoU_upper": 0.6842,
+   "darkIoU_full": 0.7437,
+   "figureIoU_full": 0.7624,
+   "deltaE_mean": 13.88,
    "SSIM": 0.7556,
    "SSIM_head": 0.6954,
-   "deltaE_head": 18.8,
+   "deltaE_head": 18.78,
    "SSIM_body": 0.7737,
    "deltaE_body": 12.41
   },
-  "reading": "Unseen side, head dE: v30 colours 21.49, A5 21.01, A6 bonnet 20.39, A6 full hair 18.80. Shape from the turnaround carries colour to an unseen view; recolouring the v30 shape barely does."
+  "reading": "Unseen side, head dE: v30 colours 21.49, A5 21.01, A6 bonnet 20.39, A6 full hair 18.78. Shape from the turnaround carries colour to an unseen view; recolouring the v30 shape barely does."
  },
  "hair_meshes": {
   "bonnet": {
@@ -223,18 +223,17 @@
    "any_view": 0.584
   },
   "full_hair": {
-   "cut_faces": 137740,
+   "cut_faces": 137372,
    "pieces": [
     133048,
-    4324,
-    368
+    4324
    ],
    "baked_faces": 29999,
    "texture": 2048,
    "texels_seen": {
-    "front": 241998,
-    "side": 251513,
-    "back": 354927
+    "front": 238870,
+    "side": 251591,
+    "back": 350841
    },
    "any_view": 0.394
   }
@@ -263,5 +262,6 @@
    "infos": 0
   }
  },
- "reproducible": "rebuilt twice from the repo scripts: byte-identical"
+ "reproducible": "rebuilt twice from the repo scripts: byte-identical",
+ "note_update": "Full-hair numbers rebuilt after hair.py gained --max-gap (drops pieces more than 1 cm from the main hair: here the 368-face dark neck bow). The bonnet cut has one piece and is unchanged."
 }

@@ -1,7 +1,8 @@
 """A2 hybrid: v30 head (skinned, blink/expression shape keys, strand hair) on the A1 projected body.
 
 Usage: python hybrid.py v30.glb a1_body.(glb|ply) out.glb [--faces 150000] [--cut 0.80] [--dx -0.0028] [--dz -0.044]
-       [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36] [--skin] [--hair a1_hair.glb [--hair-replaces ...]]
+       [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36] [--skin] [--hair a1_hair.glb [--hair-replaces ...]
+       [--hair-clearance 0.002]]
 
 - v30 keeps its skeleton, animations and only the head meshes. Its shoulder skin (mesh 0) is clipped to the
   neck column so that the A1 collar and shoulders show. The gem collar and spiked collar (not in the turnaround)
@@ -20,6 +21,7 @@ import struct
 
 import numpy as np
 import trimesh
+from scipy.spatial import cKDTree
 
 ap = argparse.ArgumentParser()
 ap.add_argument('v30')
@@ -38,6 +40,8 @@ ap.add_argument('--hair', help='bake.py GLB of the A1 hair, twin tails and bonne
                                'headpiece (the v30 forelock stays) and is bound rigidly to the head joint')
 ap.add_argument('--hair-replaces', default='Rounded scalp hair.001,Tail 00,Contoured velvet headpiece.001',
                 help='v30 meshes that --hair replaces (comma separated)')
+ap.add_argument('--hair-clearance', type=float, default=0,
+                help='with --hair: keep the back of the v30 skull this far inside the A1 hair (A7 uses 0.002; 0 = off)')
 ap.add_argument('--skin', action='store_true',
                 help='bind the A1 body and the choker band to the v30 skeleton (weights from the nearest v30 body surface)')
 ap.add_argument('--skin-k', type=int, default=8, help='v30 vertices blended per body vertex')
@@ -188,7 +192,6 @@ else:
     col = body.visual.vertex_colors[:, :3].astype(np.float64) / 255
     if args.faces and len(body.faces) > args.faces:
         import fast_simplification
-        from scipy.spatial import cKDTree
         Vd, Fd = fast_simplification.simplify(body.vertices.astype(np.float32), body.faces, target_count=args.faces)
         col = col[cKDTree(body.vertices).query(Vd)[1]]
         body = trimesh.Trimesh(Vd, Fd, process=False)
@@ -244,7 +247,6 @@ if args.skin:
     # Weights: inverse-distance blend of the k nearest v30 body vertices (bind pose, moved by dx/dz like the rig),
     # then smoothed over the welded body surface so UV seams and AI/v30 shape differences do not tear.
     # Positions become bind-pose positions: the skeleton root carries the dx/dz offset.
-    from scipy.spatial import cKDTree
     import scipy.sparse as sp
     SP, SJ, SW = np.vstack(src_p), np.vstack(src_j), np.vstack(src_w)
     nj = len(d['skins'][0]['joints'])
@@ -375,6 +377,33 @@ if args.hair:
     d['nodes'].append(dict(name='A1 hair', mesh=len(d['meshes']) - 1, skin=0))
     print('A1 hair', len(hb['idx']) // 3, 'faces on joint', hj)
     scene['nodes'].append(len(d['nodes']) - 1)
+    # The v30 cranium (and the v30 scalp cap, when kept as an under-layer) is a little fuller than the A1 scalp in
+    # places, so it pokes through the hair. Look from the head centre: where hair lies within 2 degrees of a vertex,
+    # the vertex must stay --hair-clearance inside the nearest (inner) hair surface. Only the back and top of the
+    # head (behind the centre, above the ears).
+    if args.hair_clearance > 0:
+        c = np.array([-args.dx, 0.905, -0.03 - args.dz])  # hair.py's head centre (0, .905, -.03), in bind space
+        hq = hb['pos'] - np.array([args.dx, 0, args.dz])
+        hq = np.r_[hq, hq[hb['idx'].reshape(-1, 3)].mean(1)] - c
+        rq = np.linalg.norm(hq, axis=1)
+        tree = cKDTree(hq / rq[:, None])
+        for node in d['nodes']:
+            if 'mesh' not in node or d['meshes'][node['mesh']]['name'] not in ('Sculpted skull and jaw',
+                                                                               'Rounded scalp hair.001'):
+                continue
+            for p in d['meshes'][node['mesh']]['primitives']:
+                P = read(p['attributes']['POSITION']).copy()
+                v = P - c
+                r = np.linalg.norm(v, axis=1)
+                back = (v[:, 2] < 0) & (P[:, 1] > 0.86)
+                hits = tree.query_ball_point(v[back] / r[back, None], 2 * np.sin(np.radians(1)))
+                inner = np.array([rq[h].min() if h else np.inf for h in hits])
+                lim = inner - args.hair_clearance
+                idx = np.nonzero(back)[0][r[back] > lim]
+                P[idx] = c + v[idx] / r[idx, None] * lim[r[back] > lim][:, None]
+                p['attributes']['POSITION'] = add(P.astype('<f4'), 'POSITION', 34962)
+                print(d['meshes'][node['mesh']]['name'], 'vertices pulled inside the hair', len(idx), 'max %.4f' % (r[idx] - np.linalg.norm(P[idx] - c, axis=1)).max()
+                      if len(idx) else '')
 
 # 3. prune everything the kept nodes no longer reference
 def remap_list(items, used):

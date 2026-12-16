@@ -4,7 +4,7 @@
 
 | 檔案 | 作用 |
 |---|---|
-| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
+| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
 | `mv_inputs.py` | 從三視圖切出 `front`／`left`／`back` RGBA。用背景差分，只補小洞，保留髮與手臂之間的空隙 |
 | `hy_mv_local.py` | Hunyuan3D-2mv turbo，CPU。`diffuse` 和 `decode` 分兩個行程跑，避免 15 GB RAM 不足 |
 | `project.py` | 用剪影 IoU 搜尋上軸、朝向與鏡射，再以 z-buffer 判斷可見性，把三視圖投影成頂點色。`PROJ_POWER`、`PROJ_GRAZE`、`PROJ_ERODE` 控制視角權重 |
@@ -14,10 +14,12 @@
 | `evaluate.py` | 原封不動複製 v30 `audit.py` 的 `register`／`ext`／`mask`，另加全身 IoU、CIELAB 色差、SSIM，並分頭部與身體計算 |
 | `refviews.py` | 三視圖共用工具：背景與取樣遮罩、腳底對位、逐三角形深度、雙線性取樣、三視角加權取色（`reproject.py` 和 `bake.py` 共用） |
 | `reproject.py` | A2 用：重新投影 A1 身體的顏色。可見性用整個 A1（含雙馬尾）的逐三角形 z-buffer；背景判斷同時看亮度與色相（淺膚色和灰背景的 RGB 距離只有 41–66，但膚色偏暖） |
-| `hybrid.py` | A2／A3／A4 用（身體可為頂點色或 `bake.py` 的貼圖 GLB）：保留 v30 頭部（骨架、眨眼、髮束）與 A1 身體，換上參考圖高度與顏色的頸圈，清掉未用物件。`--skin` 會從 v30 身體轉移權重，以沿表面擴散的肢體分區避免手和裙子互相拉扯。`--hair` 放進 A1 頭髮（`hair.py`＋`bake.py` 的貼圖 GLB，整塊綁在 `head` 骨），取代 `--hair-replaces` 列出的 v30 網格。輸出通過 Khronos glTF Validator |
+| `hybrid.py` | A2／A3／A4 用（身體可為頂點色或 `bake.py` 的貼圖 GLB）：保留 v30 頭部（骨架、眨眼、髮束）與 A1 身體，換上參考圖高度與顏色的頸圈，清掉未用物件。`--skin` 會從 v30 身體轉移權重，以沿表面擴散的肢體分區避免手和裙子互相拉扯。`--hair` 放進 A1 頭髮（`hair.py`＋`bake.py` 的貼圖 GLB，整塊綁在 `head` 骨），取代 `--hair-replaces` 列出的 v30 網格。`--hair-clearance` 把穿出 A1 頭髮的 v30 頭殼與頭皮髮往內收（A7 用 2 mm）。輸出通過 Khronos glTF Validator |
 | `bake.py` | A3：減面、xatlas 展 UV，並把三視圖逐貼圖像素烘焙進 JPEG 貼圖；三個視角都看不到的像素，用已補好的頂點色內插。`--views` 可只用部分視角（留一驗證）。需要 `pip install xatlas` |
 | `headcolor.py` | A5：保留 v30 頭部網格，只讓頭髮與頭飾從三視圖取色（依部位篩選像素；頭髮的頂點色以參考色除以髮絲貼圖計算，保留紋路）。`--views` 可做留一驗證 |
-| `hair.py` | A6：從 A1 切出頭髮、雙馬尾與頭飾（去掉身體、膚色、臉、脖子與領口）；`--cap` 只留頭飾與頭頂，`--colors` 換用另一次投影的顏色（留一驗證） |
+| `hair.py` | A6：從 A1 切出頭髮、雙馬尾與頭飾（去掉身體、膚色、臉、脖子與領口）；`--cap` 只留頭飾與頭頂，`--colors` 換用另一次投影的顏色（留一驗證）；離主髮超過 `--max-gap`（1 cm）的碎塊會丟掉 |
+| `carve.py` | A7：用三視圖剪影削切網格。面的中心在任一視圖超出人物剪影 `--tol` px 就刪掉；`--below` 以上的頭頂與 `--keep-head` 的頭殼範圍不削（避免評分對位跑掉、頭皮開洞） |
+| `outline.py` | 剪影疊圖：灰＝重疊、藍＝只有參考圖有、紅＝只有模型有，並標出 `outerMAE_upper` 的計算範圍 |
 | `boards.py` | 比較圖；後面加 `名稱=目錄` 可多放幾個候選；有 `chest`、`skirt` 截圖時另出細節圖 |
 | `consistency.py` | 參考圖正面與鏡射背面的剪影一致性 |
 
