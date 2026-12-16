@@ -116,3 +116,19 @@ if [ -n "${V30_BUNDLE:-}" ]; then
   $PY $HERE/evaluate.py "$REF" "$WORK/eval_a8.json" A7="$WORK/shots_a7" A8="$WORK/shots_a8" A8_front_back="$WORK/shots_a8_fb"
   $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A8-Outline.jpg" "A7 削切=$WORK/shots_a7" "A8 擬合＋削切=$WORK/shots_a8"
 fi
+# 12. A9: the flat choker band of hybrid.py (one colour, sized on the flaring v30 neck) becomes a lofted neck from the
+#     v30 neck column down to the open top of the A1 body, coloured from the turnaround like the body. Leave-one-out:
+#     the neck coloured from front+back only, on the A8 leave-one-out model.
+$PY $HERE/neck.py "$REF" "$WORK/Kurumi-A8-Fitted.glb" "$WORK/Kurumi-A9-Neck.glb"
+$PY $HERE/neck.py "$REF" "$WORK/Kurumi-A8-Fitted_fb.glb" "$WORK/Kurumi-A9-Neck_fb.glb" --views front,back
+node $HERE/shoot.cjs "$WORK/Kurumi-A9-Neck.glb" "$WORK/poses_a9" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A9-Poses.jpg" v30="$WORK/poses_v30" A8="$WORK/poses_a8" A9="$WORK/poses_a9"
+if [ -n "${V30_BUNDLE:-}" ]; then
+  node $HERE/shoot.cjs "$V30" "$WORK/shots_v30" "$V30_BUNDLE" $KEYS
+  node $HERE/shoot.cjs "$WORK/Kurumi-A9-Neck.glb" "$WORK/shots_a9" "$V30_BUNDLE" $KEYS
+  node $HERE/shoot.cjs "$WORK/Kurumi-A9-Neck_fb.glb" "$WORK/shots_a9_fb" "$V30_BUNDLE" full=0,.5,.55 rear=180,.5,.55 profilebody=90,.5,.55
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a9.json" A8="$WORK/shots_a8" A9="$WORK/shots_a9" A9_front_back="$WORK/shots_a9_fb"
+  $PY $HERE/neckboard.py "$REF" "$WORK/Kurumi-A9-Neck.jpg" "$WORK/neck_a9.json" v30="$WORK/shots_v30" A8="$WORK/shots_a8" "A9 頸部=$WORK/shots_a9"
+  $PY $HERE/neckboard.py "$REF" "$WORK/Kurumi-A9-Neck-LOO.jpg" "$WORK/neck_a9_fb.json" A8_front_back="$WORK/shots_a8_fb" A9_front_back="$WORK/shots_a9_fb"
+  $PY $HERE/boards.py "$REF" "$WORK/shots_v30" "$WORK/shots_a8" "$WORK/boards_a9" A8 "A9 頸部=$WORK/shots_a9"
+fi

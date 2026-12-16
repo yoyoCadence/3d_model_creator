@@ -1,0 +1,317 @@
+{
+ "note": "A9 = A8 with the flat 'Choker band' of hybrid.py replaced by a lofted neck (neck.py): the v30 neck (geometry_0) is clipped at y 0.835; a loft of 40 rings x 192 segments runs from 1.5 mm outside the v30 neck column at y 0.845 down to the open top edge of the A1 body (y ~0.80), radius blend (1-t)^4 so it stays a column down to the choker and flares into the shoulders near the bottom. Colours: refviews.gather from the turnaround (whole scene, loft included, occludes); bottom ring from the body texture; unseen vertices diffused over the loft. Skin weights from the nearest v30 neck / old band / body-top vertex. Everything else in the A8 file is unchanged.",
+ "diagnosis": {
+  "band_width_px": "33-48 (registered frame, A8 band) vs reference choker 25-30 (about the v30 neck column, 0.044 units)",
+  "band_colour": "one flat dark colour; the reference has a lace choker, a tied red bow, red trim at the back and pale skin around it",
+  "v30_neck_half_width": {
+   "y0.80": 0.08,
+   "y0.81": 0.071,
+   "y0.82": 0.049,
+   "y0.83-0.85": 0.043
+  },
+  "a1_body_top_opening": "y 0.80, x -0.062..0.064, z -0.055..0.021, 136 boundary vertices"
+ },
+ "loft": {
+  "top_ring_radius": "0.0226-0.0249 (71 neck bins)",
+  "bottom_ring_radius": "0.0300-0.0601 at y 0.798-0.800 (26 edge bins)",
+  "vertices": 7680,
+  "coloured_directly": 0.579,
+  "per_view": {
+   "front": 1777,
+   "side": 1172,
+   "back": 1974
+  },
+  "v30_neck_faces": "1147 -> 516"
+ },
+ "scores": {
+  "A8": {
+   "full": {
+    "outerMAE_upper": 5.025,
+    "darkIoU_upper": 0.8483,
+    "deltaE_head": 10.96,
+    "SSIM_head": 0.7601,
+    "deltaE_body": 6.09,
+    "deltaE_mean": 7.13,
+    "SSIM": 0.8281
+   },
+   "rear": {
+    "outerMAE_upper": 3.928,
+    "darkIoU_upper": 0.8536,
+    "deltaE_head": 7.97,
+    "SSIM_head": 0.7859,
+    "deltaE_body": 5.7,
+    "deltaE_mean": 6.18,
+    "SSIM": 0.8375
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.383,
+    "darkIoU_upper": 0.8076,
+    "deltaE_head": 15.15,
+    "SSIM_head": 0.7468,
+    "deltaE_body": 10.92,
+    "deltaE_mean": 11.88,
+    "SSIM": 0.7972
+   }
+  },
+  "A9": {
+   "full": {
+    "outerMAE_upper": 5.025,
+    "darkIoU_upper": 0.8498,
+    "deltaE_head": 10.39,
+    "SSIM_head": 0.7674,
+    "deltaE_body": 6.09,
+    "deltaE_mean": 7.01,
+    "SSIM": 0.8297
+   },
+   "rear": {
+    "outerMAE_upper": 3.928,
+    "darkIoU_upper": 0.8544,
+    "deltaE_head": 7.46,
+    "SSIM_head": 0.7902,
+    "deltaE_body": 5.7,
+    "deltaE_mean": 6.08,
+    "SSIM": 0.8385
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.357,
+    "darkIoU_upper": 0.8084,
+    "deltaE_head": 15.01,
+    "SSIM_head": 0.7472,
+    "deltaE_body": 10.92,
+    "deltaE_mean": 11.85,
+    "SSIM": 0.7973
+   }
+  }
+ },
+ "neck_region": {
+  "desc": "neckboard.py: registered rows 110-146, 120 px around the neck column; mean CIEDE76 (Lab distance) and SSIM of the grey image",
+  "v30": {
+   "full": {
+    "deltaE": 25.8,
+    "SSIM": 0.142
+   },
+   "rear": {
+    "deltaE": 27.51,
+    "SSIM": 0.111
+   },
+   "profilebody": {
+    "deltaE": 24.81,
+    "SSIM": 0.266
+   }
+  },
+  "A8": {
+   "full": {
+    "deltaE": 15.91,
+    "SSIM": 0.388
+   },
+   "rear": {
+    "deltaE": 17.83,
+    "SSIM": 0.365
+   },
+   "profilebody": {
+    "deltaE": 18.69,
+    "SSIM": 0.446
+   }
+  },
+  "A9": {
+   "full": {
+    "deltaE": 13.06,
+    "SSIM": 0.508
+   },
+   "rear": {
+    "deltaE": 15.18,
+    "SSIM": 0.463
+   },
+   "profilebody": {
+    "deltaE": 17.95,
+    "SSIM": 0.457
+   }
+  }
+ },
+ "flare_tuning": {
+  "desc": "--flare F, all else default; neck region and whole-figure scores",
+  "neck_region": {
+   "f1": {
+    "full": {
+     "deltaE": 14.49,
+     "SSIM": 0.46
+    },
+    "rear": {
+     "deltaE": 15.37,
+     "SSIM": 0.461
+    },
+    "profilebody": {
+     "deltaE": 17.05,
+     "SSIM": 0.473
+    }
+   },
+   "f2": {
+    "full": {
+     "deltaE": 13.88,
+     "SSIM": 0.477
+    },
+    "rear": {
+     "deltaE": 15.32,
+     "SSIM": 0.458
+    },
+    "profilebody": {
+     "deltaE": 17.62,
+     "SSIM": 0.463
+    }
+   },
+   "f4": {
+    "full": {
+     "deltaE": 13.06,
+     "SSIM": 0.508
+    },
+    "rear": {
+     "deltaE": 15.18,
+     "SSIM": 0.463
+    },
+    "profilebody": {
+     "deltaE": 17.95,
+     "SSIM": 0.457
+    }
+   },
+   "f8": {
+    "full": {
+     "deltaE": 12.88,
+     "SSIM": 0.522
+    },
+    "rear": {
+     "deltaE": 15.14,
+     "SSIM": 0.467
+    },
+    "profilebody": {
+     "deltaE": 18.21,
+     "SSIM": 0.45
+    }
+   }
+  },
+  "deltaE_head": {
+   "A8": {
+    "full": 10.96,
+    "rear": 7.97,
+    "profilebody": 15.15
+   },
+   "f1": {
+    "full": 10.43,
+    "rear": 7.39,
+    "profilebody": 14.98
+   },
+   "f2": {
+    "full": 10.42,
+    "rear": 7.45,
+    "profilebody": 15.0
+   },
+   "f4": {
+    "full": 10.39,
+    "rear": 7.46,
+    "profilebody": 15.01
+   },
+   "f8": {
+    "full": 10.38,
+    "rear": 7.47,
+    "profilebody": 15.04
+   }
+  },
+  "chosen": "f4: f1/f2 fill the upward-facing shoulder slope from the choker (a dark cone over the shoulders); f8 is as good on average but worse on the side"
+ },
+ "leave_one_out": {
+  "desc": "texture LOO on the A8 texture-LOO model: geometry from all three silhouettes, hair and neck colours from front+back only (neck.py --views front,back); score the side",
+  "scores": {
+   "A8_front_back": {
+    "full": {
+     "outerMAE_upper": 5.021,
+     "darkIoU_upper": 0.8487,
+     "deltaE_head": 10.35,
+     "SSIM_head": 0.7736,
+     "deltaE_body": 6.08,
+     "deltaE_mean": 6.99,
+     "SSIM": 0.8312
+    },
+    "rear": {
+     "outerMAE_upper": 4.0,
+     "darkIoU_upper": 0.8544,
+     "deltaE_head": 7.72,
+     "SSIM_head": 0.791,
+     "deltaE_body": 5.65,
+     "deltaE_mean": 6.09,
+     "SSIM": 0.839
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.643,
+     "darkIoU_upper": 0.8046,
+     "deltaE_head": 18.97,
+     "SSIM_head": 0.7366,
+     "deltaE_body": 11.14,
+     "deltaE_mean": 12.92,
+     "SSIM": 0.7942
+    }
+   },
+   "A9_front_back": {
+    "full": {
+     "outerMAE_upper": 5.021,
+     "darkIoU_upper": 0.8502,
+     "deltaE_head": 9.77,
+     "SSIM_head": 0.7807,
+     "deltaE_body": 6.08,
+     "deltaE_mean": 6.87,
+     "SSIM": 0.8328
+    },
+    "rear": {
+     "outerMAE_upper": 4.0,
+     "darkIoU_upper": 0.8553,
+     "deltaE_head": 7.16,
+     "SSIM_head": 0.7957,
+     "deltaE_body": 5.65,
+     "deltaE_mean": 5.97,
+     "SSIM": 0.84
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.618,
+     "darkIoU_upper": 0.8054,
+     "deltaE_head": 18.95,
+     "SSIM_head": 0.7367,
+     "deltaE_body": 11.14,
+     "deltaE_mean": 12.92,
+     "SSIM": 0.7942
+    }
+   }
+  },
+  "neck_region": {
+   "A8_front_back": {
+    "full": {
+     "deltaE": 15.83,
+     "SSIM": 0.391
+    },
+    "rear": {
+     "deltaE": 17.82,
+     "SSIM": 0.365
+    },
+    "profilebody": {
+     "deltaE": 18.99,
+     "SSIM": 0.442
+    }
+   },
+   "A9_front_back": {
+    "full": {
+     "deltaE": 12.96,
+     "SSIM": 0.508
+    },
+    "rear": {
+     "deltaE": 14.95,
+     "SSIM": 0.468
+    },
+    "profilebody": {
+     "deltaE": 18.64,
+     "SSIM": 0.456
+    }
+   }
+  }
+ },
+ "animation": "Walk/Wave/Idle frames (Kurumi-A9-Poses.jpg) and elevated neck close-ups: no tearing at the v30 neck clip or the body edge",
+ "validator": "Khronos glTF Validator: 0 errors, 0 warnings, 0 infos (101639 vertices, 128264 triangles)",
+ "reproducible": "neck.py on art/muse/alt/kurumi-a8/Kurumi-A8-Fitted.glb with default arguments reproduces Kurumi-A9-Neck.glb byte for byte; two runs are identical",
+ "side_note": "front head deltaE is lower when the hair colours come from front+back only (A8 10.96 -> 10.35, A7 11.25 -> 10.76): blending the side projection into hair that the front also sees costs the front ~0.5. Lead for a texture-blending experiment."
+}
