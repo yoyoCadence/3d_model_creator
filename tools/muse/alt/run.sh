@@ -23,3 +23,12 @@ $PY $HERE/to_glb.py "$WORK/proj/aligned.ply" "$WORK/proj/align.json" "$WORK/Kuru
 KEYS="full=0,.5,.55 rear=180,.5,.55 profilebody=90,.5,.55 q45=45,.5,.55 q135=135,.5,.55 qm45=-45,.5,.55 face=0,.894,.116 turn=34,.892,.123 other=-38,.88,.14"
 node $HERE/shoot.cjs "$WORK/Kurumi-A1-MV.glb" "$WORK/shots" "$WEB_DIR/plain.bundle.js" $KEYS
 $PY $HERE/evaluate.py "$REF" "$WORK/eval.json" a1="$WORK/shots"
+# 5. A2: v30 head (skeleton, blink, strand hair) on the A1 body. The body is recoloured with the A1 hair as occluder
+#    and a hue-aware background test, then gets a choker band at the reference height (see art/muse/alt/kurumi-a2).
+V30=$REPO/art/muse/studies/kurumi-v30/Kurumi-v30-Pocket.glb
+$PY $HERE/reproject.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$V30" "$WORK/a2_body.ply"
+$PY $HERE/hybrid.py "$V30" "$WORK/a2_body.ply" "$WORK/Kurumi-A2-Hybrid.glb"
+if [ -n "${V30_BUNDLE:-}" ]; then  # esbuild bundle of v30 portrait.js + luster.js + field.js (kurumi-a1/README.md)
+  node $HERE/shoot.cjs "$WORK/Kurumi-A2-Hybrid.glb" "$WORK/shots_a2" "$V30_BUNDLE" $KEYS
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a2.json" a2="$WORK/shots_a2"
+fi

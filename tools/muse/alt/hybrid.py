@@ -1,0 +1,290 @@
+"""A2 hybrid: v30 head (skinned, blink/expression shape keys, strand hair) on the A1 projected body.
+
+Usage: python hybrid.py v30.glb a1_body.(glb|ply) out.glb [--faces 150000] [--cut 0.80] [--dx -0.0028] [--dz -0.044]
+       [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36]
+
+- v30 keeps its skeleton, animations and only the head meshes. Its shoulder skin (mesh 0) is clipped to the
+  neck column so that the A1 collar and shoulders show. The gem collar and spiked collar (not in the turnaround)
+  go with the rest of the v30 body.
+- A1 is cut at y < cut; the largest connected piece is the body/outfit (the sheet-like A1 twin tails fall off
+  as separate pieces and are dropped). Colours are converted from sRGB to linear (glTF COLOR_0 is linear) and
+  the mesh gets an unlit material. Use reproject.py output as a1_body for clean shoulders.
+- A1's neck is fused with the side locks, so it is cut below the choker and replaced by a thin band that hugs
+  the v30 neck at the turnaround's choker height and colour.
+- dx, dz move the v30 head onto the A1 neck. Defaults come from the reference eye centre (x) and the face /
+  shoulder depth offset between the two models (z); both models already share height 1 and eye height.
+"""
+import argparse
+import json
+import struct
+
+import numpy as np
+import trimesh
+
+ap = argparse.ArgumentParser()
+ap.add_argument('v30')
+ap.add_argument('a1')
+ap.add_argument('out')
+ap.add_argument('--faces', type=int, default=150000)
+ap.add_argument('--cut', type=float, default=0.80)
+ap.add_argument('--dx', type=float, default=-0.0028)
+ap.add_argument('--dz', type=float, default=-0.044)  # A1 face z minus v30 face z (A1 sits 0.041-0.047 further back)
+ap.add_argument('--neck-y', type=float, default=0.81)
+ap.add_argument('--neck-x', type=float, default=0.04)
+ap.add_argument('--choker', type=float, nargs=2, default=[0.797, 0.828], metavar=('Y0', 'Y1'),
+                help='height of the reference choker band; 0 0 = none (then A1 keeps its own neck up to --cut)')
+ap.add_argument('--choker-rgb', type=int, nargs=3, default=[52, 30, 36], help='sRGB colour sampled from the turnaround')
+args = ap.parse_args()
+
+HEAD = {'Curved crimson eye', 'Sculpted skull and jaw', 'Outer ear', 'Articulated eyelids', 'Rounded scalp hair.001',
+        'Forelock 00', 'Tail 00', 'Contoured velvet headpiece.001'}
+NECK = 'geometry_0'  # v30 'Continuous shoulder porcelain': keep only the neck column
+
+raw = open(args.v30, 'rb').read()
+jl = struct.unpack('<I', raw[12:16])[0]
+d = json.loads(raw[20:20 + jl])
+bl = struct.unpack('<I', raw[20 + jl:24 + jl])[0]
+buf = bytearray(raw[28 + jl:28 + jl + bl])
+
+
+def read(i):
+    a = d['accessors'][i]
+    bv = d['bufferViews'][a['bufferView']]
+    dt = {5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']]
+    nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+    off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    stride = bv.get('byteStride')
+    if stride and stride != np.dtype(dt).itemsize * nc:
+        raise ValueError('interleaved buffers are not supported')
+    return np.frombuffer(bytes(buf), dt, a['count'] * nc, off).reshape(a['count'], nc)
+
+
+def add(arr, kind, target=None, normalized=False):
+    buf.extend(bytes(-len(buf) % 4))
+    view = dict(buffer=0, byteOffset=len(buf), byteLength=arr.nbytes)
+    if target:
+        view['target'] = target
+    buf.extend(arr.tobytes())
+    d['bufferViews'].append(view)
+    code = {np.dtype('<f4'): 5126, np.dtype('<u4'): 5125, np.dtype('<u2'): 5123, np.dtype('u1'): 5121}[arr.dtype]
+    acc = dict(bufferView=len(d['bufferViews']) - 1, componentType=code, count=len(arr),
+               type='SCALAR' if arr.ndim == 1 else f'VEC{arr.shape[1]}')
+    if normalized:
+        acc['normalized'] = True
+    if kind == 'POSITION':
+        acc.update(min=arr.min(0).tolist(), max=arr.max(0).tolist())
+    d['accessors'].append(acc)
+    return len(d['accessors']) - 1
+
+
+# 1. v30: keep head meshes, clip the shoulder skin to the neck column
+for node in d['nodes']:
+    if 'mesh' not in node:
+        continue
+    name = d['meshes'][node['mesh']]['name']
+    if name == NECK:
+        for p in d['meshes'][node['mesh']]['primitives']:
+            P = read(p['attributes']['POSITION'])
+            F = read(p['indices']).reshape(-1, 3).astype(np.uint32)
+            keep = ((P[F, 1].min(1) > args.neck_y) & (np.abs(P[F, 0]).max(1) < args.neck_x))
+            neck_pos = P
+            p['indices'] = add(F[keep].ravel().astype('<u4'), 'indices', 34963)
+    elif name not in HEAD:
+        del node['mesh']
+        node.pop('skin', None)
+# move the whole v30 scene (skeleton + skinned head) onto the A1 neck
+# (skinned meshes follow their joints, so only the roots that are not skinned meshes need the offset; empty roots,
+# whose meshes were removed above, are dropped)
+scene = d['scenes'][d.get('scene', 0)]
+joints = {j for sk in d.get('skins', []) for j in sk['joints']}
+scene['nodes'] = [r for r in scene['nodes'] if any(k in d['nodes'][r] for k in ('mesh', 'children', 'camera')) or r in joints]
+for r in scene['nodes']:
+    if 'skin' in d['nodes'][r]:
+        d['nodes'][r].pop('translation', None)
+        continue
+    t = d['nodes'][r].get('translation', [0, 0, 0])
+    if 'matrix' in d['nodes'][r]:
+        raise ValueError('matrix roots not supported')
+    d['nodes'][r]['translation'] = [t[0] + args.dx, t[1], t[2] + args.dz]
+
+# 2. A1 body below the cut, largest piece, decimated, linear colours
+m = trimesh.load(args.a1, force='mesh', process=False)
+V, F = m.vertices, m.faces
+keepf = (V[:, 1] < args.cut)[F].all(1)
+sub = trimesh.Trimesh(V, F[keepf], vertex_colors=m.visual.vertex_colors, process=False)
+sub.remove_unreferenced_vertices()
+parts = sorted(sub.split(only_watertight=False), key=lambda p: -len(p.faces))
+body = parts[0]
+print('A1 pieces below cut', [len(p.faces) for p in parts[:6]], '-> keep', len(body.faces))
+col = body.visual.vertex_colors[:, :3].astype(np.float64) / 255
+if args.faces and len(body.faces) > args.faces:
+    import fast_simplification
+    from scipy.spatial import cKDTree
+    Vd, Fd = fast_simplification.simplify(body.vertices.astype(np.float32), body.faces, target_count=args.faces)
+    col = col[cKDTree(body.vertices).query(Vd)[1]]
+    body = trimesh.Trimesh(Vd, Fd, process=False)
+# drop degenerate faces left by decimation (they give zero-length normals, a glTF validation error)
+good = body.nondegenerate_faces(height=1e-9)
+body.update_faces(good)
+used_v = np.unique(body.faces)
+remap_v = np.full(len(body.vertices), -1)
+remap_v[used_v] = np.arange(len(used_v))
+col = col[used_v]
+body = trimesh.Trimesh(body.vertices[used_v], remap_v[body.faces], process=False)
+lin = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
+pos = body.vertices.astype('<f4')
+nrm = body.vertex_normals.astype(np.float64)
+bad = np.linalg.norm(nrm, axis=1) < 0.5
+nrm[bad] = [0, 1, 0]
+nrm = (nrm / np.linalg.norm(nrm, axis=1, keepdims=True)).astype('<f4')
+idx = body.faces.astype('<u4').ravel()
+prim = dict(attributes=dict(POSITION=add(pos, 'POSITION', 34962), NORMAL=add(nrm, 'NORMAL', 34962),
+                            COLOR_0=add(np.c_[lin, np.ones(len(lin))].astype('<f4'), 'COLOR_0', 34962)),
+            indices=add(idx, 'indices', 34963), material=len(d['materials']))
+d.setdefault('extensionsUsed', [])
+if 'KHR_materials_unlit' not in d['extensionsUsed']:
+    d['extensionsUsed'].append('KHR_materials_unlit')
+d['materials'].append(dict(name='A1 projected body', extensions=dict(KHR_materials_unlit={}),
+                           pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1)))
+prims_a1 = [prim]
+if args.choker[1] > args.choker[0]:
+    # A1's neck stub is fused with the side locks (much wider than a neck), so it is cut away and replaced by a thin
+    # band hugging the v30 neck at the height and colour of the reference choker.
+    y0, y1 = args.choker
+    ring_v, ring_n = [], []
+    th = np.linspace(0, 2 * np.pi, 97)[:-1]
+    for y in np.linspace(y0, y1, 6):
+        # v30's neck flares into the shoulders below its clip height: size the band on the neck column there
+        ys = max(y, args.neck_y)
+        sel = neck_pos[(np.abs(neck_pos[:, 1] - ys) < 0.003) & (np.abs(neck_pos[:, 0]) < args.neck_x)]
+        cx, cz = (sel[:, 0].max() + sel[:, 0].min()) / 2, (sel[:, 2].max() + sel[:, 2].min()) / 2
+        rx, rz = (sel[:, 0].max() - sel[:, 0].min()) / 2 + 0.0025, (sel[:, 2].max() - sel[:, 2].min()) / 2 + 0.0025
+        ring_v.append(np.c_[cx + rx * np.sin(th) + args.dx, np.full_like(th, y), cz + rz * np.cos(th) + args.dz])
+        ring_n.append(np.c_[np.sin(th) / rx, np.zeros_like(th), np.cos(th) / rz])
+    bv_ = np.vstack(ring_v).astype('<f4')
+    bn_ = np.vstack(ring_n)
+    bn_ = (bn_ / np.linalg.norm(bn_, axis=1, keepdims=True)).astype('<f4')
+    n = len(th)
+    q = [(r * n + i, r * n + (i + 1) % n, (r + 1) * n + (i + 1) % n, (r + 1) * n + i) for r in range(5) for i in range(n)]
+    bf = np.array([(a, b, c) for a, b, c, e in q] + [(a, c, e) for a, b, c, e in q], '<u4').ravel()  # outward CCW
+    c = np.array(args.choker_rgb) / 255
+    cl = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    prims_a1.append(dict(attributes=dict(POSITION=add(bv_, 'POSITION', 34962), NORMAL=add(bn_, 'NORMAL', 34962),
+                                         COLOR_0=add(np.tile(np.r_[cl, 1], (len(bv_), 1)).astype('<f4'), 'COLOR_0', 34962)),
+                         indices=add(bf, 'indices', 34963), material=prim['material']))
+d['meshes'].append(dict(name='A1 projected body', primitives=prims_a1))
+d['nodes'].append(dict(name='A1 projected body', mesh=len(d['meshes']) - 1))
+scene['nodes'].append(len(d['nodes']) - 1)
+
+# 3. prune everything the kept nodes no longer reference
+def remap_list(items, used):
+    used = sorted(used)
+    return [items[i] for i in used], {o: n for n, o in enumerate(used)}
+
+
+reach, stack = set(), list(scene['nodes'])
+while stack:
+    i = stack.pop()
+    if i not in reach:
+        reach.add(i)
+        stack.extend(d['nodes'][i].get('children', []))
+d['nodes'], nm = remap_list(d['nodes'], reach | joints)
+scene['nodes'] = [nm[i] for i in scene['nodes']]
+for n in d['nodes']:
+    if 'children' in n:
+        n['children'] = [nm[c] for c in n['children']]
+for sk in d.get('skins', []):
+    sk['joints'] = [nm[j] for j in sk['joints']]
+    if 'skeleton' in sk:
+        sk['skeleton'] = nm[sk['skeleton']]
+for an in d.get('animations', []):
+    an['channels'] = [c for c in an['channels'] if c['target'].get('node') in nm]
+    for c in an['channels']:
+        c['target']['node'] = nm[c['target']['node']]
+
+
+d['meshes'], mm = remap_list(d['meshes'], {n['mesh'] for n in d['nodes'] if 'mesh' in n})
+for n in d['nodes']:
+    if 'mesh' in n:
+        n['mesh'] = mm[n['mesh']]
+prims = [p for me in d['meshes'] for p in me['primitives']]
+d['materials'], matm = remap_list(d['materials'], {p['material'] for p in prims if 'material' in p})
+for p in prims:
+    if 'material' in p:
+        p['material'] = matm[p['material']]
+
+
+def tex_refs(o, fn):
+    """Apply fn to every textureInfo index (objects stored under keys ending in 'Texture')."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k.endswith('Texture') and isinstance(v, dict) and 'index' in v:
+                v['index'] = fn(v['index'])
+            tex_refs(v, fn)
+    elif isinstance(o, list):
+        for v in o:
+            tex_refs(v, fn)
+
+
+used_tex = set()
+tex_refs(d['materials'], lambda i: used_tex.add(i) or i)
+if 'textures' in d:
+    d['textures'], tm = remap_list(d['textures'], used_tex)
+    tex_refs(d['materials'], lambda i: tm[i])
+    d['images'], im_ = remap_list(d.get('images', []), {t['source'] for t in d['textures']})
+    for t in d['textures']:
+        t['source'] = im_[t['source']]
+acc_used = set()
+for p in prims:
+    acc_used |= set(p['attributes'].values())
+    if 'indices' in p:
+        acc_used.add(p['indices'])
+    for t in p.get('targets', []):
+        acc_used |= set(t.values())
+for sk in d.get('skins', []):
+    if 'inverseBindMatrices' in sk:
+        acc_used.add(sk['inverseBindMatrices'])
+for an in d.get('animations', []):
+    for sm in an['samplers']:
+        acc_used |= {sm['input'], sm['output']}
+d['accessors'], am = remap_list(d['accessors'], acc_used)
+for p in prims:
+    p['attributes'] = {k: am[v] for k, v in p['attributes'].items()}
+    if 'indices' in p:
+        p['indices'] = am[p['indices']]
+    if 'targets' in p:
+        p['targets'] = [{k: am[v] for k, v in t.items()} for t in p['targets']]
+for sk in d.get('skins', []):
+    if 'inverseBindMatrices' in sk:
+        sk['inverseBindMatrices'] = am[sk['inverseBindMatrices']]
+for an in d.get('animations', []):
+    for sm in an['samplers']:
+        sm['input'], sm['output'] = am[sm['input']], am[sm['output']]
+used = sorted({a['bufferView'] for a in d['accessors'] if 'bufferView' in a} |
+              {im['bufferView'] for im in d.get('images', []) if 'bufferView' in im})
+out = bytearray()
+remap = {}
+for i in used:
+    v = d['bufferViews'][i]
+    out.extend(bytes(-len(out) % 4))
+    chunk = buf[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]
+    v['byteOffset'] = len(out)
+    out.extend(chunk)
+    remap[i] = len(remap)
+d['bufferViews'] = [d['bufferViews'][i] for i in used]
+for a in d['accessors']:
+    if 'bufferView' in a:
+        a['bufferView'] = remap[a['bufferView']]
+for im in d.get('images', []):
+    if 'bufferView' in im:
+        im['bufferView'] = remap[im['bufferView']]
+d['buffers'] = [dict(byteLength=len(out))]
+d['asset']['generator'] = 'Kurumi A2 hybrid (v30 head + A1 projected body)'
+js = json.dumps(d, separators=(',', ':')).encode()
+js += b' ' * (-len(js) % 4)
+out.extend(bytes(-len(out) % 4))
+with open(args.out, 'wb') as f:
+    f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(out)))
+    f.write(struct.pack('<II', len(js), 0x4E4F534A) + js)
+    f.write(struct.pack('<II', len(out), 0x004E4942) + bytes(out))
+print(args.out, 'A1 faces', len(body.faces))

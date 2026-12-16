@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代樣本 A2（Claude）：[kurumi-a2](../art/muse/alt/kurumi-a2/) 把 v30 的頭（骨架、眨眼、髮束）接到 A1 生成的身體上。與 v30 相比，三個視角的色差約減半（正面 ΔE 21.0→10.0）、暗部 IoU 全面提高，外緣誤差稍差（正面 4.46→4.88 px）。修正了 A1 投影把髮間背景抹到肩上的問題（`tools/muse/alt/reproject.py`），並把過寬的脖子換成依參考圖量測的頸帶。glTF 驗證 0 錯誤，可由 `run.sh` 逐位元組重建。下一步：A3 改用 UV 貼圖，A4 轉移骨架權重。見[審查 §4.1](muse-base/audit/kurumi-method-review.md)。
 - 狂三製程審查（Claude，與 GPT agent 的 v 系列分開）：[審查報告](muse-base/audit/kurumi-method-review.md)。v30 正面外緣誤差已和參考圖自身正背面不一致（4.40 px）同級；v19 以後無法只靠 repo 重建；三層裙拓樸凍結；加入參考圖沒有的玫瑰與寶石。替代樣本 [A1](../art/muse/alt/kurumi-a1/)：Hunyuan3D-2mv 本機 CPU 多視圖生形＋三視圖投影，約 8 分鐘。參考視角色差 ΔE 由約 21 降到 5–6；沒看過的側面色差 17.8–18.7（v30 21.7），SSIM 0.74（v30 0.76）。近景臉與雙馬尾不如 v30。下一步：v30 頭接 A1 身體、UV 烘焙、骨架轉移。
 
 - 狂三 [v30 三視圖](../art/muse/studies/kurumi-v30/) 固定比例校準雙馬尾，正面上半部外輪廓平均誤差由 12.323 降至 4.456 px。只反映外緣。Pocket 和新版 field.js 已入庫。下一步以固定瞳距對照眼角、下巴和髮際，再以斜側面驗證。待使用者確認。
