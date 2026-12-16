@@ -1,0 +1,152 @@
+{
+ "note": "A5 = Kurumi-A4-Rigged.glb with the v30 hair and headpiece recoloured from the turnaround (headcolor.py). Same scorer as A1-A4.",
+ "A4": {
+  "full": {
+   "outerMAE_upper": 4.465,
+   "darkIoU_upper": 0.7995,
+   "darkIoU_full": 0.8215,
+   "figureIoU_full": 0.8283,
+   "deltaE_mean": 9.12,
+   "SSIM": 0.7705,
+   "SSIM_head": 0.6799,
+   "deltaE_head": 17.99,
+   "SSIM_body": 0.7972,
+   "deltaE_body": 6.73
+  },
+  "rear": {
+   "outerMAE_upper": 7.265,
+   "darkIoU_upper": 0.782,
+   "darkIoU_full": 0.8207,
+   "figureIoU_full": 0.8183,
+   "deltaE_mean": 8.93,
+   "SSIM": 0.7601,
+   "SSIM_head": 0.6644,
+   "deltaE_head": 16.84,
+   "SSIM_body": 0.7882,
+   "deltaE_body": 6.91
+  },
+  "profilebody": {
+   "outerMAE_upper": 9.274,
+   "darkIoU_upper": 0.7099,
+   "darkIoU_full": 0.7651,
+   "figureIoU_full": 0.7897,
+   "deltaE_mean": 14.8,
+   "SSIM": 0.7678,
+   "SSIM_head": 0.7154,
+   "deltaE_head": 21.49,
+   "SSIM_body": 0.7832,
+   "deltaE_body": 12.76
+  }
+ },
+ "A5": {
+  "full": {
+   "outerMAE_upper": 4.382,
+   "darkIoU_upper": 0.8002,
+   "darkIoU_full": 0.8219,
+   "figureIoU_full": 0.8283,
+   "deltaE_mean": 8.18,
+   "SSIM": 0.7799,
+   "SSIM_head": 0.718,
+   "deltaE_head": 14.47,
+   "SSIM_body": 0.7985,
+   "deltaE_body": 6.48
+  },
+  "rear": {
+   "outerMAE_upper": 7.253,
+   "darkIoU_upper": 0.7821,
+   "darkIoU_full": 0.8208,
+   "figureIoU_full": 0.8187,
+   "deltaE_mean": 7.99,
+   "SSIM": 0.7703,
+   "SSIM_head": 0.7068,
+   "deltaE_head": 12.9,
+   "SSIM_body": 0.7892,
+   "deltaE_body": 6.73
+  },
+  "profilebody": {
+   "outerMAE_upper": 9.32,
+   "darkIoU_upper": 0.7092,
+   "darkIoU_full": 0.7648,
+   "figureIoU_full": 0.7894,
+   "deltaE_mean": 13.88,
+   "SSIM": 0.7673,
+   "SSIM_head": 0.7139,
+   "deltaE_head": 18.17,
+   "SSIM_body": 0.7831,
+   "deltaE_body": 12.58
+  }
+ },
+ "leave_one_out": {
+  "colour_views": [
+   "front",
+   "back"
+  ],
+  "scored_view": "profilebody (side)",
+  "A5_front_back_only": {
+   "outerMAE_upper": 9.385,
+   "darkIoU_upper": 0.7089,
+   "darkIoU_full": 0.7645,
+   "figureIoU_full": 0.7893,
+   "deltaE_mean": 14.56,
+   "SSIM": 0.7672,
+   "SSIM_head": 0.7118,
+   "deltaE_head": 21.01,
+   "SSIM_body": 0.7836,
+   "deltaE_body": 12.6
+  },
+  "A4_side": {
+   "outerMAE_upper": 9.274,
+   "darkIoU_upper": 0.7099,
+   "darkIoU_full": 0.7651,
+   "figureIoU_full": 0.7897,
+   "deltaE_mean": 14.8,
+   "SSIM": 0.7678,
+   "SSIM_head": 0.7154,
+   "deltaE_head": 21.49,
+   "SSIM_body": 0.7832,
+   "deltaE_body": 12.76
+  },
+  "reading": "head dE on the unseen side: 21.49 (A4) -> 21.01; with the side view used for colouring: 18.17"
+ },
+ "coverage": {
+  "Rounded scalp hair.001": [
+   {
+    "vertices": 1015,
+    "direct": 0.128,
+    "kept_v30": 0.0
+   }
+  ],
+  "Forelock 00": [
+   {
+    "vertices": 5866,
+    "direct": 0.17,
+    "kept_v30": 0.052
+   }
+  ],
+  "Tail 00": [
+   {
+    "vertices": 9616,
+    "direct": 0.25,
+    "kept_v30": 0.064
+   }
+  ],
+  "Contoured velvet headpiece.001": [
+   {
+    "vertices": 8243,
+    "direct": 0.299,
+    "kept_v30": 0.124
+   },
+   {
+    "vertices": 6531,
+    "direct": 0.256,
+    "kept_v30": 0.185
+   }
+  ]
+ },
+ "gltf_validator": {
+  "errors": 0,
+  "warnings": 0
+ },
+ "glb_committed": false,
+ "rebuild_seconds": 10
+}

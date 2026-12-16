@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代實驗 A5（Claude，部分成功）：[kurumi-a5](../art/muse/alt/kurumi-a5/) 保留 v30 頭部網格，只讓頭髮與頭飾從三視圖取色（`tools/muse/alt/headcolor.py`）。用來上色的視角頭部 ΔE 下降 3.3–3.9；但留一驗證（只用正、背面上色、在側面評分）只從 21.49 降到 21.01，因為 v30 的髮束形狀不在參考圖對應的位置上。結論：頭部也要先有正確的幾何，下一步是以 A1 的頭髮體積為目標擬合髮束。GLB 未入庫，約 10 秒可重建。見[審查 §4.4](muse-base/audit/kurumi-method-review.md)。
 - 狂三替代樣本 A4（Claude）：[kurumi-a4](../art/muse/alt/kurumi-a4/) 把 A3 的貼圖身體綁上 v30 的 19 骨骨架（`hybrid.py --skin`），Idle、Walk、Wave 現在會帶動整個角色。只取最近點時，手會拿到裙子的臀部權重，揮手時袖子被拉成一片；改用沿表面擴散的肢體分區後就消失了。靜止姿勢與 A3 相同，glTF 驗證 0 錯誤，可逐位元組重建。是否接進遊戲（`muse_game.py`）由負責遊戲的 agent 決定。見[審查 §4.3](muse-base/audit/kurumi-method-review.md)。
 - 狂三替代樣本 A3（Claude）：[kurumi-a3](../art/muse/alt/kurumi-a3/) 新增 `tools/muse/alt/bake.py`，用 xatlas 展 UV，再把三視圖逐像素烘焙成貼圖，顏色不再存在頂點上。混合版身體從 15 萬面頂點色換成 4 萬面加 2048 貼圖：正面身體 ΔE 7.86→6.73、SSIM 0.769→0.797，檔案 8.7→7.0 MB；1 萬面的版本也比 15 萬面頂點色好。只用 A1 整體時，4 萬面貼圖版的 ΔE 6.67，和 71.7 萬面完整版的 6.35 同級。glTF 驗證 0 錯誤，可逐位元組重建。下一步：A4 把身體綁上 v30 骨架。見[審查 §4.2](muse-base/audit/kurumi-method-review.md)。
 - 狂三替代樣本 A2（Claude）：[kurumi-a2](../art/muse/alt/kurumi-a2/) 把 v30 的頭（骨架、眨眼、髮束）接到 A1 生成的身體上。與 v30 相比，三個視角的色差約減半（正面 ΔE 21.0→10.0）、暗部 IoU 全面提高，外緣誤差稍差（正面 4.46→4.88 px）。修正了 A1 投影把髮間背景抹到肩上的問題（`tools/muse/alt/reproject.py`），並把過寬的脖子換成依參考圖量測的頸帶。glTF 驗證 0 錯誤，可由 `run.sh` 逐位元組重建。下一步：A3 改用 UV 貼圖，A4 轉移骨架權重。見[審查 §4.1](muse-base/audit/kurumi-method-review.md)。

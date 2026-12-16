@@ -48,3 +48,6 @@ K="rest=0,.5,.55 walkA=0,.5,.55@Walk:0.29 walkB=90,.5,.55@Walk:0.29 walkC=45,.5,
 node $HERE/shoot.cjs "$WORK/Kurumi-A4-Rigged.glb" "$WORK/poses_a4" "$WEB_DIR/plain.bundle.js" $K
 node $HERE/shoot.cjs "$V30" "$WORK/poses_v30" "$WEB_DIR/plain.bundle.js" $K
 $PY $HERE/poseboard.py "$WORK/Kurumi-A4-Poses.jpg" v30="$WORK/poses_v30" A4="$WORK/poses_a4"
+# 8. A5: recolour the v30 hair and headpiece from the turnaround (and a leave-one-out version: front+back only)
+$PY $HERE/headcolor.py "$REF" "$WORK/Kurumi-A4-Rigged.glb" "$WORK/Kurumi-A5.glb"
+$PY $HERE/headcolor.py "$REF" "$WORK/Kurumi-A4-Rigged.glb" "$WORK/Kurumi-A5-front-back.glb" --views front,back
