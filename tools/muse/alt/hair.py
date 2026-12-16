@@ -1,6 +1,6 @@
 """A6: cut the hair, twin tails and bonnet out of the A1 mesh (multi-view AI shape, turnaround colours).
 
-Usage: python hair.py a1_full.glb out.glb [--cap] [--colors other_a1.glb] [--min-faces 300]
+Usage: python hair.py a1_full.glb out.glb [--cap] [--colors other_a1.glb] [--min-faces 300] [--max-gap 0.01]
   default   everything above the body piece except skin, face, neck and collar: scalp hair, twin tails, bonnet
   --cap     only the bonnet and scalp (tails below ear height and away from the skull go), so the v30 strand tails
             can stay; the AI tails are thick slabs that widen the silhouette
@@ -9,12 +9,15 @@ Usage: python hair.py a1_full.glb out.glb [--cap] [--colors other_a1.glb] [--min
 
 The body piece is the one hybrid.py keeps (largest connected piece below y 0.80). Skin is found by colour; the face
 box (front of the skull) goes unless it is red (bonnet frills), so v30's face and crisp forelock show through.
-Pieces under --min-faces faces (stray specks) are dropped. Feed the output to bake.py and then hybrid.py --hair.
+Pieces under --min-faces faces (stray specks) are dropped, and so are pieces further than --max-gap from the main
+piece: a tail tip cut off by carve.py, or the dark neck bow, would otherwise float or turn with the head.
+Feed the output to bake.py and then hybrid.py --hair.
 """
 import argparse
 
 import numpy as np
 import trimesh
+from scipy.spatial import cKDTree
 from skimage.color import rgb2lab
 
 ap = argparse.ArgumentParser()
@@ -23,6 +26,7 @@ ap.add_argument('out')
 ap.add_argument('--cap', action='store_true')
 ap.add_argument('--colors')
 ap.add_argument('--min-faces', type=int, default=300)
+ap.add_argument('--max-gap', type=float, default=0.01)
 ap.add_argument('--body-cut', type=float, default=0.80)
 args = ap.parse_args()
 
@@ -55,6 +59,8 @@ if args.colors:
 H = trimesh.Trimesh(V, F[rest & (~drop)[F].all(1)], vertex_colors=col, process=False)
 H.remove_unreferenced_vertices()
 parts = sorted((p for p in H.split(only_watertight=False) if len(p.faces) >= args.min_faces), key=lambda p: -len(p.faces))
+main = cKDTree(parts[0].vertices)
+parts = parts[:1] + [p for p in parts[1:] if main.query(p.vertices)[0].min() <= args.max_gap]
 H = trimesh.util.concatenate(parts)
 print(args.out, len(H.faces), 'faces in', len(parts), 'pieces', [len(p.faces) for p in parts[:6]])
 H.export(args.out)

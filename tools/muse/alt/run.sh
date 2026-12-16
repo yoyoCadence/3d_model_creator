@@ -68,3 +68,24 @@ for FB in "" _fb; do
 done
 node $HERE/shoot.cjs "$WORK/Kurumi-A6-Bonnet.glb" "$WORK/poses_a6" "$WEB_DIR/plain.bundle.js" $K
 $PY $HERE/poseboard.py "$WORK/Kurumi-A6-Poses.jpg" v30="$WORK/poses_v30" A4="$WORK/poses_a4" A6="$WORK/poses_a6"
+# 10. A7: the whole A1 hair carved to the turnaround visual hull (faces more than 5 px outside the figure in any view
+#     go; the crown above y 0.97 and the skull stay). The v30 scalp cap stays under it and, like the skull, is pulled
+#     2 mm inside the A1 hair. Leave-one-out: same carve, colours from front+back only.
+$PY $HERE/carve.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/Kurumi-A1-MV.glb" "$WORK/a7_a1c.glb" --tol 5 --below 0.97 --keep-head
+$PY $HERE/carve.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/a1_fb.glb" "$WORK/a7_a1c_fb.glb" --tol 5 --below 0.97 --keep-head
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then COL=(); VIEWS=front,side,back; else COL=(--colors "$WORK/a7_a1c_fb.glb"); VIEWS=front,back; fi
+  $PY $HERE/hair.py "$WORK/a7_a1c.glb" "$WORK/a7_hair$FB.glb" ${COL[@]+"${COL[@]}"}
+  $PY $HERE/bake.py "$REF" "$WORK/a7_a1c.glb" "$WORK/a7_hair$FB.glb" "$WORK/a7_hair30k$FB.glb" --faces 30000 --name "A1 hair" --views $VIEWS
+  $PY $HERE/hybrid.py "$V30" "$WORK/a3_body40k.glb" "$WORK/a7_pre$FB.glb" --skin --hair "$WORK/a7_hair30k$FB.glb" \
+    --hair-replaces "Tail 00,Contoured velvet headpiece.001" --hair-clearance 0.002
+  $PY $HERE/headcolor.py "$REF" "$WORK/a7_pre$FB.glb" "$WORK/Kurumi-A7-Carved$FB.glb" --parts hair --views $VIEWS
+done
+node $HERE/shoot.cjs "$WORK/Kurumi-A7-Carved.glb" "$WORK/poses_a7" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A7-Poses.jpg" v30="$WORK/poses_v30" A4="$WORK/poses_a4" A7="$WORK/poses_a7"
+if [ -n "${V30_BUNDLE:-}" ]; then
+  node $HERE/shoot.cjs "$WORK/Kurumi-A7-Carved.glb" "$WORK/shots_a7" "$V30_BUNDLE" $KEYS
+  node $HERE/shoot.cjs "$WORK/Kurumi-A7-Carved_fb.glb" "$WORK/shots_a7_fb" "$V30_BUNDLE" full=0,.5,.55 rear=180,.5,.55 profilebody=90,.5,.55
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a7.json" A7="$WORK/shots_a7" A7_front_back="$WORK/shots_a7_fb"
+  $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A7-Outline.jpg" "A7 削切=$WORK/shots_a7"
+fi
