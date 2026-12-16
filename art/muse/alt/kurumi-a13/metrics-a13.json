@@ -1,0 +1,772 @@
+{
+ "note": "A13: the same Hunyuan3D-2mv turbo run (5 steps, CPU) with seeds 1, 2, 3 next to the A1 (seed 1234), and the A1 latent decoded at octree 512; every shape goes through the identical project.py/to_glb chain and run.sh steps 11-12 (fit, carve, bake, hybrid, headcolor, neck). variant_a13 reproduces Kurumi-A9-Neck.glb byte for byte from the original A1.",
+ "names": {
+  "s1234": "A1 / A9 (seed 1234, octree 384)",
+  "o512": "seed 1234 latent decoded at octree 512",
+  "s1": "seed 1 (A13)",
+  "s2": "seed 2",
+  "s3": "seed 3"
+ },
+ "cpu_seconds": {
+  "diffuse_5_steps": "234-247 (seeds 1-3)",
+  "decode_octree_384": "50-53 (seeds 1-3; 720-760k faces)",
+  "decode_octree_512": "112 (1.28M faces)"
+ },
+ "raw_silhouette_iou": {
+  "desc": "project.py after alignment, before any fitting",
+  "iou": {
+   "s1234": {
+    "front": 0.8165,
+    "side": 0.7817,
+    "back": 0.8289,
+    "sum": 2.4271
+   },
+   "o512": {
+    "front": 0.8157,
+    "side": 0.7796,
+    "back": 0.8282,
+    "sum": 2.4235
+   },
+   "s1": {
+    "front": 0.812,
+    "side": 0.8024,
+    "back": 0.8307,
+    "sum": 2.4451
+   },
+   "s2": {
+    "front": 0.8145,
+    "side": 0.811,
+    "back": 0.8191,
+    "sum": 2.4446
+   },
+   "s3": {
+    "front": 0.7962,
+    "side": 0.8143,
+    "back": 0.8082,
+    "sum": 2.4187
+   }
+  }
+ },
+ "fit_final_iou": {
+  "desc": "fit.py report after 3 iterations (selection criterion: uses only the reference silhouettes)",
+  "iou": {
+   "s1234": {
+    "front": 0.8938,
+    "side": 0.8763,
+    "back": 0.8947,
+    "sum": 2.6648
+   },
+   "o512": {
+    "front": 0.8951,
+    "side": 0.8739,
+    "back": 0.895,
+    "sum": 2.664
+   },
+   "s1": {
+    "front": 0.9007,
+    "side": 0.891,
+    "back": 0.9107,
+    "sum": 2.7024
+   },
+   "s2": {
+    "front": 0.8923,
+    "side": 0.9018,
+    "back": 0.8967,
+    "sum": 2.6908
+   },
+   "s3": {
+    "front": 0.8914,
+    "side": 0.9057,
+    "back": 0.8964,
+    "sum": 2.6935
+   }
+  }
+ },
+ "hair_pieces": {
+  "s1234": {
+   "faces": 118622,
+   "pieces": [
+    111059,
+    6554,
+    608,
+    401
+   ]
+  },
+  "o512": {
+   "faces": 210839,
+   "pieces": [
+    197182,
+    11307,
+    1122,
+    873,
+    355
+   ]
+  },
+  "s1": {
+   "faces": 129233,
+   "pieces": [
+    127536,
+    661,
+    582,
+    454
+   ]
+  },
+  "s2": {
+   "faces": 131290,
+   "pieces": [
+    129741,
+    466,
+    383,
+    376,
+    324
+   ]
+  },
+  "s3": {
+   "faces": 135422,
+   "pieces": [
+    134751,
+    671
+   ]
+  }
+ },
+ "scores_raw": {
+  "s1234": {
+   "full": {
+    "outerMAE_upper": 11.807,
+    "darkIoU_upper": 0.7574,
+    "deltaE_head": 8.22,
+    "SSIM_head": 0.7552,
+    "deltaE_body": 5.86,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.7936
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7653,
+    "deltaE_head": 6.24,
+    "SSIM_head": 0.7859,
+    "deltaE_body": 5.17,
+    "deltaE_mean": 5.4,
+    "SSIM": 0.809
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.426,
+    "darkIoU_upper": 0.6886,
+    "deltaE_head": 15.76,
+    "SSIM_head": 0.6884,
+    "deltaE_body": 12.53,
+    "deltaE_mean": 13.28,
+    "SSIM": 0.7507
+   }
+  },
+  "o512": {
+   "full": {
+    "outerMAE_upper": 11.58,
+    "darkIoU_upper": 0.7582,
+    "deltaE_head": 8.18,
+    "SSIM_head": 0.7576,
+    "deltaE_body": 5.77,
+    "deltaE_mean": 6.27,
+    "SSIM": 0.7963
+   },
+   "rear": {
+    "outerMAE_upper": 10.951,
+    "darkIoU_upper": 0.7673,
+    "deltaE_head": 5.85,
+    "SSIM_head": 0.795,
+    "deltaE_body": 4.87,
+    "deltaE_mean": 5.08,
+    "SSIM": 0.8154
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.528,
+    "darkIoU_upper": 0.6902,
+    "deltaE_head": 15.16,
+    "SSIM_head": 0.6904,
+    "deltaE_body": 12.17,
+    "deltaE_mean": 12.87,
+    "SSIM": 0.7538
+   }
+  },
+  "s1": {
+   "full": {
+    "outerMAE_upper": 13.299,
+    "darkIoU_upper": 0.7523,
+    "deltaE_head": 9.42,
+    "SSIM_head": 0.7234,
+    "deltaE_body": 6.43,
+    "deltaE_mean": 7.06,
+    "SSIM": 0.7764
+   },
+   "rear": {
+    "outerMAE_upper": 11.322,
+    "darkIoU_upper": 0.7733,
+    "deltaE_head": 8.2,
+    "SSIM_head": 0.7344,
+    "deltaE_body": 6.71,
+    "deltaE_mean": 7.04,
+    "SSIM": 0.7702
+   },
+   "profilebody": {
+    "outerMAE_upper": 8.516,
+    "darkIoU_upper": 0.7336,
+    "deltaE_head": 15.72,
+    "SSIM_head": 0.7081,
+    "deltaE_body": 12.81,
+    "deltaE_mean": 13.48,
+    "SSIM": 0.752
+   }
+  },
+  "s2": {
+   "full": {
+    "outerMAE_upper": 13.735,
+    "darkIoU_upper": 0.7458,
+    "deltaE_head": 8.81,
+    "SSIM_head": 0.7274,
+    "deltaE_body": 6.12,
+    "deltaE_mean": 6.67,
+    "SSIM": 0.7877
+   },
+   "rear": {
+    "outerMAE_upper": 12.721,
+    "darkIoU_upper": 0.7507,
+    "deltaE_head": 7.63,
+    "SSIM_head": 0.7449,
+    "deltaE_body": 6.57,
+    "deltaE_mean": 6.8,
+    "SSIM": 0.78
+   },
+   "profilebody": {
+    "outerMAE_upper": 6.532,
+    "darkIoU_upper": 0.7342,
+    "deltaE_head": 15.22,
+    "SSIM_head": 0.7133,
+    "deltaE_body": 12.46,
+    "deltaE_mean": 13.1,
+    "SSIM": 0.7616
+   }
+  },
+  "s3": {
+   "full": {
+    "outerMAE_upper": 12.26,
+    "darkIoU_upper": 0.7358,
+    "deltaE_head": 7.97,
+    "SSIM_head": 0.7541,
+    "deltaE_body": 5.78,
+    "deltaE_mean": 6.24,
+    "SSIM": 0.789
+   },
+   "rear": {
+    "outerMAE_upper": 11.482,
+    "darkIoU_upper": 0.7444,
+    "deltaE_head": 7.35,
+    "SSIM_head": 0.7534,
+    "deltaE_body": 6.52,
+    "deltaE_mean": 6.7,
+    "SSIM": 0.7731
+   },
+   "profilebody": {
+    "outerMAE_upper": 8.684,
+    "darkIoU_upper": 0.6993,
+    "deltaE_head": 16.58,
+    "SSIM_head": 0.7226,
+    "deltaE_body": 13.55,
+    "deltaE_mean": 14.27,
+    "SSIM": 0.7515
+   }
+  }
+ },
+ "scores_final": {
+  "s1234": {
+   "full": {
+    "outerMAE_upper": 5.025,
+    "darkIoU_upper": 0.8498,
+    "deltaE_head": 10.39,
+    "SSIM_head": 0.7674,
+    "deltaE_body": 6.09,
+    "deltaE_mean": 7.01,
+    "SSIM": 0.8297
+   },
+   "rear": {
+    "outerMAE_upper": 3.928,
+    "darkIoU_upper": 0.8544,
+    "deltaE_head": 7.46,
+    "SSIM_head": 0.7902,
+    "deltaE_body": 5.7,
+    "deltaE_mean": 6.08,
+    "SSIM": 0.8385
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.357,
+    "darkIoU_upper": 0.8084,
+    "deltaE_head": 15.01,
+    "SSIM_head": 0.7472,
+    "deltaE_body": 10.92,
+    "deltaE_mean": 11.85,
+    "SSIM": 0.7973
+   }
+  },
+  "o512": {
+   "full": {
+    "outerMAE_upper": 4.707,
+    "darkIoU_upper": 0.8493,
+    "deltaE_head": 10.44,
+    "SSIM_head": 0.7657,
+    "deltaE_body": 6.1,
+    "deltaE_mean": 7.03,
+    "SSIM": 0.8303
+   },
+   "rear": {
+    "outerMAE_upper": 3.663,
+    "darkIoU_upper": 0.8549,
+    "deltaE_head": 7.29,
+    "SSIM_head": 0.7916,
+    "deltaE_body": 5.63,
+    "deltaE_mean": 5.98,
+    "SSIM": 0.8402
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.617,
+    "darkIoU_upper": 0.8001,
+    "deltaE_head": 15.53,
+    "SSIM_head": 0.74,
+    "deltaE_body": 11.15,
+    "deltaE_mean": 12.16,
+    "SSIM": 0.7901
+   }
+  },
+  "s1": {
+   "full": {
+    "outerMAE_upper": 4.684,
+    "darkIoU_upper": 0.8635,
+    "deltaE_head": 10.4,
+    "SSIM_head": 0.7745,
+    "deltaE_body": 5.71,
+    "deltaE_mean": 6.73,
+    "SSIM": 0.8416
+   },
+   "rear": {
+    "outerMAE_upper": 3.717,
+    "darkIoU_upper": 0.8701,
+    "deltaE_head": 7.32,
+    "SSIM_head": 0.8008,
+    "deltaE_body": 5.69,
+    "deltaE_mean": 6.05,
+    "SSIM": 0.8448
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.168,
+    "darkIoU_upper": 0.803,
+    "deltaE_head": 15.11,
+    "SSIM_head": 0.7494,
+    "deltaE_body": 11.3,
+    "deltaE_mean": 12.18,
+    "SSIM": 0.7906
+   }
+  },
+  "s2": {
+   "full": {
+    "outerMAE_upper": 5.345,
+    "darkIoU_upper": 0.8564,
+    "deltaE_head": 11.17,
+    "SSIM_head": 0.7571,
+    "deltaE_body": 5.95,
+    "deltaE_mean": 7.06,
+    "SSIM": 0.8339
+   },
+   "rear": {
+    "outerMAE_upper": 4.304,
+    "darkIoU_upper": 0.8661,
+    "deltaE_head": 7.21,
+    "SSIM_head": 0.7936,
+    "deltaE_body": 5.54,
+    "deltaE_mean": 5.9,
+    "SSIM": 0.8419
+   },
+   "profilebody": {
+    "outerMAE_upper": 5.062,
+    "darkIoU_upper": 0.793,
+    "deltaE_head": 16.07,
+    "SSIM_head": 0.7367,
+    "deltaE_body": 11.88,
+    "deltaE_mean": 12.85,
+    "SSIM": 0.7806
+   }
+  },
+  "s3": {
+   "full": {
+    "outerMAE_upper": 5.166,
+    "darkIoU_upper": 0.8416,
+    "deltaE_head": 9.97,
+    "SSIM_head": 0.7771,
+    "deltaE_body": 6.3,
+    "deltaE_mean": 7.09,
+    "SSIM": 0.8288
+   },
+   "rear": {
+    "outerMAE_upper": 3.797,
+    "darkIoU_upper": 0.8575,
+    "deltaE_head": 8.37,
+    "SSIM_head": 0.7608,
+    "deltaE_body": 6.47,
+    "deltaE_mean": 6.88,
+    "SSIM": 0.8139
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.975,
+    "darkIoU_upper": 0.8098,
+    "deltaE_head": 15.03,
+    "SSIM_head": 0.7495,
+    "deltaE_body": 10.99,
+    "deltaE_mean": 11.92,
+    "SSIM": 0.7947
+   }
+  }
+ },
+ "scores_colour_loo": {
+  "desc": "geometry from all three silhouettes, hair/head/neck colours from front+back only; the side is held out",
+  "scores": {
+   "s1234": {
+    "full": {
+     "outerMAE_upper": 5.021,
+     "darkIoU_upper": 0.8502,
+     "deltaE_head": 9.77,
+     "SSIM_head": 0.7807,
+     "deltaE_body": 6.08,
+     "deltaE_mean": 6.87,
+     "SSIM": 0.8328
+    },
+    "rear": {
+     "outerMAE_upper": 4.0,
+     "darkIoU_upper": 0.8553,
+     "deltaE_head": 7.16,
+     "SSIM_head": 0.7957,
+     "deltaE_body": 5.65,
+     "deltaE_mean": 5.97,
+     "SSIM": 0.84
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.618,
+     "darkIoU_upper": 0.8054,
+     "deltaE_head": 18.95,
+     "SSIM_head": 0.7367,
+     "deltaE_body": 11.14,
+     "deltaE_mean": 12.92,
+     "SSIM": 0.7942
+    }
+   },
+   "o512": {
+    "full": {
+     "outerMAE_upper": 4.7,
+     "darkIoU_upper": 0.8497,
+     "deltaE_head": 9.85,
+     "SSIM_head": 0.7784,
+     "deltaE_body": 6.09,
+     "deltaE_mean": 6.9,
+     "SSIM": 0.833
+    },
+    "rear": {
+     "outerMAE_upper": 3.7,
+     "darkIoU_upper": 0.8562,
+     "deltaE_head": 7.05,
+     "SSIM_head": 0.7959,
+     "deltaE_body": 5.57,
+     "deltaE_mean": 5.89,
+     "SSIM": 0.8414
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.694,
+     "darkIoU_upper": 0.7958,
+     "deltaE_head": 19.21,
+     "SSIM_head": 0.7338,
+     "deltaE_body": 11.34,
+     "deltaE_mean": 13.15,
+     "SSIM": 0.7888
+    }
+   },
+   "s1": {
+    "full": {
+     "outerMAE_upper": 4.638,
+     "darkIoU_upper": 0.8641,
+     "deltaE_head": 9.73,
+     "SSIM_head": 0.7824,
+     "deltaE_body": 5.71,
+     "deltaE_mean": 6.58,
+     "SSIM": 0.8434
+    },
+    "rear": {
+     "outerMAE_upper": 3.67,
+     "darkIoU_upper": 0.8702,
+     "deltaE_head": 7.03,
+     "SSIM_head": 0.8067,
+     "deltaE_body": 5.67,
+     "deltaE_mean": 5.97,
+     "SSIM": 0.846
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.18,
+     "darkIoU_upper": 0.8004,
+     "deltaE_head": 20.14,
+     "SSIM_head": 0.7398,
+     "deltaE_body": 11.33,
+     "deltaE_mean": 13.35,
+     "SSIM": 0.7907
+    }
+   },
+   "s2": {
+    "full": {
+     "outerMAE_upper": 5.362,
+     "darkIoU_upper": 0.8565,
+     "deltaE_head": 10.31,
+     "SSIM_head": 0.7663,
+     "deltaE_body": 5.94,
+     "deltaE_mean": 6.87,
+     "SSIM": 0.8358
+    },
+    "rear": {
+     "outerMAE_upper": 4.345,
+     "darkIoU_upper": 0.8665,
+     "deltaE_head": 7.12,
+     "SSIM_head": 0.7946,
+     "deltaE_body": 5.53,
+     "deltaE_mean": 5.87,
+     "SSIM": 0.8422
+    },
+    "profilebody": {
+     "outerMAE_upper": 6.145,
+     "darkIoU_upper": 0.7893,
+     "deltaE_head": 20.26,
+     "SSIM_head": 0.7366,
+     "deltaE_body": 11.92,
+     "deltaE_mean": 13.86,
+     "SSIM": 0.7823
+    }
+   },
+   "s3": {
+    "full": {
+     "outerMAE_upper": 5.113,
+     "darkIoU_upper": 0.8434,
+     "deltaE_head": 9.26,
+     "SSIM_head": 0.7844,
+     "deltaE_body": 6.26,
+     "deltaE_mean": 6.9,
+     "SSIM": 0.8307
+    },
+    "rear": {
+     "outerMAE_upper": 3.802,
+     "darkIoU_upper": 0.8576,
+     "deltaE_head": 8.08,
+     "SSIM_head": 0.7675,
+     "deltaE_body": 6.47,
+     "deltaE_mean": 6.81,
+     "SSIM": 0.8153
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.027,
+     "darkIoU_upper": 0.805,
+     "deltaE_head": 19.79,
+     "SSIM_head": 0.7469,
+     "deltaE_body": 11.17,
+     "deltaE_mean": 13.14,
+     "SSIM": 0.7943
+    }
+   }
+  }
+ },
+ "selection": "fit.py final IoU sum ranks seed 1 first (2.7024), which also has the best final outline sum (12.57; seed 1234 13.31, seed 3 13.94, seed 2 14.71). It ranks seed 1234 last although its final outline is second, so it is only a cheap first pass. Raw IoU after generation ranks seeds 1 and 2 equal (2.445) and they end first and last.",
+ "determinism": "hy_mv_local.py diffuse ... 1 regenerates the seed-1 latent (max abs diff 0.0), shape and A1 byte for byte on this CPU",
+ "validator": "Khronos glTF Validator: 0 errors, 0 warnings, 0 infos (103024 vertices, 128263 triangles)",
+ "animation": "Walk/Wave/Idle frames clean (Kurumi-A13-Poses.jpg)",
+ "files": {
+  "model": "Kurumi-A13-Seed1.glb (run.sh step 13; the seed with the highest fit.py IoU sum)"
+ },
+ "a9_step_per_seed": {
+  "desc": "A8 (flat choker band) vs A9 (lofted neck) on every seed; neck region = neckboard.py rows 110-146; order front/back/side",
+  "seeds": {
+   "s1234": {
+    "A8": {
+     "neck_deltaE": [
+      15.91,
+      17.83,
+      18.69
+     ],
+     "neck_SSIM": [
+      0.388,
+      0.365,
+      0.446
+     ],
+     "head_deltaE": [
+      10.96,
+      7.97,
+      15.15
+     ],
+     "outerMAE": [
+      5.025,
+      3.928,
+      4.383
+     ]
+    },
+    "A9": {
+     "neck_deltaE": [
+      13.06,
+      15.18,
+      17.95
+     ],
+     "neck_SSIM": [
+      0.508,
+      0.463,
+      0.457
+     ],
+     "head_deltaE": [
+      10.39,
+      7.46,
+      15.01
+     ],
+     "outerMAE": [
+      5.025,
+      3.928,
+      4.357
+     ]
+    }
+   },
+   "s1": {
+    "A8": {
+     "neck_deltaE": [
+      16.01,
+      17.87,
+      18.85
+     ],
+     "neck_SSIM": [
+      0.396,
+      0.372,
+      0.43
+     ],
+     "head_deltaE": [
+      10.98,
+      7.83,
+      15.3
+     ],
+     "outerMAE": [
+      4.684,
+      3.717,
+      4.157
+     ]
+    },
+    "A9": {
+     "neck_deltaE": [
+      13.17,
+      15.33,
+      17.87
+     ],
+     "neck_SSIM": [
+      0.516,
+      0.458,
+      0.442
+     ],
+     "head_deltaE": [
+      10.4,
+      7.32,
+      15.11
+     ],
+     "outerMAE": [
+      4.684,
+      3.717,
+      4.168
+     ]
+    }
+   },
+   "s2": {
+    "A8": {
+     "neck_deltaE": [
+      16.8,
+      16.94,
+      18.38
+     ],
+     "neck_SSIM": [
+      0.389,
+      0.407,
+      0.41
+     ],
+     "head_deltaE": [
+      11.72,
+      7.72,
+      16.2
+     ],
+     "outerMAE": [
+      5.345,
+      4.304,
+      5.03
+     ]
+    },
+    "A9": {
+     "neck_deltaE": [
+      14.25,
+      14.41,
+      17.5
+     ],
+     "neck_SSIM": [
+      0.497,
+      0.491,
+      0.421
+     ],
+     "head_deltaE": [
+      11.17,
+      7.21,
+      16.07
+     ],
+     "outerMAE": [
+      5.345,
+      4.304,
+      5.062
+     ]
+    }
+   },
+   "s3": {
+    "A8": {
+     "neck_deltaE": [
+      17.65,
+      17.35,
+      15.22
+     ],
+     "neck_SSIM": [
+      0.343,
+      0.363,
+      0.499
+     ],
+     "head_deltaE": [
+      10.6,
+      8.67,
+      15.15
+     ],
+     "outerMAE": [
+      5.166,
+      3.797,
+      4.988
+     ]
+    },
+    "A9": {
+     "neck_deltaE": [
+      14.36,
+      15.33,
+      14.67
+     ],
+     "neck_SSIM": [
+      0.482,
+      0.417,
+      0.501
+     ],
+     "head_deltaE": [
+      9.97,
+      8.37,
+      15.03
+     ],
+     "outerMAE": [
+      5.166,
+      3.797,
+      4.975
+     ]
+    }
+   }
+  }
+ }
+}

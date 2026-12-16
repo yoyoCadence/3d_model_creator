@@ -132,3 +132,48 @@ if [ -n "${V30_BUNDLE:-}" ]; then
   $PY $HERE/neckboard.py "$REF" "$WORK/Kurumi-A9-Neck-LOO.jpg" "$WORK/neck_a9_fb.json" A8_front_back="$WORK/shots_a8_fb" A9_front_back="$WORK/shots_a9_fb"
   $PY $HERE/boards.py "$REF" "$WORK/shots_v30" "$WORK/shots_a8" "$WORK/boards_a9" A8 "A9 頸部=$WORK/shots_a9"
 fi
+# 13. A13: the generation seed. The same diffusion with seeds 1, 2 and 3 next to the A1's 1234; every shape gets the
+#     step 3 projection and one fit.py pass. The seed with the highest fit.py IoU sum (front+side+back, measured on
+#     the reference silhouettes only, not by the scorer) then goes through steps 11-12 unchanged. On the reference CPU
+#     seed 1 wins (2.702; 1234: 2.665, 2: 2.691, 3: 2.694) and the result is art/muse/alt/kurumi-a13.
+mkdir -p "$WORK/seed1234"
+cp "$WORK/Kurumi-A1-MV.glb" "$WORK/seed1234/a1.glb"
+cp "$WORK/a1_fb.glb" "$WORK/seed1234/a1_fb.glb"
+for SEED in 1234 1 2 3; do
+  D=$WORK/seed$SEED; mkdir -p "$D"
+  if [ "$SEED" != 1234 ]; then
+    $PY $HERE/hy_mv_local.py "$HY3D_DIR" diffuse "$WORK" "$D/lat.pt" front,left,back $SEED
+    $PY $HERE/hy_mv_local.py "$HY3D_DIR" decode "$D/lat.pt" "$D/shape.glb" 384
+    PROJ_POWER=4 PROJ_GRAZE=0.25 PROJ_ERODE=2 $PY $HERE/project.py "$D/shape.glb" "$REF" "$D/proj" front,side,back
+    $PY $HERE/to_glb.py "$D/proj/aligned.ply" "$D/proj/align.json" "$D/a1.glb"
+    PROJ_POWER=4 PROJ_GRAZE=0.25 PROJ_ERODE=2 $PY $HERE/project.py "$D/shape.glb" "$REF" "$D/proj_fb" front,back
+    $PY $HERE/to_glb.py "$D/proj_fb/aligned.ply" "$D/proj_fb/align.json" "$D/a1_fb.glb"
+  fi
+  $PY $HERE/fit.py "$REF" "$D/a1.glb" "$D/a1.glb" "$D/fit.glb" --keep-head 1.25,1.6 --report "$D/fit.json"
+done
+BEST=$($PY -c "import json,sys; print(max(sys.argv[2:], key=lambda s: sum(v['iou'] for v in json.load(open(sys.argv[1] + '/seed' + s + '/fit.json'))['final'].values())))" "$WORK" 1234 1 2 3)
+D=$WORK/seed$BEST
+$PY $HERE/fit.py "$REF" "$D/a1.glb" "$D/a1_fb.glb" "$D/fit_fb.glb" --keep-head 1.25,1.6
+for FB in "" _fb; do
+  $PY $HERE/carve.py "$REF" "$D/a1.glb" "$D/fit$FB.glb" "$D/fitc$FB.glb" --tol 5 --below 0.97 --keep-head
+done
+$PY $HERE/reproject.py "$REF" "$D/fit.glb" "$V30" "$D/body.ply"
+$PY $HERE/bake.py "$REF" "$D/fit.glb" "$D/body.ply" "$D/body40k.glb" --cut 0.80 --faces 40000
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then COL=(); VIEWS=front,side,back; else COL=(--colors "$D/fitc_fb.glb"); VIEWS=front,back; fi
+  $PY $HERE/hair.py "$D/fitc.glb" "$D/hair$FB.glb" --max-gap 0.005 ${COL[@]+"${COL[@]}"}
+  $PY $HERE/bake.py "$REF" "$D/fitc.glb" "$D/hair$FB.glb" "$D/hair30k$FB.glb" --faces 30000 --name "A1 hair" --views $VIEWS
+  $PY $HERE/hybrid.py "$V30" "$D/body40k.glb" "$D/pre$FB.glb" --skin --hair "$D/hair30k$FB.glb" \
+    --hair-replaces "$REP" --hair-clearance 0.002
+  $PY $HERE/headcolor.py "$REF" "$D/pre$FB.glb" "$D/a8$FB.glb" --parts hair --views $VIEWS
+  $PY $HERE/neck.py "$REF" "$D/a8$FB.glb" "$WORK/Kurumi-A13-Seed$FB.glb" --views $VIEWS
+done
+node $HERE/shoot.cjs "$WORK/Kurumi-A13-Seed.glb" "$WORK/poses_a13" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A13-Poses.jpg" v30="$WORK/poses_v30" A9="$WORK/poses_a9" A13="$WORK/poses_a13"
+if [ -n "${V30_BUNDLE:-}" ]; then
+  node $HERE/shoot.cjs "$WORK/Kurumi-A13-Seed.glb" "$WORK/shots_a13" "$V30_BUNDLE" $KEYS
+  node $HERE/shoot.cjs "$WORK/Kurumi-A13-Seed_fb.glb" "$WORK/shots_a13_fb" "$V30_BUNDLE" full=0,.5,.55 rear=180,.5,.55 profilebody=90,.5,.55
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a13.json" A9="$WORK/shots_a9" A13="$WORK/shots_a13" A9_front_back="$WORK/shots_a9_fb" A13_front_back="$WORK/shots_a13_fb"
+  $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A13-Outline.jpg" A9="$WORK/shots_a9" A13="$WORK/shots_a13"
+  $PY $HERE/boards.py "$REF" "$WORK/shots_v30" "$WORK/shots_a9" "$WORK/boards_a13" A9 "A13 種子 $BEST=$WORK/shots_a13"
+fi
