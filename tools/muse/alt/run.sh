@@ -32,3 +32,13 @@ if [ -n "${V30_BUNDLE:-}" ]; then  # esbuild bundle of v30 portrait.js + luster.
   node $HERE/shoot.cjs "$WORK/Kurumi-A2-Hybrid.glb" "$WORK/shots_a2" "$V30_BUNDLE" $KEYS
   $PY $HERE/evaluate.py "$REF" "$WORK/eval_a2.json" a2="$WORK/shots_a2"
 fi
+# 6. A3: bake the turnaround into a UV texture on a 40k-face body (and on the whole A1 for the AI-only path)
+$PY $HERE/bake.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/a2_body.ply" "$WORK/a3_body40k.glb" --cut 0.80 --faces 40000
+$PY $HERE/hybrid.py "$V30" "$WORK/a3_body40k.glb" "$WORK/Kurumi-A3-Hybrid.glb"
+$PY $HERE/bake.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/Kurumi-A1-MV.glb" "$WORK/Kurumi-A3-Full40k.glb" --faces 40000
+node $HERE/shoot.cjs "$WORK/Kurumi-A3-Full40k.glb" "$WORK/shots_a3full" "$WEB_DIR/plain.bundle.js" $KEYS
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a3full.json" a3full="$WORK/shots_a3full"
+if [ -n "${V30_BUNDLE:-}" ]; then
+  node $HERE/shoot.cjs "$WORK/Kurumi-A3-Hybrid.glb" "$WORK/shots_a3" "$V30_BUNDLE" $KEYS chest=0,.76,.2 skirt=30,.55,.2
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a3.json" a3="$WORK/shots_a3"
+fi

@@ -2,12 +2,12 @@
 
 Usage: python boards.py turnaround.png v30_dir cand_dir out_dir label [label2=dir2 ...]
   extra label=dir pairs add more candidate columns/rows (e.g. the A2 hybrid next to A1).
-Render dirs hold the 640x720 shots made by shoot.cjs (full, rear, profilebody, q45, q135, qm45, face, turn, other).
+Render dirs hold the 640x720 shots made by shoot.cjs (full, rear, profilebody, q45, q135, qm45, face, turn, other;
+chest and skirt add a fourth board, Detail.jpg).
 """
 import sys
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -70,4 +70,16 @@ for i, (_, src) in enumerate(rows):
         a = Image.open(f'{src}/{k}.png').convert('RGB').resize((cw, cw * 9 // 8))
         im.paste(a, (28 + j * (cw + 10), 120 + i * (cw * 9 // 8 + 40)))
 im.save(OUT / 'Close.jpg', quality=90)
+# 4. surface detail (only when every candidate has chest/skirt shots): vertex colours vs baked texture
+keys = ['chest', 'skirt']
+if all(Path(f'{src}/{k}.png').exists() for _, src in rows for k in keys):
+    cw = 400
+    im, d = board(28 + len(rows) * (cw + 10), 150 + 2 * (cw * 9 // 8 + 16), '服裝細節（胸口、裙層）',
+                  '由左而右：' + '、'.join(n for n, _ in rows) + '　·　同一鏡頭')
+    for j, (name, src) in enumerate(rows):
+        d.text((28 + j * (cw + 10), 112), name, font=font(22), fill='#fff4e5')
+        for i, k in enumerate(keys):
+            a = Image.open(f'{src}/{k}.png').convert('RGB').resize((cw, cw * 9 // 8))
+            im.paste(a, (28 + j * (cw + 10), 146 + i * (cw * 9 // 8 + 16)))
+    im.save(OUT / 'Detail.jpg', quality=90)
 print('boards in', OUT)

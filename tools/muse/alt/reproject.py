@@ -18,8 +18,8 @@ import struct
 import numpy as np
 import scipy.sparse as sp
 import trimesh
-from PIL import Image, ImageDraw
-from scipy import ndimage as ndi
+
+import refviews
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ref')
@@ -41,39 +41,7 @@ HEAD = {'Curved crimson eye', 'Sculpted skull and jaw', 'Outer ear', 'Articulate
         'Forelock 00', 'Tail 00', 'Contoured velvet headpiece.001'}
 
 # ---------- reference ----------
-ref = np.asarray(Image.open(args.ref).convert('RGB')).astype(np.float32) / 255
-H = ref.shape[0]
-rowbg = np.median(ref[:, :20], 1)
-dist = np.abs(ref - rowbg[:, None, :]).sum(2) * 255
-fg = ndi.binary_opening(dist > 36, iterations=1)
-lab, n = ndi.label(fg)
-fg = np.isin(lab, 1 + np.where(ndi.sum(fg, lab, range(1, n + 1)) > 2000)[0])
-# background-like: close to the row background in brightness AND hue. Pale skin is as close to the grey backdrop
-# in plain RGB distance (41-66) as noise, but it is warm (R-B ~ +35 vs -5), so hue separates the two.
-rb = (ref[..., 0] - ref[..., 2]) * 255 - (rowbg[:, 0] - rowbg[:, 2])[:, None] * 255
-bglike = (dist < args.bg_tol) & (np.abs(rb) < args.bg_chroma)
-strict = fg & ~bglike  # no hole filling: gaps between strands stay background
-SEG = {'front': (60, 640), 'side': (740, 1180), 'back': (1290, 1860)}
-views = {}
-for k, (x0, x1) in SEG.items():
-    m = np.zeros_like(fg)
-    m[:, x0:x1] = fg[:, x0:x1]
-    ys, xs = np.nonzero(m)
-    top, bot = ys.min(), ys.max()
-    by, bx = np.nonzero(m[bot - 90:bot - 30])
-    sm = np.zeros_like(fg)
-    sm[:, x0:x1] = strict[:, x0:x1]
-    views[k] = dict(top=top, bot=bot, cx=(bx.min() + bx.max()) / 2, sample=ndi.binary_erosion(sm, iterations=args.erode))
-# camera yaw in three.js convention (camera at (sin a, 0, cos a)); side = 90 as in the v30 audit
-YAW = dict(front=0, side=90, back=180)
-
-
-def project(P, k):
-    a = np.radians(YAW[k])
-    right = np.array([np.cos(a), 0, -np.sin(a)])
-    toward = np.array([np.sin(a), 0, np.cos(a)])
-    return P @ right, P[:, 1], P @ toward  # x (image right), y (up), depth (larger = nearer)
-
+ref, views = refviews.load(args.ref, args.bg_tol, args.bg_chroma, args.erode)
 
 # ---------- geometry ----------
 a1 = trimesh.load(args.a1, force='mesh', process=False)
@@ -109,60 +77,12 @@ head = trimesh.Trimesh(np.vstack(hv), np.vstack(hf), process=False)
 occluders = [a1, head] if args.head_occludes else [a1]
 
 
-def to_px(x, y, k):
-    v = views[k]
-    s = v['bot'] - v['top']
-    return x, v['bot'] - y * s, s
-
-
-def zbuffer(k, feet_x):
-    """Painter's z-buffer of all occluders on a supersampled canvas; returns depth image."""
-    W2, H2 = ref.shape[1] * args.ss, H * args.ss
-    img = Image.new('F', (W2, H2), -1e9)
-    dr = ImageDraw.Draw(img)
-    tris = []
-    for mesh in occluders:
-        x, y, z = project(mesh.vertices, k)
-        _, py, s = to_px(x, y, k)
-        px = (x - feet_x) * s + views[k]['cx']
-        t = np.stack([px * args.ss, py * args.ss], -1)[mesh.faces]
-        tris.append((t, z[mesh.faces].max(1)))
-    T = np.concatenate([t for t, _ in tris])
-    Z = np.concatenate([z for _, z in tris])
-    order = np.argsort(Z)  # far first
-    for i in order:
-        dr.polygon([tuple(p) for p in T[i]], fill=float(Z[i]))
-    return np.asarray(img)
-
-
-bx, by, bz = None, None, None
 N = body.vertex_normals
-colors = np.zeros((len(body.vertices), 3))
-weight = np.zeros(len(body.vertices))
-for k in ('front', 'side', 'back'):
-    # horizontal registration: centre of the feet (rows 30..90 px above the sole) on the boots centre
-    x, y, z = project(body.vertices, k)
-    _, py, s = to_px(x, y, k)
-    feet = (py > views[k]['bot'] - 90) & (py < views[k]['bot'] - 30)
-    feet_x = (x[feet].min() + x[feet].max()) / 2
-    px = (x - feet_x) * s + views[k]['cx']
-    zb = zbuffer(k, feet_x)
-    ix = np.clip((px * args.ss).astype(int), 0, zb.shape[1] - 1)
-    iy = np.clip((py * args.ss).astype(int), 0, zb.shape[0] - 1)
-    near = ndi.minimum_filter(zb, size=3)  # tolerate rasterisation gaps at the vertex itself
-    vis = z >= near[iy, ix] - 0.004
-    a = np.radians(YAW[k])
-    facing = N @ np.array([np.sin(a), 0, np.cos(a)])
-    w = np.where(vis & (facing > args.graze), np.clip(facing, 0, 1) ** args.power, 0)
-    w *= views[k]['sample'][np.clip(py.astype(int), 0, H - 1), np.clip(px.astype(int), 0, ref.shape[1] - 1)]
-    x0 = np.clip(np.floor(px).astype(int), 0, ref.shape[1] - 2)
-    y0 = np.clip(np.floor(py).astype(int), 0, H - 2)
-    fx, fy = (px - x0)[:, None], (py - y0)[:, None]
-    c = (ref[y0, x0] * (1 - fx) * (1 - fy) + ref[y0, x0 + 1] * fx * (1 - fy)
-         + ref[y0 + 1, x0] * (1 - fx) * fy + ref[y0 + 1, x0 + 1] * fx * fy)
-    colors += c * w[:, None]
-    weight += w
-    print(k, 'vertices coloured', int((w > 0).sum()))
+seen = {}
+colors, weight = refviews.gather(ref, views, body.vertices, N, occluders, body.vertices, args.power, args.graze,
+                                 args.ss, report=seen)
+for k, n in seen.items():
+    print(k, 'vertices coloured', n)
 known = weight > 1e-4
 col = np.where(known[:, None], colors / np.maximum(weight, 1e-9)[:, None], 0)
 e = body.edges_unique

@@ -67,6 +67,10 @@ def scores(ref, im):
     h = slice(0, 150)
     out['SSIM_head'] = round(float(structural_similarity(g(ref, rf)[h], g(im, pf)[h], data_range=255)), 4)
     out['deltaE_head'] = round(float(np.linalg.norm(lab_r - lab_p, axis=2)[h][both[h]].mean()), 2)
+    # body below the head (rows 150..), where the A2/A3 body texture lives
+    b = slice(150, None)
+    out['SSIM_body'] = round(float(structural_similarity(g(ref, rf)[b], g(im, pf)[b], data_range=255)), 4)
+    out['deltaE_body'] = round(float(np.linalg.norm(lab_r - lab_p, axis=2)[b][both[b]].mean()), 2)
     return out
 
 
