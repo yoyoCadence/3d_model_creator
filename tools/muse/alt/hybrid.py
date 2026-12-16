@@ -1,7 +1,7 @@
 """A2 hybrid: v30 head (skinned, blink/expression shape keys, strand hair) on the A1 projected body.
 
 Usage: python hybrid.py v30.glb a1_body.(glb|ply) out.glb [--faces 150000] [--cut 0.80] [--dx -0.0028] [--dz -0.044]
-       [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36]
+       [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36] [--skin] [--hair a1_hair.glb [--hair-replaces ...]]
 
 - v30 keeps its skeleton, animations and only the head meshes. Its shoulder skin (mesh 0) is clipped to the
   neck column so that the A1 collar and shoulders show. The gem collar and spiked collar (not in the turnaround)
@@ -34,6 +34,10 @@ ap.add_argument('--neck-x', type=float, default=0.04)
 ap.add_argument('--choker', type=float, nargs=2, default=[0.797, 0.828], metavar=('Y0', 'Y1'),
                 help='height of the reference choker band; 0 0 = none (then A1 keeps its own neck up to --cut)')
 ap.add_argument('--choker-rgb', type=int, nargs=3, default=[52, 30, 36], help='sRGB colour sampled from the turnaround')
+ap.add_argument('--hair', help='bake.py GLB of the A1 hair, twin tails and bonnet: replaces the v30 scalp hair, tails and '
+                               'headpiece (the v30 forelock stays) and is bound rigidly to the head joint')
+ap.add_argument('--hair-replaces', default='Rounded scalp hair.001,Tail 00,Contoured velvet headpiece.001',
+                help='v30 meshes that --hair replaces (comma separated)')
 ap.add_argument('--skin', action='store_true',
                 help='bind the A1 body and the choker band to the v30 skeleton (weights from the nearest v30 body surface)')
 ap.add_argument('--skin-k', type=int, default=8, help='v30 vertices blended per body vertex')
@@ -95,6 +99,8 @@ for node in d['nodes']:
                 src_w.append(read(at['WEIGHTS_0']).astype(np.float64))
 
 # 1. v30: keep head meshes, clip the shoulder skin to the neck column
+if args.hair:
+    HEAD = HEAD - set(args.hair_replaces.split(','))
 for node in d['nodes']:
     if 'mesh' not in node:
         continue
@@ -346,6 +352,29 @@ d['meshes'].append(dict(name='A1 projected body', primitives=prims_a1))
 body_node['mesh'] = len(d['meshes']) - 1
 d['nodes'].append(body_node)
 scene['nodes'].append(len(d['nodes']) - 1)
+if args.hair:
+    hb = glb_texture_body(args.hair)
+    jn = [d['nodes'][j].get('name', '') for j in d['skins'][0]['joints']]
+    hj = jn.index('head')
+    buf.extend(bytes(-len(buf) % 4))
+    d['bufferViews'].append(dict(buffer=0, byteOffset=len(buf), byteLength=len(hb['image'])))
+    buf.extend(hb['image'])
+    d.setdefault('images', []).append(dict(bufferView=len(d['bufferViews']) - 1, mimeType=hb['mime'], name='A1 hair'))
+    d.setdefault('samplers', []).append(dict(magFilter=9729, minFilter=9987))
+    d.setdefault('textures', []).append(dict(source=len(d['images']) - 1, sampler=len(d['samplers']) - 1))
+    d['materials'].append(dict(name='A1 hair', doubleSided=True, extensions=dict(KHR_materials_unlit={}),
+                               pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(d['textures']) - 1),
+                                                         metallicFactor=0, roughnessFactor=1)))
+    nv = len(hb['pos'])
+    hp = dict(attributes=dict(POSITION=add((hb['pos'] - np.array([args.dx, 0, args.dz], '<f4')).astype('<f4'), 'POSITION', 34962),
+                              NORMAL=add(hb['nrm'], 'NORMAL', 34962), TEXCOORD_0=add(hb['uv'], 'TEXCOORD_0', 34962),
+                              JOINTS_0=add(np.tile(np.array([hj, 0, 0, 0], 'u1'), (nv, 1)), 'JOINTS_0', 34962),
+                              WEIGHTS_0=add(np.tile(np.array([1, 0, 0, 0], '<f4'), (nv, 1)), 'WEIGHTS_0', 34962)),
+              indices=add(hb['idx'], 'indices', 34963), material=len(d['materials']) - 1)
+    d['meshes'].append(dict(name='A1 hair', primitives=[hp]))
+    d['nodes'].append(dict(name='A1 hair', mesh=len(d['meshes']) - 1, skin=0))
+    print('A1 hair', len(hb['idx']) // 3, 'faces on joint', hj)
+    scene['nodes'].append(len(d['nodes']) - 1)
 
 # 3. prune everything the kept nodes no longer reference
 def remap_list(items, used):

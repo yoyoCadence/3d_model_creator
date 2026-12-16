@@ -50,7 +50,7 @@ im.save(OUT / 'Compare.jpg', quality=90)
 
 # 2. unseen angles (no reference exists): v30 above, candidate below
 keys = ['q45', 'qm45', 'q135']
-cw, chh = 320, 360
+cw, chh = 240, 540  # the 320x720 crop at 3/4 scale (keeps the aspect)
 rows = [('v30', V30)] + CANDS
 im, d = board(28 + 3 * (cw + 10), 150 + len(rows) * (chh + 40), '未見角度（參考圖沒有的視角）',
               '由上而下：' + '、'.join(n for n, _ in rows) + '　·　正交鏡頭 45°、−45°、135°')
