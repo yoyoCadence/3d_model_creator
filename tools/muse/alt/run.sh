@@ -177,3 +177,26 @@ if [ -n "${V30_BUNDLE:-}" ]; then
   $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A13-Outline.jpg" A9="$WORK/shots_a9" A13="$WORK/shots_a13"
   $PY $HERE/boards.py "$REF" "$WORK/shots_v30" "$WORK/shots_a9" "$WORK/boards_a13" A9 "A13 種子 $BEST=$WORK/shots_a13"
 fi
+# 14. A14: spring-bone chains for the twin tails in the viewer.js convention (spring_hairTail<R|L>_<i>), so the game
+#     and the comparison page swing them without code changes. --settle lifts the rest pose so that the simulated tails
+#     settle as modelled (a renderer without springs shows them lifted). Checked with the game's own SpringBones in
+#     headless Chromium (springs.js + springcheck.cjs): settled pose, a walk/turn/run/halt script, boards.
+$PY $HERE/springs.py "$WORK/Kurumi-A13-Seed.glb" "$WORK/Kurumi-A14-Springs.glb" --settle --report "$WORK/springs_a14.json"
+$PY $HERE/springs.py "$WORK/Kurumi-A13-Seed.glb" "$WORK/a14_nosettle.glb"
+cp $HERE/springs.js "$WEB_DIR/src_springs.js"
+cp "$REPO/site/js/viewer.js" "$WEB_DIR/viewer.js"
+(cd "$WEB_DIR" && npx esbuild src_springs.js --bundle --minify --outfile=springs.bundle.js --log-level=warning)
+SB=$WEB_DIR/springs.bundle.js
+node $HERE/springcheck.cjs "$WORK/Kurumi-A13-Seed.glb" "$WORK/a14_sc_a13" "$SB" $HERE/spring_static.json
+node $HERE/springcheck.cjs "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_sc_static" "$SB" $HERE/spring_static.json
+node $HERE/springcheck.cjs "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_sc_settled" "$SB" $HERE/spring_settled.json
+node $HERE/springcheck.cjs "$WORK/a14_nosettle.glb" "$WORK/a14_sc_nosettle" "$SB" $HERE/spring_settled.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a14.json" A13="$WORK/a14_sc_a13" "A14 settle 靜態=$WORK/a14_sc_static" \
+  "A14 settle 模擬=$WORK/a14_sc_settled" "不補償 模擬=$WORK/a14_sc_nosettle"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A14-Settle.jpg" settle "A13（無彈簧）=$WORK/a14_sc_a13" \
+  "不補償・模擬=$WORK/a14_sc_nosettle" "A14・靜態=$WORK/a14_sc_static" "A14・模擬=$WORK/a14_sc_settled"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_check" "$SB" $HERE/spring_check.json
+$PY $HERE/springstats.py "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_check" > "$WORK/springstats_a14.json"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_motion" "$SB" $HERE/spring_board.json
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A14-Motion.jpg" motion "$WORK/a14_motion" m0="Idle 2 秒" m1="走路 1 秒" \
+  m2="邊走邊轉身" m3="停下 0.25 秒" m4="奔跑 1 秒" m5="煞停 0.3 秒" m6="再過 1.5 秒"
