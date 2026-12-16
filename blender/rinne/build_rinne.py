@@ -292,6 +292,34 @@ def smoothstep(t):
     return t * t * (3 - 2 * t)
 
 
+def thicken_brows(eyes):
+    """The brows are thin strips on the eye mesh (the 'Iris ink' faces above the eyes): thicken each about
+    its own centre line, most at the inner end, tapering to the tail; the brow shape keys keep their motion
+    (each key = transformed basis + its own offset)."""
+    me = eyes.data
+    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith(("Iris ink", "Fine clock")))
+    brow = {v for p in me.polygons if p.material_index == ink and p.center.z > EYE_C[2] + 0.0085 for v in p.vertices}
+    import numpy as np
+    fits = {}
+    for side in (1, -1):                       # a smooth centre line per brow: a cubic z(x) fitted to all its verts
+        pts = np.array([(me.vertices[i].co.x, me.vertices[i].co.z) for i in brow if me.vertices[i].co.x * side > 0])
+        fits[side] = np.polyfit(pts[:, 0], pts[:, 1], 3)
+
+    def thick(co):
+        c = float(np.polyval(fits[1 if co.x > 0 else -1], co.x))
+        k = 1.5 + 0.9 * (1 - smoothstep((abs(co.x) - 0.010) / 0.026))
+        return Vector((co.x, co.y, c + (co.z - c) * k))
+    basis = {i: me.vertices[i].co.copy() for i in brow}
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            for i in brow:
+                kb.data[i].co = thick(basis[i]) + (kb.data[i].co - basis[i])
+    for i in brow:
+        me.vertices[i].co = thick(basis[i])
+    me.update()
+    print("RINNE brows thickened:", len(brow), "verts")
+
+
 def reshape_face(objs):
     for name in ("Head", "Eyes", "Eyelids", "Ears"):
         me = objs[name].data
@@ -642,6 +670,7 @@ def main():
     soften_lips(objs["Head"])
     scale_head(objs)
     reshape_face(objs)
+    thicken_brows(objs["Eyes"])
     blouse = form_mesh("Blouse")
     measure_form(blouse)
     skin(blouse, arm, ["hips", "spine", "chest", "neck", "shoulder.L", "shoulder.R"])

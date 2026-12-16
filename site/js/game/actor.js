@@ -175,7 +175,7 @@ export class Actor {
     this.leg = legLength(this.model);
     this.radius = THREE.MathUtils.clamp(this.height * 0.17, 0.24, 0.5 * scale);
     this.faceRig = spec.shading === 'toon' ? makeFaceRig(this.model) : null;
-    this._materials(spec.shading);
+    this._materials(spec.shading, spec.outline);
     this.anim = new Animator(this.model, gltf.animations);
     this.springs = new SpringBones(this.model);
     // signature move = the clip that is not one of the shared ones (Attack, Thrust, Shoot, Cast, ...)
@@ -195,13 +195,17 @@ export class Actor {
     this.model.traverse((o) => { if (o.morphTargetDictionary?.Blink !== undefined) this.blink.push(o); });
   }
 
-  _materials(shading) {
+  // outline: a character can carry its own ink line (spec.outline) over its own materials; the eyes,
+  // irises, lids and lashes never get one (a dark ring round the eyeballs)
+  _materials(shading, outline) {
+    const own = outline ? { thickness: outline.thickness, color: outline.color, alpha: 1, visible: true } : null;
     this.model.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material;
       if (shading === 'toon') o.material = toonMaterial(m, o.isSkinnedMesh && o.geometry.attributes._facemask ? this.faceRig : null);
       else if (shading === 'ink') o.material = inkMaterial(m);
-      o.material.userData.outlineParameters = OUTLINE[shading] || NO_OUTLINE;
+      const eye = /ocular|iris|eyelid|lash|clock/i.test(m.name || '');
+      o.material.userData.outlineParameters = own && !eye ? own : OUTLINE[shading] || NO_OUTLINE;
       withTint(o.material, this.tint);
       withFlash(o.material, this.flash);
     });
