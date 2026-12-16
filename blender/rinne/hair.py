@@ -446,9 +446,9 @@ def bang_path(body, a, el, z_end, lift_mid=0.0055):
     return out
 
 
-BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height (resting at the brows, clear of the lids)
-    (-56, 9, 0.8810), (-41, 8, 0.8925), (-27, 8, 0.8985), (-13, 8, 0.9015),
-    (1, 8, 0.9025), (15, 8, 0.9005), (29, 8, 0.8970), (43, 8, 0.8905), (57, 9, 0.8800)]
+BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height (resting on the brows, clear of the lids)
+    (-56, 9, 0.8790), (-42, 7, 0.8900), (-29, 7, 0.8945), (-16, 7, 0.8965), (-4, 6, 0.8950),
+    (8, 7, 0.8975), (21, 7, 0.8955), (34, 7, 0.8925), (46, 7, 0.8870), (58, 8, 0.8790)]
 
 
 def fringe(body, rnd):
@@ -461,7 +461,8 @@ def fringe(body, rnd):
         i = min(range(len(BANG_CLUMPS)), key=lambda k: abs(a - BANG_CLUMPS[k][0]) / BANG_CLUMPS[k][1])
         ca, hw, tip = BANG_CLUMPS[i]
         t = min(1.0, abs(a - ca) / hw)
-        z_end = tip + 0.013 * t ** 0.8                       # V: a pointed tip, a sharp notch between clumps
+        # leaf-shaped clumps: a pointed tip, full sides, a narrow deep notch between neighbours
+        z_end = tip + 0.017 * (0.30 * t + 0.70 * t ** 2.4)
         path = resample(bang_path(body, a, 70 - 6 * smooth(abs(a) / 64), z_end), rows)
         col = []
         for j, p in enumerate(path):
