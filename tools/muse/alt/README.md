@@ -4,9 +4,9 @@
 
 | 檔案 | 作用 |
 |---|---|
-| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
+| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色 → A13 換種子生成，依擬合後 IoU 挑一個走 A8–A9（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
 | `mv_inputs.py` | 從三視圖切出 `front`／`left`／`back` RGBA。用背景差分，只補小洞，保留髮與手臂之間的空隙 |
-| `hy_mv_local.py` | Hunyuan3D-2mv turbo，CPU。`diffuse` 和 `decode` 分兩個行程跑，避免 15 GB RAM 不足 |
+| `hy_mv_local.py` | Hunyuan3D-2mv turbo，CPU。`diffuse` 和 `decode` 分兩個行程跑，避免 15 GB RAM 不足。`diffuse` 後面可加種子與步數（預設 1234、5 步） |
 | `project.py` | 用剪影 IoU 搜尋上軸、朝向與鏡射，再以 z-buffer 判斷可見性，把三視圖投影成頂點色。`PROJ_POWER`、`PROJ_GRAZE`、`PROJ_ERODE` 控制視角權重 |
 | `to_glb.py` | 轉成 v30 座標系（腳底 y=0、身高 1、面向 +Z），可選減面 |
 | `plain.js`、`shoot.cjs` | 用和 v30 `portrait.js` 相同的正交鏡頭截圖（640×720）；`plain.js` 不打光，頂點色或貼圖的數值直接輸出。鍵值後加 `@動畫:秒` 可凍結動畫影格（需要 `plain.js`） |

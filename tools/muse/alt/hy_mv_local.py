@@ -1,5 +1,5 @@
 # Hunyuan3D-2mv turbo on CPU in two phases to fit 15 GB RAM.
-#   phase 1: python hy_mv_local.py HY3D_DIR diffuse  img_dir latents.pt views
+#   phase 1: python hy_mv_local.py HY3D_DIR diffuse  img_dir latents.pt views [seed 1234] [steps 5]
 #   phase 2: python hy_mv_local.py HY3D_DIR decode   latents.pt out.glb octree
 import sys, time, json, gc
 import torch
@@ -12,13 +12,15 @@ t0 = time.time()
 if mode == 'diffuse':
     from PIL import Image
     d, out, views = sys.argv[3], sys.argv[4], sys.argv[5].split(',')
+    seed = int(sys.argv[6]) if len(sys.argv) > 6 else 1234
+    steps = int(sys.argv[7]) if len(sys.argv) > 7 else 5
     pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained('tencent/Hunyuan3D-2mv', subfolder='hunyuan3d-dit-v2-mv-turbo',
                                                             use_safetensors=True, variant='fp16', device='cpu', dtype=torch.float32)
     pipe.to(device='cpu', dtype=torch.float32)
     print('load', round(time.time() - t0, 1), flush=True)
     imgs = {k: Image.open(f'{d}/{k}_rgba.png') for k in views}
     t1 = time.time()
-    lat = pipe(image=imgs, num_inference_steps=5, generator=torch.manual_seed(1234), output_type='latent')
+    lat = pipe(image=imgs, num_inference_steps=steps, generator=torch.manual_seed(seed), output_type='latent')
     torch.save(lat, out)
     print('diffuse', round(time.time() - t1, 1), flush=True)
 else:
