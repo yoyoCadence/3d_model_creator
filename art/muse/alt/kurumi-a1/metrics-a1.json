@@ -1,0 +1,186 @@
+{
+ "meta": {
+  "note": "All scores: renders at the v30 cameras (640x720 ortho), registered with the verbatim v30 audit register() to 652 px head-to-sole. outerMAE_upper/darkIoU_upper reproduce contours30.json exactly for v30. deltaE = mean CIELAB dE76 on pixels that are figure in both; SSIM on grey with both backgrounds set to the same flat grey; *_head = rows 0..150.",
+  "v30_render": "three.js r180 + v30 portrait.js/luster.js/field.js (the agent's own presentation)",
+  "A1_render": "three.js r180 MeshBasicMaterial, vertex colours, colour management off",
+  "LOO": "leave-one-out: profilebody is the held-out view; it was not used for texture (and, for the strict row, not for geometry either)",
+  "timing_seconds": {
+   "load_model": [
+    28.4,
+    62.8
+   ],
+   "diffusion_3views": 332.2,
+   "diffusion_2views": 260.7,
+   "decode_octree384": 61.2,
+   "projection": 15
+  },
+  "machine": "4 vCPU, 15 GB RAM, no GPU",
+  "projection": {
+   "PROJ_POWER": 4,
+   "PROJ_GRAZE": 0.25,
+   "PROJ_ERODE": 2
+  }
+ },
+ "scores": {
+  "v30": {
+   "full": {
+    "outerMAE_upper": 4.456,
+    "darkIoU_upper": 0.7645,
+    "darkIoU_full": 0.8078,
+    "figureIoU_full": 0.8549,
+    "deltaE_mean": 21.01,
+    "SSIM": 0.6746,
+    "SSIM_head": 0.6721,
+    "deltaE_head": 19.79
+   },
+   "rear": {
+    "outerMAE_upper": 6.671,
+    "darkIoU_upper": 0.7529,
+    "darkIoU_full": 0.7969,
+    "figureIoU_full": 0.8401,
+    "deltaE_mean": 20.24,
+    "SSIM": 0.6733,
+    "SSIM_head": 0.6621,
+    "deltaE_head": 17.74
+   },
+   "profilebody": {
+    "outerMAE_upper": 6.866,
+    "darkIoU_upper": 0.6694,
+    "darkIoU_full": 0.6945,
+    "figureIoU_full": 0.7419,
+    "deltaE_mean": 21.74,
+    "SSIM": 0.7569,
+    "SSIM_head": 0.7297,
+    "deltaE_head": 21.37
+   }
+  },
+  "A1_all_views": {
+   "full": {
+    "outerMAE_upper": 11.807,
+    "darkIoU_upper": 0.7574,
+    "darkIoU_full": 0.7958,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.7936,
+    "SSIM_head": 0.7552,
+    "deltaE_head": 8.22
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7653,
+    "darkIoU_full": 0.8103,
+    "figureIoU_full": 0.8039,
+    "deltaE_mean": 5.4,
+    "SSIM": 0.809,
+    "SSIM_head": 0.7859,
+    "deltaE_head": 6.24
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.426,
+    "darkIoU_upper": 0.6886,
+    "darkIoU_full": 0.7461,
+    "figureIoU_full": 0.7649,
+    "deltaE_mean": 13.28,
+    "SSIM": 0.7507,
+    "SSIM_head": 0.6884,
+    "deltaE_head": 15.76
+   }
+  },
+  "A1_150k": {
+   "full": {
+    "outerMAE_upper": 11.892,
+    "darkIoU_upper": 0.7509,
+    "darkIoU_full": 0.7904,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 8.14,
+    "SSIM": 0.7548,
+    "SSIM_head": 0.7163,
+    "deltaE_head": 10.02
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7585,
+    "darkIoU_full": 0.8047,
+    "figureIoU_full": 0.8035,
+    "deltaE_mean": 7.1,
+    "SSIM": 0.7695,
+    "SSIM_head": 0.7371,
+    "deltaE_head": 8.15
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.385,
+    "darkIoU_upper": 0.6902,
+    "darkIoU_full": 0.7467,
+    "figureIoU_full": 0.7656,
+    "deltaE_mean": 13.06,
+    "SSIM": 0.7544,
+    "SSIM_head": 0.6976,
+    "deltaE_head": 15.15
+   }
+  },
+  "LOO_texture_front_back": {
+   "full": {
+    "outerMAE_upper": 11.339,
+    "darkIoU_upper": 0.7612,
+    "darkIoU_full": 0.7985,
+    "figureIoU_full": 0.794,
+    "deltaE_mean": 5.51,
+    "SSIM": 0.8075,
+    "SSIM_head": 0.7767,
+    "deltaE_head": 7.0
+   },
+   "rear": {
+    "outerMAE_upper": 11.08,
+    "darkIoU_upper": 0.7675,
+    "darkIoU_full": 0.8123,
+    "figureIoU_full": 0.8021,
+    "deltaE_mean": 4.81,
+    "SSIM": 0.8197,
+    "SSIM_head": 0.7958,
+    "deltaE_head": 5.74
+   },
+   "profilebody": {
+    "outerMAE_upper": 14.279,
+    "darkIoU_upper": 0.6712,
+    "darkIoU_full": 0.7299,
+    "figureIoU_full": 0.7618,
+    "deltaE_mean": 17.77,
+    "SSIM": 0.7414,
+    "SSIM_head": 0.6914,
+    "deltaE_head": 19.48
+   }
+  },
+  "LOO_geometry_and_texture_front_back": {
+   "full": {
+    "outerMAE_upper": 8.643,
+    "darkIoU_upper": 0.7687,
+    "darkIoU_full": 0.7962,
+    "figureIoU_full": 0.7886,
+    "deltaE_mean": 5.01,
+    "SSIM": 0.8137,
+    "SSIM_head": 0.7896,
+    "deltaE_head": 6.26
+   },
+   "rear": {
+    "outerMAE_upper": 8.77,
+    "darkIoU_upper": 0.777,
+    "darkIoU_full": 0.8119,
+    "figureIoU_full": 0.7999,
+    "deltaE_mean": 4.72,
+    "SSIM": 0.8192,
+    "SSIM_head": 0.8016,
+    "deltaE_head": 5.36
+   },
+   "profilebody": {
+    "outerMAE_upper": 10.194,
+    "darkIoU_upper": 0.6447,
+    "darkIoU_full": 0.703,
+    "figureIoU_full": 0.7486,
+    "deltaE_mean": 18.67,
+    "SSIM": 0.7396,
+    "SSIM_head": 0.7031,
+    "deltaE_head": 21.06
+   }
+  }
+ }
+}

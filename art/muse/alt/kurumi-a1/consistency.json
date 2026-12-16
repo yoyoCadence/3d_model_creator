@@ -1,0 +1,10 @@
+{
+ "iou_full": 0.9297,
+ "iou_head": 0.9125,
+ "edge_mae_native_px": 5.402,
+ "edge_mae_v30_px": 4.397,
+ "heights": {
+  "front": 801,
+  "back": 802
+ }
+}
