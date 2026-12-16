@@ -1,0 +1,333 @@
+{
+ "note": "A10: texture blending rule. Every texel / vertex colour is sum_k w_k c_k / sum_k w_k with w_k = facing_k**power (refviews.gather); bake.py adds the source vertex colour with weight --blend (0.05) as a fallback, i.e. a share blend/(sum w + blend) of every texel. Built on the A9 pipeline (geometry of A8 unchanged), power applied to reproject, bake (body and hair), headcolor and neck; scored with evaluate.py.",
+ "all_views": {
+  "desc": "colours from all three views (the A9 build is p4_b0.05)",
+  "scores": {
+   "p1_b0.05": {
+    "full": {
+     "deltaE_head": 10.31,
+     "SSIM_head": 0.771,
+     "deltaE_body": 5.9,
+     "deltaE_mean": 6.84,
+     "SSIM": 0.8341
+    },
+    "rear": {
+     "deltaE_head": 7.26,
+     "SSIM_head": 0.7959,
+     "deltaE_body": 5.49,
+     "deltaE_mean": 5.87,
+     "SSIM": 0.8438
+    },
+    "profilebody": {
+     "deltaE_head": 14.95,
+     "SSIM_head": 0.7479,
+     "deltaE_body": 10.99,
+     "deltaE_mean": 11.89,
+     "SSIM": 0.7971
+    }
+   },
+   "p2_b0.05": {
+    "full": {
+     "deltaE_head": 10.3,
+     "SSIM_head": 0.7703,
+     "deltaE_body": 5.91,
+     "deltaE_mean": 6.85,
+     "SSIM": 0.8334
+    },
+    "rear": {
+     "deltaE_head": 7.28,
+     "SSIM_head": 0.7947,
+     "deltaE_body": 5.5,
+     "deltaE_mean": 5.88,
+     "SSIM": 0.8431
+    },
+    "profilebody": {
+     "deltaE_head": 14.96,
+     "SSIM_head": 0.7474,
+     "deltaE_body": 10.93,
+     "deltaE_mean": 11.85,
+     "SSIM": 0.7973
+    }
+   },
+   "p4_b0.05": {
+    "full": {
+     "deltaE_head": 10.39,
+     "SSIM_head": 0.7674,
+     "deltaE_body": 6.09,
+     "deltaE_mean": 7.01,
+     "SSIM": 0.8297
+    },
+    "rear": {
+     "deltaE_head": 7.46,
+     "SSIM_head": 0.7902,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.08,
+     "SSIM": 0.8385
+    },
+    "profilebody": {
+     "deltaE_head": 15.01,
+     "SSIM_head": 0.7472,
+     "deltaE_body": 10.92,
+     "deltaE_mean": 11.85,
+     "SSIM": 0.7973
+    }
+   },
+   "p8_b0.05": {
+    "full": {
+     "deltaE_head": 10.61,
+     "SSIM_head": 0.7613,
+     "deltaE_body": 6.6,
+     "deltaE_mean": 7.46,
+     "SSIM": 0.8207
+    },
+    "rear": {
+     "deltaE_head": 7.88,
+     "SSIM_head": 0.7798,
+     "deltaE_body": 6.22,
+     "deltaE_mean": 6.58,
+     "SSIM": 0.8272
+    },
+    "profilebody": {
+     "deltaE_head": 15.08,
+     "SSIM_head": 0.7474,
+     "deltaE_body": 10.91,
+     "deltaE_mean": 11.86,
+     "SSIM": 0.7975
+    }
+   },
+   "p16_b0.05": {
+    "full": {
+     "deltaE_head": 11.0,
+     "SSIM_head": 0.7526,
+     "deltaE_body": 7.56,
+     "deltaE_mean": 8.3,
+     "SSIM": 0.8026
+    },
+    "rear": {
+     "deltaE_head": 8.43,
+     "SSIM_head": 0.7678,
+     "deltaE_body": 7.01,
+     "deltaE_mean": 7.31,
+     "SSIM": 0.8104
+    },
+    "profilebody": {
+     "deltaE_head": 15.23,
+     "SSIM_head": 0.7467,
+     "deltaE_body": 10.95,
+     "deltaE_mean": 11.92,
+     "SSIM": 0.7979
+    }
+   },
+   "p64_b0.05": {
+    "full": {
+     "deltaE_head": 12.18,
+     "SSIM_head": 0.7327,
+     "deltaE_body": 9.83,
+     "deltaE_mean": 10.34,
+     "SSIM": 0.766
+    },
+    "rear": {
+     "deltaE_head": 9.59,
+     "SSIM_head": 0.7465,
+     "deltaE_body": 8.96,
+     "deltaE_mean": 9.1,
+     "SSIM": 0.7746
+    },
+    "profilebody": {
+     "deltaE_head": 15.72,
+     "SSIM_head": 0.747,
+     "deltaE_body": 11.56,
+     "deltaE_mean": 12.51,
+     "SSIM": 0.7948
+    }
+   },
+   "p1_b0.001": {
+    "full": {
+     "deltaE_head": 10.29,
+     "SSIM_head": 0.7719,
+     "deltaE_body": 5.81,
+     "deltaE_mean": 6.77,
+     "SSIM": 0.8356
+    },
+    "rear": {
+     "deltaE_head": 7.17,
+     "SSIM_head": 0.7976,
+     "deltaE_body": 5.41,
+     "deltaE_mean": 5.78,
+     "SSIM": 0.8452
+    },
+    "profilebody": {
+     "deltaE_head": 15.0,
+     "SSIM_head": 0.7473,
+     "deltaE_body": 11.05,
+     "deltaE_mean": 11.95,
+     "SSIM": 0.7966
+    }
+   },
+   "p2_b0.001": {
+    "full": {
+     "deltaE_head": 10.26,
+     "SSIM_head": 0.7718,
+     "deltaE_body": 5.77,
+     "deltaE_mean": 6.73,
+     "SSIM": 0.8357
+    },
+    "rear": {
+     "deltaE_head": 7.13,
+     "SSIM_head": 0.7977,
+     "deltaE_body": 5.36,
+     "deltaE_mean": 5.74,
+     "SSIM": 0.8456
+    },
+    "profilebody": {
+     "deltaE_head": 15.02,
+     "SSIM_head": 0.7469,
+     "deltaE_body": 11.01,
+     "deltaE_mean": 11.92,
+     "SSIM": 0.7967
+    }
+   },
+   "p4_b0.001": {
+    "full": {
+     "deltaE_head": 10.25,
+     "SSIM_head": 0.7712,
+     "deltaE_body": 5.75,
+     "deltaE_mean": 6.71,
+     "SSIM": 0.8352
+    },
+    "rear": {
+     "deltaE_head": 7.11,
+     "SSIM_head": 0.7972,
+     "deltaE_body": 5.35,
+     "deltaE_mean": 5.72,
+     "SSIM": 0.8452
+    },
+    "profilebody": {
+     "deltaE_head": 15.05,
+     "SSIM_head": 0.7465,
+     "deltaE_body": 11.03,
+     "deltaE_mean": 11.95,
+     "SSIM": 0.7963
+    }
+   }
+  }
+ },
+ "leave_one_out": {
+  "desc": "geometry from all three silhouettes; body, hair, head and neck colours from front+back only; the side is held out",
+  "scores": {
+   "p4_b0.05": {
+    "full": {
+     "deltaE_head": 9.69,
+     "SSIM_head": 0.7811,
+     "deltaE_body": 5.42,
+     "deltaE_mean": 6.33,
+     "SSIM": 0.8398
+    },
+    "rear": {
+     "deltaE_head": 7.09,
+     "SSIM_head": 0.796,
+     "deltaE_body": 4.95,
+     "deltaE_mean": 5.41,
+     "SSIM": 0.8482
+    },
+    "profilebody": {
+     "deltaE_head": 19.24,
+     "SSIM_head": 0.7356,
+     "deltaE_body": 16.33,
+     "deltaE_mean": 16.99,
+     "SSIM": 0.7708
+    }
+   },
+   "p4_b0.001": {
+    "full": {
+     "deltaE_head": 9.5,
+     "SSIM_head": 0.786,
+     "deltaE_body": 5.01,
+     "deltaE_mean": 5.97,
+     "SSIM": 0.8466
+    },
+    "rear": {
+     "deltaE_head": 6.68,
+     "SSIM_head": 0.8045,
+     "deltaE_body": 4.54,
+     "deltaE_mean": 5.0,
+     "SSIM": 0.8562
+    },
+    "profilebody": {
+     "deltaE_head": 19.26,
+     "SSIM_head": 0.736,
+     "deltaE_body": 16.49,
+     "deltaE_mean": 17.12,
+     "SSIM": 0.7702
+    }
+   },
+   "p2_b0.001": {
+    "full": {
+     "deltaE_head": 9.5,
+     "SSIM_head": 0.7861,
+     "deltaE_body": 5.0,
+     "deltaE_mean": 5.96,
+     "SSIM": 0.8469
+    },
+    "rear": {
+     "deltaE_head": 6.66,
+     "SSIM_head": 0.8047,
+     "deltaE_body": 4.53,
+     "deltaE_mean": 4.99,
+     "SSIM": 0.8565
+    },
+    "profilebody": {
+     "deltaE_head": 19.27,
+     "SSIM_head": 0.736,
+     "deltaE_body": 16.51,
+     "deltaE_mean": 17.14,
+     "SSIM": 0.77
+    }
+   },
+   "p1_b0.05": {
+    "full": {
+     "deltaE_head": 9.54,
+     "SSIM_head": 0.785,
+     "deltaE_body": 5.1,
+     "deltaE_mean": 6.05,
+     "SSIM": 0.8451
+    },
+    "rear": {
+     "deltaE_head": 6.77,
+     "SSIM_head": 0.8028,
+     "deltaE_body": 4.63,
+     "deltaE_mean": 5.08,
+     "SSIM": 0.8547
+    },
+    "profilebody": {
+     "deltaE_head": 19.24,
+     "SSIM_head": 0.736,
+     "deltaE_body": 16.44,
+     "deltaE_mean": 17.08,
+     "SSIM": 0.7703
+    }
+   }
+  }
+ },
+ "fallback_share_examples": {
+  "desc": "blend/(facing**power + blend) for a texel seen by one view, blend 0.05",
+  "p1": {
+   "facing0.9": 0.053,
+   "facing0.6": 0.077
+  },
+  "p4": {
+   "facing0.9": 0.071,
+   "facing0.6": 0.278
+  },
+  "p8": {
+   "facing0.9": 0.104,
+   "facing0.6": 0.749
+  },
+  "p64": {
+   "facing0.9": 0.977,
+   "facing0.6": 1.0
+  }
+ },
+ "commands": "run.sh step 11/12 commands with reproject.py --power P, bake.py --blend B --power P, headcolor.py --power P, neck.py --power P; defaults (4, 0.05) reproduce Kurumi-A8-Fitted.glb and Kurumi-A9-Neck.glb byte for byte",
+ "conclusion": "keep power 4 and blend 0.05: less fallback lowers the error in the views that also supply the colour (body deltaE front/back -0.35) and raises it slightly in the held-out side (+0.16); sharper view weights blur the texture because the fallback takes over. The 0.5 front gain from dropping the side colours (A8 10.96 -> 10.35) is the same effect, not a blending defect."
+}
