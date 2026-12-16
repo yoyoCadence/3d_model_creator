@@ -471,8 +471,9 @@ def scale_head(objs):
 # V-chin read as alien), and a shorter cranium (the base skull is a long egg: with the hair on top the head
 # looked oversized)
 FACE = dict(chin_drop=-0.0008, jaw_narrow=-0.06, eye_long=1.05, eye_tall=1.04, eye_tilt=2.0,
-            bridge=0.0009, cheek_slim=-0.0016, mouth_calm=0.0010, mouth_narrow=0.30, brow_drop=0.0012,
-            chin_round=0.30, cheek_full=0.0010, cranium=0.84, dome=0.88, lower=0.90)
+            bridge=0.0016, cheek_slim=-0.0016, mouth_calm=0.0010, mouth_narrow=0.30, brow_drop=0.0012,
+            chin_round=0.30, cheek_full=0.0010, cranium=0.84, dome=0.88, lower=0.90,
+            eye_set=0.0025, nose_tip=0.0018, lip_set=0.0012, jaw_lift=0.006)
 EYE_C = (0.0235, -0.072, 0.8783)
 
 
@@ -510,6 +511,15 @@ def face_warp(p):
         tx, tz = sx * math.cos(a) - sz * math.sin(a), sx * math.sin(a) + sz * math.cos(a)
         q.x += (tx - d.x) * w
         q.z += (tz - d.z) * w
+    # R10 profile: the eyes set back under the brow (they sat on the silhouette, level with the bridge),
+    # a small defined nose tip, the lips a little behind it
+    for side in (1, -1):
+        q.y += F["eye_set"] * math.exp(-((x - EYE_C[0] * side) / 0.013) ** 2 - ((z - EYE_C[2]) / 0.011) ** 2) * front
+    q.y -= F["nose_tip"] * math.exp(-(x / 0.0045) ** 2 - ((z - 0.861) / 0.0045) ** 2) * front
+    q.y += F["lip_set"] * math.exp(-(x / 0.013) ** 2 - ((z - 0.851) / 0.005) ** 2) * front
+    # a steeper jawline: the underside behind the chin lifted toward the ear (it ran almost level back to
+    # the neck, a long shelf in profile)
+    q.z += F["jaw_lift"] * smoothstep((y + 0.064) / 0.045) * (1 - smoothstep((z - 0.842) / 0.014))
     # a shorter lower face: everything below the nose tip drawn up toward it (the base's long jaw)
     if z < 0.862:
         q.z -= (0.862 - z) * (1 - F["lower"]) * front
@@ -905,6 +915,49 @@ def shade_face(objs, hair):
                 col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
 
 
+def keep_neck(objs):
+    """R10: the base's shoulders and chest are covered by blouse, collar and sleeves and go, but its neck
+    column (from inside the collar up into the skull) stays. Without it (R3a to R9 dropped the whole mesh)
+    there was no neck: in profile the jaw's underside ran as a long shelf down into the collar. The jaw
+    shades the upper neck (the anime neck shadow), the side away from the key light a little darker."""
+    from mathutils.bvhtree import BVHTree
+    ob = objs.pop("Shoulders")
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(v.co.z for v in f.verts) < NECK_CUT], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    ob.name = me.name = "Neck"
+    # a slimmer neck than the study's (it read as a pillar under her softer jaw), easing in above the collar
+    for v in me.vertices:
+        k = smoothstep((v.co.z - 0.816) / 0.016)
+        v.co.x = 0.001 + (v.co.x - 0.001) * (1 - 0.14 * k)
+        v.co.y = -0.032 + (v.co.y + 0.032) * (1 - 0.06 * k)
+    for m in me.materials:
+        m.name = "Neck porcelain"
+    dg = bpy.context.evaluated_depsgraph_get()
+    head = BVHTree.FromObject(objs["Head"], dg)
+    up = Vector((0, -0.25, 1)).normalized()
+    shade = [0.80, 0.60, 0.67]
+    col = me.color_attributes["Col"]
+    fac = {}
+    for v in me.vertices:
+        f = 0.62 if head.ray_cast(v.co + v.normal * 0.0005, up, 0.08)[0] is not None else 1.0
+        f *= 0.85 + 0.15 * smoothstep((v.normal.dot(FACE_KEY) + 0.15) / 0.5)
+        fac[v.index] = f
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            t = max(0.0, min(1.0, (fac[me.loops[li].vertex_index] - 0.55) / 0.45))
+            c = col.data[li].color
+            col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
+    objs["Neck"] = ob
+
+
+NECK_CUT = 0.812        # below this the base mesh flares into the shoulders (inside the collar from 0.798)
+
+
 def rename_rig(arm):
     arm.name = "Rinne Rig"
     arm.data.name = "Rinne Rig"
@@ -932,8 +985,7 @@ def main():
     objs.update(hair.build(objs, arm, unlit))
     densify_face(objs["Head"], cuts=1)
     shade_face(objs, hair)
-    # the base's bare shoulders are now fully covered by collar, blouse and sleeves: used for fitting only
-    bpy.data.objects.remove(objs.pop("Shoulders"), do_unlink=True)
+    keep_neck(objs)
     arm.data.pose_position = "POSE"
     rename_rig(arm)
     export(objs, arm)

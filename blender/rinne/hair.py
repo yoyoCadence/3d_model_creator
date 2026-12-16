@@ -71,7 +71,10 @@ class Body:
     def colliders(self, shell=True):
         return self.trees + self.face + (self.extra if shell else [])
 
-    def push_out(self, p, clearance, shell=True, shell_clear=0.0018):
+    def push_out(self, p, clearance, shell=True, shell_clear=0.0018, axis=False):
+        """Push p to at least `clearance` outside every collider. axis=True: a nearest face whose normal
+        points at the head-and-neck axis is an inner face of the open skull (under the jaw) and is read
+        flipped - otherwise a point beside the jaw can be thrown through the neck to the other side."""
         for _ in range(3):
             moved = False
             for tr in self.colliders(shell):
@@ -80,6 +83,8 @@ class Body:
                 if hit[0] is None:
                     continue
                 loc, n = hit[0], hit[1]
+                if axis and n.dot(loc - Vector((0.001, -0.02, loc.z))) < 0:
+                    n = -n
                 d = (p - loc).dot(n)
                 if d < c:
                     p = p + n * (c - d)
@@ -511,12 +516,15 @@ def braid(body, sheet, ribbon_sheet):
     ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.064, 0.012, 0.836), (0.078, -0.030, 0.800),
                                 (0.080, -0.088, 0.770), (0.075, -0.140, 0.730), (0.071, -0.150, 0.690),
                                 (0.068, -0.132, 0.648))]
-    centre = [body.push_out(p, 0.014) for p in resample(ctrl, 60)]
+    centre = [body.push_out(p, 0.014, axis=True) for p in resample(ctrl, 60)]
     for _ in range(3):                         # smooth out kinks from the push, then make sure it is outside
         for _ in range(8):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
-        centre = [body.push_out(p, 0.0135) for p in centre]
+        centre = [body.push_out(p, 0.0135, axis=True) for p in centre]
     centre = resample(centre, 90)
+    import os
+    if os.environ.get("RINNE_DEBUG"):
+        print("BRAID", [tuple(round(c, 3) for c in p) for p in centre[::6]])
     n = len(centre)
     for strand in range(3):
         path = []
