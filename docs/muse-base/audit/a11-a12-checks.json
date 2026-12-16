@@ -1,0 +1,157 @@
+{
+ "a11_twin_tails": {
+  "question": "one A1 tail stops at the shoulder; is that a generation defect?",
+  "tail_lowest_y": {
+   "A1 (tails.py)": {
+    "character_right": 0.522,
+    "character_left": 0.698
+   },
+   "A8 hair": {
+    "character_right": 0.524,
+    "character_left": 0.766
+   },
+   "v30 Tail 00": {
+    "character_right": 0.541,
+    "character_left": 0.781
+   }
+  },
+  "reference": "front and back views both show the character-left tail ending at the shoulder; the long tail behind the back in the side view is the far (right) one. docs/muse-base/README.md K2 lists 長短馬尾 and v24 keeps the length difference.",
+  "mirror_tests": {
+   "desc": "mirror the complete tail onto the short side, then the A8/A9 steps; scores per view (front, back, side)",
+   "A9": {
+    "full": {
+     "outerMAE_upper": 5.025,
+     "darkIoU_upper": 0.8498,
+     "deltaE_head": 10.39,
+     "deltaE_body": 6.09,
+     "deltaE_mean": 7.01,
+     "SSIM": 0.8297
+    },
+    "rear": {
+     "outerMAE_upper": 3.928,
+     "darkIoU_upper": 0.8544,
+     "deltaE_head": 7.46,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.08,
+     "SSIM": 0.8385
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.357,
+     "darkIoU_upper": 0.8084,
+     "deltaE_head": 15.01,
+     "deltaE_body": 10.92,
+     "deltaE_mean": 11.85,
+     "SSIM": 0.7973
+    }
+   },
+   "mirror_raw_A1_then_fit": {
+    "full": {
+     "outerMAE_upper": 7.364,
+     "darkIoU_upper": 0.8312,
+     "deltaE_head": 11.25,
+     "deltaE_body": 6.4,
+     "deltaE_mean": 7.4,
+     "SSIM": 0.8205
+    },
+    "rear": {
+     "outerMAE_upper": 5.753,
+     "darkIoU_upper": 0.8345,
+     "deltaE_head": 8.55,
+     "deltaE_body": 6.77,
+     "deltaE_mean": 7.13,
+     "SSIM": 0.8092
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.339,
+     "darkIoU_upper": 0.8095,
+     "deltaE_head": 15.24,
+     "deltaE_body": 10.89,
+     "deltaE_mean": 11.89,
+     "SSIM": 0.7977
+    }
+   },
+   "fit_then_mirror_then_fit_again": {
+    "full": {
+     "outerMAE_upper": 5.924,
+     "darkIoU_upper": 0.8438,
+     "deltaE_head": 10.88,
+     "deltaE_body": 6.06,
+     "deltaE_mean": 7.06,
+     "SSIM": 0.8293
+    },
+    "rear": {
+     "outerMAE_upper": 4.606,
+     "darkIoU_upper": 0.8499,
+     "deltaE_head": 7.71,
+     "deltaE_body": 5.69,
+     "deltaE_mean": 6.11,
+     "SSIM": 0.8371
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.544,
+     "darkIoU_upper": 0.8087,
+     "deltaE_head": 15.21,
+     "deltaE_body": 10.88,
+     "deltaE_mean": 11.87,
+     "SSIM": 0.7973
+    }
+   }
+  },
+  "conclusion": "not a defect: the uneven tails are the design and both v30 and the A1 keep them; mirroring contradicts the front and back views. Do not symmetrise."
+ },
+ "a12_side_yaw": {
+  "question": "K0 says the side reference is turned (側面參考帶轉角); pipeline and scorer assume a 90 degree profile",
+  "fit_final_iou_by_side_yaw": {
+   "desc": "fit.py on the A1 with the side camera at yaw T (front/back fixed at 0/180); front/back IoU do not depend on T",
+   "iou": {
+    "84": {
+     "front": 0.8938,
+     "side": 0.8799,
+     "back": 0.8947
+    },
+    "86": {
+     "front": 0.8938,
+     "side": 0.8836,
+     "back": 0.8947
+    },
+    "87": {
+     "front": 0.8938,
+     "side": 0.8831,
+     "back": 0.8947
+    },
+    "88": {
+     "front": 0.8938,
+     "side": 0.8838,
+     "back": 0.8947
+    },
+    "89": {
+     "front": 0.8938,
+     "side": 0.8798,
+     "back": 0.8947
+    },
+    "90": {
+     "front": 0.8938,
+     "side": 0.8763,
+     "back": 0.8947
+    },
+    "92": {
+     "front": 0.8938,
+     "side": 0.8636,
+     "back": 0.8947
+    },
+    "94": {
+     "front": 0.8938,
+     "side": 0.8621,
+     "back": 0.8947
+    }
+   }
+  },
+  "render_yaw_sweeps": {
+   "A1_raw_side": "outline best at 80 (7.78 vs 13.43 at 90), head deltaE best at 85 (10.21 vs 15.76), body deltaE best at 87.5 (9.56 vs 12.53)",
+   "v30_side": "best at 90 (outline 6.87, head deltaE 21.37): tuned there, uninformative",
+   "front_back_only_generation_side": "outline best at 90 (10.19), IoU at 92.5, body deltaE at 85: inconclusive",
+   "A9_side": "head deltaE 11.95 at 85 vs 15.01 at 90; outline best at 90 because A8 was fitted there"
+  },
+  "conclusion": "the side view is a few degrees (about 86-88) short of a true profile; the effect on the fitted silhouette is under 1 percent IoU. The scorer stays at 90 so numbers remain comparable with v30. For a new reference, estimate each view yaw by multi-view consistency before fitting."
+ }
+}
