@@ -89,3 +89,30 @@ if [ -n "${V30_BUNDLE:-}" ]; then
   $PY $HERE/evaluate.py "$REF" "$WORK/eval_a7.json" A7="$WORK/shots_a7" A7_front_back="$WORK/shots_a7_fb"
   $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A7-Outline.jpg" "A7 削切=$WORK/shots_a7"
 fi
+# 11. A8: deform the A1 (body and hair) onto the turnaround silhouettes before cutting: per image row, each run of the
+#     model outline is mapped onto the reference span (x from front/back, z from the side); the head stays for the
+#     v30 skull. The rest of the hull is then carved as in A7. Leave-one-out: same geometry, colours from front+back.
+REP="Tail 00,Contoured velvet headpiece.001"
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then SRC="$WORK/Kurumi-A1-MV.glb"; else SRC="$WORK/a1_fb.glb"; fi
+  $PY $HERE/fit.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$SRC" "$WORK/a8_fit$FB.glb" --keep-head 1.25,1.6
+  $PY $HERE/carve.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/a8_fit$FB.glb" "$WORK/a8_fitc$FB.glb" --tol 5 --below 0.97 --keep-head
+done
+$PY $HERE/reproject.py "$REF" "$WORK/a8_fit.glb" "$V30" "$WORK/a8_body.ply"
+$PY $HERE/bake.py "$REF" "$WORK/a8_fit.glb" "$WORK/a8_body.ply" "$WORK/a8_body40k.glb" --cut 0.80 --faces 40000
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then COL=(); VIEWS=front,side,back; else COL=(--colors "$WORK/a8_fitc_fb.glb"); VIEWS=front,back; fi
+  $PY $HERE/hair.py "$WORK/a8_fitc.glb" "$WORK/a8_hair$FB.glb" --max-gap 0.005 ${COL[@]+"${COL[@]}"}
+  $PY $HERE/bake.py "$REF" "$WORK/a8_fitc.glb" "$WORK/a8_hair$FB.glb" "$WORK/a8_hair30k$FB.glb" --faces 30000 --name "A1 hair" --views $VIEWS
+  $PY $HERE/hybrid.py "$V30" "$WORK/a8_body40k.glb" "$WORK/a8_pre$FB.glb" --skin --hair "$WORK/a8_hair30k$FB.glb" \
+    --hair-replaces "$REP" --hair-clearance 0.002
+  $PY $HERE/headcolor.py "$REF" "$WORK/a8_pre$FB.glb" "$WORK/Kurumi-A8-Fitted$FB.glb" --parts hair --views $VIEWS
+done
+node $HERE/shoot.cjs "$WORK/Kurumi-A8-Fitted.glb" "$WORK/poses_a8" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A8-Poses.jpg" v30="$WORK/poses_v30" A7="$WORK/poses_a7" A8="$WORK/poses_a8"
+if [ -n "${V30_BUNDLE:-}" ]; then
+  node $HERE/shoot.cjs "$WORK/Kurumi-A8-Fitted.glb" "$WORK/shots_a8" "$V30_BUNDLE" $KEYS
+  node $HERE/shoot.cjs "$WORK/Kurumi-A8-Fitted_fb.glb" "$WORK/shots_a8_fb" "$V30_BUNDLE" full=0,.5,.55 rear=180,.5,.55 profilebody=90,.5,.55
+  $PY $HERE/evaluate.py "$REF" "$WORK/eval_a8.json" A7="$WORK/shots_a7" A8="$WORK/shots_a8" A8_front_back="$WORK/shots_a8_fb"
+  $PY $HERE/outline.py "$REF" "$WORK/Kurumi-A8-Outline.jpg" "A7 削切=$WORK/shots_a7" "A8 擬合＋削切=$WORK/shots_a8"
+fi

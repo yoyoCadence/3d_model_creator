@@ -33,7 +33,13 @@ for j, (_, name) in enumerate(VIEWS):
     d.text((150 + j * (pw + 12), 92), name, font=font(20), fill='#fff4e5')
 for i, (label, src) in enumerate(CANDS):
     y0 = 120 + i * (ph + 50)
-    d.text((28, y0 + ph // 2 - 14), label, font=font(22), fill='#fff4e5')
+    lines = ['']
+    for ch in label:  # wrap by character (CJK has no spaces) to fit the 112 px label column
+        if d.textlength(lines[-1] + ch, font=font(22)) > 112:
+            lines.append('')
+        lines[-1] += ch
+    for n, line in enumerate(lines):
+        d.text((28, y0 + ph // 2 - 14 * len(lines) + 28 * n), line, font=font(22), fill='#fff4e5')
     for j, (k, _) in enumerate(VIEWS):
         r, p = ev.mask(ev.imgs(k, 'ref')), ev.mask(ev.imgs(k, src))
         o = np.full(r.shape + (3,), 255, np.uint8)

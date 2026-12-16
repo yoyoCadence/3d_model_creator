@@ -1,0 +1,794 @@
+{
+ "note": "A8 = the A1 deformed onto the turnaround silhouettes (fit.py), then carved as A7, on the A4 rig. fit.py: per view and image row, each run of the model silhouette is mapped affinely onto the reference span it overlaps (x from front/back averaged, z from the side; heights unchanged), the displacement is smoothed over the mesh graph (40 Jacobi steps) and faded to zero within 1.25-1.6x the skull ellipsoid (--keep-head 1.25,1.6), 3 iterations. Then carve.py --tol 5 --below 0.97 --keep-head on the fitted mesh; the body (reproject.py + bake.py 40k) and the hair (hair.py --max-gap 0.005, bake.py 30k) are both cut from the fitted A1; hybrid.py --skin --hair --hair-replaces \"Tail 00,Contoured velvet headpiece.001\" --hair-clearance 0.002; headcolor.py --parts hair. Same scorer as A1-A7 (v30 register/ext/mask verbatim).",
+ "scores": {
+  "A4": {
+   "full": {
+    "outerMAE_upper": 4.465,
+    "darkIoU_upper": 0.7995,
+    "darkIoU_full": 0.8215,
+    "figureIoU_full": 0.8283,
+    "deltaE_mean": 9.12,
+    "SSIM": 0.7705,
+    "SSIM_head": 0.6799,
+    "deltaE_head": 17.99,
+    "SSIM_body": 0.7972,
+    "deltaE_body": 6.73
+   },
+   "rear": {
+    "outerMAE_upper": 7.265,
+    "darkIoU_upper": 0.782,
+    "darkIoU_full": 0.8207,
+    "figureIoU_full": 0.8183,
+    "deltaE_mean": 8.93,
+    "SSIM": 0.7601,
+    "SSIM_head": 0.6644,
+    "deltaE_head": 16.84,
+    "SSIM_body": 0.7882,
+    "deltaE_body": 6.91
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.274,
+    "darkIoU_upper": 0.7099,
+    "darkIoU_full": 0.7651,
+    "figureIoU_full": 0.7897,
+    "deltaE_mean": 14.8,
+    "SSIM": 0.7678,
+    "SSIM_head": 0.7154,
+    "deltaE_head": 21.49,
+    "SSIM_body": 0.7832,
+    "deltaE_body": 12.76
+   }
+  },
+  "A5": {
+   "full": {
+    "outerMAE_upper": 4.382,
+    "darkIoU_upper": 0.8002,
+    "darkIoU_full": 0.8219,
+    "figureIoU_full": 0.8283,
+    "deltaE_mean": 8.18,
+    "SSIM": 0.7799,
+    "SSIM_head": 0.718,
+    "deltaE_head": 14.47,
+    "SSIM_body": 0.7985,
+    "deltaE_body": 6.48
+   },
+   "rear": {
+    "outerMAE_upper": 7.253,
+    "darkIoU_upper": 0.7821,
+    "darkIoU_full": 0.8208,
+    "figureIoU_full": 0.8187,
+    "deltaE_mean": 7.99,
+    "SSIM": 0.7703,
+    "SSIM_head": 0.7068,
+    "deltaE_head": 12.9,
+    "SSIM_body": 0.7892,
+    "deltaE_body": 6.73
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.32,
+    "darkIoU_upper": 0.7092,
+    "darkIoU_full": 0.7648,
+    "figureIoU_full": 0.7894,
+    "deltaE_mean": 13.88,
+    "SSIM": 0.7673,
+    "SSIM_head": 0.7139,
+    "deltaE_head": 18.17,
+    "SSIM_body": 0.7831,
+    "deltaE_body": 12.58
+   }
+  },
+  "A6_bonnet": {
+   "full": {
+    "outerMAE_upper": 5.004,
+    "darkIoU_upper": 0.7959,
+    "darkIoU_full": 0.818,
+    "figureIoU_full": 0.8235,
+    "deltaE_mean": 7.77,
+    "SSIM": 0.7827,
+    "SSIM_head": 0.731,
+    "deltaE_head": 12.57,
+    "SSIM_body": 0.7985,
+    "deltaE_body": 6.48
+   },
+   "rear": {
+    "outerMAE_upper": 7.572,
+    "darkIoU_upper": 0.7829,
+    "darkIoU_full": 0.8208,
+    "figureIoU_full": 0.8181,
+    "deltaE_mean": 7.5,
+    "SSIM": 0.776,
+    "SSIM_head": 0.7328,
+    "deltaE_head": 10.5,
+    "SSIM_body": 0.7892,
+    "deltaE_body": 6.73
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.62,
+    "darkIoU_upper": 0.7035,
+    "darkIoU_full": 0.7574,
+    "figureIoU_full": 0.782,
+    "deltaE_mean": 13.89,
+    "SSIM": 0.7652,
+    "SSIM_head": 0.7041,
+    "deltaE_head": 18.2,
+    "SSIM_body": 0.7831,
+    "deltaE_body": 12.58
+   }
+  },
+  "A6_full_hair": {
+   "full": {
+    "outerMAE_upper": 11.786,
+    "darkIoU_upper": 0.7451,
+    "darkIoU_full": 0.7877,
+    "figureIoU_full": 0.7963,
+    "deltaE_mean": 7.51,
+    "SSIM": 0.7779,
+    "SSIM_head": 0.7144,
+    "deltaE_head": 11.89,
+    "SSIM_body": 0.7971,
+    "deltaE_body": 6.32
+   },
+   "rear": {
+    "outerMAE_upper": 10.889,
+    "darkIoU_upper": 0.7563,
+    "darkIoU_full": 0.8036,
+    "figureIoU_full": 0.8045,
+    "deltaE_mean": 6.95,
+    "SSIM": 0.7798,
+    "SSIM_head": 0.7472,
+    "deltaE_head": 8.49,
+    "SSIM_body": 0.7906,
+    "deltaE_body": 6.53
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.901,
+    "darkIoU_upper": 0.6827,
+    "darkIoU_full": 0.7424,
+    "figureIoU_full": 0.7621,
+    "deltaE_mean": 13.23,
+    "SSIM": 0.7528,
+    "SSIM_head": 0.6892,
+    "deltaE_head": 16.61,
+    "SSIM_body": 0.772,
+    "deltaE_body": 12.22
+   }
+  },
+  "A7": {
+   "full": {
+    "outerMAE_upper": 5.689,
+    "darkIoU_upper": 0.7942,
+    "darkIoU_full": 0.817,
+    "figureIoU_full": 0.8235,
+    "deltaE_mean": 7.4,
+    "SSIM": 0.7894,
+    "SSIM_head": 0.7514,
+    "deltaE_head": 11.25,
+    "SSIM_body": 0.8013,
+    "deltaE_body": 6.35
+   },
+   "rear": {
+    "outerMAE_upper": 4.595,
+    "darkIoU_upper": 0.7978,
+    "darkIoU_full": 0.8289,
+    "figureIoU_full": 0.828,
+    "deltaE_mean": 7.04,
+    "SSIM": 0.7872,
+    "SSIM_head": 0.7682,
+    "deltaE_head": 8.54,
+    "SSIM_body": 0.794,
+    "deltaE_body": 6.64
+   },
+   "profilebody": {
+    "outerMAE_upper": 5.806,
+    "darkIoU_upper": 0.7654,
+    "darkIoU_full": 0.7921,
+    "figureIoU_full": 0.8144,
+    "deltaE_mean": 13.3,
+    "SSIM": 0.7768,
+    "SSIM_head": 0.7341,
+    "deltaE_head": 16.96,
+    "SSIM_body": 0.7896,
+    "deltaE_body": 12.2
+   }
+  },
+  "A8": {
+   "full": {
+    "outerMAE_upper": 5.025,
+    "darkIoU_upper": 0.8483,
+    "darkIoU_full": 0.8832,
+    "figureIoU_full": 0.887,
+    "deltaE_mean": 7.13,
+    "SSIM": 0.8281,
+    "SSIM_head": 0.7601,
+    "deltaE_head": 10.96,
+    "SSIM_body": 0.8488,
+    "deltaE_body": 6.09
+   },
+   "rear": {
+    "outerMAE_upper": 3.928,
+    "darkIoU_upper": 0.8536,
+    "darkIoU_full": 0.8915,
+    "figureIoU_full": 0.8843,
+    "deltaE_mean": 6.18,
+    "SSIM": 0.8375,
+    "SSIM_head": 0.7859,
+    "deltaE_head": 7.97,
+    "SSIM_body": 0.8539,
+    "deltaE_body": 5.7
+   },
+   "profilebody": {
+    "outerMAE_upper": 4.383,
+    "darkIoU_upper": 0.8076,
+    "darkIoU_full": 0.8271,
+    "figureIoU_full": 0.849,
+    "deltaE_mean": 11.88,
+    "SSIM": 0.7972,
+    "SSIM_head": 0.7468,
+    "deltaE_head": 15.15,
+    "SSIM_body": 0.8121,
+    "deltaE_body": 10.92
+   }
+  }
+ },
+ "v30_published_outerMAE_upper": {
+  "full": 4.456,
+  "rear": 6.67,
+  "profilebody": 6.87
+ },
+ "fit": {
+  "iterations": [
+   {
+    "front": {
+     "runs": 2294,
+     "runs_moved": 2009,
+     "iou": 0.8107
+    },
+    "side": {
+     "runs": 1604,
+     "runs_moved": 1142,
+     "iou": 0.7821
+    },
+    "back": {
+     "runs": 2303,
+     "runs_moved": 1984,
+     "iou": 0.824
+    },
+    "moved_mm": {
+     "mean": 6.506,
+     "p99": 19.582,
+     "max": 30.525
+    }
+   },
+   {
+    "front": {
+     "runs": 2250,
+     "runs_moved": 1892,
+     "iou": 0.8741
+    },
+    "side": {
+     "runs": 1600,
+     "runs_moved": 1044,
+     "iou": 0.8549
+    },
+    "back": {
+     "runs": 2245,
+     "runs_moved": 1864,
+     "iou": 0.8785
+    },
+    "moved_mm": {
+     "mean": 1.689,
+     "p99": 9.559,
+     "max": 17.615
+    }
+   },
+   {
+    "front": {
+     "runs": 2238,
+     "runs_moved": 1878,
+     "iou": 0.8865
+    },
+    "side": {
+     "runs": 1592,
+     "runs_moved": 944,
+     "iou": 0.87
+    },
+    "back": {
+     "runs": 2236,
+     "runs_moved": 1865,
+     "iou": 0.8886
+    },
+    "moved_mm": {
+     "mean": 0.928,
+     "p99": 6.057,
+     "max": 15.506
+    }
+   }
+  ],
+  "final_silhouette_iou": {
+   "front": {
+    "runs": 2218,
+    "runs_moved": 1860,
+    "iou": 0.8938
+   },
+   "side": {
+    "runs": 1578,
+    "runs_moved": 921,
+    "iou": 0.8763
+   },
+   "back": {
+    "runs": 2216,
+    "runs_moved": 1868,
+    "iou": 0.8947
+   }
+  },
+  "total_displacement": "mean 8.28, p99 26.07, max 40.25 (thousandths of the figure height; ~800 px per unit)",
+  "carve_after_fit": "717175 -> 695222 faces (A7 carve without the fit: 717175 -> 657569)"
+ },
+ "tuning": {
+  "desc": "each row: fit variant, then the same carve/hair/bake/hybrid steps unless noted",
+  "anchor_boots_no_carve": {
+   "args": "--anchor 0.12 --smooth 20, no carve",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 7.164,
+     "darkIoU_upper": 0.836,
+     "deltaE_head": 11.54,
+     "SSIM_head": 0.7397,
+     "deltaE_body": 6.4,
+     "deltaE_mean": 7.5,
+     "SSIM": 0.8129
+    },
+    "rear": {
+     "outerMAE_upper": 6.276,
+     "darkIoU_upper": 0.8405,
+     "deltaE_head": 8.69,
+     "SSIM_head": 0.7648,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.33,
+     "SSIM": 0.8277
+    },
+    "profilebody": {
+     "outerMAE_upper": 12.364,
+     "darkIoU_upper": 0.7102,
+     "deltaE_head": 17.75,
+     "SSIM_head": 0.714,
+     "deltaE_body": 13.71,
+     "deltaE_mean": 14.65,
+     "SSIM": 0.7472
+    }
+   },
+   "why": "the v30 scorer centres each view on the boots and lower legs together; pinning the boots while the legs move shifts that centre (side view of A1: feet registration 939 px vs scorer rule 934 px)"
+  },
+  "no_anchor_no_carve": {
+   "args": "--smooth 20, no carve",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 6.739,
+     "darkIoU_upper": 0.843,
+     "deltaE_head": 11.18,
+     "SSIM_head": 0.752,
+     "deltaE_body": 6.19,
+     "deltaE_mean": 7.27,
+     "SSIM": 0.8242
+    },
+    "rear": {
+     "outerMAE_upper": 6.295,
+     "darkIoU_upper": 0.8405,
+     "deltaE_head": 8.75,
+     "SSIM_head": 0.7642,
+     "deltaE_body": 5.65,
+     "deltaE_mean": 6.31,
+     "SSIM": 0.8318
+    },
+    "profilebody": {
+     "outerMAE_upper": 12.302,
+     "darkIoU_upper": 0.7606,
+     "deltaE_head": 14.95,
+     "SSIM_head": 0.727,
+     "deltaE_body": 11.12,
+     "deltaE_mean": 12.0,
+     "SSIM": 0.78
+    }
+   },
+   "why": "strands with no reference run in their row are left alone by the fit: carving is still needed"
+  },
+  "no_head_guard": {
+   "args": "--smooth 20",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 4.744,
+     "darkIoU_upper": 0.8585,
+     "deltaE_head": 11.23,
+     "SSIM_head": 0.7631,
+     "deltaE_body": 6.21,
+     "deltaE_mean": 7.29,
+     "SSIM": 0.8287
+    },
+    "rear": {
+     "outerMAE_upper": 3.873,
+     "darkIoU_upper": 0.8569,
+     "deltaE_head": 9.14,
+     "SSIM_head": 0.7666,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.43,
+     "SSIM": 0.8336
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.325,
+     "darkIoU_upper": 0.8147,
+     "deltaE_head": 15.01,
+     "SSIM_head": 0.7539,
+     "deltaE_body": 11.11,
+     "deltaE_mean": 12.0,
+     "SSIM": 0.7964
+    }
+   },
+   "why": "the fit narrows the A1 hair cap around the v30 head: 743 skull vertices pulled up to 13.9 mm and skin-coloured shards still show through the back of the head"
+  },
+  "iters5": {
+   "args": "--iters 5 --smooth 20",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 4.882,
+     "darkIoU_upper": 0.8609,
+     "deltaE_head": 11.36,
+     "SSIM_head": 0.7609,
+     "deltaE_body": 6.19,
+     "deltaE_mean": 7.3,
+     "SSIM": 0.8296
+    },
+    "rear": {
+     "outerMAE_upper": 3.905,
+     "darkIoU_upper": 0.8595,
+     "deltaE_head": 8.95,
+     "SSIM_head": 0.7726,
+     "deltaE_body": 5.75,
+     "deltaE_mean": 6.43,
+     "SSIM": 0.8357
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.355,
+     "darkIoU_upper": 0.8165,
+     "deltaE_head": 15.04,
+     "SSIM_head": 0.7528,
+     "deltaE_body": 11.0,
+     "deltaE_mean": 11.93,
+     "SSIM": 0.7972
+    }
+   }
+  },
+  "smooth8": {
+   "args": "--smooth 8",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 5.325,
+     "darkIoU_upper": 0.8537,
+     "deltaE_head": 11.65,
+     "SSIM_head": 0.7479,
+     "deltaE_body": 6.39,
+     "deltaE_mean": 7.51,
+     "SSIM": 0.8224
+    },
+    "rear": {
+     "outerMAE_upper": 3.389,
+     "darkIoU_upper": 0.8557,
+     "deltaE_head": 9.57,
+     "SSIM_head": 0.758,
+     "deltaE_body": 6.8,
+     "deltaE_mean": 7.4,
+     "SSIM": 0.8089
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.207,
+     "darkIoU_upper": 0.7914,
+     "deltaE_head": 16.01,
+     "SSIM_head": 0.7448,
+     "deltaE_body": 12.06,
+     "deltaE_mean": 12.96,
+     "SSIM": 0.7807
+    }
+   }
+  },
+  "head_guard_smooth20": {
+   "args": "--keep-head 1.25,1.6 --smooth 20",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 5.12,
+     "darkIoU_upper": 0.8495,
+     "deltaE_head": 11.08,
+     "SSIM_head": 0.7586,
+     "deltaE_body": 6.25,
+     "deltaE_mean": 7.28,
+     "SSIM": 0.8278
+    },
+    "rear": {
+     "outerMAE_upper": 4.002,
+     "darkIoU_upper": 0.8524,
+     "deltaE_head": 7.98,
+     "SSIM_head": 0.7859,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.19,
+     "SSIM": 0.8379
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.426,
+     "darkIoU_upper": 0.8065,
+     "deltaE_head": 15.37,
+     "SSIM_head": 0.7437,
+     "deltaE_body": 11.08,
+     "deltaE_mean": 12.06,
+     "SSIM": 0.7941
+    }
+   }
+  },
+  "head_guard_smooth40": {
+   "args": "--keep-head 1.25,1.6 --smooth 40, hair --max-gap 0.01",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 5.208,
+     "darkIoU_upper": 0.848,
+     "deltaE_head": 10.94,
+     "SSIM_head": 0.7605,
+     "deltaE_body": 6.11,
+     "deltaE_mean": 7.14,
+     "SSIM": 0.8282
+    },
+    "rear": {
+     "outerMAE_upper": 4.157,
+     "darkIoU_upper": 0.8528,
+     "deltaE_head": 7.94,
+     "SSIM_head": 0.7861,
+     "deltaE_body": 5.71,
+     "deltaE_mean": 6.19,
+     "SSIM": 0.8377
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.38,
+     "darkIoU_upper": 0.8076,
+     "deltaE_head": 15.17,
+     "SSIM_head": 0.7466,
+     "deltaE_body": 10.9,
+     "deltaE_mean": 11.87,
+     "SSIM": 0.7969
+    }
+   },
+   "why": "a 1222-face tail piece 5.9 mm from the main hair floats beside the figure at 45 degrees"
+  },
+  "final": {
+   "args": "--keep-head 1.25,1.6 --smooth 40, hair --max-gap 0.005",
+   "scores": {
+    "full": {
+     "outerMAE_upper": 5.025,
+     "darkIoU_upper": 0.8483,
+     "deltaE_head": 10.96,
+     "SSIM_head": 0.7601,
+     "deltaE_body": 6.09,
+     "deltaE_mean": 7.13,
+     "SSIM": 0.8281
+    },
+    "rear": {
+     "outerMAE_upper": 3.928,
+     "darkIoU_upper": 0.8536,
+     "deltaE_head": 7.97,
+     "SSIM_head": 0.7859,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.18,
+     "SSIM": 0.8375
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.383,
+     "darkIoU_upper": 0.8076,
+     "deltaE_head": 15.15,
+     "SSIM_head": 0.7468,
+     "deltaE_body": 10.92,
+     "deltaE_mean": 11.88,
+     "SSIM": 0.7972
+    }
+   }
+  }
+ },
+ "leave_one_out": {
+  "texture": {
+   "desc": "fit and carve with all three silhouettes, hair colours from front+back only (projection, bake, headcolor); body as in the main build; score the side",
+   "A7": {
+    "full": {
+     "outerMAE_upper": 5.652,
+     "darkIoU_upper": 0.7944,
+     "deltaE_head": 10.76,
+     "SSIM_head": 0.7618,
+     "deltaE_body": 6.35,
+     "deltaE_mean": 7.29,
+     "SSIM": 0.7918
+    },
+    "rear": {
+     "outerMAE_upper": 4.627,
+     "darkIoU_upper": 0.7987,
+     "deltaE_head": 8.37,
+     "SSIM_head": 0.7718,
+     "deltaE_body": 6.55,
+     "deltaE_mean": 6.94,
+     "SSIM": 0.7887
+    },
+    "profilebody": {
+     "outerMAE_upper": 6.594,
+     "darkIoU_upper": 0.7668,
+     "deltaE_head": 18.82,
+     "SSIM_head": 0.7339,
+     "deltaE_body": 12.36,
+     "deltaE_mean": 13.84,
+     "SSIM": 0.7774
+    }
+   },
+   "A8": {
+    "full": {
+     "outerMAE_upper": 5.021,
+     "darkIoU_upper": 0.8487,
+     "deltaE_head": 10.35,
+     "SSIM_head": 0.7736,
+     "deltaE_body": 6.08,
+     "deltaE_mean": 6.99,
+     "SSIM": 0.8312
+    },
+    "rear": {
+     "outerMAE_upper": 4.0,
+     "darkIoU_upper": 0.8544,
+     "deltaE_head": 7.72,
+     "SSIM_head": 0.791,
+     "deltaE_body": 5.65,
+     "deltaE_mean": 6.09,
+     "SSIM": 0.839
+    },
+    "profilebody": {
+     "outerMAE_upper": 5.643,
+     "darkIoU_upper": 0.8046,
+     "deltaE_head": 18.97,
+     "SSIM_head": 0.7366,
+     "deltaE_body": 11.14,
+     "deltaE_mean": 12.92,
+     "SSIM": 0.7942
+    }
+   }
+  },
+  "strict": {
+   "desc": "front and back silhouettes and colours only for everything (fit, carve, body reproject and bake, hair, headcolor); score the side. Control: the same without the fit. Both with hair --max-gap 0.005; with 0.01 a 4324-face piece cut loose by the front/back carve stays and the side outline is 14.6-14.8 px for both",
+   "no_fit": {
+    "full": {
+     "outerMAE_upper": 5.131,
+     "darkIoU_upper": 0.7946,
+     "deltaE_head": 10.29,
+     "SSIM_head": 0.7679,
+     "deltaE_body": 5.77,
+     "deltaE_mean": 6.73,
+     "SSIM": 0.7995
+    },
+    "rear": {
+     "outerMAE_upper": 4.422,
+     "darkIoU_upper": 0.7991,
+     "deltaE_head": 8.38,
+     "SSIM_head": 0.7708,
+     "deltaE_body": 6.08,
+     "deltaE_mean": 6.56,
+     "SSIM": 0.7941
+    },
+    "profilebody": {
+     "outerMAE_upper": 9.355,
+     "darkIoU_upper": 0.6994,
+     "deltaE_head": 19.11,
+     "SSIM_head": 0.7077,
+     "deltaE_body": 16.4,
+     "deltaE_mean": 17.03,
+     "SSIM": 0.7542
+    }
+   },
+   "fit": {
+    "full": {
+     "outerMAE_upper": 4.931,
+     "darkIoU_upper": 0.8451,
+     "deltaE_head": 10.5,
+     "SSIM_head": 0.762,
+     "deltaE_body": 5.63,
+     "deltaE_mean": 6.66,
+     "SSIM": 0.8321
+    },
+    "rear": {
+     "outerMAE_upper": 3.677,
+     "darkIoU_upper": 0.8509,
+     "deltaE_head": 8.59,
+     "SSIM_head": 0.7714,
+     "deltaE_body": 6.03,
+     "deltaE_mean": 6.58,
+     "SSIM": 0.8198
+    },
+    "profilebody": {
+     "outerMAE_upper": 9.617,
+     "darkIoU_upper": 0.6991,
+     "deltaE_head": 19.16,
+     "SSIM_head": 0.7072,
+     "deltaE_body": 16.07,
+     "deltaE_mean": 16.79,
+     "SSIM": 0.7548
+    }
+   },
+   "no_fit_gap01": {
+    "full": {
+     "outerMAE_upper": 5.125,
+     "darkIoU_upper": 0.7983,
+     "deltaE_head": 10.27,
+     "SSIM_head": 0.7683,
+     "deltaE_body": 5.7,
+     "deltaE_mean": 6.67,
+     "SSIM": 0.801
+    },
+    "rear": {
+     "outerMAE_upper": 4.408,
+     "darkIoU_upper": 0.8029,
+     "deltaE_head": 8.17,
+     "SSIM_head": 0.774,
+     "deltaE_body": 6.0,
+     "deltaE_mean": 6.46,
+     "SSIM": 0.796
+    },
+    "profilebody": {
+     "outerMAE_upper": 14.64,
+     "darkIoU_upper": 0.6776,
+     "deltaE_head": 19.08,
+     "SSIM_head": 0.6951,
+     "deltaE_body": 16.4,
+     "deltaE_mean": 17.02,
+     "SSIM": 0.7457
+    }
+   },
+   "fit_gap01": {
+    "full": {
+     "outerMAE_upper": 5.046,
+     "darkIoU_upper": 0.8462,
+     "deltaE_head": 10.47,
+     "SSIM_head": 0.7619,
+     "deltaE_body": 5.61,
+     "deltaE_mean": 6.64,
+     "SSIM": 0.8326
+    },
+    "rear": {
+     "outerMAE_upper": 3.885,
+     "darkIoU_upper": 0.8521,
+     "deltaE_head": 8.46,
+     "SSIM_head": 0.7741,
+     "deltaE_body": 5.98,
+     "deltaE_mean": 6.51,
+     "SSIM": 0.8222
+    },
+    "profilebody": {
+     "outerMAE_upper": 14.823,
+     "darkIoU_upper": 0.6783,
+     "deltaE_head": 19.18,
+     "SSIM_head": 0.6944,
+     "deltaE_body": 16.08,
+     "deltaE_mean": 16.8,
+     "SSIM": 0.7466
+    }
+   },
+   "reading": "the fit moves x from the front/back silhouettes and z from the side only, so without the side view it cannot change the side outline or side colours; front/back gains remain (darkIoU 0.845/0.851 vs 0.795/0.799)"
+  }
+ },
+ "head_fixes": {
+  "skull_pulled": "70 vertices, max 3.4 mm (with --keep-head; 743 / 13.9 mm without)",
+  "scalp_cap_pulled": "177 vertices, max 14.9 mm",
+  "headcolor": {
+   "Rounded scalp hair.001": {
+    "vertices": 1015,
+    "direct": 0.093
+   },
+   "Forelock 00": {
+    "vertices": 5866,
+    "direct": 0.177,
+    "kept_v30": 0.045
+   }
+  }
+ },
+ "meshes": {
+  "body": "40000 faces, texels seen front 279419 side 190722 back 278417, any 0.364",
+  "hair": "118622 faces in 4 pieces [111059, 6554, 608, 401] -> 30000 faces, texels seen front 261789 side 271507 back 401324, any 0.486"
+ },
+ "validator": "Khronos glTF Validator: 0 errors, 0 warnings, 0 infos",
+ "reproducible": "rebuilt from the repo scripts (run.sh step 11 commands): byte-identical"
+}
