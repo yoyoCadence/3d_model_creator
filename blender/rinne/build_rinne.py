@@ -635,6 +635,55 @@ def define_jawline(objs):
     me.update()
 
 
+# R13: her own mouth. The study's mouth is Kurumi's asymmetric smirk: the slit sits 0.002 to her left of the
+# face's centre line and on that side steps down 0.0008 and trails off in a tail. Hers is a small symmetric
+# smile: the slit's centre line is measured (its dark faces), then the mouth area is moved onto a gentle
+# arc centred on the face, corners up a touch. Per-vertex offsets from the basis, added to every shape key
+# (Smile / JawOpen keep their own motion).
+MOUTH = dict(centre=0.001, half=0.0068, lift=0.00045)
+
+
+def reshape_mouth(objs):
+    import numpy as np
+    me = objs["Head"].data
+    col = me.color_attributes["Col"]
+    dark = set()
+    for p in me.polygons:
+        c = p.center
+        if abs(c.x) < 0.02 and 0.843 < c.z < 0.86 and c.y < -0.07:
+            v = min(lin_to_srgb(sum(col.data[li].color[k] for li in p.loop_indices) / len(p.loop_indices)) for k in range(3))
+            if v < 0.72:
+                dark.update(p.vertices)
+    P = np.array([(me.vertices[i].co.x, me.vertices[i].co.z) for i in dark])
+    x0, x1 = P[:, 0].min(), P[:, 0].max()
+    mid, half = (x0 + x1) / 2, (x1 - x0) / 2
+    bx = np.linspace(x0, x1, 13)
+    bz = [float(np.mean(P[np.abs(P[:, 0] - a) < 0.0009][:, 1])) for a in bx]
+    xc, hw, lift = MOUTH["centre"], MOUTH["half"], MOUTH["lift"]
+    z_mid = float(np.interp(xc + (mid - xc), bx, bz))
+    offsets = {}
+    for v in me.vertices:
+        x, y, z = v.co
+        if y > -0.065 or abs(x - mid) > half + 0.012:
+            continue
+        zc = float(np.interp(x, bx, bz))
+        w = (1 - smoothstep((abs(x - mid) - half - 0.002) / 0.006)) * math.exp(-((z - zc) / 0.0035) ** 2)
+        if w < 1e-4:
+            continue
+        nx = xc + (x - mid) * hw / half
+        u = max(-1.0, min(1.0, (nx - xc) / hw))
+        nz = z_mid + lift * u * u + (z - zc)               # keep each vertex's offset from the line
+        offsets[v.index] = Vector(((nx - x) * w, 0.0, (nz - z) * w))
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            for i, o in offsets.items():
+                kb.data[i].co += o
+    for i, o in offsets.items():
+        me.vertices[i].co += o
+    me.update()
+    print("RINNE mouth: slit x %.4f..%.4f -> centred %.4f +- %.4f, %d verts moved" % (x0, x1, xc, hw, len(offsets)))
+
+
 def reshape_face(objs):
     for name in ("Head", "Eyes", "Eyelids", "Ears"):
         me = objs[name].data
@@ -943,9 +992,9 @@ def shade_face(objs, hair):
             co = v.co
             f = 1.0
             # (a) the fringe's shadow: a soft band under the hem (ray up and slightly forward to the bangs)
-            hit = bang_tree.ray_cast(p, Vector((0, -0.45, 0.89)).normalized(), 0.014) if bang_tree else (None,)
+            hit = bang_tree.ray_cast(p, Vector((0, -0.45, 0.89)).normalized(), 0.016) if bang_tree else (None,)
             if hit[0] is not None:
-                f *= 0.66 + 0.34 * smoothstep(hit[3] / 0.014)
+                f *= 0.56 + 0.44 * smoothstep((hit[3] - 0.002) / 0.014)   # R13: deeper in the fringe's notches
             # (b) under the jaw: the downward-facing jaw and the neck below it in the head's shadow (by
             #     normal, not height: the shortened lower face put the visible jawline below the old cut)
             if co.z < 0.866:
@@ -1103,6 +1152,7 @@ def build_neck(objs, arm):
     # the light a little darker, and the head's own colour at the seam
     shade = [0.80, 0.60, 0.67]
     skin_lit = colour_at(head, head_tree, Vector((0.0, -0.09, 0.838)))          # front of the chin
+    scalp = hexrgb("#7c85a7")                                                   # as shade_face paints it
     # the shadow's lower edge follows the seam height smoothed round the neck (no saw-tooth per column)
     Hs = [c[2][0][2] for c in columns]
     Hs = [sum(Hs[(m + k) % M] for k in range(-3, 4)) / 7 for m in range(M)]
@@ -1121,7 +1171,10 @@ def build_neck(objs, arm):
             t = max(0.0, min(1.0, (f - 0.55) / 0.45))
             shaded = [skin_lit[k] * (shade[k] + (1 - shade[k]) * t) for k in range(3)]
             blend = smoothstep((z - (H - R - 0.012)) / (R + 0.012))
-            colour.append([shaded[k] + (top[k] - shaded[k]) * blend for k in range(3)])
+            c = [shaded[k] + (top[k] - shaded[k]) * blend for k in range(3)]
+            # the nape, under the long hair: hair shade, so a glimpse between locks reads as hair
+            nape = smoothstep((d.y - 0.15) / 0.35) * smoothstep((z - 0.818) / 0.010)
+            colour.append([c[k] + (scalp[k] - c[k]) * nape for k in range(3)])
     attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for poly in me.polygons:
         for li in poly.loop_indices:
@@ -1156,6 +1209,7 @@ def main():
     scale_head(objs)
     reshape_face(objs)
     define_jawline(objs)
+    reshape_mouth(objs)
     shape_neck(objs)
     thicken_brows(objs["Eyes"])
     blouse = form_mesh("Blouse")

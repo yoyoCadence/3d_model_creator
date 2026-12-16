@@ -121,7 +121,10 @@ def HAIRLINE(a):
     at the back."""
     a = abs(((a + 180) % 360) - 180)
     side = smooth((a - 62) / 14) * (1 - smooth((a - 125) / 30))     # only behind the eyes (outer corners ~40 deg)
-    return 44 - 36 * smooth((a - 35) / 60) - 34 * smooth((a - 110) / 50) - 45 * side
+    # R13: behind the ear the hairline wraps down round the ear to the nape (it stopped at the ear's top
+    # line there, so a bald patch of skull showed between the side locks and the back hair)
+    nape = smooth((a - 108) / 14)
+    return 44 - 36 * smooth((a - 35) / 60) - 34 * smooth((a - 110) / 50) - 45 * side - 20 * nape
 
 
 # crown volume: how far the hair mass stands off the skull (thick on top and at the back, thin at the
