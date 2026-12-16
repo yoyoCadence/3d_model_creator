@@ -1,10 +1,12 @@
 """A3: bake the turnaround into a UV texture on a decimated mesh (instead of per-vertex colours).
 
 Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000] [--tex 2048] [--cut Y]
+       [--views front,side,back]
   a1_full.glb  full-resolution A1 in the v30 frame (to_glb.py output): occluder and feet registration
   src_mesh     mesh to bake, with filled vertex colours used where no view sees a texel
                (reproject.py output for the A2 body, or the A1 GLB itself)
   --cut Y      keep only the largest piece below y (as hybrid.py does)
+  --views      colour from these views only (leave-one-out tests; src_mesh colours should come from the same views)
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -37,9 +39,11 @@ ap.add_argument('--tol', type=float, default=0.006, help='depth tolerance: decim
 ap.add_argument('--blend', type=float, default=0.05, help='weight of the vertex-colour fallback in every texel')
 ap.add_argument('--quality', type=int, default=92)
 ap.add_argument('--name', default='A3 baked')
+ap.add_argument('--views', default='front,side,back')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref)
+views = {k: views[k] for k in args.views.split(',')}
 occ = trimesh.load(args.a1, force='mesh', process=False)
 src = trimesh.load(args.src, force='mesh', process=False)
 col = src.visual.vertex_colors[:, :3].astype(np.float64) / 255

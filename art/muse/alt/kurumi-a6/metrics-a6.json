@@ -1,0 +1,267 @@
+{
+ "note": "A6 = A4 rig and body with A1 hair from the multi-view mesh (hair.py -> bake.py -> hybrid.py --hair). Bonnet: A1 bonnet and scalp (no tails) replace the v30 scalp hair and headpiece; the v30 tails and forelock stay and are recoloured (headcolor.py --parts hair). Full hair: the whole A1 hair with its tails replaces the v30 scalp hair, tails and headpiece. Same scorer as A1-A5.",
+ "committed_glb": "Kurumi-A6-Bonnet.glb",
+ "A4": {
+  "full": {
+   "outerMAE_upper": 4.465,
+   "darkIoU_upper": 0.7995,
+   "darkIoU_full": 0.8215,
+   "figureIoU_full": 0.8283,
+   "deltaE_mean": 9.12,
+   "SSIM": 0.7705,
+   "SSIM_head": 0.6799,
+   "deltaE_head": 17.99,
+   "SSIM_body": 0.7972,
+   "deltaE_body": 6.73
+  },
+  "rear": {
+   "outerMAE_upper": 7.265,
+   "darkIoU_upper": 0.782,
+   "darkIoU_full": 0.8207,
+   "figureIoU_full": 0.8183,
+   "deltaE_mean": 8.93,
+   "SSIM": 0.7601,
+   "SSIM_head": 0.6644,
+   "deltaE_head": 16.84,
+   "SSIM_body": 0.7882,
+   "deltaE_body": 6.91
+  },
+  "profilebody": {
+   "outerMAE_upper": 9.274,
+   "darkIoU_upper": 0.7099,
+   "darkIoU_full": 0.7651,
+   "figureIoU_full": 0.7897,
+   "deltaE_mean": 14.8,
+   "SSIM": 0.7678,
+   "SSIM_head": 0.7154,
+   "deltaE_head": 21.49,
+   "SSIM_body": 0.7832,
+   "deltaE_body": 12.76
+  }
+ },
+ "A5": {
+  "full": {
+   "outerMAE_upper": 4.382,
+   "darkIoU_upper": 0.8002,
+   "darkIoU_full": 0.8219,
+   "figureIoU_full": 0.8283,
+   "deltaE_mean": 8.18,
+   "SSIM": 0.7799,
+   "SSIM_head": 0.718,
+   "deltaE_head": 14.47,
+   "SSIM_body": 0.7985,
+   "deltaE_body": 6.48
+  },
+  "rear": {
+   "outerMAE_upper": 7.253,
+   "darkIoU_upper": 0.7821,
+   "darkIoU_full": 0.8208,
+   "figureIoU_full": 0.8187,
+   "deltaE_mean": 7.99,
+   "SSIM": 0.7703,
+   "SSIM_head": 0.7068,
+   "deltaE_head": 12.9,
+   "SSIM_body": 0.7892,
+   "deltaE_body": 6.73
+  },
+  "profilebody": {
+   "outerMAE_upper": 9.32,
+   "darkIoU_upper": 0.7092,
+   "darkIoU_full": 0.7648,
+   "figureIoU_full": 0.7894,
+   "deltaE_mean": 13.88,
+   "SSIM": 0.7673,
+   "SSIM_head": 0.7139,
+   "deltaE_head": 18.17,
+   "SSIM_body": 0.7831,
+   "deltaE_body": 12.58
+  }
+ },
+ "A6_bonnet": {
+  "full": {
+   "outerMAE_upper": 5.004,
+   "darkIoU_upper": 0.7959,
+   "darkIoU_full": 0.818,
+   "figureIoU_full": 0.8235,
+   "deltaE_mean": 7.77,
+   "SSIM": 0.7827,
+   "SSIM_head": 0.731,
+   "deltaE_head": 12.57,
+   "SSIM_body": 0.7985,
+   "deltaE_body": 6.48
+  },
+  "rear": {
+   "outerMAE_upper": 7.572,
+   "darkIoU_upper": 0.7829,
+   "darkIoU_full": 0.8208,
+   "figureIoU_full": 0.8181,
+   "deltaE_mean": 7.5,
+   "SSIM": 0.776,
+   "SSIM_head": 0.7328,
+   "deltaE_head": 10.5,
+   "SSIM_body": 0.7892,
+   "deltaE_body": 6.73
+  },
+  "profilebody": {
+   "outerMAE_upper": 9.62,
+   "darkIoU_upper": 0.7035,
+   "darkIoU_full": 0.7574,
+   "figureIoU_full": 0.782,
+   "deltaE_mean": 13.89,
+   "SSIM": 0.7652,
+   "SSIM_head": 0.7041,
+   "deltaE_head": 18.2,
+   "SSIM_body": 0.7831,
+   "deltaE_body": 12.58
+  }
+ },
+ "A6_full_hair": {
+  "full": {
+   "outerMAE_upper": 11.777,
+   "darkIoU_upper": 0.7451,
+   "darkIoU_full": 0.7877,
+   "figureIoU_full": 0.7964,
+   "deltaE_mean": 7.51,
+   "SSIM": 0.7778,
+   "SSIM_head": 0.7139,
+   "deltaE_head": 11.91,
+   "SSIM_body": 0.7971,
+   "deltaE_body": 6.32
+  },
+  "rear": {
+   "outerMAE_upper": 10.894,
+   "darkIoU_upper": 0.7563,
+   "darkIoU_full": 0.8037,
+   "figureIoU_full": 0.8046,
+   "deltaE_mean": 6.95,
+   "SSIM": 0.7798,
+   "SSIM_head": 0.7472,
+   "deltaE_head": 8.49,
+   "SSIM_body": 0.7906,
+   "deltaE_body": 6.53
+  },
+  "profilebody": {
+   "outerMAE_upper": 13.867,
+   "darkIoU_upper": 0.6826,
+   "darkIoU_full": 0.7423,
+   "figureIoU_full": 0.7623,
+   "deltaE_mean": 13.24,
+   "SSIM": 0.7528,
+   "SSIM_head": 0.6894,
+   "deltaE_head": 16.63,
+   "SSIM_body": 0.772,
+   "deltaE_body": 12.22
+  }
+ },
+ "leave_one_out": {
+  "colour_views": [
+   "front",
+   "back"
+  ],
+  "scored_view": "profilebody",
+  "projection": "A1 recoloured from front+back with the final settings (PROJ_POWER=4, PROJ_GRAZE=0.25, PROJ_ERODE=2); bake.py --views front,back; headcolor.py --views front,back",
+  "A4_side": {
+   "outerMAE_upper": 9.274,
+   "darkIoU_upper": 0.7099,
+   "darkIoU_full": 0.7651,
+   "figureIoU_full": 0.7897,
+   "deltaE_mean": 14.8,
+   "SSIM": 0.7678,
+   "SSIM_head": 0.7154,
+   "deltaE_head": 21.49,
+   "SSIM_body": 0.7832,
+   "deltaE_body": 12.76
+  },
+  "A5_front_back": {
+   "outerMAE_upper": 9.385,
+   "darkIoU_upper": 0.7089,
+   "darkIoU_full": 0.7645,
+   "figureIoU_full": 0.7893,
+   "deltaE_mean": 14.56,
+   "SSIM": 0.7672,
+   "SSIM_head": 0.7118,
+   "deltaE_head": 21.01,
+   "SSIM_body": 0.7836,
+   "deltaE_body": 12.6
+  },
+  "A6_bonnet_front_back": {
+   "outerMAE_upper": 9.684,
+   "darkIoU_upper": 0.7022,
+   "darkIoU_full": 0.7566,
+   "figureIoU_full": 0.7817,
+   "deltaE_mean": 14.41,
+   "SSIM": 0.7656,
+   "SSIM_head": 0.7045,
+   "deltaE_head": 20.39,
+   "SSIM_body": 0.7836,
+   "deltaE_body": 12.6
+  },
+  "A6_full_hair_front_back": {
+   "outerMAE_upper": 14.263,
+   "darkIoU_upper": 0.684,
+   "darkIoU_full": 0.7436,
+   "figureIoU_full": 0.7626,
+   "deltaE_mean": 13.89,
+   "SSIM": 0.7556,
+   "SSIM_head": 0.6954,
+   "deltaE_head": 18.8,
+   "SSIM_body": 0.7737,
+   "deltaE_body": 12.41
+  },
+  "reading": "Unseen side, head dE: v30 colours 21.49, A5 21.01, A6 bonnet 20.39, A6 full hair 18.80. Shape from the turnaround carries colour to an unseen view; recolouring the v30 shape barely does."
+ },
+ "hair_meshes": {
+  "bonnet": {
+   "cut_faces": 40503,
+   "baked_faces": 14999,
+   "texture": 2048,
+   "texels_seen": {
+    "front": 313137,
+    "side": 361912,
+    "back": 591221
+   },
+   "any_view": 0.584
+  },
+  "full_hair": {
+   "cut_faces": 137740,
+   "pieces": [
+    133048,
+    4324,
+    368
+   ],
+   "baked_faces": 29999,
+   "texture": 2048,
+   "texels_seen": {
+    "front": 241998,
+    "side": 251513,
+    "back": 354927
+   },
+   "any_view": 0.394
+  }
+ },
+ "v30_recolour_coverage": {
+  "Forelock 00": {
+   "vertices": 5866,
+   "direct": 0.169,
+   "kept_v30": 0.059
+  },
+  "Tail 00": {
+   "vertices": 9616,
+   "direct": 0.202,
+   "kept_v30": 0.072
+  }
+ },
+ "gltf_validator": {
+  "bonnet": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0
+  },
+  "full_hair": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0
+  }
+ },
+ "reproducible": "rebuilt twice from the repo scripts: byte-identical"
+}

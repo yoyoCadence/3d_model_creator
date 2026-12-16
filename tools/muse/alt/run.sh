@@ -51,3 +51,20 @@ $PY $HERE/poseboard.py "$WORK/Kurumi-A4-Poses.jpg" v30="$WORK/poses_v30" A4="$WO
 # 8. A5: recolour the v30 hair and headpiece from the turnaround (and a leave-one-out version: front+back only)
 $PY $HERE/headcolor.py "$REF" "$WORK/Kurumi-A4-Rigged.glb" "$WORK/Kurumi-A5.glb"
 $PY $HERE/headcolor.py "$REF" "$WORK/Kurumi-A4-Rigged.glb" "$WORK/Kurumi-A5-front-back.glb" --views front,back
+# 9. A6: the A1 bonnet and scalp (turnaround shape, no roses) bound to the v30 head; the v30 strand tails and forelock
+#    stay and are recoloured. Variant: the whole A1 hair with its tails. Leave-one-out: colours from front+back only.
+KEEP="Rounded scalp hair.001,Contoured velvet headpiece.001"
+PROJ_POWER=4 PROJ_GRAZE=0.25 PROJ_ERODE=2 $PY $HERE/project.py "$WORK/shape.glb" "$REF" "$WORK/proj_fb" front,back
+$PY $HERE/to_glb.py "$WORK/proj_fb/aligned.ply" "$WORK/proj_fb/align.json" "$WORK/a1_fb.glb"
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then COL=(); VIEWS=front,side,back; else COL=(--colors "$WORK/a1_fb.glb"); VIEWS=front,back; fi
+  $PY $HERE/hair.py "$WORK/Kurumi-A1-MV.glb" "$WORK/a6_cap$FB.glb" --cap ${COL[@]+"${COL[@]}"}
+  $PY $HERE/bake.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/a6_cap$FB.glb" "$WORK/a6_cap15k$FB.glb" --faces 15000 --name "A1 hair" --views $VIEWS
+  $PY $HERE/hybrid.py "$V30" "$WORK/a3_body40k.glb" "$WORK/a6_pre$FB.glb" --skin --hair "$WORK/a6_cap15k$FB.glb" --hair-replaces "$KEEP"
+  $PY $HERE/headcolor.py "$REF" "$WORK/a6_pre$FB.glb" "$WORK/Kurumi-A6-Bonnet$FB.glb" --parts hair --views $VIEWS
+  $PY $HERE/hair.py "$WORK/Kurumi-A1-MV.glb" "$WORK/a6_hair$FB.glb" ${COL[@]+"${COL[@]}"}
+  $PY $HERE/bake.py "$REF" "$WORK/Kurumi-A1-MV.glb" "$WORK/a6_hair$FB.glb" "$WORK/a6_hair30k$FB.glb" --faces 30000 --name "A1 hair" --views $VIEWS
+  $PY $HERE/hybrid.py "$V30" "$WORK/a3_body40k.glb" "$WORK/Kurumi-A6-FullHair$FB.glb" --skin --hair "$WORK/a6_hair30k$FB.glb"
+done
+node $HERE/shoot.cjs "$WORK/Kurumi-A6-Bonnet.glb" "$WORK/poses_a6" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A6-Poses.jpg" v30="$WORK/poses_v30" A4="$WORK/poses_a4" A6="$WORK/poses_a6"
