@@ -205,7 +205,7 @@ def collar(fig):
     rings = []
     for j in range(rows):
         t = j / (rows - 1)
-        z = 0.798 + 0.027 * t
+        z = 0.797 + 0.021 * t                    # R10: top lowered 0.825 -> 0.818 so a neck shows under the chin
         axis = Vector((0.0, -0.010 - 0.006 * t, z))
         ring = []
         for k in range(seg):
@@ -217,7 +217,7 @@ def collar(fig):
         rings.append(ring)
     # roll the top edge outward a little
     top = rings[-1]
-    axis = Vector((0.0, -0.016, 0.825))
+    axis = Vector((0.0, -0.016, 0.818))
     rings.append([axis + (p - axis) * 1.025 + Vector((0, 0, -0.0015)) for p in top])
     return ring_mesh("Collar", rings)
 
@@ -383,8 +383,10 @@ def capelet(fig):
 
 def clasp(fig):
     """An ice-crystal crescent clasp at the throat, closing the capelet."""
-    hit = fig.surface(Vector((0.0, -0.4, 0.797)), Vector((0, 1, 0)))
-    p, n = (hit[0], hit[1]) if hit else (Vector((0, -0.05, 0.797)), Vector((0, -1, 0)))
+    # sits on the collar's lower edge: depth taken from the collar's face just above it (a ray at the edge
+    # itself can slip under the collar to the blouse behind and bury the clasp)
+    hit = fig.surface(Vector((0.003, -0.4, 0.803)), Vector((0, 1, 0)))
+    p, n = (Vector((0.0, hit[0].y, 0.797)), Vector((0, -1, 0))) if hit else (Vector((0, -0.06, 0.797)), Vector((0, -1, 0)))
     bm = bmesh.new()
     seg = 20
     outer = [Vector((math.cos(a) * 0.011, math.sin(a) * 0.011)) for a in
