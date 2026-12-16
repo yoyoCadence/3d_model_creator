@@ -473,7 +473,8 @@ def scale_head(objs):
 FACE = dict(chin_drop=-0.0008, jaw_narrow=-0.06, eye_long=1.05, eye_tall=1.04, eye_tilt=2.0,
             bridge=0.0016, cheek_slim=-0.0016, mouth_calm=0.0010, mouth_narrow=0.30, brow_drop=0.0012,
             chin_round=0.30, cheek_full=0.0010, cranium=0.84, dome=0.88, lower=0.90,
-            eye_set=0.0025, nose_tip=0.0018, lip_set=0.0012, jaw_lift=0.006)
+            eye_set=0.0025, nose_tip=0.0018, lip_set=0.0012, jaw_lift=0.006,
+            submental=0.0125)
 EYE_C = (0.0235, -0.072, 0.8783)
 
 
@@ -520,6 +521,11 @@ def face_warp(p):
     # a steeper jawline: the underside behind the chin lifted toward the ear (it ran almost level back to
     # the neck, a long shelf in profile)
     q.z += F["jaw_lift"] * smoothstep((y + 0.064) / 0.045) * (1 - smoothstep((z - 0.842) / 0.014))
+    # R11: the soft tissue under the chin between the jaw halves hangs below the jawline and runs back and
+    # slightly down to the throat (it rose to meet the neck at a right angle); the jaw's sides keep rising
+    # toward the ear, so a jawline edge reads above it
+    q.z -= (F["submental"] * smoothstep((y + 0.068) / 0.028) * math.exp(-(x / 0.017) ** 2)
+            * (1 - smoothstep((z - 0.838) / 0.008)) * (1 - smoothstep((y + 0.030) / 0.012)))
     # a shorter lower face: everything below the nose tip drawn up toward it (the base's long jaw)
     if z < 0.862:
         q.z -= (0.862 - z) * (1 - F["lower"]) * front
@@ -572,6 +578,61 @@ def thicken_brows(eyes):
         me.vertices[i].co = thick(basis[i])
     me.update()
     print("RINNE brows thickened:", len(brow), "verts")
+
+
+# R11: the jawline. In profile (photograph and plate) the jaw's lower border runs as one straight line from
+# the chin up to the angle of the jaw just below and in front of the ear lobe (~30 deg in an anime face);
+# below it the neck, in the jaw's shadow. Hers ran back level from mid-jaw, 0.015 below the ear lobe, so a
+# flat ledge of cheek hung over the neck. The pass measures the jaw's lower edge on the sides and squashes
+# the band above it (up to the cheek) so the edge lies on that line; the soft tissue under the chin
+# (midline) is left to the submental shaping in face_warp.
+JAW_CHIN = (-0.072, 0.829)      # (y, z) of the chin's lowest point
+JAW_ANGLE = (-0.012, 0.861)     # angle of the jaw, below and in front of the ear lobe (lobe at z 0.867)
+JAW_TOP = 0.874                 # the band above the edge that is squashed ends here (cheek)
+
+
+def jaw_target(y):
+    (y0, z0), (y1, z1) = JAW_CHIN, JAW_ANGLE
+    t = max(0.0, min(1.0, (y - y0) / (y1 - y0)))
+    return z0 + (z1 - z0) * t
+
+
+def define_jawline(objs):
+    import numpy as np
+    me = objs["Head"].data
+    bins = np.linspace(-0.075, 0.012, 30)
+    edge = []
+    for a, b in zip(bins[:-1], bins[1:]):
+        zs = [v.co.z for v in me.vertices if a <= v.co.y < b and 0.022 < abs(v.co.x) < 0.05 and v.co.z < 0.87]
+        edge.append(min(zs) if zs else 0.86)
+    ys = (bins[:-1] + bins[1:]) / 2
+    edge = np.convolve(np.pad(edge, 2, mode="edge"), np.ones(5) / 5, mode="valid")   # smooth the measured edge
+
+    def f(co):
+        side = smoothstep((abs(co.x) - 0.010) / 0.014)
+        if side <= 0 or co.y < -0.078 or co.y > 0.03 or co.z > JAW_TOP:
+            return co
+        zc = float(np.interp(co.y, ys, edge))
+        zt = jaw_target(co.y) if co.y < JAW_ANGLE[0] else JAW_ANGLE[1] + (co.y - JAW_ANGLE[0]) * 0.25
+        zt = max(zt, zc)                                   # only ever lift the edge
+        back = 1 - smoothstep((co.y - 0.008) / 0.015)      # fades out behind the ear
+        if co.z <= zc:
+            nz = co.z + (zt - zc)
+        else:
+            nz = JAW_TOP - (JAW_TOP - co.z) * (JAW_TOP - zt) / max(1e-6, JAW_TOP - zc)
+        # behind the angle of the jaw and below the ear lobe the head tucks in to the neck's width: the
+        # ramus' back edge runs up to the lobe and the neck rises behind it, with no ledge over it
+        tuck = (smoothstep((co.y - JAW_ANGLE[0]) / 0.010) * smoothstep((0.868 - co.z) / 0.008)
+                * smoothstep((abs(co.x) - 0.020) / 0.008))
+        nx = math.copysign(0.026 + (abs(co.x) - 0.026) * (1 - 0.85 * tuck), co.x) if abs(co.x) > 0.026 else co.x
+        return Vector((co.x + (nx - co.x) * back, co.y, co.z + (nz - co.z) * side * back))
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            for d in kb.data:
+                d.co = f(d.co)
+    for v in me.vertices:
+        v.co = f(v.co)
+    me.update()
 
 
 def reshape_face(objs):
@@ -887,8 +948,9 @@ def shade_face(objs, hair):
                 f *= 0.66 + 0.34 * smoothstep(hit[3] / 0.014)
             # (b) under the jaw: the downward-facing jaw and the neck below it in the head's shadow (by
             #     normal, not height: the shortened lower face put the visible jawline below the old cut)
-            if co.z < 0.852:
-                down = smoothstep((-n.z - 0.50) / 0.30)
+            if co.z < 0.866:
+                # (only under the jaw in front: behind the ramus the head now narrows into the neck)
+                down = smoothstep((-n.z - 0.50) / 0.30) * (1 - smoothstep((co.y + 0.012) / 0.012))
                 neck = (1 - smoothstep((co.z - 0.833) / 0.004)) * smoothstep((co.y + 0.058) / 0.010)
                 f *= 1 - 0.40 * max(down, neck)
             # (c) gentle form shading on the side of the face away from the light
@@ -915,6 +977,40 @@ def shade_face(objs, hair):
                 col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
 
 
+# R11 (user: the area behind the chin is wrong; study real people). Measured on a profile plate of the head
+# and neck (Gray's Anatomy fig. 1193) and a photograph of a woman's jaw and neck, in head heights H (crown to
+# chin; hers is 0.134): from the chin the under-jaw line runs back about 0.20 H and slightly DOWN to the
+# throat, which turns into the front of the neck at a cervicomental angle of about 118 deg (clinical ideal
+# 105-120 deg, young Japanese women ~119 deg); the throat sits ~0.25 H behind the chin's front, the neck's
+# centre below the ear. Hers rose going back and met a neck standing right behind the chin at 90 deg.
+NECK_SHIFT = 0.009      # the neck column moved back (toward the ear)
+NECK_NAPE = 0.004       # its back thickened toward the skull base, behind the ear
+NECK_SLIM = 0.14        # narrower side to side (it read as a pillar under her softer jaw)
+NECK_FLARE = 0.012      # the upper back widening into the skull base (sternocleidomastoid to the mastoid)
+
+
+def shape_neck(objs):
+    """Reshape the base's neck before the outfit and hair are fitted to it (collar, hair colliders): moved
+    back under the ear, the nape filled out behind, slimmer; the shoulders below the collar are untouched."""
+    me = objs["Shoulders"].data
+
+    def f(co):
+        k = smoothstep((co.z - 0.796) / 0.016)
+        nape = smoothstep((co.y + 0.030) / 0.015) * smoothstep((co.z - 0.815) / 0.025)
+        # behind the jaw the neck does not end under a flat ledge: it widens upward into the skull base
+        # (the sternocleidomastoid running up to behind the ear), the throat in front stays slim
+        flare = NECK_FLARE * smoothstep((co.z - 0.828) / 0.026) * smoothstep((co.y + 0.044) / 0.016)
+        x = 0.001 + (co.x - 0.001) * (1 - NECK_SLIM * k)
+        return Vector((x + math.copysign(flare, x - 0.001), co.y + NECK_SHIFT * k + NECK_NAPE * nape, co.z))
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            for d in kb.data:
+                d.co = f(d.co)
+    for v in me.vertices:
+        v.co = f(v.co)
+    me.update()
+
+
 def keep_neck(objs):
     """R10: the base's shoulders and chest are covered by blouse, collar and sleeves and go, but its neck
     column (from inside the collar up into the skull) stays. Without it (R3a to R9 dropped the whole mesh)
@@ -930,11 +1026,6 @@ def keep_neck(objs):
     bm.free()
     me.update()
     ob.name = me.name = "Neck"
-    # a slimmer neck than the study's (it read as a pillar under her softer jaw), easing in above the collar
-    for v in me.vertices:
-        k = smoothstep((v.co.z - 0.816) / 0.016)
-        v.co.x = 0.001 + (v.co.x - 0.001) * (1 - 0.14 * k)
-        v.co.y = -0.032 + (v.co.y + 0.032) * (1 - 0.06 * k)
     for m in me.materials:
         m.name = "Neck porcelain"
     dg = bpy.context.evaluated_depsgraph_get()
@@ -944,7 +1035,9 @@ def keep_neck(objs):
     col = me.color_attributes["Col"]
     fac = {}
     for v in me.vertices:
-        f = 0.62 if head.ray_cast(v.co + v.normal * 0.0005, up, 0.08)[0] is not None else 1.0
+        hit = head.ray_cast(v.co + v.normal * 0.0005, up, 0.08)[0]
+        # the jaw's shadow: only where the jaw (in front of the ear) is overhead, soft toward the back
+        f = 1 - 0.38 * (1 - smoothstep((hit.y + 0.014) / 0.014)) if hit is not None else 1.0
         f *= 0.85 + 0.15 * smoothstep((v.normal.dot(FACE_KEY) + 0.15) / 0.5)
         fac[v.index] = f
     for poly in me.polygons:
@@ -970,6 +1063,8 @@ def main():
     soften_lips(objs["Head"])
     scale_head(objs)
     reshape_face(objs)
+    define_jawline(objs)
+    shape_neck(objs)
     thicken_brows(objs["Eyes"])
     blouse = form_mesh("Blouse")
     measure_form(blouse)

@@ -793,6 +793,9 @@ Artifact 發布狀態（2026-12-02）：
     - **R10（段落 83）**：使用者：從側面看臉型不對、不像人類。原因是**沒有脖子**（R3a 刪肩膀網格時連脖子一起刪，側面下巴底面直接斜進立領、下面是空的）。
       `keep_neck()` 保留母模脖子（只刪肩胸、上段收細、下顎陰影）；`FACE` 加 `eye_set`／`nose_tip`／`lip_set`／`jaw_lift`（眼睛往後收、鼻尖、嘴唇退後、下顎線變斜）；
       立領上緣降到 0.818；新月扣改從領子表面取深度；側辮推離加 `axis=True`（不再被頭部內側面推到脖子前面）。對照 `art/original/rinne/r10/Rinne-r10-Profile.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
+    - **R11（段落 84）**：使用者：下巴後面不太對，要參考人類圖片。用 Gray's Anatomy 圖 1193 側面輪廓＋女性頸部照片＋臨床頸頦角（105–120°）量測：
+      下巴底下改成往後微微往下到喉部（`submental`）、`define_jawline()` 下顎線斜向耳垂前下方並把下顎角後方收進脖子、`shape_neck()` 脖子往後移到耳下（建服裝前做，立領跟著貼合）。
+      `site/render.html` 加 `window.__viewer`（無頭探測用）。對照 `art/original/rinne/r11/Rinne-r11-JawNeck.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
 
 待辦（下一步建議）：
 - 原創女角璃音 R10：頭髮與裙子彈簧骨（`spring_*` 骨，viewer 已支援），見 art/original/rinne/README.md
