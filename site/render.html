@@ -38,6 +38,7 @@ try {
   if (q.get('clip')) { v.playClip(q.get('clip')); v.seek(+(q.get('t') || 0)); }
   v.renderOnce(0);
   window.__stats = stats;
+  window.__viewer = v;   // for headless probes (camera, scene)
   window.__ready = true;
 } catch (e) {
   window.__error = String(e);
