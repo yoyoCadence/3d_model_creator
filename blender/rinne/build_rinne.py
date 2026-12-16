@@ -84,6 +84,7 @@ def load():
 # 2. eyes, brows and lashes: her own colours; the clock dial of the study's left eye is removed
 # ---------------------------------------------------------------------------------------------------
 IRIS_HUE = 0.565          # ice blue (about 203 degrees)
+EYE_LINE_Z = 0.8755       # below this, ink faces in an iris disc are the lower lid line, not iris (pre-scale)
 
 
 def iris_color(r, g, b):
@@ -158,7 +159,7 @@ def soften_lips(head):
             co = me.vertices[me.loops[li].vertex_index].co
             near_mouth = 0.843 < co.z < 0.859 and abs(co.x) < 0.022 and co.y < -0.06
             if s > 0.38 and (h > 0.9 or h < 0.05):
-                nr, ng, nb = colorsys.hsv_to_rgb(0.985, s * 0.62, min(1.0, v * 1.12 + 0.08))
+                nr, ng, nb = colorsys.hsv_to_rgb(0.985, s * 0.42, min(1.0, v * 1.14 + 0.12))   # a hint of lip, mouth closed
                 col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
             elif near_mouth and v < 0.5:                          # the heavy dark lip line -> a soft rose-brown
                 nr, ng, nb = colorsys.hsv_to_rgb(0.99, 0.42, 0.50 + 0.4 * v)
@@ -191,13 +192,18 @@ def restyle_eyes(eyes, lids):
             r, g, b = (lin_to_srgb(x) for x in c[:3])
             h, s, v = colorsys.rgb_to_hsv(r, g, b)
             if z > brow_z and v < 0.45:              # brows: soft silver-grey with a cool cast
-                nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.22, 0.30 + 0.25 * v)
+                nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.20, 0.40 + 0.25 * v)
+            elif s > 0.18 and in_disc(discs, co.x, co.z) and poly.material_index == ink and z < EYE_LINE_Z:
+                nr, ng, nb = colorsys.hsv_to_rgb(0.99, 0.38, 0.42 + 0.3 * v)   # the study's red under-lid accent
             elif s > 0.18 and in_disc(discs, co.x, co.z):   # iris (red / gold in the study)
                 nr, ng, nb = iris_color(r, g, b)
             else:
                 continue
             col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
     mirror_iris(eyes, discs, brow_z)
+    outlines = {side: eye_outline(eyes.data, side) for side in (1, -1)}
+    redraw_creases(eyes, outlines, brow_z)
+    paint_eyes(eyes, discs, outlines)
     # lashes: deep slate instead of plum (silver hair, still a dark lash line for a clear eye shape)
     me, col = corner_colors(lids)
     lash = next(i for i, m in enumerate(me.materials) if "lashes" in m.name)
@@ -218,6 +224,224 @@ def restyle_eyes(eyes, lids):
             m.name = "Iris ink"
         elif m.name.startswith("Authored ocular"):
             m.name = "Ice ocular pigments"
+
+
+# R9: the eye opening painted from a texture instead of per-corner colours. The study's eye white and iris
+# are a ~45 x 40 vertex grid, so highlights and the iris rim read as blocks in a close-up; a painted atlas
+# (one square per eye, planar UVs about each iris centre, set before the face warp so it follows the eye)
+# gives a clean round iris, a crescent glow, a snow-crystal glint and a crisp lid shadow at any distance.
+EYE_TEX = 768          # texels per eye; the atlas holds both eyes side by side
+EYE_SPAN = 0.017       # half size of each eye's square in model units (the opening is about 0.029 wide)
+
+
+def eye_outline(me, side):
+    """Upper and lower edges of the eye opening (the white's boundary) as z(x) samples, and its corners."""
+    import numpy as np
+    ocular = next(i for i, m in enumerate(me.materials) if "ocular" in m.name)
+    count = {}
+    for p in me.polygons:
+        if p.material_index == ocular and (p.center.x > 0) == (side > 0):
+            for ek in p.edge_keys:
+                count[ek] = count.get(ek, 0) + 1
+    vs = {i for ek, n in count.items() if n == 1 for i in ek}
+    pts = np.array([(me.vertices[i].co.x, me.vertices[i].co.z) for i in vs])
+    xa, xb = pts[:, 0].min(), pts[:, 0].max()
+    bins = np.linspace(xa, xb, 41)
+    xs, top, bot = [], [], []
+    for a, b in zip(bins[:-1], bins[1:]):
+        sel = pts[(pts[:, 0] >= a) & (pts[:, 0] <= b)]
+        if len(sel):
+            xs.append((a + b) / 2)
+            top.append(sel[:, 1].max())
+            bot.append(sel[:, 1].min())
+    ca = pts[pts[:, 0].argmin()]
+    cb = pts[pts[:, 0].argmax()]
+    xs = [ca[0]] + xs + [cb[0]]
+    return dict(x=np.array(xs), top=np.array([ca[1]] + top + [cb[1]]), bot=np.array([ca[1]] + bot + [cb[1]]),
+                ocular=ocular)
+
+
+def redraw_creases(eyes, outlines, brow_z):
+    """The study's double-lid crease is a few overlapping strokes that step where they meet; replace it per
+    eye with one clean stroke along a smooth curve fitted to the old one, thickest over the iris and tapering
+    to both ends. It gets its own material so the brow pass never mistakes it for a brow."""
+    import numpy as np
+    me = eyes.data
+    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith(("Iris ink", "Fine clock")))
+    crease_mat = me.materials[ink].copy()
+    crease_mat.name = "Eyelid crease ink"
+    me.materials.append(crease_mat)
+    cidx = len(me.materials) - 1
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    col = bm.loops.layers.float_color.get("Col") or bm.loops.layers.color.get("Col")
+    shapes = list(bm.verts.layers.shape.values())
+    for side in (1, -1):
+        o = outlines[side]
+        old = []
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if (f.material_index != ink or (c.x > 0) != (side > 0) or c.z >= brow_z
+                    or not (o["x"][0] - 0.001 < c.x < o["x"][-1] + 0.001)):
+                continue
+            if c.z > np.interp(c.x, o["x"], o["top"]) + 0.0002:
+                old.append(f)
+        verts = {v for f in old for v in f.verts}
+        P = np.array([(v.co.x, v.co.y, v.co.z) for v in verts])
+        rgb = np.mean([list(l[col])[:3] for f in old for l in f.loops], axis=0)
+        fz = np.polyfit(P[:, 0], P[:, 2], 4)
+        fy = np.polyfit(P[:, 0], P[:, 1], 3)
+        x0, x1 = P[:, 0].min(), P[:, 0].max()
+        inner = x0 if side > 0 else x1           # the end nearer the nose
+        bmesh.ops.delete(bm, geom=old, context="FACES")
+        n = 48
+        rows = []
+        for k in range(n + 1):
+            t = k / n
+            x = x0 + (x1 - x0) * t
+            z = float(np.polyval(fz, x))
+            y = float(np.polyval(fy, x)) - 0.00012
+            dz = float(np.polyval(np.polyder(fz), x))
+            nx, nz = -dz, 1.0
+            ln = math.hypot(nx, nz)
+            u = abs(x - inner) / (x1 - x0)          # 0 at the inner end, 1 at the outer corner
+            w = 0.00034 * math.sin(math.pi * min(1.0, 0.04 + 0.96 * u)) ** 0.6 * (0.55 + 0.45 * u)
+            row = []
+            for s in (-0.5, 0.5):
+                v = bm.verts.new((x + nx / ln * w * s, y, z + nz / ln * w * s))
+                for sh in shapes:
+                    v[sh] = v.co
+                row.append(v)
+            rows.append(row)
+        for a, b in zip(rows[:-1], rows[1:]):
+            f = bm.faces.new((a[0], b[0], b[1], a[1]))
+            f.material_index = cidx
+            for l in f.loops:
+                l[col] = (*rgb, 1.0)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+
+
+def paint_eye(n, cx, cz, r, o):
+    """One eye's square of the atlas (rows bottom to top, sRGB). cx, cz: iris centre; r: iris radius."""
+    import numpy as np
+
+    def sst(t):
+        t = np.clip(t, 0.0, 1.0)
+        return t * t * (3 - 2 * t)
+
+    def mix(a, b, t):
+        return a + (np.asarray(b, float) - a) * t[..., None]
+
+    s = (np.arange(n) + 0.5) / n
+    X, Z = np.meshgrid((s - 0.5) * 2 * EYE_SPAN, (s - 0.5) * 2 * EYE_SPAN)
+    px = 2 * EYE_SPAN / n
+    rx, rz = r * 0.97, r * 1.07                        # anime irises are a little taller than wide
+    nx, nz = X / rx, Z / rz
+    rho = np.hypot(nx, nz)
+    th = np.arctan2(nz, nx)
+    aa = px / rx                                       # one texel in iris units: the anti-aliasing width
+    top = np.interp(X + cx, o["x"], o["top"]) - cz
+    bot = np.interp(X + cx, o["x"], o["bot"]) - cz
+    # the white: cool, a soft grey toward the corners
+    img = np.empty(X.shape + (3,))
+    img[:] = (0.975, 0.978, 1.0)
+    span = (o["x"][-1] - o["x"][0]) / 2
+    mid = (o["x"][-1] + o["x"][0]) / 2 - cx
+    edge = sst((np.abs(X - mid) / span - 0.55) / 0.45)
+    img = mix(img, (0.86, 0.86, 0.94), 0.6 * edge)
+    # iris: deep navy under the lid to bright ice at the bottom
+    u = (1 - nz) / 2                                   # 0 top .. 1 bottom
+    iris = mix(np.zeros_like(img) + (0.06, 0.14, 0.40), (0.15, 0.40, 0.80), sst(u / 0.55))
+    iris = mix(iris, (0.50, 0.84, 1.00), sst((u - 0.55) / 0.40))
+    streak = 0.5 + 0.5 * np.sin(th * 42 + 2.2 * np.sin(th * 5))
+    fine = 0.5 + 0.5 * np.sin(th * 97 + 1.3 * np.sin(th * 11))
+    band = sst((rho - 0.30) / 0.12) * (1 - sst((rho - 0.86) / 0.08))
+    iris *= (1 - (0.16 * streak + 0.08 * fine) * band)[..., None]
+    iris += ((0.10 * streak * sst((u - 0.45) / 0.3)) * band)[..., None] * np.array([0.5, 0.9, 1.0])
+    # a crescent of light in the lower iris (her moon motif), then the dark limbal ring
+    c1 = np.hypot(nx / 0.66, (nz + 0.30) / 0.62)
+    c2 = np.hypot(nx / 0.70, (nz + 0.06) / 0.60)
+    moon = (1 - sst((c1 - 1) / 0.08)) * sst((c2 - 1) / 0.10)
+    iris = mix(iris, (0.66, 0.93, 1.0), 0.62 * moon)
+    iris = mix(iris, (0.04, 0.09, 0.27), 0.9 * sst((rho - 0.80) / 0.17))
+    # pupil: a soft dark oval with a faint lighter collar
+    rp = np.hypot(nx / 0.29, (nz - 0.04) / 0.36)
+    iris = mix(iris, (0.20, 0.42, 0.72), 0.35 * (1 - sst((rp - 1.0) / 0.5)) * sst((rp - 0.9) / 0.15))
+    iris = mix(iris, (0.04, 0.07, 0.20), 1 - sst((rp - 0.92) / 0.12))
+    img = mix(img, iris, 1 - sst((rho - 1.0) / aa + 0.5))
+    # the upper lid's shadow: a crisp lavender band under the lid line, deeper over the iris
+    d = top - Z
+    lid = 1 - sst((d - 0.0029) / 0.0007)
+    inside = 1 - sst((rho - 1.0) / aa + 0.5)
+    tint = mix(np.zeros_like(img) + (0.70, 0.73, 0.92), (0.50, 0.55, 0.82), inside)
+    img *= 1 - (1 - tint) * lid[..., None]
+    img *= (1 - 0.10 * (1 - sst((Z - bot) / 0.0006)))[..., None]       # a fine line along the lower lid
+    # highlights (same side in both eyes: one light), pure white over the lid shadow
+    def blob(cx_, cz_, ax, az, ang=0.0):
+        ca, sa = math.cos(ang), math.sin(ang)
+        qx, qz = nx - cx_, nz - cz_
+        ex, ez = (qx * ca + qz * sa) / ax, (-qx * sa + qz * ca) / az
+        return 1 - sst((np.hypot(ex, ez) - 1) / (aa / min(ax, az)) + 0.5)
+    hi = blob(-0.40, 0.38, 0.27, 0.19, math.radians(-25))
+    hi = np.maximum(hi, blob(0.44, -0.40, 0.085, 0.085))
+    # a six-pointed snow glint in the upper right of the iris
+    gx, gz = nx - 0.38, nz - 0.40
+    gr, ga = np.hypot(gx, gz), np.arctan2(gz, gx)
+    star = 0.15 * (0.30 + 0.70 * np.abs(np.cos(3 * ga)) ** 4)
+    hi = np.maximum(hi, 1 - sst((gr - star) / aa + 0.5))
+    img = mix(img, (1.0, 1.0, 1.0), hi * 0.97)
+    return np.clip(img, 0, 1)
+
+
+def paint_eyes(eyes, discs, outlines):
+    import numpy as np
+    me = eyes.data
+    n = EYE_TEX
+    atlas = np.ones((n, 2 * n, 4))
+    for side in (1, -1):
+        cx, cz, r = discs[side]
+        atlas[:, (n if side > 0 else 0):(2 * n if side > 0 else n), :3] = paint_eye(n, cx, cz, r, outlines[side])
+    im = bpy.data.images.new("Ice eyes", 2 * n, n, alpha=False)
+    im.pixels.foreach_set(atlas.astype(np.float32).ravel())
+    im.pack()
+    ocular = outlines[1]["ocular"]
+    uv = me.uv_layers[0].data
+    _, col = corner_colors(eyes)
+    for p in me.polygons:
+        if p.material_index != ocular:
+            continue
+        side = 1 if p.center.x > 0 else -1
+        cx, cz, _ = discs[side]
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            u = 0.5 + (co.x - cx) / (2 * EYE_SPAN)
+            uv[li].uv = ((u + (1 if side > 0 else 0)) / 2, 0.5 + (co.z - cz) / (2 * EYE_SPAN))
+            col.data[li].color = (1.0, 1.0, 1.0, 1.0)
+    m = me.materials[ocular]
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    vcol = nt.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Col"
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = im
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.blend_type = "MULTIPLY"
+    mx.inputs["Factor"].default_value = 1.0
+    emit = nt.nodes.new("ShaderNodeEmission")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    ms = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(tex.outputs["Color"], mx.inputs["A"])
+    nt.links.new(vcol.outputs["Color"], mx.inputs["B"])
+    nt.links.new(mx.outputs["Result"], emit.inputs["Color"])
+    nt.links.new(lp.outputs["Is Camera Ray"], ms.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], ms.inputs[1])
+    nt.links.new(emit.outputs["Emission"], ms.inputs[2])
+    nt.links.new(ms.outputs["Shader"], out.inputs["Surface"])
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -243,8 +467,12 @@ def scale_head(objs):
 #     eyeballs, eyelids, ears), so lids, eyes and skin stay registered. Measured on the scaled head:
 #     chin z 0.836, mouth 0.850, nose tip 0.860, eye centres x +-0.023 at z 0.878.
 # ---------------------------------------------------------------------------------------------------
-FACE = dict(chin_drop=0.0042, jaw_narrow=0.07, eye_long=1.07, eye_tall=0.92, eye_tilt=5.0,
-            bridge=0.0011, cheek_slim=0.0015, mouth_calm=0.0008, mouth_narrow=0.16, brow_drop=0.0015)
+# R9: a natural adult anime face - a soft oval with full cheeks and a rounded chin (R5's longer, narrower
+# V-chin read as alien), and a shorter cranium (the base skull is a long egg: with the hair on top the head
+# looked oversized)
+FACE = dict(chin_drop=-0.0008, jaw_narrow=-0.06, eye_long=1.05, eye_tall=1.04, eye_tilt=2.0,
+            bridge=0.0009, cheek_slim=-0.0016, mouth_calm=0.0010, mouth_narrow=0.30, brow_drop=0.0012,
+            chin_round=0.30, cheek_full=0.0010, cranium=0.84, dome=0.88, lower=0.90)
 EYE_C = (0.0235, -0.072, 0.8783)
 
 
@@ -253,10 +481,22 @@ def face_warp(p):
     x, y, z = p
     front = smoothstep((-0.03 - y) / 0.03)
     q = Vector(p)
-    # lower face: a touch longer, chin and jaw narrower (a more mature oval)
+    # lower face: jaw a little wider and rounder, the chin tip blunted (a soft oval, not a V)
     low = smoothstep((0.857 - z) / 0.022) * front
     q.z -= F["chin_drop"] * low
     q.x -= x * F["jaw_narrow"] * low
+    tip = math.exp(-(x / 0.010) ** 2 - ((z - 0.837) / 0.006) ** 2) * front
+    q.x += x * F["chin_round"] * tip
+    # fuller cheeks: the cheek pads pushed out and a little forward
+    pad = math.exp(-((abs(x) - 0.030) / 0.012) ** 2 - ((z - 0.857) / 0.010) ** 2) * front
+    q.x += math.copysign(F["cheek_full"], x) * pad
+    q.y -= F["cheek_full"] * 0.8 * pad
+    # a shorter cranium: the back of the skull pulled in toward the face (the hair is built on it afterwards)
+    back = smoothstep((y - 0.000) / 0.03) * smoothstep((z - 0.850) / 0.03)
+    q.y = q.y + (q.y * F["cranium"] - q.y) * back
+    # a lower dome: the skull above the brows compressed, so the eyes sit nearer the middle of the head
+    if z > 0.893:
+        q.z = 0.893 + (q.z - 0.893) * (1 + (F["dome"] - 1) * smoothstep((z - 0.893) / 0.02))
     # eyes: longer and slightly narrower, outer corners lifted
     for side in (1, -1):
         c = Vector((EYE_C[0] * side, EYE_C[1], EYE_C[2]))
@@ -270,6 +510,9 @@ def face_warp(p):
         tx, tz = sx * math.cos(a) - sz * math.sin(a), sx * math.sin(a) + sz * math.cos(a)
         q.x += (tx - d.x) * w
         q.z += (tz - d.z) * w
+    # a shorter lower face: everything below the nose tip drawn up toward it (the base's long jaw)
+    if z < 0.862:
+        q.z -= (0.862 - z) * (1 - F["lower"]) * front
     # a slightly higher nose bridge, slimmer cheeks
     bridge = smoothstep((z - 0.857) / 0.006) * (1 - smoothstep((z - 0.874) / 0.008))
     q.y -= F["bridge"] * math.exp(-(x / 0.006) ** 2) * bridge * front
@@ -307,8 +550,9 @@ def thicken_brows(eyes):
 
     def thick(co):
         c = float(np.polyval(fits[1 if co.x > 0 else -1], co.x))
-        k = 1.5 + 0.9 * (1 - smoothstep((abs(co.x) - 0.010) / 0.026))
-        return Vector((co.x, co.y, c + (co.z - c) * k))
+        k = 1.05 + 0.45 * (1 - smoothstep((abs(co.x) - 0.010) / 0.026))
+        calm = 0.0016 * (1 - smoothstep((abs(co.x) - 0.008) / 0.014))   # inner ends up: gentle, not a frown
+        return Vector((co.x, co.y, c + (co.z - c) * k + calm))
     basis = {i: me.vertices[i].co.copy() for i in brow}
     if me.shape_keys:
         for kb in me.shape_keys.key_blocks:
@@ -631,9 +875,12 @@ def shade_face(objs, hair):
             hit = bang_tree.ray_cast(p, Vector((0, -0.45, 0.89)).normalized(), 0.014) if bang_tree else (None,)
             if hit[0] is not None:
                 f *= 0.66 + 0.34 * smoothstep(hit[3] / 0.014)
-            # (b) under the jaw: the neck in the head's shadow
-            if co.y > -0.066 and co.z < 0.845:
-                f *= 0.60 + 0.40 * smoothstep((co.y + 0.062) / -0.010 + 1) if co.z > 0.838 else 0.60
+            # (b) under the jaw: the downward-facing jaw and the neck below it in the head's shadow (by
+            #     normal, not height: the shortened lower face put the visible jawline below the old cut)
+            if co.z < 0.852:
+                down = smoothstep((-n.z - 0.50) / 0.30)
+                neck = (1 - smoothstep((co.z - 0.833) / 0.004)) * smoothstep((co.y + 0.058) / 0.010)
+                f *= 1 - 0.40 * max(down, neck)
             # (c) gentle form shading on the side of the face away from the light
             lam = n.dot(FACE_KEY)
             f *= 0.80 + 0.20 * smoothstep((lam + 0.15) / 0.5)
