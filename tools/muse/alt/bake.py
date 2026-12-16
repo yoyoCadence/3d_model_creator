@@ -1,7 +1,7 @@
 """A3: bake the turnaround into a UV texture on a decimated mesh (instead of per-vertex colours).
 
 Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000] [--tex 2048] [--cut Y]
-       [--views front,side,back]
+       [--views front,side,back] [--blend 0.05] [--power 4]
   a1_full.glb  full-resolution A1 in the v30 frame (to_glb.py output): occluder and feet registration
   src_mesh     mesh to bake, with filled vertex colours used where no view sees a texel
                (reproject.py output for the A2 body, or the A1 GLB itself)
@@ -40,6 +40,7 @@ ap.add_argument('--blend', type=float, default=0.05, help='weight of the vertex-
 ap.add_argument('--quality', type=int, default=92)
 ap.add_argument('--name', default='A3 baked')
 ap.add_argument('--views', default='front,side,back')
+ap.add_argument('--power', type=float, default=4, help='view weight facing**power (refviews.gather)')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref)
@@ -114,7 +115,7 @@ print('texels', len(P))
 
 # 4. colour from the reference, vertex colour where unseen
 seen = {}
-csum, wsum = refviews.gather(ref, views, P, N, [occ], occ.vertices, tol=args.tol, report=seen)
+csum, wsum = refviews.gather(ref, views, P, N, [occ], occ.vertices, args.power, tol=args.tol, report=seen)
 print('texels seen per view', seen, 'any view %.3f' % (wsum > 1e-4).mean())
 texel = (csum + fallback * args.blend) / (wsum + args.blend)[:, None]
 img = np.zeros((T, T, 3))

@@ -1,7 +1,7 @@
 """A5: recolour the v30 hair and headpiece of a hybrid GLB from the turnaround, keeping v30's geometry, rig and face.
 
 Usage: python headcolor.py turnaround.png hybrid.glb out.glb [--views front,side,back] [--parts hair,headpiece]
-       [--dx -0.0028 --dz -0.044]
+       [--power 4] [--dx -0.0028 --dz -0.044]
 
 The v30 head was coloured by hand (and its roses and collar came from other references), so its colour error stays
 near 18 dE while the A1 head, projected from the turnaround, is near 8. Here the hair and headpiece vertices take
@@ -31,6 +31,7 @@ ap.add_argument('glb')
 ap.add_argument('out')
 ap.add_argument('--views', default='front,side,back')
 ap.add_argument('--parts', default='hair,headpiece')
+ap.add_argument('--power', type=float, default=4, help='view weight facing**power (refviews.gather)')
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
 ap.add_argument('--hair-max-l', type=float, default=45, help='hair accepts pixels with CIELAB L* below this')
@@ -92,7 +93,7 @@ for name, p, P, F in prims:
     csum = np.zeros((len(P), 3))
     wsum = np.zeros(len(P))
     for k in use:  # one view at a time so the part filter can judge each sample
-        c1, w1 = refviews.gather(ref, {k: views[k]}, P, N, occ, body_pts)
+        c1, w1 = refviews.gather(ref, {k: views[k]}, P, N, occ, body_pts, args.power)
         c = c1 / np.maximum(w1, 1e-9)[:, None]
         lab = rgb2lab(np.clip(c, 0, 1)[None])[0]
         L, a = lab[:, 0], lab[:, 1]

@@ -1,7 +1,7 @@
 """A9: replace the flat choker band of a hybrid GLB with a lofted neck coloured from the turnaround.
 
 Usage: python neck.py turnaround.png hybrid.glb out.glb [--top 0.845] [--clip 0.835] [--rings 40] [--seg 192]
-       [--outset 0.0015] [--flare 4] [--views front,side,back] [--dx -0.0028] [--dz -0.044]
+       [--outset 0.0015] [--flare 4] [--views front,side,back] [--power 4] [--dx -0.0028] [--dz -0.044]
 
 hybrid.py closes the gap between the v30 neck and the A1 shoulders with a ring of one flat colour, sized on the
 v30 neck where it already flares into the shoulders. In the scorer frame the ring is 33-48 px wide where the
@@ -44,6 +44,7 @@ ap.add_argument('--seg', type=int, default=192)
 ap.add_argument('--outset', type=float, default=0.0015)
 ap.add_argument('--flare', type=float, default=4)
 ap.add_argument('--views', default='front,side,back')
+ap.add_argument('--power', type=float, default=4, help='view weight facing**power (refviews.gather)')
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
 args = ap.parse_args()
@@ -153,7 +154,7 @@ print('loft: top ring %.4f-%.4f (%d neck bins), bottom %.4f-%.4f at y %.3f-%.3f 
 ref, views = refviews.load(args.ref)
 views = {k: views[k] for k in args.views.split(',')}
 seen = {}
-csum, wsum = refviews.gather(ref, views, LP, LN, occ + [loft], body[1], report=seen)
+csum, wsum = refviews.gather(ref, views, LP, LN, occ + [loft], body[1], args.power, report=seen)
 known = wsum > 1e-4
 colr = np.where(known[:, None], csum / np.maximum(wsum, 1e-9)[:, None], 0)
 direct = known.mean()
