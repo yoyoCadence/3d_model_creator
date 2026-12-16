@@ -95,7 +95,7 @@ def bilinear(ref, px, py):
 
 
 def gather(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, ss=2, tol=0.004, report=None):
-    """Weighted sum of reference colours over the three views for points P with normals N.
+    """Weighted sum of reference colours over the views in `views` (front/side/back) for points P with normals N.
 
     A point takes a colour from a view when it is not behind the occluders' depth buffer (minus tol), faces the
     camera more than `graze` (weight facing**power) and lands on a non-background, eroded reference pixel.
@@ -104,7 +104,7 @@ def gather(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, ss=2, t
     H, W = ref.shape[:2]
     colors = np.zeros((len(P), 3))
     weight = np.zeros(len(P))
-    for k in ('front', 'side', 'back'):
+    for k in [k for k in ('front', 'side', 'back') if k in views]:
         fx = feet_x(views, k, reg_points)
         px, py, z = to_px(views, k, P, fx)
         zb = zbuffer(views, k, fx, occluders, (H, W), ss)
