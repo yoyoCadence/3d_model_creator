@@ -1,4 +1,4 @@
-// node shoot.mjs <glb> <outdir> <bundle.js> key=yaw,y,h[,x,z] ...
+// node shoot.cjs <glb> <outdir> <bundle.js> key=yaw,y,h[,x,z][@Clip:seconds] ...  (@ needs a bundle with pose(), e.g. plain.js)
 const {chromium}=require('playwright')
 const fs=require('fs');
 ;(async()=>{const [glb,out,bundle,...keys]=process.argv.slice(2)
@@ -13,6 +13,7 @@ await page.route('**/*',route=>{const u=route.request().url()
 await page.goto('http://local.test/')
 await page.evaluate(()=>boot('/asset.glb'))
 await page.evaluate(()=>window.mode(4,-.58))
-for(const kv of keys){const [k,v]=kv.split('=');const args=v.split(',').map(Number)
+for(const kv of keys){const [k,spec]=kv.split('=');const [v,anim]=spec.split('@');const args=v.split(',').map(Number)
+ if(anim){const [clip,t]=anim.split(':');await page.evaluate(([c,t])=>pose(c,t),[clip,Number(t)])}
  await page.evaluate(a=>draw(...a),args);await page.screenshot({path:`${out}/${k}.png`})}
 await b.close();if(errors.length){console.error(errors);process.exit(1)}})()

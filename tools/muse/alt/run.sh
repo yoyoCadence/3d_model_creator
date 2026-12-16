@@ -42,3 +42,9 @@ if [ -n "${V30_BUNDLE:-}" ]; then
   node $HERE/shoot.cjs "$WORK/Kurumi-A3-Hybrid.glb" "$WORK/shots_a3" "$V30_BUNDLE" $KEYS chest=0,.76,.2 skirt=30,.55,.2
   $PY $HERE/evaluate.py "$REF" "$WORK/eval_a3.json" a3="$WORK/shots_a3"
 fi
+# 7. A4: the same hybrid with the body and choker bound to the v30 skeleton (Idle/Walk/Wave move the whole figure)
+$PY $HERE/hybrid.py "$V30" "$WORK/a3_body40k.glb" "$WORK/Kurumi-A4-Rigged.glb" --skin
+K="rest=0,.5,.55 walkA=0,.5,.55@Walk:0.29 walkB=90,.5,.55@Walk:0.29 walkC=45,.5,.55@Walk:0.87 wave=0,.5,.55@Wave:0.9 waveq=45,.5,.55@Wave:1.3 idle=0,.5,.55@Idle:1.5"
+node $HERE/shoot.cjs "$WORK/Kurumi-A4-Rigged.glb" "$WORK/poses_a4" "$WEB_DIR/plain.bundle.js" $K
+node $HERE/shoot.cjs "$V30" "$WORK/poses_v30" "$WEB_DIR/plain.bundle.js" $K
+$PY $HERE/poseboard.py "$WORK/Kurumi-A4-Poses.jpg" v30="$WORK/poses_v30" A4="$WORK/poses_a4"

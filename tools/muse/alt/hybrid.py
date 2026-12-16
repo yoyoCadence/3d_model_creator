@@ -34,6 +34,10 @@ ap.add_argument('--neck-x', type=float, default=0.04)
 ap.add_argument('--choker', type=float, nargs=2, default=[0.797, 0.828], metavar=('Y0', 'Y1'),
                 help='height of the reference choker band; 0 0 = none (then A1 keeps its own neck up to --cut)')
 ap.add_argument('--choker-rgb', type=int, nargs=3, default=[52, 30, 36], help='sRGB colour sampled from the turnaround')
+ap.add_argument('--skin', action='store_true',
+                help='bind the A1 body and the choker band to the v30 skeleton (weights from the nearest v30 body surface)')
+ap.add_argument('--skin-k', type=int, default=8, help='v30 vertices blended per body vertex')
+ap.add_argument('--skin-smooth', type=int, default=10, help='weight smoothing passes over the body surface')
 args = ap.parse_args()
 
 HEAD = {'Curved crimson eye', 'Sculpted skull and jaw', 'Outer ear', 'Articulated eyelids', 'Rounded scalp hair.001',
@@ -51,7 +55,7 @@ def read(i):
     a = d['accessors'][i]
     bv = d['bufferViews'][a['bufferView']]
     dt = {5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']]
-    nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+    nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
     off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
     stride = bv.get('byteStride')
     if stride and stride != np.dtype(dt).itemsize * nc:
@@ -76,6 +80,19 @@ def add(arr, kind, target=None, normalized=False):
     d['accessors'].append(acc)
     return len(d['accessors']) - 1
 
+
+# 0. skin weight source: every skinned v30 mesh except hair, eyes and ears (strands hang next to the arms)
+NO_WEIGHT_SOURCE = {'Curved crimson eye', 'Outer ear', 'Articulated eyelids', 'Rounded scalp hair.001', 'Forelock 00',
+                    'Tail 00', 'Contoured velvet headpiece.001'}
+src_p, src_j, src_w = [], [], []
+for node in d['nodes']:
+    if 'mesh' in node and node.get('skin') == 0 and d['meshes'][node['mesh']]['name'] not in NO_WEIGHT_SOURCE:
+        for p in d['meshes'][node['mesh']]['primitives']:
+            at = p['attributes']
+            if 'JOINTS_0' in at and 'WEIGHTS_0' in at:
+                src_p.append(read(at['POSITION']).astype(np.float64))
+                src_j.append(read(at['JOINTS_0']).astype(np.int64))
+                src_w.append(read(at['WEIGHTS_0']).astype(np.float64))
 
 # 1. v30: keep head meshes, clip the shoulder skin to the neck column
 for node in d['nodes']:
@@ -216,8 +233,118 @@ if args.choker[1] > args.choker[0]:
     prims_a1.append(dict(attributes=dict(POSITION=add(bv_, 'POSITION', 34962), NORMAL=add(bn_, 'NORMAL', 34962),
                                          COLOR_0=add(np.tile(np.r_[cl, 1], (len(bv_), 1)).astype('<f4'), 'COLOR_0', 34962)),
                          indices=add(bf, 'indices', 34963), material=band_material))
+body_node = dict(name='A1 projected body')
+if args.skin:
+    # Weights: inverse-distance blend of the k nearest v30 body vertices (bind pose, moved by dx/dz like the rig),
+    # then smoothed over the welded body surface so UV seams and AI/v30 shape differences do not tear.
+    # Positions become bind-pose positions: the skeleton root carries the dx/dz offset.
+    from scipy.spatial import cKDTree
+    import scipy.sparse as sp
+    SP, SJ, SW = np.vstack(src_p), np.vstack(src_j), np.vstack(src_w)
+    nj = len(d['skins'][0]['joints'])
+    off = np.array([args.dx, 0, args.dz])
+    # Limb classes keep a sleeve or hand that hangs next to the skirt from taking the skirt's hip weights (and the
+    # skirt from taking hand weights): each body vertex goes to the class of its nearest bone segment and only
+    # blends source vertices whose dominant joint that class allows.
+    jn = [d['nodes'][j].get('name', '') for j in d['skins'][0]['joints']]
+    ibm = read(d['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).astype(np.float64)
+    JP = {n: np.linalg.inv(m.T)[:3, 3] for n, m in zip(jn, ibm)}
+    J = {n: i for i, n in enumerate(jn)}
+    segs, classes = [], {}
+    if all(k in J for k in ('hips', 'spine', 'chest', 'neck', 'head')):
+        allj = set(range(nj))
+        for sd in ('L', 'R'):
+            fa, ha = J[f'forearm.{sd}'], J[f'hand.{sd}']
+            classes[f'uarm.{sd}'] = {J['spine'], J['chest'], J['neck'], J[f'shoulder.{sd}'], J[f'upper_arm.{sd}'], fa}
+            classes[f'farm.{sd}'] = {J[f'upper_arm.{sd}'], fa, ha}
+            hand_tip = JP[f'hand.{sd}'] + 0.7 * (JP[f'hand.{sd}'] - JP[f'forearm.{sd}'])
+            segs += [(f'uarm.{sd}', JP[f'shoulder.{sd}'], JP[f'upper_arm.{sd}']),
+                     (f'uarm.{sd}', JP[f'upper_arm.{sd}'], JP[f'forearm.{sd}']),
+                     (f'farm.{sd}', JP[f'forearm.{sd}'], JP[f'hand.{sd}']), (f'farm.{sd}', JP[f'hand.{sd}'], hand_tip),
+                     ('leg', JP['hips'], JP[f'thigh.{sd}']), ('leg', JP[f'thigh.{sd}'], JP[f'shin.{sd}']),
+                     ('leg', JP[f'shin.{sd}'], JP[f'foot.{sd}']), ('leg', JP[f'foot.{sd}'], JP[f'foot.{sd}'] + [0, -0.07, 0.06])]
+        arm_j = {J[f'{b}.{sd}'] for b in ('upper_arm', 'forearm', 'hand') for sd in 'LR'}
+        classes['torso'] = allj - {J[f'{b}.{sd}'] for b in ('forearm', 'hand') for sd in 'LR'}
+        classes['leg'] = allj - arm_j
+        segs += [('torso', JP['hips'], JP['spine']), ('torso', JP['spine'], JP['chest']),
+                 ('torso', JP['chest'], JP['neck']), ('torso', JP['neck'], JP['head']),
+                 ('torso', JP['head'], JP['head'] + [0, 0.15, 0])]
+    cnames = sorted(classes)
+    adjacent = {(a, b) for a in cnames for b in cnames if a == b or {a, b} in (
+        {'torso', 'uarm.L'}, {'torso', 'uarm.R'}, {'uarm.L', 'farm.L'}, {'uarm.R', 'farm.R'}, {'torso', 'leg'})}
+    src_dom = SJ[np.arange(len(SJ)), np.argmax(SW, 1)]
+
+    SEED_R = {'torso': 0.09, 'leg': 0.06, 'uarm.L': 0.045, 'uarm.R': 0.045, 'farm.L': 0.03, 'farm.R': 0.03}
+
+    def seg_class(Q, edges):
+        """Limb class per vertex: seeds lie close to a bone segment; labels then spread along the surface
+        (Dijkstra by edge length), so a hand that only hangs near the skirt does not claim the skirt."""
+        if not segs:
+            return np.zeros(len(Q), int)
+        best = np.full(len(Q), np.inf)
+        cls = np.zeros(len(Q), int)
+        for name, a, b in segs:
+            ab = b - a
+            t = np.clip(((Q - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
+            dd = np.linalg.norm(Q - (a + t[:, None] * ab), axis=1)
+            better = dd < best
+            best[better] = dd[better]
+            cls[better] = cnames.index(name)
+        seed = best < np.array([SEED_R.get(n, 0.05) for n in cnames])[cls]
+        from scipy.sparse.csgraph import dijkstra
+        ln = np.linalg.norm(Q[edges[:, 0]] - Q[edges[:, 1]], axis=1) + 1e-9
+        G = sp.coo_matrix((np.r_[ln, ln], (np.r_[edges[:, 0], edges[:, 1]], np.r_[edges[:, 1], edges[:, 0]])),
+                          shape=(len(Q), len(Q))).tocsr()
+        _, _, src = dijkstra(G, directed=False, indices=np.nonzero(seed)[0], min_only=True, return_predecessors=True)
+        reached = src >= 0
+        out = cls.copy()  # unreached pieces keep the nearest-segment class
+        out[reached] = cls[src[reached]]
+        print('limb classes: seeds %d, reached %.3f' % (seed.sum(), reached.mean()),
+              {n: int((out == i).sum()) for i, n in enumerate(cnames)})
+        return out
+
+    for pr in prims_a1:
+        P = read(pr['attributes']['POSITION']).astype(np.float64) - off
+        tri = read(pr['indices']).reshape(-1, 3).astype(np.int64)
+        uq, inv = np.unique(np.round(P, 6), axis=0, return_inverse=True)
+        inv = inv.ravel()
+        e = inv[tri][:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+        e = e[e[:, 0] != e[:, 1]]
+        cls = seg_class(uq, e)
+        Wj = np.zeros((len(uq), nj))
+        for ci in np.unique(cls):
+            allow = np.ones(nj, bool) if not classes else np.isin(np.arange(nj), list(classes[cnames[ci]]))
+            ok = allow[src_dom]
+            tree = cKDTree(SP[ok])
+            sel = np.nonzero(cls == ci)[0]
+            dist, idx = tree.query(uq[sel], k=args.skin_k)
+            w = 1 / (dist + 1e-4) ** 2
+            w /= w.sum(1, keepdims=True)
+            rows = np.repeat(sel, args.skin_k * 4)
+            np.add.at(Wj, (rows, SJ[ok][idx].ravel()), (SW[ok][idx] * w[..., None]).ravel())
+            Wj[sel] *= allow  # a blended neighbour may still carry a joint the class does not allow
+        if classes:  # smooth only between the same or neighbouring limb classes
+            e = e[[(cnames[a], cnames[b]) in adjacent for a, b in zip(cls[e[:, 0]], cls[e[:, 1]])]]
+        A = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])),
+                          shape=(len(uq), len(uq))).tocsr()
+        deg = np.asarray(A.sum(1)).ravel()
+        has = deg > 0
+        for _ in range(args.skin_smooth):
+            Wn = A @ Wj
+            Wj[has] = 0.5 * Wj[has] + 0.5 * Wn[has] / deg[has, None]
+        top = np.argsort(-Wj, axis=1)[:, :4]
+        tw = np.take_along_axis(Wj, top, 1)
+        tw /= tw.sum(1, keepdims=True)
+        top[tw <= 0] = 0  # unused slots: joint 0 with weight 0 (glTF validator convention)
+        pr['attributes']['POSITION'] = add(P.astype('<f4'), 'POSITION', 34962)
+        pr['attributes']['JOINTS_0'] = add(top[inv].astype('u1'), 'JOINTS_0', 34962)
+        pr['attributes']['WEIGHTS_0'] = add(tw[inv].astype('<f4'), 'WEIGHTS_0', 34962)
+        print('skinned primitive', len(P), 'vertices; dominant joints',
+              np.bincount(top[:, 0], minlength=nj).tolist())
+    body_node['skin'] = 0
 d['meshes'].append(dict(name='A1 projected body', primitives=prims_a1))
-d['nodes'].append(dict(name='A1 projected body', mesh=len(d['meshes']) - 1))
+body_node['mesh'] = len(d['meshes']) - 1
+d['nodes'].append(body_node)
 scene['nodes'].append(len(d['nodes']) - 1)
 
 # 3. prune everything the kept nodes no longer reference
