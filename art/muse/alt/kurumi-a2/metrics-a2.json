@@ -1,0 +1,181 @@
+{
+ "note": "Same scorer as metrics-a1.json (v30 register()/ext()/mask verbatim, 652 px). A1 = full 717k-face A1; A1_150k = shipped A1 GLB; A2 = Kurumi-A2-Hybrid.glb.",
+ "views": {
+  "full": "front (turnaround x=350)",
+  "rear": "back (x=1570)",
+  "profilebody": "side (x=935)"
+ },
+ "scores": {
+  "v30": {
+   "full": {
+    "outerMAE_upper": 4.456,
+    "darkIoU_upper": 0.7645,
+    "darkIoU_full": 0.8078,
+    "figureIoU_full": 0.8549,
+    "deltaE_mean": 21.01,
+    "SSIM": 0.6746,
+    "SSIM_head": 0.6721,
+    "deltaE_head": 19.79
+   },
+   "rear": {
+    "outerMAE_upper": 6.671,
+    "darkIoU_upper": 0.7529,
+    "darkIoU_full": 0.7969,
+    "figureIoU_full": 0.8401,
+    "deltaE_mean": 20.24,
+    "SSIM": 0.6733,
+    "SSIM_head": 0.6621,
+    "deltaE_head": 17.74
+   },
+   "profilebody": {
+    "outerMAE_upper": 6.866,
+    "darkIoU_upper": 0.6694,
+    "darkIoU_full": 0.6945,
+    "figureIoU_full": 0.7419,
+    "deltaE_mean": 21.74,
+    "SSIM": 0.7569,
+    "SSIM_head": 0.7297,
+    "deltaE_head": 21.37
+   }
+  },
+  "A1": {
+   "full": {
+    "outerMAE_upper": 11.807,
+    "darkIoU_upper": 0.7574,
+    "darkIoU_full": 0.7958,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.7936,
+    "SSIM_head": 0.7552,
+    "deltaE_head": 8.22
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7653,
+    "darkIoU_full": 0.8103,
+    "figureIoU_full": 0.8039,
+    "deltaE_mean": 5.4,
+    "SSIM": 0.809,
+    "SSIM_head": 0.7859,
+    "deltaE_head": 6.24
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.426,
+    "darkIoU_upper": 0.6886,
+    "darkIoU_full": 0.7461,
+    "figureIoU_full": 0.7649,
+    "deltaE_mean": 13.28,
+    "SSIM": 0.7507,
+    "SSIM_head": 0.6884,
+    "deltaE_head": 15.76
+   }
+  },
+  "A1_150k": {
+   "full": {
+    "outerMAE_upper": 11.892,
+    "darkIoU_upper": 0.7509,
+    "darkIoU_full": 0.7904,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 8.14,
+    "SSIM": 0.7548,
+    "SSIM_head": 0.7163,
+    "deltaE_head": 10.02
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7585,
+    "darkIoU_full": 0.8047,
+    "figureIoU_full": 0.8035,
+    "deltaE_mean": 7.1,
+    "SSIM": 0.7695,
+    "SSIM_head": 0.7371,
+    "deltaE_head": 8.15
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.385,
+    "darkIoU_upper": 0.6902,
+    "darkIoU_full": 0.7467,
+    "figureIoU_full": 0.7656,
+    "deltaE_mean": 13.06,
+    "SSIM": 0.7544,
+    "SSIM_head": 0.6976,
+    "deltaE_head": 15.15
+   }
+  },
+  "A2": {
+   "full": {
+    "outerMAE_upper": 4.88,
+    "darkIoU_upper": 0.7986,
+    "darkIoU_full": 0.821,
+    "figureIoU_full": 0.8272,
+    "deltaE_mean": 9.98,
+    "SSIM": 0.7483,
+    "SSIM_head": 0.6807,
+    "deltaE_head": 17.83
+   },
+   "rear": {
+    "outerMAE_upper": 7.806,
+    "darkIoU_upper": 0.7785,
+    "darkIoU_full": 0.8186,
+    "figureIoU_full": 0.8147,
+    "deltaE_mean": 9.17,
+    "SSIM": 0.7509,
+    "SSIM_head": 0.6618,
+    "deltaE_head": 17.11
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.27,
+    "darkIoU_upper": 0.7101,
+    "darkIoU_full": 0.7652,
+    "figureIoU_full": 0.7903,
+    "deltaE_mean": 14.93,
+    "SSIM": 0.767,
+    "SSIM_head": 0.7156,
+    "deltaE_head": 21.51
+   }
+  }
+ },
+ "a2_build": {
+  "v30_source": "art/muse/studies/kurumi-v30/Kurumi-v30-Pocket.glb",
+  "head_meshes": 8,
+  "v30_root_offset_dx_dz": [
+   -0.0028,
+   -0.044
+  ],
+  "a1_cut_y": 0.8,
+  "a1_body_faces": 149999,
+  "choker_band_y": [
+   0.797,
+   0.828
+  ],
+  "choker_srgb": [
+   52,
+   30,
+   36
+  ],
+  "reproject": {
+   "views": [
+    "front",
+    "side",
+    "back"
+   ],
+   "power": 4,
+   "graze": 0.25,
+   "erode_px": 2,
+   "bg_tol": 60,
+   "bg_chroma": 12,
+   "vertices_coloured_directly": 0.341
+  },
+  "gltf_validator": {
+   "errors": 0,
+   "warnings": 0
+  },
+  "animations": [
+   "Blink",
+   "Idle",
+   "Wave",
+   "Walk"
+  ],
+  "animated_parts": "head only (body is static until A4)"
+ }
+}
