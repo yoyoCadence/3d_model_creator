@@ -802,6 +802,9 @@ Artifact 發布狀態（2026-12-02）：
     - **R11（段落 84）**：使用者：下巴後面不太對，要參考人類圖片。用 Gray's Anatomy 圖 1193 側面輪廓＋女性頸部照片＋臨床頸頦角（105–120°）量測：
       下巴底下改成往後微微往下到喉部（`submental`）、`define_jawline()` 下顎線斜向耳垂前下方並把下顎角後方收進脖子、`shape_neck()` 脖子往後移到耳下（建服裝前做，立領跟著貼合）。
       `site/render.html` 加 `window.__viewer`（無頭探測用）。對照 `art/original/rinne/r11/Rinne-r11-JawNeck.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
+    - **R12（段落 85）**：使用者：脖子接合不對、正面下巴怪、像組合的。`build_neck()` 取代母模插入式圓管：每個角度往上延伸到頭部底面並以圓角相切接上
+      （頂端藏進頭內、權重頭→頸→胸）；膚色改用臉部亮面、接縫漸變成頭部顏色、沿下顎線的動畫式脖子陰影帶；下巴底下下垂改小改窄，正面恢復 V 形下巴。
+      對照 `art/original/rinne/r12/Rinne-r12-Joint.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
 
 待辦（下一步建議）：
 - 原創女角璃音 R10：頭髮與裙子彈簧骨（`spring_*` 骨，viewer 已支援），見 art/original/rinne/README.md

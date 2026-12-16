@@ -474,7 +474,7 @@ FACE = dict(chin_drop=-0.0008, jaw_narrow=-0.06, eye_long=1.05, eye_tall=1.04, e
             bridge=0.0016, cheek_slim=-0.0016, mouth_calm=0.0010, mouth_narrow=0.30, brow_drop=0.0012,
             chin_round=0.30, cheek_full=0.0010, cranium=0.84, dome=0.88, lower=0.90,
             eye_set=0.0025, nose_tip=0.0018, lip_set=0.0012, jaw_lift=0.006,
-            submental=0.0125)
+            submental=0.008)
 EYE_C = (0.0235, -0.072, 0.8783)
 
 
@@ -524,7 +524,7 @@ def face_warp(p):
     # R11: the soft tissue under the chin between the jaw halves hangs below the jawline and runs back and
     # slightly down to the throat (it rose to meet the neck at a right angle); the jaw's sides keep rising
     # toward the ear, so a jawline edge reads above it
-    q.z -= (F["submental"] * smoothstep((y + 0.068) / 0.028) * math.exp(-(x / 0.017) ** 2)
+    q.z -= (F["submental"] * smoothstep((y + 0.064) / 0.024) * math.exp(-(x / 0.012) ** 2)
             * (1 - smoothstep((z - 0.838) / 0.008)) * (1 - smoothstep((y + 0.030) / 0.012)))
     # a shorter lower face: everything below the nose tip drawn up toward it (the base's long jaw)
     if z < 0.862:
@@ -1011,44 +1011,136 @@ def shape_neck(objs):
     me.update()
 
 
-def keep_neck(objs):
-    """R10: the base's shoulders and chest are covered by blouse, collar and sleeves and go, but its neck
-    column (from inside the collar up into the skull) stays. Without it (R3a to R9 dropped the whole mesh)
-    there was no neck: in profile the jaw's underside ran as a long shelf down into the collar. The jaw
-    shades the upper neck (the anime neck shadow), the side away from the key light a little darker."""
+NECK_AXIS = (0.001, -0.021)     # (x, y) of the neck column
+NECK_BASE = 0.806               # bottom ring, inside the collar
+NECK_SAMPLE_TOP = 0.834         # the fitted (collar) cross-section is sampled up to here
+NECK_FILLET = 0.006             # radius of the round where the neck turns into the underside of the head
+
+
+def build_neck(objs, arm):
+    """R12 (user: the neck joint looks wrong, like parts put together). The base neck was a separate tube
+    pushed up into the closed skull: a hard crease where they crossed, and where R11 raised the jaw the
+    tube's cut top showed under the head. Rebuilt here as one surface that ends ON the head: every column
+    rises from the fitted cross-section (the shaped base neck, which collar and hair were fitted to) to the
+    underside of the head right above it and rounds out into it with a quarter-circle fillet (tangent to
+    the underside, no crease). Its colour runs from the base neck's skin up into the head's own colour at
+    the seam, with the jaw's shadow on the throat; skinned head at the seam -> neck -> chest."""
     from mathutils.bvhtree import BVHTree
-    ob = objs.pop("Shoulders")
-    me = ob.data
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(v.co.z for v in f.verts) < NECK_CUT], context="FACES")
-    bm.to_mesh(me)
-    bm.free()
+    sh = objs.pop("Shoulders")
+    head = objs["Head"]
+
+    def tree(ob):
+        me = ob.data
+        return BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
+    sh_tree, head_tree = tree(sh), tree(head)
+
+    def colour_at(ob, tr, p):
+        hit = tr.find_nearest(p)
+        me = ob.data
+        col = me.color_attributes["Col"].data
+        poly = me.polygons[hit[2]]
+        return [sum(col[li].color[k] for li in poly.loop_indices) / len(poly.loop_indices) for k in range(3)]
+
+    cx, cy = NECK_AXIS
+    up = Vector((0, 0, 1))
+
+    def radius(d, z):
+        o = Vector((cx, cy, z))
+        hit = sh_tree.ray_cast(o + d * 0.12, -d, 0.12)
+        return (hit[0] - o).dot(d) if hit[0] is not None else 0.022
+
+    def underside(d, r):
+        """Height of the head's underside straight above the column point at radius r (first hit upward)."""
+        p = Vector((cx, cy, 0.78)) + d * r
+        hit = head_tree.ray_cast(p, up, 0.2)
+        return (hit[0].z, hit[0]) if hit[0] is not None else (NECK_SAMPLE_TOP + 0.03, p + up * 0.084)
+
+    M, K = 64, 24
+    columns = []
+    for m in range(M):
+        th = 2 * math.pi * m / M
+        d = Vector((math.sin(th), -math.cos(th), 0))
+        H, seam = underside(d, radius(d, NECK_SAMPLE_TOP))
+        H, seam = underside(d, radius(d, min(H, NECK_SAMPLE_TOP)))
+        R = min(NECK_FILLET, max(0.0015, (H - NECK_BASE) * 0.35))
+        col = []
+        for i in range(K + 2):
+            if i <= K:
+                u = i / K
+                z = NECK_BASE + (H - NECK_BASE) * (1 - (1 - u) ** 1.6)     # rings crowd toward the fillet
+            else:
+                z = H + 0.003                                           # one ring tucked inside the head
+            r = radius(d, min(z, NECK_SAMPLE_TOP))
+            dist = H - z
+            if dist < R:                                                # quarter-circle round into the head
+                t = max(0.0, R - dist)
+                r += R - math.sqrt(max(0.0, R * R - t * t)) if dist >= 0 else R
+            col.append((Vector((cx, cy, z)) + d * r, z, H, R))
+        columns.append((d, seam, col))
+    me = bpy.data.meshes.new("Neck")
+    verts, faces = [], []
+    for m, (d, seam, col) in enumerate(columns):
+        verts.extend(c[0] for c in col)
+    n = K + 2
+    for m in range(M):
+        a, b = m * n, ((m + 1) % M) * n
+        for i in range(n - 1):
+            faces.append((a + i, b + i, b + i + 1, a + i + 1))
+    me.from_pydata([tuple(v) for v in verts], [], faces)
     me.update()
-    ob.name = me.name = "Neck"
-    for m in me.materials:
-        m.name = "Neck porcelain"
-    dg = bpy.context.evaluated_depsgraph_get()
-    head = BVHTree.FromObject(objs["Head"], dg)
-    up = Vector((0, -0.25, 1)).normalized()
-    shade = [0.80, 0.60, 0.67]
-    col = me.color_attributes["Col"]
-    fac = {}
-    for v in me.vertices:
-        hit = head.ray_cast(v.co + v.normal * 0.0005, up, 0.08)[0]
-        # the jaw's shadow: only where the jaw (in front of the ear) is overhead, soft toward the back
-        f = 1 - 0.38 * (1 - smoothstep((hit.y + 0.014) / 0.014)) if hit is not None else 1.0
-        f *= 0.85 + 0.15 * smoothstep((v.normal.dot(FACE_KEY) + 0.15) / 0.5)
-        fac[v.index] = f
+    uv = me.uv_layers.new(name="UVMap")
     for poly in me.polygons:
         for li in poly.loop_indices:
-            t = max(0.0, min(1.0, (fac[me.loops[li].vertex_index] - 0.55) / 0.45))
-            c = col.data[li].color
-            col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
+            vi = me.loops[li].vertex_index
+            uv.data[li].uv = ((vi // n) / M, (vi % n) / (n - 1))
+    me.materials.append(sh.data.materials[0])
+    for m_ in me.materials:
+        m_.name = "Neck porcelain"
+    ob = bpy.data.objects.new("Neck", me)
+    bpy.context.scene.collection.objects.link(ob)
+    # colours: the face's own lit skin (the base neck's was a pinker porcelain and read as another
+    # material), the jaw's cast shadow from the key light as a cel shape on the throat, the side away from
+    # the light a little darker, and the head's own colour at the seam
+    shade = [0.80, 0.60, 0.67]
+    skin_lit = colour_at(head, head_tree, Vector((0.0, -0.09, 0.838)))          # front of the chin
+    # the shadow's lower edge follows the seam height smoothed round the neck (no saw-tooth per column)
+    Hs = [c[2][0][2] for c in columns]
+    Hs = [sum(Hs[(m + k) % M] for k in range(-3, 4)) / 7 for m in range(M)]
+    colour = []
+    for m, (d, seam, col) in enumerate(columns):
+        top = colour_at(head, head_tree, seam)
+        for p, z, H, R in col:
+            H_edge = Hs[m]
+            nrm = d                                                     # column normal (outward)
+            # the anime neck shadow: a band hanging from the jawline, narrow on the throat, wider at the
+            # sides and on the side away from the key light (her right is lit), soft-edged by a vertex
+            edge = min(H_edge - 0.006, 0.8165 + 0.013 * (1 - max(0.0, -d.y)) - 0.004 * max(0.0, d.x))
+            band = smoothstep((z - edge) / 0.0028)
+            f = 1 - 0.50 * band
+            f *= 0.88 + 0.12 * smoothstep((nrm.dot(FACE_KEY) + 0.15) / 0.5)
+            t = max(0.0, min(1.0, (f - 0.55) / 0.45))
+            shaded = [skin_lit[k] * (shade[k] + (1 - shade[k]) * t) for k in range(3)]
+            blend = smoothstep((z - (H - R - 0.012)) / (R + 0.012))
+            colour.append([shaded[k] + (top[k] - shaded[k]) * blend for k in range(3)])
+    attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            attr.data[li].color = (*colour[me.loops[li].vertex_index], 1.0)
+    # skinning: the seam moves with the head, the column with the neck, the base with the chest
+    groups = {k: ob.vertex_groups.new(name=k) for k in ("head", "neck", "chest")}
+    for m, (d, seam, col) in enumerate(columns):
+        for i, (p, z, H, R) in enumerate(col):
+            wh = smoothstep((z - (H - 0.020)) / 0.018)
+            wc = (1 - smoothstep((z - NECK_BASE) / 0.012)) * (1 - wh)
+            wn = 1 - wh - wc
+            for k, w in (("head", wh), ("neck", wn), ("chest", wc)):
+                if w > 1e-4:
+                    groups[k].add([m * n + i], w, "REPLACE")
+    mod = ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    ob.parent = arm
+    bpy.data.objects.remove(sh, do_unlink=True)
     objs["Neck"] = ob
-
-
-NECK_CUT = 0.812        # below this the base mesh flares into the shoulders (inside the collar from 0.798)
 
 
 def rename_rig(arm):
@@ -1080,7 +1172,7 @@ def main():
     objs.update(hair.build(objs, arm, unlit))
     densify_face(objs["Head"], cuts=1)
     shade_face(objs, hair)
-    keep_neck(objs)
+    build_neck(objs, arm)
     arm.data.pose_position = "POSE"
     rename_rig(arm)
     export(objs, arm)
