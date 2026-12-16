@@ -1,0 +1,504 @@
+{
+ "note": "A14: spring-bone chains for the twin tails of Kurumi-A13-Seed1.glb (springs.py --settle, defaults: 0.16 bone length, preset hair). Checked with the game's own SpringBones (site/js/viewer.js) in headless Chromium at 60 steps per second (springcheck.cjs); character frame, 1 m model.",
+ "chains": {
+  "R": {
+   "tip": [
+    -0.2103,
+    0.545,
+    -0.1327
+   ],
+   "root_y": 0.8955,
+   "length": 0.4789,
+   "bones": 3,
+   "joints": [
+    [
+     -0.0849,
+     0.8955,
+     -0.0333
+    ],
+    [
+     -0.1495,
+     0.8237,
+     -0.0891
+    ],
+    [
+     -0.2088,
+     0.7109,
+     -0.1264
+    ],
+    [
+     -0.2214,
+     0.5983,
+     -0.1423
+    ]
+   ],
+   "static_lift": 0.0857
+  },
+  "L": {
+   "tip": [
+    0.1073,
+    0.7775,
+    -0.0873
+   ],
+   "root_y": 0.9004,
+   "length": 0.1659,
+   "bones": 2,
+   "joints": [
+    [
+     0.0899,
+     0.9004,
+     -0.0616
+    ],
+    [
+     0.1051,
+     0.8416,
+     -0.0823
+    ],
+    [
+     0.1143,
+     0.7986,
+     -0.0788
+    ]
+   ],
+   "static_lift": 0.0096
+  },
+  "moving_vertices": 23623,
+  "hair_vertices": 26378
+ },
+ "settled_vs_model": {
+  "desc": "hair vertices after 5 s of springs with no animation vs Kurumi-A13-Seed1.glb without springs (metres on the 1 m model)",
+  "settle": {
+   "static": {
+    "mean": 0.02059,
+    "p99": 0.09097,
+    "max": 0.09903
+   },
+   "simulated": {
+    "mean": 0.0,
+    "p99": 0.0,
+    "max": 1e-05
+   }
+  },
+  "no_settle": {
+   "static": {
+    "mean": 0.0,
+    "p99": 0.0,
+    "max": 1e-05
+   },
+   "simulated": {
+    "mean": 0.01669,
+    "p99": 0.06748,
+    "max": 0.07254
+   }
+  }
+ },
+ "scores_plain": {
+  "desc": "plain unlit renders (springs.js, same cameras as shoot.cjs), scored with evaluate.py; front/back/side",
+  "names": {
+   "A13": "A13 without springs",
+   "A14 settle 靜態": "A14 in a renderer without springs (lifted rest pose)",
+   "A14 settle 模擬": "A14 after 5 s of springs",
+   "不補償 模擬": "chains without --settle, after 5 s of springs"
+  },
+  "scores": {
+   "A13": {
+    "full": {
+     "outerMAE_upper": 4.664,
+     "darkIoU_upper": 0.8653,
+     "deltaE_mean": 7.42,
+     "SSIM": 0.838
+    },
+    "rear": {
+     "outerMAE_upper": 3.82,
+     "darkIoU_upper": 0.8672,
+     "deltaE_mean": 6.25,
+     "SSIM": 0.8442
+    },
+    "profilebody": {
+     "outerMAE_upper": 3.975,
+     "darkIoU_upper": 0.8021,
+     "deltaE_mean": 12.36,
+     "SSIM": 0.7901
+    }
+   },
+   "A14 settle 靜態": {
+    "full": {
+     "outerMAE_upper": 11.535,
+     "darkIoU_upper": 0.7603,
+     "deltaE_mean": 7.7,
+     "SSIM": 0.8148
+    },
+    "rear": {
+     "outerMAE_upper": 11.989,
+     "darkIoU_upper": 0.7483,
+     "deltaE_mean": 6.92,
+     "SSIM": 0.812
+    },
+    "profilebody": {
+     "outerMAE_upper": 10.689,
+     "darkIoU_upper": 0.7094,
+     "deltaE_mean": 12.45,
+     "SSIM": 0.7839
+    }
+   },
+   "A14 settle 模擬": {
+    "full": {
+     "outerMAE_upper": 4.664,
+     "darkIoU_upper": 0.8653,
+     "deltaE_mean": 7.42,
+     "SSIM": 0.838
+    },
+    "rear": {
+     "outerMAE_upper": 3.82,
+     "darkIoU_upper": 0.8672,
+     "deltaE_mean": 6.25,
+     "SSIM": 0.8442
+    },
+    "profilebody": {
+     "outerMAE_upper": 3.975,
+     "darkIoU_upper": 0.8021,
+     "deltaE_mean": 12.36,
+     "SSIM": 0.7901
+    }
+   },
+   "不補償 模擬": {
+    "full": {
+     "outerMAE_upper": 10.523,
+     "darkIoU_upper": 0.7923,
+     "deltaE_mean": 7.87,
+     "SSIM": 0.8196
+    },
+    "rear": {
+     "outerMAE_upper": 9.233,
+     "darkIoU_upper": 0.7951,
+     "deltaE_mean": 6.89,
+     "SSIM": 0.8247
+    },
+    "profilebody": {
+     "outerMAE_upper": 9.212,
+     "darkIoU_upper": 0.723,
+     "deltaE_mean": 12.49,
+     "SSIM": 0.7867
+    }
+   }
+  }
+ },
+ "droop_without_settle": {
+  "desc": "tail tip drift after 4 s of springs with no animation, chains without --settle (metres)",
+  "hair": {
+   "0.06 (8 bones)": {
+    "long": 0.118,
+    "short": 0.0104
+   },
+   "0.09 (5 bones)": {
+    "long": 0.0914,
+    "short": 0.0076
+   },
+   "0.12 (4 bones)": {
+    "long": 0.0782,
+    "short": 0.0076
+   },
+   "0.16 (3 bones)": {
+    "long": 0.064,
+    "short": 0.0076
+   },
+   "0.24 (2 bones)": {
+    "long": 0.0479,
+    "short": 0.0076
+   }
+  },
+  "skirt": {
+   "0.06 (8 bones)": {
+    "long": 0.0801,
+    "short": 0.0063
+   },
+   "0.09 (5 bones)": {
+    "long": 0.0581,
+    "short": 0.0045
+   },
+   "0.12 (4 bones)": {
+    "long": 0.0485,
+    "short": 0.0045
+   },
+   "0.16 (3 bones)": {
+    "long": 0.0388,
+    "short": 0.0045
+   },
+   "0.24 (2 bones)": {
+    "long": 0.0282,
+    "short": 0.0045
+   }
+  }
+ },
+ "static_lift_with_settle": {
+  "desc": "largest joint offset of the rest pose from the modelled tail with --settle (metres; long = right tail, short = left)",
+  "hair": {
+   "0.06 (8 bones)": {
+    "long": 0.2071,
+    "short": 0.0138
+   },
+   "0.09 (5 bones)": {
+    "long": 0.137,
+    "short": 0.0096
+   },
+   "0.12 (4 bones)": {
+    "long": 0.1107,
+    "short": 0.0096
+   },
+   "0.16 (3 bones)": {
+    "long": 0.0857,
+    "short": 0.0096
+   },
+   "0.24 (2 bones)": {
+    "long": 0.0601,
+    "short": 0.0096
+   }
+  },
+  "cape": {
+   "0.06 (8 bones)": {
+    "long": 0.1495,
+    "short": 0.01
+   },
+   "0.09 (5 bones)": {
+    "long": 0.0986,
+    "short": 0.0069
+   },
+   "0.12 (4 bones)": {
+    "long": 0.0796,
+    "short": 0.0069
+   },
+   "0.16 (3 bones)": {
+    "long": 0.0616,
+    "short": 0.0069
+   },
+   "0.24 (2 bones)": {
+    "long": 0.0432,
+    "short": 0.0069
+   }
+  },
+  "skirt": {
+   "0.06 (8 bones)": {
+    "long": 0.1108,
+    "short": 0.0074
+   },
+   "0.09 (5 bones)": {
+    "long": 0.073,
+    "short": 0.0051
+   },
+   "0.12 (4 bones)": {
+    "long": 0.0589,
+    "short": 0.0051
+   },
+   "0.16 (3 bones)": {
+    "long": 0.0456,
+    "short": 0.0051
+   },
+   "0.24 (2 bones)": {
+    "long": 0.032,
+    "short": 0.0051
+   }
+  }
+ },
+ "motion": {
+  "desc": "script: Idle 1.5 s, Walk 1 s at 1.1 model heights/s (the game walk of a 1.58 m Kurumi), 180 deg turn in 0.5 s while walking, Idle 1.5 s, Walk 1 s at 2.4 /s (game run), Idle 0.6 s. Tip displacement from the settled Idle pose in the character frame; edge stretch of the hair mesh vs the settled Idle frame; smallest distance from a tail vertex (over half its weight on the chains) to the body",
+  "0.16 (final, 3+2 bones)": {
+   "tip": {
+    "R": {
+     "walk_1s": {
+      "displacement": 0.278,
+      "rise": 0.16
+     },
+     "turn_max": 0.418,
+     "run_1s": {
+      "displacement": 0.343,
+      "rise": 0.224
+     },
+     "halt_max": 0.293,
+     "after_1_5s_idle": 0.0
+    },
+    "L": {
+     "walk_1s": {
+      "displacement": 0.105,
+      "rise": 0.059
+     },
+     "turn_max": 0.091,
+     "run_1s": {
+      "displacement": 0.118,
+      "rise": 0.075
+     },
+     "halt_max": 0.083,
+     "after_1_5s_idle": 0.0
+    }
+   },
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.309,
+     "max": 1.93,
+     "edges_over_1_5x": 129
+    },
+    "turn": {
+     "p99": 1.431,
+     "max": 2.15,
+     "edges_over_1_5x": 416
+    },
+    "stop": {
+     "p99": 1.139,
+     "max": 1.39,
+     "edges_over_1_5x": 0
+    },
+    "run": {
+     "p99": 1.404,
+     "max": 2.08,
+     "edges_over_1_5x": 380
+    },
+    "halt": {
+     "p99": 1.011,
+     "max": 1.06,
+     "edges_over_1_5x": 0
+    }
+   },
+   "min_tail_body_distance": {
+    "idle": 0.054,
+    "walk": 0.093,
+    "turn": 0.093,
+    "stop": 0.053,
+    "run": 0.092,
+    "halt": 0.053
+   }
+  },
+  "0.06 (8+3 bones)": {
+   "tip": {
+    "R": {
+     "walk_1s": {
+      "displacement": 0.412,
+      "rise": 0.27
+     },
+     "turn_max": 0.519,
+     "run_1s": {
+      "displacement": 0.439,
+      "rise": 0.306
+     },
+     "halt_max": 0.408,
+     "after_1_5s_idle": 0.0189
+    },
+    "L": {
+     "walk_1s": {
+      "displacement": 0.133,
+      "rise": 0.078
+     },
+     "turn_max": 0.119,
+     "run_1s": {
+      "displacement": 0.145,
+      "rise": 0.092
+     },
+     "halt_max": 0.106,
+     "after_1_5s_idle": 0.0
+    }
+   },
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.782,
+     "max": 3.17,
+     "edges_over_1_5x": 936
+    },
+    "turn": {
+     "p99": 1.983,
+     "max": 3.43,
+     "edges_over_1_5x": 1176
+    },
+    "stop": {
+     "p99": 1.46,
+     "max": 2.3,
+     "edges_over_1_5x": 462
+    },
+    "run": {
+     "p99": 1.89,
+     "max": 3.43,
+     "edges_over_1_5x": 1102
+    },
+    "halt": {
+     "p99": 1.302,
+     "max": 2.18,
+     "edges_over_1_5x": 142
+    }
+   },
+   "min_tail_body_distance": {
+    "idle": 0.053,
+    "walk": 0.094,
+    "turn": 0.097,
+    "stop": 0.056,
+    "run": 0.094,
+    "halt": 0.053
+   }
+  },
+  "0.24 (2+2 bones)": {
+   "tip": {
+    "R": {
+     "walk_1s": {
+      "displacement": 0.204,
+      "rise": 0.099
+     },
+     "turn_max": 0.356,
+     "run_1s": {
+      "displacement": 0.283,
+      "rise": 0.167
+     },
+     "halt_max": 0.193,
+     "after_1_5s_idle": 0.0
+    },
+    "L": {
+     "walk_1s": {
+      "displacement": 0.105,
+      "rise": 0.059
+     },
+     "turn_max": 0.091,
+     "run_1s": {
+      "displacement": 0.118,
+      "rise": 0.075
+     },
+     "halt_max": 0.083,
+     "after_1_5s_idle": 0.0
+    }
+   },
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.232,
+     "max": 1.93,
+     "edges_over_1_5x": 16
+    },
+    "turn": {
+     "p99": 1.317,
+     "max": 1.92,
+     "edges_over_1_5x": 53
+    },
+    "stop": {
+     "p99": 1.052,
+     "max": 1.14,
+     "edges_over_1_5x": 0
+    },
+    "run": {
+     "p99": 1.304,
+     "max": 2.08,
+     "edges_over_1_5x": 55
+    },
+    "halt": {
+     "p99": 1.009,
+     "max": 1.04,
+     "edges_over_1_5x": 0
+    }
+   },
+   "min_tail_body_distance": {
+    "idle": 0.054,
+    "walk": 0.094,
+    "turn": 0.093,
+    "stop": 0.053,
+    "run": 0.093,
+    "halt": 0.053
+   }
+  }
+ },
+ "wave": "Wave clip (1.8 s, dumps every 0.15 s) with springs: tail vertices stay at least 5.2 cm from the body",
+ "other_characters": "ink/qinglian.glb (7 hair joints) streams its long hair and robe back the same way at walking and running speed: viewer.js applies drag to world velocity",
+ "validator": "Khronos glTF Validator: 0 errors, 0 warnings, 0 infos, 0 hints",
+ "rebuild": "run.sh step 14: springs.py --settle on kurumi-a13/Kurumi-A13-Seed1.glb gives this GLB byte for byte"
+}

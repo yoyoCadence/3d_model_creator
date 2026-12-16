@@ -4,7 +4,7 @@
 
 | 檔案 | 作用 |
 |---|---|
-| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色 → A13 換種子生成，依擬合後 IoU 挑一個走 A8–A9（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
+| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色 → A13 換種子生成，依擬合後 IoU 挑一個走 A8–A9 → A14 雙馬尾加彈簧骨並檢查動作（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
 | `mv_inputs.py` | 從三視圖切出 `front`／`left`／`back` RGBA。用背景差分，只補小洞，保留髮與手臂之間的空隙 |
 | `hy_mv_local.py` | Hunyuan3D-2mv turbo，CPU。`diffuse` 和 `decode` 分兩個行程跑，避免 15 GB RAM 不足。`diffuse` 後面可加種子與步數（預設 1234、5 步） |
 | `project.py` | 用剪影 IoU 搜尋上軸、朝向與鏡射，再以 z-buffer 判斷可見性，把三視圖投影成頂點色。`PROJ_POWER`、`PROJ_GRAZE`、`PROJ_ERODE` 控制視角權重 |
@@ -22,6 +22,10 @@
 | `fit.py` | A8：移動頂點，把網格的輪廓擬合到三視圖剪影。每個視圖、每列像素，模型的每段區間以一次線性函數對齊到它重疊的參考區間（正、背面移 x，側面移 z，高度不變），位移沿網格平滑後重複數輪。`--keep-head` 讓 v30 頭殼附近不動 |
 | `neck.py` | A9：換掉 `hybrid.py` 的單色頸帶。切掉 v30 脖子張開的部分，從 v30 脖子到 A1 身體開口放樣一段曲面（半徑以 (1−t)^`--flare` 混合，大部分高度維持脖子粗細），顏色用 `refviews.gather` 從三視圖投影，看不到的地方沿網格擴散；`--views front,back` 做留一驗證 |
 | `neckboard.py` | 頸部特寫比較圖＋頸部區域分數（對位後第 110–146 列、頸柱附近 120 px 寬的 ΔE／SSIM），輸出 JSON |
+| `springs.py` | A14：在雙馬尾加彈簧骨鏈（`spring_<預設>Tail<R\|L>_<i>`，`viewer.js` 的慣例）。中心線取自從髮尾量起的地線距離截面，權重沿骨鏈漸變；`--settle` 解出重力平衡，讓模擬靜止時仍是模型的形狀（不跑彈簧的檢視器會看到馬尾翹起，量在 `static_lift`） |
+| `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停），輸出截圖、骨位置與頂點 |
+| `springstats.py` | 從 `springcheck.cjs` 的輸出算馬尾尾端位移、網格拉伸、馬尾與身體的最近距離 |
+| `springboard.py` | A14 比較圖：`settle`（靜止時，各狀態的三視圖）、`motion`（動作影格） |
 | `outline.py` | 剪影疊圖：灰＝重疊、藍＝只有參考圖有、紅＝只有模型有，並標出 `outerMAE_upper` 的計算範圍 |
 | `boards.py` | 比較圖；後面加 `名稱=目錄` 可多放幾個候選；有 `chest`、`skirt` 截圖時另出細節圖 |
 | `consistency.py` | 參考圖正面與鏡射背面的剪影一致性 |

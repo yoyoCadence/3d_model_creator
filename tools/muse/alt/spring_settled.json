@@ -1,0 +1,6 @@
+{"scale":1,"script":[
+ {"reset":true},
+ {"step":5},
+ {"shot":"full"},
+ {"shot":"rear","yaw":180},
+ {"shot":"profilebody","yaw":90}]}
