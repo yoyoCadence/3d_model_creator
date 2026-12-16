@@ -1,0 +1,378 @@
+{
+ "note": "Same scorer as metrics-a1/a2.json, plus deltaE_body / SSIM_body (rows 150.. of the 668-px registered canvas, below the head). v30 and the hybrids are rendered with the v30 shading bundle, A1 / A3full40k with plain.js (unlit, raw values).",
+ "labels": {
+  "v30": "v30 Pocket",
+  "A1": "A1 full 717k faces, vertex colours",
+  "A1_150k": "A1 150k, vertex colours (shipped A1 GLB)",
+  "A2": "A2 hybrid, body 150k vertex colours",
+  "A3": "A3 hybrid, body 40k + 2048 texture (Kurumi-A3-Hybrid.glb)",
+  "f10k": "A3 hybrid, body 10k + texture",
+  "f20k": "A3 hybrid, body 20k + texture",
+  "f80k": "A3 hybrid, body 80k + texture",
+  "A3full40k": "A1 whole model 40k + texture (Kurumi-A3-Full40k.glb)"
+ },
+ "scores": {
+  "v30": {
+   "full": {
+    "outerMAE_upper": 4.456,
+    "darkIoU_upper": 0.7645,
+    "darkIoU_full": 0.8078,
+    "figureIoU_full": 0.8549,
+    "deltaE_mean": 21.01,
+    "SSIM": 0.6746,
+    "SSIM_head": 0.6721,
+    "deltaE_head": 19.79,
+    "SSIM_body": 0.6757,
+    "deltaE_body": 21.34
+   },
+   "rear": {
+    "outerMAE_upper": 6.671,
+    "darkIoU_upper": 0.7529,
+    "darkIoU_full": 0.7969,
+    "figureIoU_full": 0.8401,
+    "deltaE_mean": 20.24,
+    "SSIM": 0.6733,
+    "SSIM_head": 0.6621,
+    "deltaE_head": 17.74,
+    "SSIM_body": 0.6767,
+    "deltaE_body": 20.88
+   },
+   "profilebody": {
+    "outerMAE_upper": 6.866,
+    "darkIoU_upper": 0.6694,
+    "darkIoU_full": 0.6945,
+    "figureIoU_full": 0.7419,
+    "deltaE_mean": 21.74,
+    "SSIM": 0.7569,
+    "SSIM_head": 0.7297,
+    "deltaE_head": 21.37,
+    "SSIM_body": 0.7651,
+    "deltaE_body": 21.86
+   }
+  },
+  "A1": {
+   "full": {
+    "outerMAE_upper": 11.807,
+    "darkIoU_upper": 0.7574,
+    "darkIoU_full": 0.7958,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.7936,
+    "SSIM_head": 0.7552,
+    "deltaE_head": 8.22,
+    "SSIM_body": 0.8059,
+    "deltaE_body": 5.86
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7653,
+    "darkIoU_full": 0.8103,
+    "figureIoU_full": 0.8039,
+    "deltaE_mean": 5.4,
+    "SSIM": 0.809,
+    "SSIM_head": 0.7859,
+    "deltaE_head": 6.24,
+    "SSIM_body": 0.8172,
+    "deltaE_body": 5.17
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.426,
+    "darkIoU_upper": 0.6886,
+    "darkIoU_full": 0.7461,
+    "figureIoU_full": 0.7649,
+    "deltaE_mean": 13.28,
+    "SSIM": 0.7507,
+    "SSIM_head": 0.6884,
+    "deltaE_head": 15.76,
+    "SSIM_body": 0.7695,
+    "deltaE_body": 12.53
+   }
+  },
+  "A1_150k": {
+   "full": {
+    "outerMAE_upper": 11.892,
+    "darkIoU_upper": 0.7509,
+    "darkIoU_full": 0.7904,
+    "figureIoU_full": 0.7925,
+    "deltaE_mean": 8.14,
+    "SSIM": 0.7548,
+    "SSIM_head": 0.7163,
+    "deltaE_head": 10.02,
+    "SSIM_body": 0.7669,
+    "deltaE_body": 7.63
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7585,
+    "darkIoU_full": 0.8047,
+    "figureIoU_full": 0.8035,
+    "deltaE_mean": 7.1,
+    "SSIM": 0.7695,
+    "SSIM_head": 0.7371,
+    "deltaE_head": 8.15,
+    "SSIM_body": 0.7801,
+    "deltaE_body": 6.82
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.385,
+    "darkIoU_upper": 0.6902,
+    "darkIoU_full": 0.7467,
+    "figureIoU_full": 0.7656,
+    "deltaE_mean": 13.06,
+    "SSIM": 0.7544,
+    "SSIM_head": 0.6976,
+    "deltaE_head": 15.15,
+    "SSIM_body": 0.7718,
+    "deltaE_body": 12.42
+   }
+  },
+  "A2": {
+   "full": {
+    "outerMAE_upper": 4.88,
+    "darkIoU_upper": 0.7986,
+    "darkIoU_full": 0.821,
+    "figureIoU_full": 0.8272,
+    "deltaE_mean": 9.98,
+    "SSIM": 0.7483,
+    "SSIM_head": 0.6807,
+    "deltaE_head": 17.83,
+    "SSIM_body": 0.7687,
+    "deltaE_body": 7.86
+   },
+   "rear": {
+    "outerMAE_upper": 7.806,
+    "darkIoU_upper": 0.7785,
+    "darkIoU_full": 0.8186,
+    "figureIoU_full": 0.8147,
+    "deltaE_mean": 9.17,
+    "SSIM": 0.7509,
+    "SSIM_head": 0.6618,
+    "deltaE_head": 17.11,
+    "SSIM_body": 0.7772,
+    "deltaE_body": 7.14
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.27,
+    "darkIoU_upper": 0.7101,
+    "darkIoU_full": 0.7652,
+    "figureIoU_full": 0.7903,
+    "deltaE_mean": 14.93,
+    "SSIM": 0.767,
+    "SSIM_head": 0.7156,
+    "deltaE_head": 21.51,
+    "SSIM_body": 0.7822,
+    "deltaE_body": 12.92
+   }
+  },
+  "A3": {
+   "full": {
+    "outerMAE_upper": 4.465,
+    "darkIoU_upper": 0.7995,
+    "darkIoU_full": 0.8215,
+    "figureIoU_full": 0.8283,
+    "deltaE_mean": 9.12,
+    "SSIM": 0.7705,
+    "SSIM_head": 0.6799,
+    "deltaE_head": 17.99,
+    "SSIM_body": 0.7972,
+    "deltaE_body": 6.73
+   },
+   "rear": {
+    "outerMAE_upper": 7.265,
+    "darkIoU_upper": 0.782,
+    "darkIoU_full": 0.8207,
+    "figureIoU_full": 0.8183,
+    "deltaE_mean": 8.93,
+    "SSIM": 0.7601,
+    "SSIM_head": 0.6644,
+    "deltaE_head": 16.84,
+    "SSIM_body": 0.7882,
+    "deltaE_body": 6.91
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.274,
+    "darkIoU_upper": 0.7099,
+    "darkIoU_full": 0.7651,
+    "figureIoU_full": 0.7897,
+    "deltaE_mean": 14.8,
+    "SSIM": 0.7678,
+    "SSIM_head": 0.7154,
+    "deltaE_head": 21.49,
+    "SSIM_body": 0.7832,
+    "deltaE_body": 12.76
+   }
+  },
+  "f10k": {
+   "full": {
+    "outerMAE_upper": 4.39,
+    "darkIoU_upper": 0.7988,
+    "darkIoU_full": 0.8234,
+    "figureIoU_full": 0.832,
+    "deltaE_mean": 9.24,
+    "SSIM": 0.7737,
+    "SSIM_head": 0.6797,
+    "deltaE_head": 17.79,
+    "SSIM_body": 0.8016,
+    "deltaE_body": 6.95
+   },
+   "rear": {
+    "outerMAE_upper": 7.311,
+    "darkIoU_upper": 0.7819,
+    "darkIoU_full": 0.8225,
+    "figureIoU_full": 0.8215,
+    "deltaE_mean": 8.63,
+    "SSIM": 0.7723,
+    "SSIM_head": 0.6673,
+    "deltaE_head": 16.48,
+    "SSIM_body": 0.803,
+    "deltaE_body": 6.64
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.239,
+    "darkIoU_upper": 0.7077,
+    "darkIoU_full": 0.764,
+    "figureIoU_full": 0.787,
+    "deltaE_mean": 14.88,
+    "SSIM": 0.7694,
+    "SSIM_head": 0.7186,
+    "deltaE_head": 21.33,
+    "SSIM_body": 0.7844,
+    "deltaE_body": 12.91
+   }
+  },
+  "f20k": {
+   "full": {
+    "outerMAE_upper": 4.417,
+    "darkIoU_upper": 0.7985,
+    "darkIoU_full": 0.8202,
+    "figureIoU_full": 0.8278,
+    "deltaE_mean": 9.33,
+    "SSIM": 0.7671,
+    "SSIM_head": 0.6794,
+    "deltaE_head": 18.04,
+    "SSIM_body": 0.793,
+    "deltaE_body": 6.98
+   },
+   "rear": {
+    "outerMAE_upper": 7.187,
+    "darkIoU_upper": 0.7811,
+    "darkIoU_full": 0.8205,
+    "figureIoU_full": 0.819,
+    "deltaE_mean": 9.12,
+    "SSIM": 0.7578,
+    "SSIM_head": 0.6645,
+    "deltaE_head": 16.82,
+    "SSIM_body": 0.7852,
+    "deltaE_body": 7.14
+   },
+   "profilebody": {
+    "outerMAE_upper": 8.892,
+    "darkIoU_upper": 0.7116,
+    "darkIoU_full": 0.7625,
+    "figureIoU_full": 0.7888,
+    "deltaE_mean": 15.28,
+    "SSIM": 0.7635,
+    "SSIM_head": 0.7158,
+    "deltaE_head": 21.47,
+    "SSIM_body": 0.7776,
+    "deltaE_body": 13.38
+   }
+  },
+  "f80k": {
+   "full": {
+    "outerMAE_upper": 4.475,
+    "darkIoU_upper": 0.8004,
+    "darkIoU_full": 0.8224,
+    "figureIoU_full": 0.8286,
+    "deltaE_mean": 9.01,
+    "SSIM": 0.7725,
+    "SSIM_head": 0.6798,
+    "deltaE_head": 17.97,
+    "SSIM_body": 0.7998,
+    "deltaE_body": 6.59
+   },
+   "rear": {
+    "outerMAE_upper": 7.76,
+    "darkIoU_upper": 0.781,
+    "darkIoU_full": 0.8205,
+    "figureIoU_full": 0.8159,
+    "deltaE_mean": 8.09,
+    "SSIM": 0.7761,
+    "SSIM_head": 0.663,
+    "deltaE_head": 16.94,
+    "SSIM_body": 0.8094,
+    "deltaE_body": 5.83
+   },
+   "profilebody": {
+    "outerMAE_upper": 9.272,
+    "darkIoU_upper": 0.7104,
+    "darkIoU_full": 0.7653,
+    "figureIoU_full": 0.7902,
+    "deltaE_mean": 14.75,
+    "SSIM": 0.7681,
+    "SSIM_head": 0.7161,
+    "deltaE_head": 21.46,
+    "SSIM_body": 0.7834,
+    "deltaE_body": 12.7
+   }
+  },
+  "A3full40k": {
+   "full": {
+    "outerMAE_upper": 11.634,
+    "darkIoU_upper": 0.7535,
+    "darkIoU_full": 0.7928,
+    "figureIoU_full": 0.7907,
+    "deltaE_mean": 6.67,
+    "SSIM": 0.79,
+    "SSIM_head": 0.7477,
+    "deltaE_head": 8.71,
+    "SSIM_body": 0.8036,
+    "deltaE_body": 6.13
+   },
+   "rear": {
+    "outerMAE_upper": 11.217,
+    "darkIoU_upper": 0.7586,
+    "darkIoU_full": 0.8054,
+    "figureIoU_full": 0.8034,
+    "deltaE_mean": 5.88,
+    "SSIM": 0.8035,
+    "SSIM_head": 0.7751,
+    "deltaE_head": 7.06,
+    "SSIM_body": 0.8133,
+    "deltaE_body": 5.56
+   },
+   "profilebody": {
+    "outerMAE_upper": 13.408,
+    "darkIoU_upper": 0.6911,
+    "darkIoU_full": 0.7466,
+    "figureIoU_full": 0.7654,
+    "deltaE_mean": 12.86,
+    "SSIM": 0.755,
+    "SSIM_head": 0.6935,
+    "deltaE_head": 15.07,
+    "SSIM_body": 0.7736,
+    "deltaE_body": 12.18
+   }
+  }
+ },
+ "build": {
+  "bake": {
+   "faces": 40000,
+   "texture": "2048 JPEG q92 4:4:4",
+   "atlas": "xatlas, padding 4, ~3000 charts",
+   "depth_tol": 0.006,
+   "fallback": "interpolated filled vertex colour, blend weight 0.05",
+   "texels_seen_any_view": 0.343
+  },
+  "sizes_MB": {
+   "Kurumi-A3-Hybrid.glb": 7.0,
+   "Kurumi-A2-Hybrid.glb": 8.7,
+   "Kurumi-A3-Full40k.glb": 3.0,
+   "Kurumi-A1-MV-150k.glb": 3.0
+  },
+  "gltf_validator": {
+   "errors": 0,
+   "warnings": 0
+  }
+ }
+}

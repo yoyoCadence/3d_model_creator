@@ -108,44 +108,88 @@ for r in scene['nodes']:
     d['nodes'][r]['translation'] = [t[0] + args.dx, t[1], t[2] + args.dz]
 
 # 2. A1 body below the cut, largest piece, decimated, linear colours
-m = trimesh.load(args.a1, force='mesh', process=False)
-V, F = m.vertices, m.faces
-keepf = (V[:, 1] < args.cut)[F].all(1)
-sub = trimesh.Trimesh(V, F[keepf], vertex_colors=m.visual.vertex_colors, process=False)
-sub.remove_unreferenced_vertices()
-parts = sorted(sub.split(only_watertight=False), key=lambda p: -len(p.faces))
-body = parts[0]
-print('A1 pieces below cut', [len(p.faces) for p in parts[:6]], '-> keep', len(body.faces))
-col = body.visual.vertex_colors[:, :3].astype(np.float64) / 255
-if args.faces and len(body.faces) > args.faces:
-    import fast_simplification
-    from scipy.spatial import cKDTree
-    Vd, Fd = fast_simplification.simplify(body.vertices.astype(np.float32), body.faces, target_count=args.faces)
-    col = col[cKDTree(body.vertices).query(Vd)[1]]
-    body = trimesh.Trimesh(Vd, Fd, process=False)
-# drop degenerate faces left by decimation (they give zero-length normals, a glTF validation error)
-good = body.nondegenerate_faces(height=1e-9)
-body.update_faces(good)
-used_v = np.unique(body.faces)
-remap_v = np.full(len(body.vertices), -1)
-remap_v[used_v] = np.arange(len(used_v))
-col = col[used_v]
-body = trimesh.Trimesh(body.vertices[used_v], remap_v[body.faces], process=False)
-lin = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
-pos = body.vertices.astype('<f4')
-nrm = body.vertex_normals.astype(np.float64)
-bad = np.linalg.norm(nrm, axis=1) < 0.5
-nrm[bad] = [0, 1, 0]
-nrm = (nrm / np.linalg.norm(nrm, axis=1, keepdims=True)).astype('<f4')
-idx = body.faces.astype('<u4').ravel()
-prim = dict(attributes=dict(POSITION=add(pos, 'POSITION', 34962), NORMAL=add(nrm, 'NORMAL', 34962),
-                            COLOR_0=add(np.c_[lin, np.ones(len(lin))].astype('<f4'), 'COLOR_0', 34962)),
-            indices=add(idx, 'indices', 34963), material=len(d['materials']))
+#    (or, for a bake.py GLB with a texture, the baked body as is: it was cut and decimated there)
+def glb_texture_body(path):
+    raw_ = open(path, 'rb').read()
+    if raw_[:4] != b'glTF':
+        return None
+    n_ = struct.unpack('<I', raw_[12:16])[0]
+    g = json.loads(raw_[20:20 + n_])
+    if not g.get('images'):
+        return None
+    b_ = raw_[28 + n_:]
+
+    def rd(i):
+        a = g['accessors'][i]
+        bv = g['bufferViews'][a['bufferView']]
+        dt = {5126: '<f4', 5125: '<u4'}[a['componentType']]
+        nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+        return np.frombuffer(b_, dt, a['count'] * nc, bv.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(a['count'], nc)
+    pr = g['meshes'][0]['primitives'][0]
+    ib = g['bufferViews'][g['images'][0]['bufferView']]
+    return dict(pos=rd(pr['attributes']['POSITION']).astype('<f4'), nrm=rd(pr['attributes']['NORMAL']).astype('<f4'),
+                uv=rd(pr['attributes']['TEXCOORD_0']).astype('<f4'), idx=rd(pr['indices']).astype('<u4').ravel(),
+                image=bytes(b_[ib['byteOffset']:ib['byteOffset'] + ib['byteLength']]), mime=g['images'][0]['mimeType'])
+
+
+tb = glb_texture_body(args.a1)
 d.setdefault('extensionsUsed', [])
 if 'KHR_materials_unlit' not in d['extensionsUsed']:
     d['extensionsUsed'].append('KHR_materials_unlit')
-d['materials'].append(dict(name='A1 projected body', extensions=dict(KHR_materials_unlit={}),
-                           pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1)))
+if tb is not None:
+    print('baked body', len(tb['idx']) // 3, 'faces, texture', len(tb['image']) // 1024, 'KB')
+    buf.extend(bytes(-len(buf) % 4))
+    d['bufferViews'].append(dict(buffer=0, byteOffset=len(buf), byteLength=len(tb['image'])))
+    buf.extend(tb['image'])
+    d.setdefault('images', []).append(dict(bufferView=len(d['bufferViews']) - 1, mimeType=tb['mime'], name='A3 body'))
+    d.setdefault('samplers', []).append(dict(magFilter=9729, minFilter=9987))
+    d.setdefault('textures', []).append(dict(source=len(d['images']) - 1, sampler=len(d['samplers']) - 1))
+    prim = dict(attributes=dict(POSITION=add(tb['pos'], 'POSITION', 34962), NORMAL=add(tb['nrm'], 'NORMAL', 34962),
+                                TEXCOORD_0=add(tb['uv'], 'TEXCOORD_0', 34962)),
+                indices=add(tb['idx'], 'indices', 34963), material=len(d['materials']))
+    d['materials'].append(dict(name='A3 baked body', extensions=dict(KHR_materials_unlit={}),
+                               pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(d['textures']) - 1),
+                                                         metallicFactor=0, roughnessFactor=1)))
+    band_material = len(d['materials'])
+    d['materials'].append(dict(name='Choker band', extensions=dict(KHR_materials_unlit={}),
+                               pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1)))
+else:
+    m = trimesh.load(args.a1, force='mesh', process=False)
+    V, F = m.vertices, m.faces
+    keepf = (V[:, 1] < args.cut)[F].all(1)
+    sub = trimesh.Trimesh(V, F[keepf], vertex_colors=m.visual.vertex_colors, process=False)
+    sub.remove_unreferenced_vertices()
+    parts = sorted(sub.split(only_watertight=False), key=lambda p: -len(p.faces))
+    body = parts[0]
+    print('A1 pieces below cut', [len(p.faces) for p in parts[:6]], '-> keep', len(body.faces))
+    col = body.visual.vertex_colors[:, :3].astype(np.float64) / 255
+    if args.faces and len(body.faces) > args.faces:
+        import fast_simplification
+        from scipy.spatial import cKDTree
+        Vd, Fd = fast_simplification.simplify(body.vertices.astype(np.float32), body.faces, target_count=args.faces)
+        col = col[cKDTree(body.vertices).query(Vd)[1]]
+        body = trimesh.Trimesh(Vd, Fd, process=False)
+    # drop degenerate faces left by decimation (they give zero-length normals, a glTF validation error)
+    good = body.nondegenerate_faces(height=1e-9)
+    body.update_faces(good)
+    used_v = np.unique(body.faces)
+    remap_v = np.full(len(body.vertices), -1)
+    remap_v[used_v] = np.arange(len(used_v))
+    col = col[used_v]
+    body = trimesh.Trimesh(body.vertices[used_v], remap_v[body.faces], process=False)
+    lin = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
+    pos = body.vertices.astype('<f4')
+    nrm = body.vertex_normals.astype(np.float64)
+    bad = np.linalg.norm(nrm, axis=1) < 0.5
+    nrm[bad] = [0, 1, 0]
+    nrm = (nrm / np.linalg.norm(nrm, axis=1, keepdims=True)).astype('<f4')
+    idx = body.faces.astype('<u4').ravel()
+    prim = dict(attributes=dict(POSITION=add(pos, 'POSITION', 34962), NORMAL=add(nrm, 'NORMAL', 34962),
+                                COLOR_0=add(np.c_[lin, np.ones(len(lin))].astype('<f4'), 'COLOR_0', 34962)),
+                indices=add(idx, 'indices', 34963), material=len(d['materials']))
+    d['materials'].append(dict(name='A1 projected body', extensions=dict(KHR_materials_unlit={}),
+                               pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1)))
+    band_material = prim['material']
 prims_a1 = [prim]
 if args.choker[1] > args.choker[0]:
     # A1's neck stub is fused with the side locks (much wider than a neck), so it is cut away and replaced by a thin
@@ -171,7 +215,7 @@ if args.choker[1] > args.choker[0]:
     cl = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     prims_a1.append(dict(attributes=dict(POSITION=add(bv_, 'POSITION', 34962), NORMAL=add(bn_, 'NORMAL', 34962),
                                          COLOR_0=add(np.tile(np.r_[cl, 1], (len(bv_), 1)).astype('<f4'), 'COLOR_0', 34962)),
-                         indices=add(bf, 'indices', 34963), material=prim['material']))
+                         indices=add(bf, 'indices', 34963), material=band_material))
 d['meshes'].append(dict(name='A1 projected body', primitives=prims_a1))
 d['nodes'].append(dict(name='A1 projected body', mesh=len(d['meshes']) - 1))
 scene['nodes'].append(len(d['nodes']) - 1)
@@ -287,4 +331,4 @@ with open(args.out, 'wb') as f:
     f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(out)))
     f.write(struct.pack('<II', len(js), 0x4E4F534A) + js)
     f.write(struct.pack('<II', len(out), 0x004E4942) + bytes(out))
-print(args.out, 'A1 faces', len(body.faces))
+print(args.out, 'A1 faces', d['accessors'][prim['indices']]['count'] // 3)
