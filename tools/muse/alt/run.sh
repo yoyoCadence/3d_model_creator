@@ -200,3 +200,31 @@ $PY $HERE/springstats.py "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_check" > "$WO
 node $HERE/springcheck.cjs "$WORK/Kurumi-A14-Springs.glb" "$WORK/a14_motion" "$SB" $HERE/spring_board.json
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A14-Motion.jpg" motion "$WORK/a14_motion" m0="Idle 2 秒" m1="走路 1 秒" \
   m2="邊走邊轉身" m3="停下 0.25 秒" m4="奔跑 1 秒" m5="煞停 0.3 秒" m6="再過 1.5 秒"
+# 15. A15: the twin tails below the root are rebuilt as clumps (clumps.py via springs.py --clumps 7): centreline from
+#     the geodesic bands, resampled by arc length; per-station envelope of the tail (strands that join only near the
+#     root included); 7 overlapping elliptic clumps around it plus a core, pointed ends; colour = band median of the
+#     baked texture with lock shading and fine streaks. Same chains and settle as A14; clump weights linear in arc
+#     length between the joints. Leave-one-out: the same on the front+back-coloured A13.
+$PY $HERE/springs.py "$WORK/Kurumi-A13-Seed.glb" "$WORK/Kurumi-A15-Clumps.glb" --settle --clumps 7 --report "$WORK/springs_a15.json"
+$PY $HERE/springs.py "$WORK/Kurumi-A13-Seed_fb.glb" "$WORK/a14_fb.glb" --settle
+$PY $HERE/springs.py "$WORK/Kurumi-A13-Seed_fb.glb" "$WORK/a15_fb.glb" --settle --clumps 7
+node $HERE/springcheck.cjs "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_sc_settled" "$SB" $HERE/spring_settled.json
+node $HERE/springcheck.cjs "$WORK/a14_fb.glb" "$WORK/a14_sc_fb" "$SB" $HERE/spring_settled.json
+node $HERE/springcheck.cjs "$WORK/a15_fb.glb" "$WORK/a15_sc_fb" "$SB" $HERE/spring_settled.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a15.json" A14="$WORK/a14_sc_settled" A15="$WORK/a15_sc_settled" \
+  A14_front_back="$WORK/a14_sc_fb" A15_front_back="$WORK/a15_sc_fb"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_check" "$SB" $HERE/spring_check.json "A15 tail clumps"
+$PY $HERE/springstats.py "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_check" --mesh "A1 hair,A15 tail clumps" > "$WORK/springstats_a15.json"
+for M in A14-Springs A15-Clumps; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/close_$M" "$SB" $HERE/spring_close.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/motion_$M" "$SB" $HERE/spring_motion.json
+done
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A15-Tails.jpg" settle A14="$WORK/a14_sc_settled" A15="$WORK/a15_sc_settled" \
+  --title=雙馬尾改成髮束：和參考圖對照 --sub="SpringBones 跑 5 秒後　·　A14 細條，A15 七束＋芯"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A15-Close.jpg" grid 雙馬尾改成髮束：近景 \
+  "SpringBones 跑 5 秒後　·　A14＝生成網格的細條，A15＝依斷面重建的 7 束＋芯" \
+  "tfront=正面,tside=側面,tback=背面,tq=右後 45°,tql=左後" A14="$WORK/close_A14-Springs" A15="$WORK/close_A15-Clumps"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A15-Motion.jpg" grid 雙馬尾改成髮束：動作中 \
+  "同一段動作腳本（遊戲的 SpringBones，每秒 60 步）　·　鏡頭跟著角色轉" \
+  "c1_side=走路 1 秒・側面,c2_side=邊走邊轉身・側面,c2_back=邊走邊轉身・背面,c4_side=奔跑 1 秒・側面,c4_back=奔跑 1 秒・背面,c5_side=煞停・側面" \
+  A14="$WORK/motion_A14-Springs" A15="$WORK/motion_A15-Clumps"
