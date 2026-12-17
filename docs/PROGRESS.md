@@ -810,6 +810,9 @@ Artifact 發布狀態（2026-12-02）：
       對照 `art/original/rinne/r12/Rinne-r12-Joint.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
     - **R13（段落 86）**：繼續修臉。`reshape_mouth()`：母模嘴是不對稱壞笑（偏左 0.002、左半段下折拖尾），改成以臉中線為中心的對稱微笑（偏移量加到所有形狀鍵）；
       瀏海缺口下額頭陰影加深；`HAIRLINE` 耳後往下包到後頸、新脖子後側漸變髮色。對照 `art/original/rinne/r13/Rinne-r13-Mouth.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
+    - **R14（段落 87）**：使用者：側面下巴後側凹進去。黏土模式（`site/js/viewer.js` 新增 `debug=clay`）確認：R11 的往內收做出凹溝＋細脖子在大後腦下整圈內縮。
+      拿掉往內收；`build_neck()` 立領以上後側往後上加深（接後腦底部）、耳下側面補滿；接縫頂點限制在頭表面內（無凸緣）；後頸髮色只留正後方。
+      對照 `art/original/rinne/r14/Rinne-r14-Neck.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
 
 待辦（下一步建議）：
 - 原創女角璃音 R10：頭髮與裙子彈簧骨（`spring_*` 骨，viewer 已支援），見 art/original/rinne/README.md
