@@ -823,7 +823,9 @@ Artifact 發布狀態（2026-12-02）：
       對照 `art/original/rinne/r14/Rinne-r14-Neck.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
     - **R15（段落 88）**：使用者：先修其他部位。側辮改 `drape_rope()`（肩前以後受重力下垂＋碰撞摩擦＋抗彎，搭肩沿胸前垂到腰下，不再懸空）；
       斗篷下擺刺繡改貼圖 `cape_embroidery()`（網格格子給 UV，銀滾邊＋雪花＋菱形，頂點色只留明暗）。對照 `art/original/rinne/r15/Rinne-r15-Braid-Cape.jpg`；遊戲版、卡片已更新，`rinne_check` 通過。
-      下一步候選：頭髮與裙子彈簧骨（辮子、後髮、裙、斗篷晃動）、側邊鬢髮在肩上的折線、後髮髮絲紋理
+    - **R16（段落 89）**：頭髮與裙子物理。`blender/rinne/springs.py`：19 條彈簧骨鏈（辮子、後髮 ×7、右鬢、裙 ×10，襯裙共用）＋碰撞體（上下背、雙胸、臀、雙大腿膠囊），
+      鏈放在部件頂點中位數上、權重照 `spring_weights` 的做法；遊戲 Actor 自動模擬。對照 `art/original/rinne/r16/Rinne-r16-Springs.jpg`；遊戲版、卡片已更新，`rinne_check` 通過。
+      下一步候選：斗篷彈簧骨（需避免穿胸）、側邊鬢髮在肩上的折線、後髮髮絲紋理
 
 待辦（下一步建議）：
 - 原創女角璃音 R10：頭髮與裙子彈簧骨（`spring_*` 骨，viewer 已支援），見 art/original/rinne/README.md

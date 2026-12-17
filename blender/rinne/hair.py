@@ -513,6 +513,9 @@ def side_locks(body, rnd):
     return [right, left]
 
 
+BRAID_PATH, BRAID_FREE_FROM = [], None
+
+
 def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0.056):
     """R15: let the braid hang. The hand-placed path held it out as a stiff rod over the shoulder, its end
     floating in front of the bust. A small position-based rope: the root (behind the ear) and the next
@@ -526,6 +529,8 @@ def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0
     # the ear the whole braid would otherwise slide back off the shoulder); it hangs free from the front
     # of the shoulder on
     pin = next((i for i, p in enumerate(pts) if p.y < -0.070), 2) + 1
+    global BRAID_FREE_FROM
+    BRAID_FREE_FROM = pts[pin].copy()                 # where the braid starts to hang (springs.py)
     prev = [p.copy() for p in pts]
     g = Vector((0, 0, -0.00035))
     for _ in range(steps):
@@ -568,6 +573,8 @@ def braid(body, sheet, ribbon_sheet):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
         centre = [body.push_out(p, 0.0135, axis=True) for p in centre]
     centre = resample(drape_rope(body, centre), 90)
+    global BRAID_PATH
+    BRAID_PATH = [p.copy() for p in centre]           # the braid's centre line (springs.py)
     import os
     if os.environ.get("RINNE_DEBUG"):
         print("BRAID", [tuple(round(c, 3) for c in p) for p in centre[::6]])
