@@ -11,12 +11,13 @@
 | `to_glb.py` | 轉成 v30 座標系（腳底 y=0、身高 1、面向 +Z），可選減面 |
 | `plain.js`、`shoot.cjs` | 用和 v30 `portrait.js` 相同的正交鏡頭截圖（640×720）；`plain.js` 不打光，頂點色或貼圖的數值直接輸出。鍵值後加 `@動畫:秒` 可凍結動畫影格（需要 `plain.js`） |
 | `poseboard.py` | 動作檢查圖：多個模型的同一組動畫影格 |
-| `evaluate.py` | 原封不動複製 v30 `audit.py` 的 `register`／`ext`／`mask`，另加全身 IoU、CIELAB 色差、SSIM，並分頭部與身體計算 |
+| `evaluate.py` | 原封不動複製 v30 `audit.py` 的 `register`／`ext`／`mask`，另加全身 IoU、CIELAB 色差、SSIM，並分頭部與身體計算。`--align`（A17）另把裁切框在 ±6 px 內橫移到深色遮罩 IoU 最高處再評一次，寫在 `aligned`；v30 的對位在側面偏 3–4 px，預設輸出不變 |
 | `refviews.py` | 三視圖共用工具：背景與取樣遮罩、腳底對位、逐三角形深度、雙線性取樣、三視角加權取色（`reproject.py` 和 `bake.py` 共用） |
 | `reproject.py` | A2 用：重新投影 A1 身體的顏色。可見性用整個 A1（含雙馬尾）的逐三角形 z-buffer；背景判斷同時看亮度與色相（淺膚色和灰背景的 RGB 距離只有 41–66，但膚色偏暖）。`--views` 可做留一驗證 |
 | `hybrid.py` | A2／A3／A4 用（身體可為頂點色或 `bake.py` 的貼圖 GLB）：保留 v30 頭部（骨架、眨眼、髮束）與 A1 身體，換上參考圖高度與顏色的頸圈，清掉未用物件。`--skin` 會從 v30 身體轉移權重，以沿表面擴散的肢體分區避免手和裙子互相拉扯。`--hair` 放進 A1 頭髮（`hair.py`＋`bake.py` 的貼圖 GLB，整塊綁在 `head` 骨），取代 `--hair-replaces` 列出的 v30 網格。`--hair-clearance` 把穿出 A1 頭髮的 v30 頭殼與頭皮髮往內收（A7 用 2 mm）。輸出通過 Khronos glTF Validator |
 | `bake.py` | A3：減面、xatlas 展 UV，並把三視圖逐貼圖像素烘焙進 JPEG 貼圖；三個視角都看不到的像素，用已補好的頂點色內插。`--views` 可只用部分視角（留一驗證）；`--blend` 是頂點色後備的權重，`--power` 是視圖權重的次方（A10 測過，維持預設）。`--select mrf` 改成每個面只選一張圖（`texsel.py`），`--guard` 是遮擋邊緣的安全帶（A16 測過，都不採用）；`--report` 輸出取色比例。需要 `pip install xatlas` |
 | `texsel.py` | A16：逐面選圖。每張圖分開取色（可加遮擋安全帶），用 Potts MRF 加 α-expansion 讓每個面選一張圖或後備色，接縫有成本；需要 `pip install PyMaxflow` |
+| `skirtenv.py` | A17：把擬合後網格的裙子沿半徑拉向平滑外包絡（每格半徑的 90 百分位再平滑；`--inward` 只拉回褶尖、`--alpha` 移動比例、`--cap` 距離上限），手臂由混合模型的骨權重排除。測過不採用，不在 `run.sh` 裡 |
 | `swaptex.py` | A16：把另一個 GLB 的第一張圖換進成品 GLB 的同名圖片（例如重新烘焙的 `A3 body`），用來在成品上比較上色規則 |
 | `headcolor.py` | A5：保留 v30 頭部網格，只讓頭髮與頭飾從三視圖取色（依部位篩選像素；頭髮的頂點色以參考色除以髮絲貼圖計算，保留紋路）。`--views` 可做留一驗證 |
 | `hair.py` | A6：從 A1 切出頭髮、雙馬尾與頭飾（去掉身體、膚色、臉、脖子與領口）；`--cap` 只留頭飾與頭頂，`--colors` 換用另一次投影的顏色（留一驗證）；離主髮超過 `--max-gap`（1 cm）的碎塊會丟掉 |
