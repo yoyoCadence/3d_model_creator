@@ -1010,6 +1010,8 @@ export class Viewer {
       if (mode === 'albedo')
         o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.color, vertexColors: !!o.geometry.attributes.color });
       else if (mode === 'wire') o.material = new THREE.MeshBasicMaterial({ color: '#37e0c8', wireframe: true });
+      else if (mode === 'clay')   // form only (no painted light): dents and bulges read as they are
+        o.material = new THREE.MeshStandardMaterial({ color: '#cdbdb4', roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
       else if (this.shading === 'toon') o.material = (o.userData.toon ??= this._toonFor(m, o));
       else if (this.shading === 'ink') o.material = (o.userData.ink ??= this._inkFor(m));
       else o.material = m;

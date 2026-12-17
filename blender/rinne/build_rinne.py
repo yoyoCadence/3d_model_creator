@@ -620,12 +620,9 @@ def define_jawline(objs):
             nz = co.z + (zt - zc)
         else:
             nz = JAW_TOP - (JAW_TOP - co.z) * (JAW_TOP - zt) / max(1e-6, JAW_TOP - zc)
-        # behind the angle of the jaw and below the ear lobe the head tucks in to the neck's width: the
-        # ramus' back edge runs up to the lobe and the neck rises behind it, with no ledge over it
-        tuck = (smoothstep((co.y - JAW_ANGLE[0]) / 0.010) * smoothstep((0.868 - co.z) / 0.008)
-                * smoothstep((abs(co.x) - 0.020) / 0.008))
-        nx = math.copysign(0.026 + (abs(co.x) - 0.026) * (1 - 0.85 * tuck), co.x) if abs(co.x) > 0.026 else co.x
-        return Vector((co.x + (nx - co.x) * back, co.y, co.z + (nz - co.z) * side * back))
+        # (R11 also drew the head in toward the neck behind the jaw's angle; that cut a groove there -
+        #  R14 fills the space from the neck's side instead, see build_neck)
+        return Vector((co.x, co.y, co.z + (nz - co.z) * side * back))
     if me.shape_keys:
         for kb in me.shape_keys.key_blocks:
             for d in kb.data:
@@ -1064,6 +1061,8 @@ NECK_AXIS = (0.001, -0.021)     # (x, y) of the neck column
 NECK_BASE = 0.806               # bottom ring, inside the collar
 NECK_SAMPLE_TOP = 0.834         # the fitted (collar) cross-section is sampled up to here
 NECK_FILLET = 0.006             # radius of the round where the neck turns into the underside of the head
+NECK_NAPE_RISE = 0.026          # R14: back of the neck deepened toward the skull base at the top
+NECK_SIDE_FILL = 0.009          # R14: sides behind the jaw filled out toward the ear
 
 
 def build_neck(objs, arm):
@@ -1094,9 +1093,14 @@ def build_neck(objs, arm):
     up = Vector((0, 0, 1))
 
     def radius(d, z):
-        o = Vector((cx, cy, z))
+        o = Vector((cx, cy, min(z, NECK_SAMPLE_TOP)))
         hit = sh_tree.ray_cast(o + d * 0.12, -d, 0.12)
-        return (hit[0] - o).dot(d) if hit[0] is not None else 0.022
+        r = (hit[0] - o).dot(d) if hit[0] is not None else 0.022
+        # R14: above the collar the neck's back rises up and back into the base of the skull (trapezius)
+        # and its sides behind the jaw fill out up to the ear (sternocleidomastoid): the study's column
+        # stood under the face with the big cranium overhanging it, a hollow ring under the skull
+        up = smoothstep((z - 0.817) / 0.040)
+        return r + up * (NECK_NAPE_RISE * smoothstep((d.y + 0.15) / 1.15) + NECK_SIDE_FILL * abs(d.x) * smoothstep((d.y + 0.35) / 0.6))
 
     def underside(d, r):
         """Height of the head's underside straight above the column point at radius r (first hit upward)."""
@@ -1110,7 +1114,8 @@ def build_neck(objs, arm):
         th = 2 * math.pi * m / M
         d = Vector((math.sin(th), -math.cos(th), 0))
         H, seam = underside(d, radius(d, NECK_SAMPLE_TOP))
-        H, seam = underside(d, radius(d, min(H, NECK_SAMPLE_TOP)))
+        for _ in range(2):
+            H, seam = underside(d, radius(d, H))
         R = min(NECK_FILLET, max(0.0015, (H - NECK_BASE) * 0.35))
         col = []
         for i in range(K + 2):
@@ -1119,12 +1124,19 @@ def build_neck(objs, arm):
                 z = NECK_BASE + (H - NECK_BASE) * (1 - (1 - u) ** 1.6)     # rings crowd toward the fillet
             else:
                 z = H + 0.003                                           # one ring tucked inside the head
-            r = radius(d, min(z, NECK_SAMPLE_TOP))
+            r = radius(d, min(z, H))
             dist = H - z
             if dist < R:                                                # quarter-circle round into the head
                 t = max(0.0, R - dist)
                 r += R - math.sqrt(max(0.0, R * R - t * t)) if dist >= 0 else R
-            col.append((Vector((cx, cy, z)) + d * r, z, H, R))
+            q = Vector((cx, cy, z)) + d * r
+            # where the head's surface is steep (sides, skull base) the round would poke out through it:
+            # keep every point near the seam just inside the head
+            if dist < R + 0.004:
+                near = head_tree.find_nearest(q, 0.01)
+                if near[0] is not None and (q - near[0]).dot(near[1]) > -0.0004:
+                    q = near[0] - near[1] * 0.0004
+            col.append((q, z, H, R))
         columns.append((d, seam, col))
     me = bpy.data.meshes.new("Neck")
     verts, faces = [], []
@@ -1173,7 +1185,7 @@ def build_neck(objs, arm):
             blend = smoothstep((z - (H - R - 0.012)) / (R + 0.012))
             c = [shaded[k] + (top[k] - shaded[k]) * blend for k in range(3)]
             # the nape, under the long hair: hair shade, so a glimpse between locks reads as hair
-            nape = smoothstep((d.y - 0.15) / 0.35) * smoothstep((z - 0.818) / 0.010)
+            nape = smoothstep((d.y - 0.60) / 0.30) * smoothstep((z - 0.826) / 0.012)
             colour.append([c[k] + (scalp[k] - c[k]) * nape for k in range(3)])
     attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for poly in me.polygons:
