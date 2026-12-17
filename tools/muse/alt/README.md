@@ -15,7 +15,9 @@
 | `refviews.py` | 三視圖共用工具：背景與取樣遮罩、腳底對位、逐三角形深度、雙線性取樣、三視角加權取色（`reproject.py` 和 `bake.py` 共用） |
 | `reproject.py` | A2 用：重新投影 A1 身體的顏色。可見性用整個 A1（含雙馬尾）的逐三角形 z-buffer；背景判斷同時看亮度與色相（淺膚色和灰背景的 RGB 距離只有 41–66，但膚色偏暖）。`--views` 可做留一驗證 |
 | `hybrid.py` | A2／A3／A4 用（身體可為頂點色或 `bake.py` 的貼圖 GLB）：保留 v30 頭部（骨架、眨眼、髮束）與 A1 身體，換上參考圖高度與顏色的頸圈，清掉未用物件。`--skin` 會從 v30 身體轉移權重，以沿表面擴散的肢體分區避免手和裙子互相拉扯。`--hair` 放進 A1 頭髮（`hair.py`＋`bake.py` 的貼圖 GLB，整塊綁在 `head` 骨），取代 `--hair-replaces` 列出的 v30 網格。`--hair-clearance` 把穿出 A1 頭髮的 v30 頭殼與頭皮髮往內收（A7 用 2 mm）。輸出通過 Khronos glTF Validator |
-| `bake.py` | A3：減面、xatlas 展 UV，並把三視圖逐貼圖像素烘焙進 JPEG 貼圖；三個視角都看不到的像素，用已補好的頂點色內插。`--views` 可只用部分視角（留一驗證）；`--blend` 是頂點色後備的權重，`--power` 是視圖權重的次方（A10 測過，維持預設）。需要 `pip install xatlas` |
+| `bake.py` | A3：減面、xatlas 展 UV，並把三視圖逐貼圖像素烘焙進 JPEG 貼圖；三個視角都看不到的像素，用已補好的頂點色內插。`--views` 可只用部分視角（留一驗證）；`--blend` 是頂點色後備的權重，`--power` 是視圖權重的次方（A10 測過，維持預設）。`--select mrf` 改成每個面只選一張圖（`texsel.py`），`--guard` 是遮擋邊緣的安全帶（A16 測過，都不採用）；`--report` 輸出取色比例。需要 `pip install xatlas` |
+| `texsel.py` | A16：逐面選圖。每張圖分開取色（可加遮擋安全帶），用 Potts MRF 加 α-expansion 讓每個面選一張圖或後備色，接縫有成本；需要 `pip install PyMaxflow` |
+| `swaptex.py` | A16：把另一個 GLB 的第一張圖換進成品 GLB 的同名圖片（例如重新烘焙的 `A3 body`），用來在成品上比較上色規則 |
 | `headcolor.py` | A5：保留 v30 頭部網格，只讓頭髮與頭飾從三視圖取色（依部位篩選像素；頭髮的頂點色以參考色除以髮絲貼圖計算，保留紋路）。`--views` 可做留一驗證 |
 | `hair.py` | A6：從 A1 切出頭髮、雙馬尾與頭飾（去掉身體、膚色、臉、脖子與領口）；`--cap` 只留頭飾與頭頂，`--colors` 換用另一次投影的顏色（留一驗證）；離主髮超過 `--max-gap`（1 cm）的碎塊會丟掉 |
 | `carve.py` | A7：用三視圖剪影削切網格。面的中心在任一視圖超出人物剪影 `--tol` px 就刪掉；`--below` 以上的頭頂與 `--keep-head` 的頭殼範圍不削（避免評分對位跑掉、頭皮開洞） |
@@ -24,7 +26,7 @@
 | `neckboard.py` | 頸部特寫比較圖＋頸部區域分數（對位後第 110–146 列、頸柱附近 120 px 寬的 ΔE／SSIM），輸出 JSON |
 | `springs.py` | A14：在雙馬尾加彈簧骨鏈（`spring_<預設>Tail<R\|L>_<i>`，`viewer.js` 的慣例）。中心線取自從髮尾量起的地線距離截面，權重沿骨鏈漸變；`--settle` 解出重力平衡，讓模擬靜止時仍是模型的形狀（不跑彈簧的檢視器會看到馬尾翹起，量在 `static_lift`）。`--clumps 7`（A15）把根部以下的馬尾換成 `clumps.py` 的髮束，放在新網格 `A15 tail clumps` |
 | `clumps.py` | A15：依馬尾斷面重建髮束。中心線按弧長取斷面，每個斷面取投影的最遠距離當外形，7 束等弧長排列加一根芯，尖端長短不一；顏色取原貼圖每格的中位數，加上髮束陰影與髮絲紋；骨權重沿弧長在骨節之間線性變化（`chain_param`） |
-| `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停；`spring_close.json` 近景、`spring_motion.json` 動作近景），輸出截圖、骨位置與頂點；第 5 個參數可多傾印幾個網格（如 `A15 tail clumps`） |
+| `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停；`spring_close.json` 近景、`spring_motion.json` 動作近景、`spring_views.json` 裙子與頭部的 0／45／90／135／180° 近景），輸出截圖、骨位置與頂點；第 5 個參數可多傾印幾個網格（如 `A15 tail clumps`）。`springs.js` 和遊戲一樣做色彩管理（A16 起）：混合模型的 COLOR_0 是線性值，`plain.js` 那種原樣輸出會畫得太暗 |
 | `springstats.py` | 從 `springcheck.cjs` 的輸出算馬尾尾端位移、網格拉伸、馬尾與身體的最近距離；`--mesh` 可用逗號列出多個頭髮網格，`--min-edge` 略過靜止時過短的邊 |
 | `springboard.py` | A14／A15 比較圖：`settle`（靜止時，各狀態的三視圖）、`motion`（動作影格）、`grid`（每列一個模型、每欄一張截圖）；`--title=`、`--sub=` 換標題 |
 | `outline.py` | 剪影疊圖：灰＝重疊、藍＝只有參考圖有、紅＝只有模型有，並標出 `outerMAE_upper` 的計算範圍 |

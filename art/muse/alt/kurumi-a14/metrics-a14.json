@@ -92,97 +92,6 @@
    }
   }
  },
- "scores_plain": {
-  "desc": "plain unlit renders (springs.js, same cameras as shoot.cjs), scored with evaluate.py; front/back/side",
-  "names": {
-   "A13": "A13 without springs",
-   "A14 settle 靜態": "A14 in a renderer without springs (lifted rest pose)",
-   "A14 settle 模擬": "A14 after 5 s of springs",
-   "不補償 模擬": "chains without --settle, after 5 s of springs"
-  },
-  "scores": {
-   "A13": {
-    "full": {
-     "outerMAE_upper": 4.664,
-     "darkIoU_upper": 0.8653,
-     "deltaE_mean": 7.42,
-     "SSIM": 0.838
-    },
-    "rear": {
-     "outerMAE_upper": 3.82,
-     "darkIoU_upper": 0.8672,
-     "deltaE_mean": 6.25,
-     "SSIM": 0.8442
-    },
-    "profilebody": {
-     "outerMAE_upper": 3.975,
-     "darkIoU_upper": 0.8021,
-     "deltaE_mean": 12.36,
-     "SSIM": 0.7901
-    }
-   },
-   "A14 settle 靜態": {
-    "full": {
-     "outerMAE_upper": 11.535,
-     "darkIoU_upper": 0.7603,
-     "deltaE_mean": 7.7,
-     "SSIM": 0.8148
-    },
-    "rear": {
-     "outerMAE_upper": 11.989,
-     "darkIoU_upper": 0.7483,
-     "deltaE_mean": 6.92,
-     "SSIM": 0.812
-    },
-    "profilebody": {
-     "outerMAE_upper": 10.689,
-     "darkIoU_upper": 0.7094,
-     "deltaE_mean": 12.45,
-     "SSIM": 0.7839
-    }
-   },
-   "A14 settle 模擬": {
-    "full": {
-     "outerMAE_upper": 4.664,
-     "darkIoU_upper": 0.8653,
-     "deltaE_mean": 7.42,
-     "SSIM": 0.838
-    },
-    "rear": {
-     "outerMAE_upper": 3.82,
-     "darkIoU_upper": 0.8672,
-     "deltaE_mean": 6.25,
-     "SSIM": 0.8442
-    },
-    "profilebody": {
-     "outerMAE_upper": 3.975,
-     "darkIoU_upper": 0.8021,
-     "deltaE_mean": 12.36,
-     "SSIM": 0.7901
-    }
-   },
-   "不補償 模擬": {
-    "full": {
-     "outerMAE_upper": 10.523,
-     "darkIoU_upper": 0.7923,
-     "deltaE_mean": 7.87,
-     "SSIM": 0.8196
-    },
-    "rear": {
-     "outerMAE_upper": 9.233,
-     "darkIoU_upper": 0.7951,
-     "deltaE_mean": 6.89,
-     "SSIM": 0.8247
-    },
-    "profilebody": {
-     "outerMAE_upper": 9.212,
-     "darkIoU_upper": 0.723,
-     "deltaE_mean": 12.49,
-     "SSIM": 0.7867
-    }
-   }
-  }
- },
  "droop_without_settle": {
   "desc": "tail tip drift after 4 s of springs with no animation, chains without --settle (metres)",
   "hair": {
@@ -500,5 +409,187 @@
  "wave": "Wave clip (1.8 s, dumps every 0.15 s) with springs: tail vertices stay at least 5.2 cm from the body",
  "other_characters": "ink/qinglian.glb (7 hair joints) streams its long hair and robe back the same way at walking and running speed: viewer.js applies drag to world velocity",
  "validator": "Khronos glTF Validator: 0 errors, 0 warnings, 0 infos, 0 hints",
- "rebuild": "run.sh step 14: springs.py --settle on kurumi-a13/Kurumi-A13-Seed1.glb gives this GLB byte for byte"
+ "rebuild": "run.sh step 14: springs.py --settle on kurumi-a13/Kurumi-A13-Seed1.glb gives this GLB byte for byte",
+ "scores_plain_raw_before_a16": {
+  "desc": "plain unlit renders (springs.js, same cameras as shoot.cjs), scored with evaluate.py; front/back/side -- check renderer without colour management (before A16): linear COLOR_0 of the v30 head drawn too dark",
+  "names": {
+   "A13": "A13 without springs",
+   "A14 settle 靜態": "A14 in a renderer without springs (lifted rest pose)",
+   "A14 settle 模擬": "A14 after 5 s of springs",
+   "不補償 模擬": "chains without --settle, after 5 s of springs"
+  },
+  "scores": {
+   "A13": {
+    "full": {
+     "outerMAE_upper": 4.664,
+     "darkIoU_upper": 0.8653,
+     "deltaE_mean": 7.42,
+     "SSIM": 0.838
+    },
+    "rear": {
+     "outerMAE_upper": 3.82,
+     "darkIoU_upper": 0.8672,
+     "deltaE_mean": 6.25,
+     "SSIM": 0.8442
+    },
+    "profilebody": {
+     "outerMAE_upper": 3.975,
+     "darkIoU_upper": 0.8021,
+     "deltaE_mean": 12.36,
+     "SSIM": 0.7901
+    }
+   },
+   "A14 settle 靜態": {
+    "full": {
+     "outerMAE_upper": 11.535,
+     "darkIoU_upper": 0.7603,
+     "deltaE_mean": 7.7,
+     "SSIM": 0.8148
+    },
+    "rear": {
+     "outerMAE_upper": 11.989,
+     "darkIoU_upper": 0.7483,
+     "deltaE_mean": 6.92,
+     "SSIM": 0.812
+    },
+    "profilebody": {
+     "outerMAE_upper": 10.689,
+     "darkIoU_upper": 0.7094,
+     "deltaE_mean": 12.45,
+     "SSIM": 0.7839
+    }
+   },
+   "A14 settle 模擬": {
+    "full": {
+     "outerMAE_upper": 4.664,
+     "darkIoU_upper": 0.8653,
+     "deltaE_mean": 7.42,
+     "SSIM": 0.838
+    },
+    "rear": {
+     "outerMAE_upper": 3.82,
+     "darkIoU_upper": 0.8672,
+     "deltaE_mean": 6.25,
+     "SSIM": 0.8442
+    },
+    "profilebody": {
+     "outerMAE_upper": 3.975,
+     "darkIoU_upper": 0.8021,
+     "deltaE_mean": 12.36,
+     "SSIM": 0.7901
+    }
+   },
+   "不補償 模擬": {
+    "full": {
+     "outerMAE_upper": 10.523,
+     "darkIoU_upper": 0.7923,
+     "deltaE_mean": 7.87,
+     "SSIM": 0.8196
+    },
+    "rear": {
+     "outerMAE_upper": 9.233,
+     "darkIoU_upper": 0.7951,
+     "deltaE_mean": 6.89,
+     "SSIM": 0.8247
+    },
+    "profilebody": {
+     "outerMAE_upper": 9.212,
+     "darkIoU_upper": 0.723,
+     "deltaE_mean": 12.49,
+     "SSIM": 0.7867
+    }
+   }
+  }
+ },
+ "scores_plain": {
+  "desc": "unlit renders (springs.js, colour-managed like the game since A16), same cameras as shoot.cjs, scored with evaluate.py; front/back/side",
+  "names": {
+   "A13": "A13 without springs",
+   "A14 settle 靜態": "A14 in a renderer without springs (lifted rest pose)",
+   "A14 settle 模擬": "A14 after 5 s of springs",
+   "不補償 模擬": "chains without --settle, after 5 s of springs"
+  },
+  "scores": {
+   "A13": {
+    "full": {
+     "outerMAE_upper": 4.671,
+     "darkIoU_upper": 0.8622,
+     "deltaE_mean": 6.6,
+     "SSIM": 0.8428
+    },
+    "rear": {
+     "outerMAE_upper": 3.765,
+     "darkIoU_upper": 0.8704,
+     "deltaE_mean": 6.02,
+     "SSIM": 0.8453
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.246,
+     "darkIoU_upper": 0.8033,
+     "deltaE_mean": 12.06,
+     "SSIM": 0.7908
+    }
+   },
+   "A14 settle 靜態": {
+    "full": {
+     "outerMAE_upper": 11.562,
+     "darkIoU_upper": 0.7572,
+     "deltaE_mean": 6.85,
+     "SSIM": 0.8196
+    },
+    "rear": {
+     "outerMAE_upper": 11.928,
+     "darkIoU_upper": 0.7509,
+     "deltaE_mean": 6.58,
+     "SSIM": 0.8138
+    },
+    "profilebody": {
+     "outerMAE_upper": 10.958,
+     "darkIoU_upper": 0.7103,
+     "deltaE_mean": 12.12,
+     "SSIM": 0.7846
+    }
+   },
+   "A14 settle 模擬": {
+    "full": {
+     "outerMAE_upper": 4.671,
+     "darkIoU_upper": 0.8622,
+     "deltaE_mean": 6.6,
+     "SSIM": 0.8428
+    },
+    "rear": {
+     "outerMAE_upper": 3.765,
+     "darkIoU_upper": 0.8704,
+     "deltaE_mean": 6.02,
+     "SSIM": 0.8453
+    },
+    "profilebody": {
+     "outerMAE_upper": 4.246,
+     "darkIoU_upper": 0.8033,
+     "deltaE_mean": 12.06,
+     "SSIM": 0.7908
+    }
+   },
+   "不補償 模擬": {
+    "full": {
+     "outerMAE_upper": 10.542,
+     "darkIoU_upper": 0.7893,
+     "deltaE_mean": 7.03,
+     "SSIM": 0.8244
+    },
+    "rear": {
+     "outerMAE_upper": 9.18,
+     "darkIoU_upper": 0.7977,
+     "deltaE_mean": 6.65,
+     "SSIM": 0.826
+    },
+    "profilebody": {
+     "outerMAE_upper": 9.486,
+     "darkIoU_upper": 0.7237,
+     "deltaE_mean": 12.17,
+     "SSIM": 0.7874
+    }
+   }
+  }
+ }
 }

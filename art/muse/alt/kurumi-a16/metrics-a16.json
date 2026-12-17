@@ -1,0 +1,653 @@
+{
+ "note": "A16: (1) the spring-check renderer (springs.js) of A14/A15 passed COLOR_0 through raw; the hybrid GLBs store linear COLOR_0 (v30 head, hair, neck), so the head was drawn too dark. Now colour-managed like the game. (2) Per-face view selection (texsel.py, bake.py --select mrf) and an occlusion guard band (--guard) for the body texture, tested on A15 with the corrected renderer. Views full/rear/profilebody = front/back/side; unlit render after 5 s of SpringBones.",
+ "renderer": {
+  "raw_before": {
+   "A14": {
+    "outerMAE_upper": [
+     4.664,
+     3.82,
+     3.975
+    ],
+    "darkIoU_upper": [
+     0.8653,
+     0.8672,
+     0.8021
+    ],
+    "deltaE_mean": [
+     7.42,
+     6.25,
+     12.36
+    ],
+    "SSIM": [
+     0.838,
+     0.8442,
+     0.7901
+    ],
+    "deltaE_head": [
+     13.7,
+     8.39,
+     15.95
+    ],
+    "deltaE_body": [
+     5.69,
+     5.66,
+     11.29
+    ]
+   },
+   "A15": {
+    "outerMAE_upper": [
+     4.774,
+     3.463,
+     4.403
+    ],
+    "darkIoU_upper": [
+     0.859,
+     0.8723,
+     0.7983
+    ],
+    "deltaE_mean": [
+     7.65,
+     6.41,
+     12.22
+    ],
+    "SSIM": [
+     0.8302,
+     0.8399,
+     0.7948
+    ],
+    "deltaE_head": [
+     14.17,
+     8.86,
+     16.02
+    ],
+    "deltaE_body": [
+     5.86,
+     5.73,
+     11.08
+    ]
+   },
+   "A14_front_back": {
+    "outerMAE_upper": [
+     4.627,
+     3.776,
+     3.973
+    ],
+    "darkIoU_upper": [
+     0.8659,
+     0.8672,
+     0.7995
+    ],
+    "deltaE_mean": [
+     7.28,
+     6.19,
+     13.5
+    ],
+    "SSIM": [
+     0.8398,
+     0.8452,
+     0.7907
+    ],
+    "deltaE_head": [
+     13.07,
+     8.15,
+     20.79
+    ],
+    "deltaE_body": [
+     5.69,
+     5.64,
+     11.33
+    ]
+   },
+   "A15_front_back": {
+    "outerMAE_upper": [
+     4.774,
+     3.445,
+     4.399
+    ],
+    "darkIoU_upper": [
+     0.8588,
+     0.8723,
+     0.7956
+    ],
+    "deltaE_mean": [
+     7.5,
+     6.39,
+     13.27
+    ],
+    "SSIM": [
+     0.8318,
+     0.8404,
+     0.7931
+    ],
+    "deltaE_head": [
+     13.53,
+     8.61,
+     20.55
+    ],
+    "deltaE_body": [
+     5.85,
+     5.77,
+     11.09
+    ]
+   }
+  },
+  "colour_managed": {
+   "A14": {
+    "outerMAE_upper": [
+     4.671,
+     3.765,
+     4.246
+    ],
+    "darkIoU_upper": [
+     0.8622,
+     0.8704,
+     0.8033
+    ],
+    "deltaE_mean": [
+     6.6,
+     6.02,
+     12.06
+    ],
+    "SSIM": [
+     0.8428,
+     0.8453,
+     0.7908
+    ],
+    "deltaE_head": [
+     9.82,
+     7.19,
+     14.61
+    ],
+    "deltaE_body": [
+     5.71,
+     5.69,
+     11.3
+    ]
+   },
+   "A15": {
+    "outerMAE_upper": [
+     4.774,
+     3.401,
+     4.673
+    ],
+    "darkIoU_upper": [
+     0.856,
+     0.8756,
+     0.7997
+    ],
+    "deltaE_mean": [
+     6.82,
+     6.18,
+     11.91
+    ],
+    "SSIM": [
+     0.835,
+     0.8412,
+     0.7955
+    ],
+    "deltaE_head": [
+     10.27,
+     7.68,
+     14.68
+    ],
+    "deltaE_body": [
+     5.88,
+     5.76,
+     11.08
+    ]
+   },
+   "A14_front_back": {
+    "outerMAE_upper": [
+     4.633,
+     3.721,
+     4.244
+    ],
+    "darkIoU_upper": [
+     0.8628,
+     0.8704,
+     0.8007
+    ],
+    "deltaE_mean": [
+     6.45,
+     5.94,
+     13.24
+    ],
+    "SSIM": [
+     0.8446,
+     0.8464,
+     0.7909
+    ],
+    "deltaE_head": [
+     9.16,
+     6.92,
+     19.66
+    ],
+    "deltaE_body": [
+     5.71,
+     5.67,
+     11.33
+    ]
+   },
+   "A15_front_back": {
+    "outerMAE_upper": [
+     4.777,
+     3.383,
+     4.666
+    ],
+    "darkIoU_upper": [
+     0.8556,
+     0.8756,
+     0.797
+    ],
+    "deltaE_mean": [
+     6.67,
+     6.15,
+     13.01
+    ],
+    "SSIM": [
+     0.8366,
+     0.8418,
+     0.7932
+    ],
+    "deltaE_head": [
+     9.6,
+     7.41,
+     19.41
+    ],
+    "deltaE_body": [
+     5.88,
+     5.8,
+     11.09
+    ]
+   }
+  },
+  "A13_in_v30_portrait_renderer": {
+   "note": "kurumi-a13 metrics (lit v30 portrait.js, colour-managed), for scale",
+   "deltaE_mean": [
+    6.73,
+    6.05,
+    12.18
+   ],
+   "deltaE_head": [
+    10.4,
+    7.32,
+    15.11
+   ]
+  },
+  "crown_spot": "the dark spot at the back of the head in the A14/A15 boards is the v30 scalp (linear COLOR_0 ~0.03-0.08) showing between A1 hair strands; colour-managed it is ordinary hair colour"
+ },
+ "texture_diagnosis": {
+  "note": "body40k texture of A13 seed 1 (2048 px, 1,765,848 texels), per view as in bake.py (facing**4, graze 0.25, depth test)",
+  "seen_fraction": {
+   "front": 0.1605,
+   "side": 0.1068,
+   "any_view": 0.37,
+   "front_and_side": 0.0302
+  },
+  "front_vs_side_where_both": {
+   "L1_rgb_median": 0.215,
+   "p75": 0.395,
+   "p90": 0.646,
+   "fraction_over_0_3": 0.363
+  }
+ },
+ "view_selection": {
+  "note": "bake.py on A13 seed 1 fit.glb / body.ply, 40k faces; the body texture is swapped into the A15 GLB (same mesh and UV). Leave-one-out: body (reproject.py and bake.py --views front,back) on the A15 front+back model; the side view is unseen.",
+  "labels": {
+   "mrf lam 0.05": {
+    "none": 0.6452,
+    "front": 0.1419,
+    "side": 0.0778,
+    "back": 0.1351,
+    "seams": 3773,
+    "edges": 60508
+   },
+   "mrf lam 0.15": {
+    "none": 0.6307,
+    "front": 0.146,
+    "side": 0.0805,
+    "back": 0.1428,
+    "seams": 2782
+   },
+   "leave-one-out mrf lam 0.05": {
+    "none": 0.7068,
+    "front": 0.1499,
+    "back": 0.1434,
+    "seams": 3129
+   }
+  },
+  "guard_2px_texels_seen": {
+   "front": 264823,
+   "side": 168110,
+   "back": 259192,
+   "before": {
+    "front": 283845,
+    "side": 188957,
+    "back": 281890
+   }
+  },
+  "scores": {
+   "現行平均": {
+    "outerMAE_upper": [
+     4.774,
+     3.401,
+     4.673
+    ],
+    "darkIoU_upper": [
+     0.856,
+     0.8756,
+     0.7997
+    ],
+    "deltaE_mean": [
+     6.82,
+     6.18,
+     11.91
+    ],
+    "SSIM": [
+     0.835,
+     0.8412,
+     0.7955
+    ],
+    "deltaE_head": [
+     10.27,
+     7.68,
+     14.68
+    ],
+    "deltaE_body": [
+     5.88,
+     5.76,
+     11.08
+    ]
+   },
+   "逐面選圖": {
+    "outerMAE_upper": [
+     4.772,
+     3.389,
+     4.671
+    ],
+    "darkIoU_upper": [
+     0.8561,
+     0.8756,
+     0.8
+    ],
+    "deltaE_mean": [
+     6.67,
+     6.06,
+     12.07
+    ],
+    "SSIM": [
+     0.8371,
+     0.8426,
+     0.7946
+    ],
+    "deltaE_head": [
+     10.25,
+     7.68,
+     14.66
+    ],
+    "deltaE_body": [
+     5.69,
+     5.61,
+     11.29
+    ]
+   },
+   "逐面選圖_lam0.15": {
+    "outerMAE_upper": [
+     4.772,
+     3.39,
+     4.682
+    ],
+    "darkIoU_upper": [
+     0.856,
+     0.8757,
+     0.8
+    ],
+    "deltaE_mean": [
+     6.68,
+     6.04,
+     12.09
+    ],
+    "SSIM": [
+     0.8369,
+     0.843,
+     0.7944
+    ],
+    "deltaE_head": [
+     10.28,
+     7.66,
+     14.65
+    ],
+    "deltaE_body": [
+     5.69,
+     5.59,
+     11.32
+    ]
+   },
+   "安全帶2px": {
+    "outerMAE_upper": [
+     4.774,
+     3.413,
+     4.673
+    ],
+    "darkIoU_upper": [
+     0.8558,
+     0.8756,
+     0.7997
+    ],
+    "deltaE_mean": [
+     6.9,
+     6.26,
+     11.96
+    ],
+    "SSIM": [
+     0.8333,
+     0.8389,
+     0.7951
+    ],
+    "deltaE_head": [
+     10.29,
+     7.68,
+     14.69
+    ],
+    "deltaE_body": [
+     5.98,
+     5.87,
+     11.14
+    ]
+   },
+   "後備色0.001": {
+    "outerMAE_upper": [
+     4.774,
+     3.385,
+     4.684
+    ],
+    "darkIoU_upper": [
+     0.8565,
+     0.8759,
+     0.7997
+    ],
+    "deltaE_mean": [
+     6.51,
+     5.94,
+     12.0
+    ],
+    "SSIM": [
+     0.8399,
+     0.8454,
+     0.7949
+    ],
+    "deltaE_head": [
+     10.22,
+     7.68,
+     14.68
+    ],
+    "deltaE_body": [
+     5.49,
+     5.45,
+     11.19
+    ]
+   },
+   "留一_現行平均": {
+    "outerMAE_upper": [
+     3.799,
+     3.163,
+     4.661
+    ],
+    "darkIoU_upper": [
+     0.8578,
+     0.8768,
+     0.7812
+    ],
+    "deltaE_mean": [
+     6.14,
+     5.57,
+     17.4
+    ],
+    "SSIM": [
+     0.8433,
+     0.8507,
+     0.7723
+    ],
+    "deltaE_head": [
+     9.54,
+     7.39,
+     19.69
+    ],
+    "deltaE_body": [
+     5.22,
+     5.06,
+     16.72
+    ]
+   },
+   "留一_逐面選圖": {
+    "outerMAE_upper": [
+     3.79,
+     3.152,
+     4.659
+    ],
+    "darkIoU_upper": [
+     0.8581,
+     0.8768,
+     0.7811
+    ],
+    "deltaE_mean": [
+     5.96,
+     5.47,
+     17.46
+    ],
+    "SSIM": [
+     0.8459,
+     0.8521,
+     0.7721
+    ],
+    "deltaE_head": [
+     9.51,
+     7.37,
+     19.67
+    ],
+    "deltaE_body": [
+     4.99,
+     4.94,
+     16.8
+    ]
+   },
+   "留一_逐面選圖_lam0.15": {
+    "outerMAE_upper": [
+     3.788,
+     3.152,
+     4.67
+    ],
+    "darkIoU_upper": [
+     0.8582,
+     0.8769,
+     0.7811
+    ],
+    "deltaE_mean": [
+     5.97,
+     5.45,
+     17.48
+    ],
+    "SSIM": [
+     0.8456,
+     0.8523,
+     0.7719
+    ],
+    "deltaE_head": [
+     9.51,
+     7.37,
+     19.67
+    ],
+    "deltaE_body": [
+     5.0,
+     4.92,
+     16.83
+    ]
+   },
+   "留一_安全帶2px": {
+    "outerMAE_upper": [
+     3.806,
+     3.17,
+     4.661
+    ],
+    "darkIoU_upper": [
+     0.8575,
+     0.8766,
+     0.7815
+    ],
+    "deltaE_mean": [
+     6.23,
+     5.67,
+     17.4
+    ],
+    "SSIM": [
+     0.8416,
+     0.8481,
+     0.7723
+    ],
+    "deltaE_head": [
+     9.55,
+     7.39,
+     19.69
+    ],
+    "deltaE_body": [
+     5.32,
+     5.2,
+     16.72
+    ]
+   },
+   "留一_後備色0.001": {
+    "outerMAE_upper": [
+     3.77,
+     3.12,
+     4.67
+    ],
+    "darkIoU_upper": [
+     0.8586,
+     0.8772,
+     0.7808
+    ],
+    "deltaE_mean": [
+     5.74,
+     5.28,
+     17.49
+    ],
+    "SSIM": [
+     0.8496,
+     0.8557,
+     0.7719
+    ],
+    "deltaE_head": [
+     9.49,
+     7.36,
+     19.67
+    ],
+    "deltaE_body": [
+     4.72,
+     4.7,
+     16.84
+    ]
+   }
+  }
+ },
+ "rebuild": "bake.py without the new options gives the A13 body40k.glb byte for byte; --select mrf gives the same texture as the prototype. Commands in README.md."
+}
