@@ -1239,6 +1239,8 @@ def main():
     densify_face(objs["Head"], cuts=1)
     shade_face(objs, hair)
     build_neck(objs, arm)
+    import springs
+    springs.build(objs, arm, hair)
     arm.data.pose_position = "POSE"
     rename_rig(arm)
     export(objs, arm)
