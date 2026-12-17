@@ -466,6 +466,120 @@ def paint_trim(ob, base_hex, trim_hex, pick, pattern=None):
 
 
 # ---------------------------------------------------------------------------------------------------
+# R15: the capelet's border as embroidery in a texture. Painted per corner on the 168 x 30 drape the
+# snow-crystal teeth came out as ragged white blocks. Now: UVs from the drape's own grid (u along the hem
+# from one front edge round the back to the other, v = height above the hem), a 4096 x 256 band painted in
+# model units (silver binding, a fine line, a row of six-armed snow crystals with small diamonds between,
+# a fine top line, silver front edges) on navy; the corners keep only the baked light (baked colour /
+# base colour), multiplied with the texture by the unlit material.
+# ---------------------------------------------------------------------------------------------------
+CAPE_COLS = 168
+CAPE_BAND = 0.020          # model units of height the texture's v spans above the hem
+CAPE_MOTIFS = 30
+
+
+def cape_embroidery(ob):
+    import numpy as np
+    me = ob.data
+    cols = CAPE_COLS
+    nverts = len(me.vertices)
+    rows = nverts // cols
+    hem_ring = [me.vertices[(rows - 3) * cols + k].co for k in range(cols)]
+    C = sum((b - a).length for a, b in zip(hem_ring, hem_ring[1:]))       # hem length (model units)
+
+    def hem_at(a):
+        return 0.700 + 0.042 * smooth(math.cos(a))
+    uv = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    col = me.color_attributes["Col"]
+    base = [srgb_to_lin(int(NAVY[i:i + 2], 16) / 255) * 1.15 for i in (1, 3, 5)]
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            vi = me.loops[li].vertex_index
+            j, k = divmod(vi, cols)
+            co = me.vertices[vi].co
+            a = CAPE_OPEN + (2 * math.pi - 2 * CAPE_OPEN) * k / (cols - 1)
+            v = 0.0 if j >= rows - 2 else (co.z - hem_at(a)) / CAPE_BAND
+            uv.data[li].uv = (k / (cols - 1), 0.01 + 0.98 * min(1.0, max(0.0, v)))
+            c = col.data[li].color
+            col.data[li].color = tuple(min(1.0, c[i] / base[i]) for i in range(3)) + (c[3],)
+    W, H = 4096, 256
+    X = (np.arange(W) + 0.5) / W * C
+    Y = (np.arange(H) + 0.5) / H * CAPE_BAND
+    X, Y = np.meshgrid(X, Y)
+    px = max(C / W, CAPE_BAND / H)
+
+    def ss(t):
+        t = np.clip(t, 0.0, 1.0)
+        return t * t * (3 - 2 * t)
+
+    def band(y0, y1):
+        return ss((Y - y0) / px + 0.5) * (1 - ss((Y - y1) / px + 0.5))
+    m = band(-1, 0.0018) + band(0.0030, 0.0036) + band(0.0142, 0.0148)
+    P = C / CAPE_MOTIFS
+    lx = np.mod(X, P) - P / 2
+    ly = Y - 0.0089
+    r = np.hypot(lx, ly)
+    ang = np.arctan2(ly, lx)
+    d = np.min([np.abs(r * np.sin(ang - t)) for t in (0.0, math.pi / 3, 2 * math.pi / 3)], axis=0)
+    arms = (1 - ss((d - 0.00026) / px + 0.5)) * (1 - ss((r - 0.0036) / px + 0.5))
+    tips = np.zeros_like(r)                                     # small side branches near each arm's end
+    for t in np.arange(6) * math.pi / 3:
+        cx, cy = 0.0023 * math.cos(t), 0.0023 * math.sin(t)
+        for b in (t + math.pi / 4, t - math.pi / 4):
+            bx, by = cx + 0.0008 * math.cos(b), cy + 0.0008 * math.sin(b)
+            # distance to the segment (cx, cy) -> (bx, by)
+            vx, vy = bx - cx, by - cy
+            tt = np.clip(((lx - cx) * vx + (ly - cy) * vy) / (vx * vx + vy * vy), 0, 1)
+            dd = np.hypot(lx - cx - tt * vx, ly - cy - tt * vy)
+            tips = np.maximum(tips, 1 - ss((dd - 0.00022) / px + 0.5))
+    hub = 1 - ss((r - 0.0006) / px + 0.5)
+    dx = np.mod(X + P / 2, P) - P / 2
+    diamond = 1 - ss((np.abs(dx) / 0.0011 + np.abs(ly) / 0.0016 - 1) * 0.0011 / px + 0.5)
+    edge = 1 - ss((np.minimum(X, C - X) - 0.0028) / px + 0.5)
+    m = np.clip(m + arms + tips + hub + diamond + edge, 0, 1)
+    navy = np.array([int(NAVY[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    silver = np.array([int(SILVER[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    navy_hi = np.array([min(1.0, lin_to_srgb(srgb_to_lin(c) * 1.15)) for c in navy])
+    rgb = navy_hi + (silver - navy_hi) * m[..., None]
+    im = bpy.data.images.new("Capelet embroidery", W, H, alpha=False)
+    im.pixels.foreach_set(np.concatenate([rgb, np.ones((H, W, 1))], axis=-1).astype(np.float32).ravel())
+    im.pack()
+    textured_unlit(ob.data.materials[0], im)
+
+
+def lin_to_srgb(c):
+    c = max(0.0, c)
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def textured_unlit(m, im):
+    """Rebuild an unlit material as image x vertex colour (the importer's own unlit layout, which the
+    glTF exporter writes back as KHR_materials_unlit with a base colour texture)."""
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    vcol = nt.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Col"
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = im
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.blend_type = "MULTIPLY"
+    mx.inputs["Factor"].default_value = 1.0
+    emit = nt.nodes.new("ShaderNodeEmission")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    ms = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(tex.outputs["Color"], mx.inputs["A"])
+    nt.links.new(vcol.outputs["Color"], mx.inputs["B"])
+    nt.links.new(mx.outputs["Result"], emit.inputs["Color"])
+    nt.links.new(lp.outputs["Is Camera Ray"], ms.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], ms.inputs[1])
+    nt.links.new(emit.outputs["Emission"], ms.inputs[2])
+    nt.links.new(ms.outputs["Shader"], out.inputs["Surface"])
+
+
+# ---------------------------------------------------------------------------------------------------
 # the base legs, recoloured: white stockings, navy boots, ice-blue ribbons, silver lace
 # ---------------------------------------------------------------------------------------------------
 def recolor_legs(legs):
@@ -563,24 +677,7 @@ def build(objs, arm, kit):
     # silver trims painted over the bake: skirt hem line, capelet border embroidery and front edges
     hem_z = min(v.co.z for v in out["Skirt"].data.vertices)
     paint_trim(out["Skirt"], NAVY, SILVER, lambda co: 1.0 if co.z < hem_z + 0.0045 else 0.0)
-    cape = out["Capelet"].data
-    def cape_hem(co):
-        a = math.atan2(co.x, -(co.y + 0.02))
-        front = math.cos(a)
-        hem = 0.700 + 0.042 * smooth(front)
-        return 1.0 if hem + 0.0015 < co.z < hem + 0.012 else 0.0
-    def motif(co):
-        a = math.atan2(co.x, -(co.y + 0.02))
-        front = math.cos(a)
-        hem = 0.700 + 0.042 * smooth(front)
-        h = (co.z - hem) / 0.012                                # 0 at the hem .. 1 at the band top
-        tooth = abs(((a * 24 / math.pi) % 2) - 1)               # a row of points (snow-crystal teeth)
-        return 1.0 if (h < 0.25 or 0.65 < h < 0.8 or (0.25 <= h <= 0.65 and tooth > h * 1.4)) else 0.0
-    paint_trim(out["Capelet"], NAVY, SILVER, cape_hem, motif)
-    def front_edge(co):
-        a = abs(math.atan2(co.x, -(co.y + 0.02)))
-        return 1.0 if a < CAPE_OPEN + 0.035 else 0.0
-    paint_trim(out["Capelet"], NAVY, SILVER, front_edge)
+    cape_embroidery(out["Capelet"])
     for name, ob in out.items():
         if name.startswith("Sleeve"):
             side = name[-1]
