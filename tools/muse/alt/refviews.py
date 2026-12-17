@@ -11,12 +11,14 @@ SEG = {'front': (60, 640), 'side': (740, 1180), 'back': (1290, 1860)}
 YAW = dict(front=0, side=90, back=180)
 
 
-def load(path, bg_tol=60, bg_chroma=12, erode=2):
+def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None):
     """Reference image (float RGB 0..1) and per-view registration + sampling masks.
 
     A pixel is background when it is close to the row background in brightness AND hue. Pale skin is as close to
     the grey backdrop in plain RGB distance (41-66) as noise, but it is warm (R-B ~ +35 vs -5). The mask is not
     hole-filled, so gaps between hair strands stay background.
+    exclude: optional mask image (non-zero = never sample, e.g. handmask.py's hand pixels); like the background it
+    is taken out before the erosion, so its edge is guarded too. Registration is unchanged.
     """
     ref = np.asarray(Image.open(path).convert('RGB')).astype(np.float32) / 255
     rowbg = np.median(ref[:, :20], 1)
@@ -27,6 +29,8 @@ def load(path, bg_tol=60, bg_chroma=12, erode=2):
     rb = (ref[..., 0] - ref[..., 2]) * 255 - (rowbg[:, 0] - rowbg[:, 2])[:, None] * 255
     bglike = (dist < bg_tol) & (np.abs(rb) < bg_chroma)
     strict = fg & ~bglike
+    if exclude is not None:
+        strict &= ~(np.asarray(Image.open(exclude).convert('L')) > 127)
     views = {}
     for k, (x0, x1) in SEG.items():
         m = np.zeros_like(fg)

@@ -6,11 +6,15 @@ Usage: python springboard.py turnaround.png out.jpg settle label=render_dir [lab
          one column per moment of a springcheck.cjs motion script: <key>_side.png above <key>_back.png
        python springboard.py turnaround.png out.jpg grid title subtitle key=caption[,key=caption ...] label=dir ...
          one row per render dir, one column per shot <key>.png (springcheck.cjs shots, e.g. close-ups)
+       python springboard.py turnaround.png out.jpg zoom title subtitle view x0,y0,x1,y1 label=dir ...
+         (A18) the reference and each render dir's <view>.png, registered and aligned as evaluate.py --align, cropped
+         to the box (registered 424x668 frame) at 2x; green = the reference's dark-mask outline
 settle and motion take optional --title=... and --sub=... (default: the A14 captions)
 """
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -62,6 +66,21 @@ elif MODE == 'grid':
         for j, (k, _) in enumerate(keys):
             a = Image.open(f'{src}/{k}.png').convert('RGB').resize((cw, chh), Image.Resampling.LANCZOS)
             im.paste(a, (28 + lw + j * (cw + 10), 146 + i * (chh + 12)))
+elif MODE == 'zoom':
+    title, sub, view, box = sys.argv[4:8]
+    x0, y0, x1, y1 = map(int, box.split(','))
+    cols = [('參考圖', 'ref')] + [tuple(a.split('=', 1)) for a in sys.argv[8:]]
+    ref = ev.imgs(view, 'ref')
+    rm = ev.mask(ref)
+    edge = (rm ^ np.roll(rm, 1, 0)) | (rm ^ np.roll(rm, 1, 1))
+    pw, ph = 2 * (x1 - x0), 2 * (y1 - y0)
+    im, d = board(28 + len(cols) * (pw + 12), 160 + ph, title, sub)
+    for j, (name, src) in enumerate(cols):
+        a = ref.copy() if src == 'ref' else ev.aligned(ref, f'{src}/{view}.png')[0].copy()
+        if src != 'ref':
+            a[edge] = (0, 230, 90)
+        d.text((28 + j * (pw + 12), 112), name, font=font(20), fill='#fff4e5')
+        im.paste(Image.fromarray(a[y0:y1, x0:x1]).resize((pw, ph), Image.Resampling.LANCZOS), (28 + j * (pw + 12), 146))
 else:
     src = sys.argv[4]
     keys = [a.split('=', 1) for a in sys.argv[5:]]

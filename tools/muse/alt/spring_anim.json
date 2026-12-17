@@ -1,0 +1,3 @@
+{"scale":1,"script":[{"reset":true},{"play":"Wave"},{"step":0.8},{"shot":"wave0","yaw":0,"y":0.55,"h":0.45},{"shot":"wave45","yaw":45,"y":0.55,"h":0.45},
+{"reset":true},{"play":"Walk"},{"step":0.4},{"shot":"walk0","yaw":0,"y":0.5,"h":0.5},{"shot":"walk90","yaw":90,"y":0.5,"h":0.5},
+{"reset":true},{"play":"Idle"},{"step":1.0},{"shot":"idle45","yaw":45,"y":0.5,"h":0.5}]}
