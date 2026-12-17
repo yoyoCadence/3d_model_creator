@@ -228,3 +228,52 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A15-Motion.jpg" grid 雙馬尾改�
   "同一段動作腳本（遊戲的 SpringBones，每秒 60 步）　·　鏡頭跟著角色轉" \
   "c1_side=走路 1 秒・側面,c2_side=邊走邊轉身・側面,c2_back=邊走邊轉身・背面,c4_side=奔跑 1 秒・側面,c4_back=奔跑 1 秒・背面,c5_side=煞停・側面" \
   A14="$WORK/motion_A14-Springs" A15="$WORK/motion_A15-Clumps"
+# 16. A18: the hands. The generated hands are a fan of fingers fused into the skirt and a paddle; the v30 hands
+#     (five fingers, nails, skinned to the same joints) replace them (hands.py). The side view has the hands 2.6 cm
+#     further back than the generated body (and the v30 rig on it): armpose.py swings both arms back about the
+#     shoulder by the measured angle (6.1 deg on the reference CPU), in the v30 file and in the fitted body alike.
+#     handmask.py masks the turnaround's hand pixels so the body bake does not paint the reference hands onto the
+#     skirt. Leave-one-out: body, hair, head and neck coloured from front+back only (the A15 leave-one-out above
+#     keeps the all-view body; eval_a18 compares A18 with the same strict leave-one-out of A15).
+$PY $HERE/armpose.py "$REF" "$V30" "$D/fit.glb" "$WORK/a18_v30.glb" "$WORK/a18_fit.glb" \
+  --weights "$WORK/Kurumi-A15-Clumps.glb" --report "$WORK/armpose_a18.json"
+$PY $HERE/handmask.py "$REF" "$WORK/a18_v30.glb" "$WORK/a18_fit.glb" "$WORK/a18_handmask.png"
+for RUN in a15s:"$D/fit.glb":"$V30":0 a18:"$WORK/a18_fit.glb":"$WORK/a18_v30.glb":1; do
+  IFS=: read -r N FIT RIG HANDS <<< "$RUN"
+  for FB in "" _fb; do
+    if [ -z "$FB" ]; then VIEWS=front,side,back; else VIEWS=front,back; fi
+    [ "$N$FB" = a15s ] && continue  # the main A15 is Kurumi-A15-Clumps.glb
+    if [ "$HANDS" = 1 ]; then EX=(--exclude "$WORK/a18_handmask.png"); else EX=(); fi
+    $PY $HERE/reproject.py "$REF" "$FIT" "$RIG" "$WORK/${N}_body$FB.ply" --views $VIEWS ${EX[@]+"${EX[@]}"}
+    $PY $HERE/bake.py "$REF" "$FIT" "$WORK/${N}_body$FB.ply" "$WORK/${N}_body40k$FB.glb" --cut 0.80 --faces 40000 \
+      --views $VIEWS ${EX[@]+"${EX[@]}"}
+    $PY $HERE/hybrid.py "$RIG" "$WORK/${N}_body40k$FB.glb" "$WORK/${N}_pre$FB.glb" --skin --hair "$D/hair30k$FB.glb" \
+      --hair-replaces "$REP" --hair-clearance 0.002
+    $PY $HERE/headcolor.py "$REF" "$WORK/${N}_pre$FB.glb" "$WORK/${N}_a8$FB.glb" --parts hair --views $VIEWS
+    $PY $HERE/neck.py "$REF" "$WORK/${N}_a8$FB.glb" "$WORK/${N}_a13$FB.glb" --views $VIEWS
+    $PY $HERE/springs.py "$WORK/${N}_a13$FB.glb" "$WORK/${N}_a15$FB.glb" --settle --clumps 7
+  done
+done
+for FB in "" _fb; do
+  $PY $HERE/hands.py "$WORK/a18_a15$FB.glb" "$WORK/a18_v30.glb" "$WORK/Kurumi-A18-Hands$FB.glb" --report "$WORK/hands_a18$FB.json"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-A18-Hands$FB.glb" "$WORK/a18_sc$FB" "$SB" $HERE/spring_settled.json
+done
+node $HERE/springcheck.cjs "$WORK/a15s_a15_fb.glb" "$WORK/a15s_sc_fb" "$SB" $HERE/spring_settled.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a18.json" --align A15="$WORK/a15_sc_settled" A18="$WORK/a18_sc" \
+  A15_front_back="$WORK/a15s_sc_fb" A18_front_back="$WORK/a18_sc_fb"
+for M in A15-Clumps A18-Hands; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/hands_$M" "$SB" $HERE/spring_hands.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/views_$M" "$SB" $HERE/spring_views.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/anim_$M" "$SB" $HERE/spring_anim.json
+done
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Side.jpg" zoom 手的前後位置：側面對照 \
+  "對位後的評分畫面（evaluate.py --align）　·　綠線＝參考圖深色遮罩的輪廓" profilebody 120,220,330,410 \
+  A15="$WORK/a15_sc_settled" A18="$WORK/a18_sc"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Hands.jpg" grid 手：換成 v30 的手 "SpringBones 跑 5 秒後的近景" \
+  "L0=左手 正面,L45=左手 45°,L90=左手 側面,L135=左手 後 45°,R0=右手 正面,R-45=右手 45°,R-90=右手 側面" \
+  A15="$WORK/hands_A15-Clumps" A18="$WORK/hands_A18-Hands"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Skirt.jpg" grid 手旁邊的裙子 "spring_views.json 的裙子近景" \
+  "s0=0°,s45=45°,s90=90°,s135=135°,s180=180°" A15="$WORK/views_A15-Clumps" A18="$WORK/views_A18-Hands"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Motion.jpg" grid 動作：手跟著 v30 的動畫走 "spring_anim.json" \
+  "wave0=Wave 正面,wave45=Wave 45°,walk0=Walk 正面,walk90=Walk 側面,idle45=Idle 45°" \
+  A15="$WORK/anim_A15-Clumps" A18="$WORK/anim_A18-Hands"

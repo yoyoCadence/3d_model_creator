@@ -25,10 +25,12 @@ window.step=(sec,o={})=>{const dt=1/60;for(let i=0;i<Math.round(sec*60);i++){
  root.updateMatrixWorld(true)}
 window.reset=()=>{mixer.stopAllAction();action=null;root.position.set(0,0,0);root.rotation.set(0,0,0);mixer.setTime(0)
  root.updateMatrixWorld(true);springs.reset()}
-// camera relative to the character: yaw in degrees from its front, ortho half-height h, looking at height y
-window.draw=(a,y,h)=>{const cam=new T.OrthographicCamera(-h*8/9,h*8/9,h,-h,.01,10)
- const p=root.position,s=model.scale.x;a=a*Math.PI/180+root.rotation.y
- cam.position.set(p.x+3*Math.sin(a),y*s,p.z+3*Math.cos(a));cam.lookAt(p.x,y*s,p.z);r.render(root,cam)}
+// camera relative to the character: yaw in degrees from its front, ortho half-height h, looking at height y and at
+// (x, z) in the character frame: +X its left, +Z its front (0, 0 = the centre line)
+window.draw=(a,y,h,x=0,z=0)=>{const cam=new T.OrthographicCamera(-h*8/9,h*8/9,h,-h,.01,10)
+ const p=root.position,s=model.scale.x,ry=root.rotation.y;a=a*Math.PI/180+ry
+ const tx=p.x+(x*Math.cos(ry)+z*Math.sin(ry))*s,tz=p.z+(z*Math.cos(ry)-x*Math.sin(ry))*s
+ cam.position.set(tx+3*Math.sin(a),y*s,tz+3*Math.cos(a));cam.lookAt(tx,y*s,tz);r.render(root,cam)}
 // skinned positions in the character frame (root transform removed, model scale divided out)
 window.dump=(name,every=1)=>{let m;const ns=[name,T.PropertyBinding.sanitizeNodeName(name)]
  model.traverse(o=>{if(o.isSkinnedMesh&&(ns.includes(o.name)||ns.includes(o.parent?.name)))m=m||o})

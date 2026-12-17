@@ -2,6 +2,7 @@
 
 Works in the normalized frame (feet y=0, height 1, facing +Z) of to_glb.py output.
 Usage: python reproject.py turnaround.png a1_model.glb v30.glb out_body.ply [--cut .83] [--head-occludes] [--views front,back]
+       [--exclude handmask.png]
 
 Why: project.py fills small holes in the figure mask, so the grey backdrop seen between hair strands counts as
 figure and smears onto the shoulders. Here the mask is not hole-filled, and a pixel is background when it is close
@@ -37,12 +38,13 @@ ap.add_argument('--bg-chroma', type=float, default=12, help='max (R-B) differenc
 ap.add_argument('--ss', type=int, default=2)
 ap.add_argument('--views', default='front,side,back', help='colour from these views only (leave-one-out checks)')
 ap.add_argument('--head-occludes', action='store_true', help='also treat the v30 head as an occluder (off: v30 tails do not match the reference)')
+ap.add_argument('--exclude', default=None, help='mask PNG of reference pixels never sampled (handmask.py, A18)')
 args = ap.parse_args()
 HEAD = {'Curved crimson eye', 'Sculpted skull and jaw', 'Outer ear', 'Articulated eyelids', 'Rounded scalp hair.001',
         'Forelock 00', 'Tail 00', 'Contoured velvet headpiece.001'}
 
 # ---------- reference ----------
-ref, views = refviews.load(args.ref, args.bg_tol, args.bg_chroma, args.erode)
+ref, views = refviews.load(args.ref, args.bg_tol, args.bg_chroma, args.erode, args.exclude)
 views = {k: views[k] for k in args.views.split(',')}
 
 # ---------- geometry ----------
