@@ -1,0 +1,11 @@
+{"scale":1,"script":[
+ {"reset":true},
+ {"step":5},
+ {"shot":"full"},
+ {"shot":"rear","yaw":180},
+ {"shot":"profilebody","yaw":90},
+ {"shot":"tside","yaw":90,"y":0.74,"h":0.2},
+ {"shot":"tback","yaw":180,"y":0.74,"h":0.2},
+ {"shot":"tfront","yaw":0,"y":0.74,"h":0.2},
+ {"shot":"tq","yaw":135,"y":0.74,"h":0.2},
+ {"shot":"tql","yaw":-120,"y":0.8,"h":0.16}]}

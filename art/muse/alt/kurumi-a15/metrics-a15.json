@@ -1,0 +1,405 @@
+{
+ "note": "A15: the twin tails of A14 below the root rebuilt as 7 clumps + core (springs.py --clumps 7, clumps.py). Scores: plain unlit render (springs.js) after 5 s of SpringBones, views full/rear/profilebody (front/back/side). Lengths in model units (height 1).",
+ "clumps": {
+  "R": {
+   "g_top": 0.48,
+   "g_cut": 0.45,
+   "vertices": 3553,
+   "triangles": 6288,
+   "stations": 53,
+   "weights": "arc"
+  },
+  "L": {
+   "g_top": 0.15,
+   "g_cut": 0.12,
+   "vertices": 1276,
+   "triangles": 2240,
+   "stations": 19,
+   "weights": "arc"
+  }
+ },
+ "hair": {
+  "removed_vertices": 16213,
+  "stray_pieces_removed": 1,
+  "A14": {
+   "A1 hair": {
+    "triangles": 29999,
+    "vertices": 26378
+   }
+  },
+  "A15": {
+   "A1 hair": {
+    "triangles": 12415,
+    "vertices": 10165
+   },
+   "A15 tail clumps": {
+    "triangles": 8528,
+    "vertices": 4829,
+    "texture_png_bytes": 84727
+   }
+  },
+  "model_triangles": {
+   "A14": 128263,
+   "A15": 119207
+  },
+  "glb_bytes": {
+   "A14": 10003908,
+   "A15": 9389484
+  }
+ },
+ "scores_plain": {
+  "A14": {
+   "outerMAE_upper": [
+    4.664,
+    3.82,
+    3.975
+   ],
+   "darkIoU_upper": [
+    0.8653,
+    0.8672,
+    0.8021
+   ],
+   "deltaE_mean": [
+    7.42,
+    6.25,
+    12.36
+   ],
+   "SSIM": [
+    0.838,
+    0.8442,
+    0.7901
+   ],
+   "deltaE_head": [
+    13.7,
+    8.39,
+    15.95
+   ]
+  },
+  "A15": {
+   "outerMAE_upper": [
+    4.774,
+    3.463,
+    4.403
+   ],
+   "darkIoU_upper": [
+    0.859,
+    0.8723,
+    0.7983
+   ],
+   "deltaE_mean": [
+    7.65,
+    6.41,
+    12.22
+   ],
+   "SSIM": [
+    0.8302,
+    0.8399,
+    0.7948
+   ],
+   "deltaE_head": [
+    14.17,
+    8.86,
+    16.02
+   ]
+  }
+ },
+ "leave_one_out": {
+  "note": "colours from front+back only (A13 _fb); the side view is unseen",
+  "A14": {
+   "outerMAE_upper": [
+    4.627,
+    3.776,
+    3.973
+   ],
+   "darkIoU_upper": [
+    0.8659,
+    0.8672,
+    0.7995
+   ],
+   "deltaE_mean": [
+    7.28,
+    6.19,
+    13.5
+   ],
+   "SSIM": [
+    0.8398,
+    0.8452,
+    0.7907
+   ],
+   "deltaE_head": [
+    13.07,
+    8.15,
+    20.79
+   ]
+  },
+  "A15": {
+   "outerMAE_upper": [
+    4.774,
+    3.445,
+    4.399
+   ],
+   "darkIoU_upper": [
+    0.8588,
+    0.8723,
+    0.7956
+   ],
+   "deltaE_mean": [
+    7.5,
+    6.39,
+    13.27
+   ],
+   "SSIM": [
+    0.8318,
+    0.8404,
+    0.7931
+   ],
+   "deltaE_head": [
+    13.53,
+    8.61,
+    20.55
+   ]
+  }
+ },
+ "tail_mean_colour_srgb": {
+  "note": "registered front/rear renders, outer 90 px columns, rows 60-300, dark pixels of both",
+  "front": {
+   "reference": [
+    89.5,
+    67.2,
+    72.9
+   ],
+   "A14": [
+    86.6,
+    63.9,
+    69.3
+   ],
+   "A15": [
+    89.0,
+    65.5,
+    71.1
+   ],
+   "lock_shading_not_normalised": [
+    80.6,
+    59.4,
+    64.4
+   ],
+   "no_shading": [
+    94.7,
+    69.8,
+    75.8
+   ]
+  },
+  "rear": {
+   "reference": [
+    89.0,
+    64.2,
+    69.8
+   ],
+   "A14": [
+    90.5,
+    65.4,
+    70.9
+   ],
+   "A15": [
+    87.5,
+    64.1,
+    69.5
+   ],
+   "lock_shading_not_normalised": [
+    78.8,
+    57.6,
+    62.4
+   ],
+   "no_shading": [
+    92.2,
+    67.6,
+    73.4
+   ]
+  }
+ },
+ "motion": {
+  "note": "spring_check.json script, springstats.py --min-edge 0.001 (edges under 1 mm at rest skipped); tip motion is the same bone motion as A14",
+  "A14": {
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.309,
+     "max": 1.93,
+     "over_1_5x": 127
+    },
+    "turn": {
+     "p99": 1.43,
+     "max": 2.15,
+     "over_1_5x": 408
+    },
+    "stop": {
+     "p99": 1.139,
+     "max": 1.39,
+     "over_1_5x": 0
+    },
+    "run": {
+     "p99": 1.403,
+     "max": 2.08,
+     "over_1_5x": 374
+    }
+   },
+   "min_tail_body_distance": 0.0529
+  },
+  "A15": {
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.253,
+     "max": 1.61,
+     "over_1_5x": 12
+    },
+    "turn": {
+     "p99": 1.33,
+     "max": 1.84,
+     "over_1_5x": 47
+    },
+    "stop": {
+     "p99": 1.106,
+     "max": 1.71,
+     "over_1_5x": 5
+    },
+    "run": {
+     "p99": 1.309,
+     "max": 1.72,
+     "over_1_5x": 42
+    }
+   },
+   "min_tail_body_distance": 0.0638
+  },
+  "steps": {
+   "equal_g_stations_geodesic_weights": {
+    "edge_stretch": {
+     "walk": {
+      "p99": 1.255,
+      "max": 1.82,
+      "over_1_5x": 21
+     },
+     "turn": {
+      "p99": 1.337,
+      "max": 2.4,
+      "over_1_5x": 69
+     },
+     "stop": {
+      "p99": 1.21,
+      "max": 3.15,
+      "over_1_5x": 80
+     },
+     "run": {
+      "p99": 1.317,
+      "max": 2.04,
+      "over_1_5x": 55
+     }
+    },
+    "min_tail_body_distance": 0.0622
+   },
+   "arc_stations_geodesic_weights": {
+    "edge_stretch": {
+     "walk": {
+      "p99": 1.255,
+      "max": 1.75,
+      "over_1_5x": 15
+     },
+     "turn": {
+      "p99": 1.343,
+      "max": 1.85,
+      "over_1_5x": 60
+     },
+     "stop": {
+      "p99": 1.187,
+      "max": 2.75,
+      "over_1_5x": 65
+     },
+     "run": {
+      "p99": 1.317,
+      "max": 1.8,
+      "over_1_5x": 49
+     }
+    },
+    "min_tail_body_distance": 0.0638
+   },
+   "arc_stations_arc_weights": {
+    "edge_stretch": {
+     "walk": {
+      "p99": 1.253,
+      "max": 1.61,
+      "over_1_5x": 12
+     },
+     "turn": {
+      "p99": 1.333,
+      "max": 1.84,
+      "over_1_5x": 51
+     },
+     "stop": {
+      "p99": 1.106,
+      "max": 1.71,
+      "over_1_5x": 5
+     },
+     "run": {
+      "p99": 1.311,
+      "max": 1.72,
+      "over_1_5x": 43
+     }
+    },
+    "min_tail_body_distance": 0.0638
+   }
+  }
+ },
+ "variants": {
+  "note": "outerMAE_upper front/rear/side while tuning (plain render, settled); A14 = 4.66/3.82/3.98",
+  "fixed_angle_placement": [
+   4.813,
+   3.588,
+   4.523
+  ],
+  "arc_length_placement": [
+   4.813,
+   3.581,
+   4.574
+  ],
+  "clumps_start_nearer_root_rmax_0.06": [
+   4.942,
+   3.489,
+   4.689
+  ],
+  "K9": [
+   5.034,
+   3.442,
+   4.728
+  ],
+  "no_twist": [
+   4.797,
+   3.389,
+   4.883
+  ],
+  "envelope_p95_taper_0.25": [
+   4.813,
+   3.581,
+   4.574
+  ],
+  "envelope_max_taper_0.12": [
+   4.657,
+   3.488,
+   4.465
+  ],
+  "longer_tip_spread_0.25_K7": [
+   5.127,
+   3.61,
+   4.336
+  ],
+  "longer_tip_spread_0.25_K9": [
+   5.251,
+   3.701,
+   4.528
+  ],
+  "final": [
+   4.774,
+   3.463,
+   4.403
+  ]
+ },
+ "validator": "Khronos glTF Validator 2.0.0-dev.3.10: 0 errors, 0 warnings, 0 infos, 0 hints",
+ "rebuild": "run.sh step 15: springs.py --settle --clumps 7 on kurumi-a13/Kurumi-A13-Seed1.glb gives this GLB byte for byte; two runs are identical; springs.py without --clumps still gives kurumi-a14/Kurumi-A14-Springs.glb byte for byte"
+}

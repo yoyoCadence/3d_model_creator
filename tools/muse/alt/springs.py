@@ -2,6 +2,7 @@
 
 Usage: python springs.py in.glb out.glb [--mesh "A1 hair"] [--skull "Sculpted skull and jaw"] [--parent head]
        [--root 2.0] [--bone 0.16] [--band 0.6] [--preset hair] [--settle] [--report r.json]
+       [--clumps K [--clump-rmax 0.06] [--clump-overlap 0.03]]
 
 The A1 hair is one rigid shell on the head bone. Here each tail gets a chain spring_<preset>Tail<R|L>_0 .. _<n-1>
 closed by spring_<preset>Tail<R|L>_end, parented to the head, so the game and the comparison page (viewer.js
@@ -22,8 +23,14 @@ SpringBones; the name picks the preset) swing it without any code change:
   settled pose: simulated, the tails hang as modelled; a renderer without springs (or Blender, which takes the
   bind pose as rest) shows them lifted by the reported static_lift.
 Chain bones have no animation channels; the other bones, meshes and clips are unchanged.
+
+A15 (--clumps K): each tail below the point where its g bands stop being tail rings (--clump-rmax) is rebuilt as K
+clumps (clumps.py) in a new mesh 'A15 tail clumps' on the same skin; the original tail faces below that point
+minus --clump-overlap are removed (the overlap hides the joint under the kept root hair). The clump weights use the
+same hat functions, with the chain parameter linear in arc length between the joints (clumps.chain_param).
 """
 import argparse
+import io
 import json
 import struct
 
@@ -31,6 +38,8 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
+
+import clumps as clumps_mod
 
 ap = argparse.ArgumentParser()
 ap.add_argument('glb')
@@ -43,6 +52,9 @@ ap.add_argument('--bone', type=float, default=0.16, help='target bone length (mo
 ap.add_argument('--band', type=float, default=0.6, help='joint = centroid of vertices within this many steps')
 ap.add_argument('--preset', default='hair', help='viewer.js spring preset (bone name prefix)')
 ap.add_argument('--settle', action='store_true', help='lift the rest pose so the chains settle as modelled')
+ap.add_argument('--clumps', type=int, default=0, help='A15: rebuild each tail below the root as this many clumps')
+ap.add_argument('--clump-rmax', type=float, default=0.06, help='clumps start where the tail ring gets this wide')
+ap.add_argument('--clump-overlap', type=float, default=0.03, help='geodesic overlap with the kept root hair')
 ap.add_argument('--report', default=None)
 args = ap.parse_args()
 
@@ -72,9 +84,12 @@ def add(arr, target=None, kind=None):
         bv['target'] = target
     d['bufferViews'].append(bv)
     buf.extend(arr.tobytes())
-    ct = {np.dtype('<f4'): 5126, np.dtype('<u2'): 5123, np.dtype('u1'): 5121}[arr.dtype]
+    ct = {np.dtype('<f4'): 5126, np.dtype('<u4'): 5125, np.dtype('<u2'): 5123, np.dtype('u1'): 5121}[arr.dtype]
     acc = dict(bufferView=len(d['bufferViews']) - 1, componentType=ct, count=len(arr),
                type=kind or ('SCALAR' if arr.ndim == 1 else f'VEC{arr.shape[1]}'))
+    if kind == 'POSITION':
+        acc['type'] = 'VEC3'
+        acc['min'], acc['max'] = arr.min(0).tolist(), arr.max(0).tolist()
     d['accessors'].append(acc)
     return len(d['accessors']) - 1
 
@@ -241,6 +256,19 @@ for idx in new_joints:
 skin['inverseBindMatrices'] = add(ibm.transpose(0, 2, 1).reshape(-1, 16).astype('<f4'), None, 'MAT4')
 
 # weights on the hair: head as bone -1, hats per chain bone (spring_weights in blender/build_character.py)
+
+
+def hat_weights(sv, ch):
+    ws = {hj: max(0.0, 1 - abs(sv + 0.5))}
+    for k in range(ch['n']):
+        w = 1.0 if (k == ch['n'] - 1 and sv > ch['n'] - 0.5) else max(0.0, 1 - abs(sv - (k + 0.5)))
+        if w > 0:
+            ws[ch['bones'][k]] = w
+    ws = sorted(((w, j) for j, w in ws.items() if w > 1e-4), reverse=True)[:4]
+    tot = sum(w for w, _ in ws)
+    return [(j, w / tot) for w, j in ws]
+
+
 Wt = np.zeros((nw, 4))
 Jt = np.zeros((nw, 4), int)
 Jt[:, 0] = hj
@@ -253,21 +281,120 @@ for ch in chains:
     use = (s > -1) & (s > best)
     best[use] = s[use]
     for v in np.where(use)[0]:
-        sv = s[v]
-        ws = {hj: max(0.0, 1 - abs(sv + 0.5))}
-        for k in range(ch['n']):
-            w = 1.0 if (k == ch['n'] - 1 and sv > ch['n'] - 0.5) else max(0.0, 1 - abs(sv - (k + 0.5)))
-            if w > 0:
-                ws[ch['bones'][k]] = w
-        ws = sorted(((w, j) for j, w in ws.items() if w > 1e-4), reverse=True)[:4]
-        tot = sum(w for w, _ in ws)
         Jt[v], Wt[v] = 0, 0
-        for i, (w, j) in enumerate(ws):
-            Jt[v, i], Wt[v, i] = j, w / tot
+        for i, (j, w) in enumerate(hat_weights(s[v], ch)):
+            Jt[v, i], Wt[v, i] = j, w
         moving[v] = Jt[v, 0] != hj or Wt[v, 0] < 1
 dt = 'u1' if len(joints) < 256 else '<u2'
-prim['attributes']['JOINTS_0'] = add(Jt[inv].astype(dt), 34962)
-prim['attributes']['WEIGHTS_0'] = add(Wt[inv].astype('<f4'), 34962)
+if not args.clumps:
+    prim['attributes']['JOINTS_0'] = add(Jt[inv].astype(dt), 34962)
+    prim['attributes']['WEIGHTS_0'] = add(Wt[inv].astype('<f4'), 34962)
+else:
+    # A15: each tail below g_top is rebuilt as clumps (clumps.py); the original tail faces below the overlap go
+    from PIL import Image
+    mat = d['materials'][prim['material']]
+    tex = d['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]
+    iv = d['bufferViews'][d['images'][tex['source']]['bufferView']]
+    img = np.asarray(Image.open(io.BytesIO(bytes(buf[iv.get('byteOffset', 0):iv.get('byteOffset', 0) + iv['byteLength']])))
+                     .convert('RGB')) / 255
+    UVh = read(prim['attributes']['TEXCOORD_0'])
+    ih, iw = img.shape[:2]
+    colw = np.zeros((nw, 3))
+    colw[inv] = img[np.clip((UVh[:, 1] % 1) * ih, 0, ih - 1).astype(int), np.clip((UVh[:, 0] % 1) * iw, 0, iw - 1).astype(int)]
+    removed = np.zeros(nw, bool)
+    parts = []
+    for ch in chains:
+        g_top = clumps_mod.top(Hw, ch['g'], ch['g_root'], args.clump_rmax)
+        cl = clumps_mod.build(Hw, ch['g'], g_top, colw, K=args.clumps)
+        cut = g_top - args.clump_overlap
+        removed |= (ch['g'] < cut) | (cl['member'] & (cl['g_station'] < cut))
+        parts.append((ch, cl))
+        report[ch['tag']]['clumps'] = dict(g_top=round(g_top, 4), g_cut=round(cut, 4), vertices=len(cl['P']),
+                                           triangles=len(cl['F']), stations=len(cl['stations']['g']))
+        print(ch['tag'], 'clumps from g %.3f (root %.3f), cut below %.3f: %d vertices, %d triangles'
+              % (g_top, ch['g_root'], cut, len(cl['P']), len(cl['F'])))
+    # kept hair: faces with at least one vertex outside the removed tail; detached pieces left over from the tail
+    # (mostly on the chains, not on the head) go too, or they float beside the clumps
+    keep_f = ~removed[inv[HF]].all(1)
+    on_chain = 1 - (Wt * (Jt == hj)).sum(1)
+    ek = inv[HF[keep_f]]
+    ek = np.r_[ek[:, [0, 1]], ek[:, [1, 2]], ek[:, [2, 0]]]
+    lab = connected_components(sp.coo_matrix((np.ones(len(ek)), (ek[:, 0], ek[:, 1])), shape=(nw, nw)), directed=False)[1]
+    used = np.unique(inv[HF[keep_f]])
+    big = np.bincount(lab[used]).argmax()
+    stray = [c for c in np.unique(lab[used]) if c != big and on_chain[used[lab[used] == c]].mean() > 0.5]
+    keep_f &= ~np.isin(lab[inv[HF[:, 0]]], stray)
+    report['clump_stray_pieces'] = len(stray)
+    kv = np.unique(HF[keep_f])
+    remap = np.full(len(H), -1)
+    remap[kv] = np.arange(len(kv))
+    for k, acc in list(prim['attributes'].items()):
+        if k in ('JOINTS_0', 'WEIGHTS_0'):
+            continue
+        a_ = read(acc)[kv]
+        prim['attributes'][k] = add(a_.astype('<f4'), 34962, 'POSITION' if k == 'POSITION' else None)
+    prim['attributes']['JOINTS_0'] = add(Jt[inv][kv].astype(dt), 34962)
+    prim['attributes']['WEIGHTS_0'] = add(Wt[inv][kv].astype('<f4'), 34962)
+    prim['indices'] = add(remap[HF[keep_f]].astype('<u4').ravel(), 34963)
+    report['clump_removed_vertices'] = int(len(H) - len(kv))
+    # clumps: one primitive of the hair mesh, its own small texture
+    P_, N_, UV_, F_, J_, W_, tiles = [], [], [], [], [], [], []
+    for ch, cl in parts:
+        sv = clumps_mod.chain_param(cl['A'], cl['stations'], ch['pts'])
+        report[ch['tag']]['clumps']['weights'] = 'arc' if sv is not None else 'geodesic'
+        if sv is None:  # joints out of order along the clump centreline: fall back to the geodesic parameter
+            sv = (ch['g_root'] - cl['G']) / ch['step']
+        Jc = np.zeros((len(sv), 4), int)
+        Wc = np.zeros((len(sv), 4))
+        for v, x in enumerate(sv):
+            for i, (j, w) in enumerate(hat_weights(x, ch)):
+                Jc[v, i], Wc[v, i] = j, w
+        F_.append(cl['F'] + sum(len(p) for p in P_))
+        P_.append(cl['P'])
+        N_.append(cl['N'])
+        UV_.append(cl['UV'])
+        J_.append(Jc)
+        W_.append(Wc)
+        tiles.append(cl['tex'])
+    # tiles side by side: rescale each part's u into its own column block
+    widths = [t.shape[1] for t in tiles]
+    x0 = np.cumsum([0] + widths)
+    hmax = max(t.shape[0] for t in tiles)
+    atlas = np.zeros((hmax, x0[-1], 3), np.uint8)
+    for i, t in enumerate(tiles):
+        atlas[:, x0[i]:x0[i + 1]] = np.asarray(Image.fromarray(t).resize((t.shape[1], hmax), Image.BILINEAR))
+        UV_[i] = np.c_[(x0[i] + UV_[i][:, 0] * widths[i]) / x0[-1], UV_[i][:, 1]]
+    png = io.BytesIO()
+    Image.fromarray(atlas).save(png, 'PNG', optimize=True)
+    buf.extend(bytes(-len(buf) % 4))
+    d['bufferViews'].append(dict(buffer=0, byteOffset=len(buf), byteLength=len(png.getvalue())))
+    buf.extend(png.getvalue())
+    d['images'].append(dict(name='A15 tail clumps', mimeType='image/png', bufferView=len(d['bufferViews']) - 1))
+    t2 = dict(source=len(d['images']) - 1)
+    if 'sampler' in tex:
+        t2['sampler'] = tex['sampler']
+    d['textures'].append(t2)
+    m2 = json.loads(json.dumps(mat))
+    m2['name'] = 'A15 tail clumps'
+    m2['pbrMetallicRoughness']['baseColorTexture'] = dict(index=len(d['textures']) - 1)
+    d['materials'].append(m2)
+    cp = dict(attributes=dict(POSITION=add(np.vstack(P_).astype('<f4'), 34962, 'POSITION'),
+                              NORMAL=add(np.vstack(N_).astype('<f4'), 34962),
+                              TEXCOORD_0=add(np.vstack(UV_).astype('<f4'), 34962),
+                              JOINTS_0=add(np.vstack(J_).astype(dt), 34962),
+                              WEIGHTS_0=add(np.vstack(W_).astype('<f4'), 34962)),
+              indices=add(np.vstack(F_).astype('<u4').ravel(), 34963), material=len(d['materials']) - 1)
+    if 'mode' in prim:
+        cp['mode'] = prim['mode']
+    # its own mesh and node next to the hair node, on the same skin
+    d['meshes'].append(dict(name='A15 tail clumps', primitives=[cp]))
+    mi = next(i for i, me in enumerate(d['meshes']) if me['name'] == args.mesh)
+    hn = next(i for i, n in enumerate(d['nodes']) if n.get('mesh') == mi)
+    d['nodes'].append(dict(name='A15 tail clumps', mesh=len(d['meshes']) - 1, skin=d['nodes'][hn]['skin']))
+    if hn in parent_of:
+        d['nodes'][parent_of[hn]]['children'].append(len(d['nodes']) - 1)
+    else:
+        next(sc for sc in d['scenes'] if hn in sc['nodes'])['nodes'].append(len(d['nodes']) - 1)
 report['moving_vertices'] = int(moving[inv].sum())
 report['hair_vertices'] = len(H)
 print('hair vertices on the chains %d of %d; joints %d -> %d' % (moving[inv].sum(), len(H), len(joints) - len(new_joints),
