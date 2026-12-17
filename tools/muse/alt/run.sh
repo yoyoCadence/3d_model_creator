@@ -277,3 +277,23 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Skirt.jpg" grid 手旁邊的�
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A18-Motion.jpg" grid 動作：手跟著 v30 的動畫走 "spring_anim.json" \
   "wave0=Wave 正面,wave45=Wave 45°,walk0=Walk 正面,walk90=Walk 側面,idle45=Idle 45°" \
   A15="$WORK/anim_A15-Clumps" A18="$WORK/anim_A18-Hands"
+# 17. A19: the v30 hands take the skin colour of the turnaround's hands (handcolor.py: CIELAB mean of the step 16 mask
+#     pixels; lightness shifted, a*/b* scaled about neutral, the v30 shading kept). Leave-one-out: target from the
+#     front and back only. Scores add the hand-region dE (evaluate.py --hands).
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/Kurumi-A18-Hands.glb" "$WORK/Kurumi-A19-HandColor.glb" \
+  --report "$WORK/handcolor_a19.json"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/Kurumi-A18-Hands_fb.glb" "$WORK/Kurumi-A19-HandColor_fb.glb" \
+  --views front,back --report "$WORK/handcolor_a19_fb.json"
+for FB in "" _fb; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-A19-HandColor$FB.glb" "$WORK/a19_sc$FB" "$SB" $HERE/spring_settled.json
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A19-HandColor.glb" "$WORK/hands_A19-HandColor" "$SB" $HERE/spring_hands.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a19.json" --align --hands A15="$WORK/a15_sc_settled" A18="$WORK/a18_sc" \
+  A19="$WORK/a19_sc" A15_front_back="$WORK/a15s_sc_fb" A18_front_back="$WORK/a18_sc_fb" A19_front_back="$WORK/a19_sc_fb"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A19-Hands.jpg" grid 手的顏色：v30 的手改成參考圖的膚色 "SpringBones 跑 5 秒後的近景" \
+  "L0=左手 正面,L45=左手 45°,L90=左手 側面,L135=左手 後 45°,R0=右手 正面,R-45=右手 45°,R-90=右手 側面" \
+  A18="$WORK/hands_A18-Hands" A19="$WORK/hands_A19-HandColor"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A19-Side.jpg" zoom 側面：和參考圖的手對照 "對位後的評分畫面" profilebody \
+  120,250,330,400 A18="$WORK/a18_sc" A19="$WORK/a19_sc"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A19-Front.jpg" zoom 正面：和參考圖的手對照 "對位後的評分畫面" full \
+  300,250,410,370 A18="$WORK/a18_sc" A19="$WORK/a19_sc"

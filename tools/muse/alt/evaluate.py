@@ -1,7 +1,7 @@
 """Score candidate renders against the turnaround with the v30 audit code (register/ext/mask copied verbatim)
 plus full-figure and colour metrics.
 
-Usage: python evaluate.py turnaround.png out.json [--align] name=render_dir [name=render_dir ...]
+Usage: python evaluate.py turnaround.png out.json [--align [--hands]] name=render_dir [name=render_dir ...]
 Each render_dir holds full.png, rear.png, profilebody.png (640x720 ortho, as in v30 photos.py).
 
 --align (A17) also scores each view after shifting the v30 crop window sideways by the whole-pixel offset dx
@@ -10,6 +10,10 @@ default scores, which stay unchanged. The v30 register() centres the crop on the
 it, so a mesh change can move the crop by 1 px, and on the A-series side view it is 3-4 px off; dE moves about 1 per
 pixel there. Alignment uses the silhouette only, never colour. Only x is searched: the vertical placement comes from
 the head-to-sole extent, and there the IoU is flat (1e-4 per px) while dE still moves by 1 per px.
+
+--hands (A19, with --align) adds "hands" to the aligned scores: the mean dE over the pixels of rows 260-420 (the hands
+hang there; the face and the thighs do not) that are skin-like (bright and warm) in both the reference and the render,
+with the pixel count. It measures the colour of the hands where they overlap the drawn ones, not their shape.
 """
 import json
 import sys
@@ -81,6 +85,18 @@ def scores(ref, im):
     return out
 
 
+def skin(im):
+    f = im.astype(np.float64) / 255
+    return (f @ [0.299, 0.587, 0.114] > 0.55) & (f[..., 0] - f[..., 2] > 0.04)
+
+
+def hands(ref, im, rows=(260, 420)):
+    both = skin(ref) & skin(im)
+    both[:rows[0]] = both[rows[1]:] = False
+    d = np.linalg.norm(rgb2lab(ref / 255.) - rgb2lab(im / 255.), axis=2)[both]
+    return dict(px=int(both.sum()), deltaE=round(float(d.mean()), 2) if len(d) else None)
+
+
 def aligned(ref, path, rx=6, ry=0):
     """register() as above, then the whole-pixel shift of the crop window that maximises dark-mask IoU with ref."""
     a = Image.open(path).convert('RGB')
@@ -110,8 +126,9 @@ def aligned(ref, path, rx=6, ry=0):
 
 if __name__ == '__main__':
     ALIGN = '--align' in sys.argv
+    HANDS = '--hands' in sys.argv
     result = {}
-    for arg in [a for a in sys.argv[3:] if a != '--align']:
+    for arg in [a for a in sys.argv[3:] if a not in ('--align', '--hands')]:
         name, folder = arg.split('=')
         result[name] = {}
         for k in ('full', 'rear', 'profilebody'):
@@ -121,5 +138,7 @@ if __name__ == '__main__':
             if ALIGN:
                 im, shift = aligned(ref, f'{folder}/{k}.png')
                 result[name][k]['aligned'] = dict(scores(ref, im), shift=shift)
+                if HANDS:
+                    result[name][k]['aligned']['hands'] = hands(ref, im)
         print(name, json.dumps(result[name]))
     json.dump(result, open(sys.argv[2], 'w'), indent=1)
