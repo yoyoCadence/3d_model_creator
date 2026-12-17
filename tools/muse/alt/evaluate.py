@@ -1,8 +1,15 @@
 """Score candidate renders against the turnaround with the v30 audit code (register/ext/mask copied verbatim)
 plus full-figure and colour metrics.
 
-Usage: python evaluate.py turnaround.png out.json name=render_dir [name=render_dir ...]
+Usage: python evaluate.py turnaround.png out.json [--align] name=render_dir [name=render_dir ...]
 Each render_dir holds full.png, rear.png, profilebody.png (640x720 ortho, as in v30 photos.py).
+
+--align (A17) also scores each view after shifting the v30 crop window sideways by the whole-pixel offset dx
+(within +-6 px) that maximises the dark-mask IoU with the reference; the result goes under "aligned" next to the
+default scores, which stay unchanged. The v30 register() centres the crop on the extent of the boot rows and rounds
+it, so a mesh change can move the crop by 1 px, and on the A-series side view it is 3-4 px off; dE moves about 1 per
+pixel there. Alignment uses the silhouette only, never colour. Only x is searched: the vertical placement comes from
+the head-to-sole extent, and there the IoU is flat (1e-4 per px) while dE still moves by 1 per px.
 """
 import json
 import sys
@@ -74,14 +81,45 @@ def scores(ref, im):
     return out
 
 
+def aligned(ref, path, rx=6, ry=0):
+    """register() as above, then the whole-pixel shift of the crop window that maximises dark-mask IoU with ref."""
+    a = Image.open(path).convert('RGB')
+    y, x = np.where(mask(a)); scale = 652 / (y.max() - y.min())
+    a = a.resize((round(a.width * scale), round(a.height * scale)), Image.Resampling.LANCZOS)
+    big = np.array(a)
+    cy0 = round(y.min() * scale) - 7
+
+    def rows(cy):
+        im = big[max(0, cy):cy + 668]
+        if cy < 0:
+            im = np.concatenate([np.repeat(im[:1], -cy, 0), im])
+        return im
+
+    cx0 = round(center(mask(rows(cy0))))
+    rm = mask(ref)
+    best = None
+    shifts = sorted(((dx, dy) for dx in range(-rx, rx + 1) for dy in range(-ry, ry + 1)), key=lambda s: abs(s[0]) + abs(s[1]))
+    for dx, dy in shifts:
+        im = rows(cy0 + dy)[:, cx0 + dx - 212:cx0 + dx + 212]
+        pm = mask(im)
+        iou = (rm & pm).sum() / (rm | pm).sum()
+        if best is None or iou > best[0]:
+            best = (iou, dx, dy, im)
+    return best[3], [best[1], best[2]]
+
+
 if __name__ == '__main__':
+    ALIGN = '--align' in sys.argv
     result = {}
-    for arg in sys.argv[3:]:
+    for arg in [a for a in sys.argv[3:] if a != '--align']:
         name, folder = arg.split('=')
         result[name] = {}
         for k in ('full', 'rear', 'profilebody'):
             ref, im = imgs(k, 'ref'), imgs(k, folder)
             result[name][k] = scores(ref, im)
             Image.fromarray(np.hstack([ref, im])).save(f'{folder}/registered_{k}.png')
+            if ALIGN:
+                im, shift = aligned(ref, f'{folder}/{k}.png')
+                result[name][k]['aligned'] = dict(scores(ref, im), shift=shift)
         print(name, json.dumps(result[name]))
     json.dump(result, open(sys.argv[2], 'w'), indent=1)
