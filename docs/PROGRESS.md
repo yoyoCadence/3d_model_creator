@@ -821,6 +821,9 @@ Artifact 發布狀態（2026-12-02）：
     - **R14（段落 87）**：使用者：側面下巴後側凹進去。黏土模式（`site/js/viewer.js` 新增 `debug=clay`）確認：R11 的往內收做出凹溝＋細脖子在大後腦下整圈內縮。
       拿掉往內收；`build_neck()` 立領以上後側往後上加深（接後腦底部）、耳下側面補滿；接縫頂點限制在頭表面內（無凸緣）；後頸髮色只留正後方。
       對照 `art/original/rinne/r14/Rinne-r14-Neck.jpg`；遊戲版、卡片已更新，`rinne_check` 通過
+    - **R15（段落 88）**：使用者：先修其他部位。側辮改 `drape_rope()`（肩前以後受重力下垂＋碰撞摩擦＋抗彎，搭肩沿胸前垂到腰下，不再懸空）；
+      斗篷下擺刺繡改貼圖 `cape_embroidery()`（網格格子給 UV，銀滾邊＋雪花＋菱形，頂點色只留明暗）。對照 `art/original/rinne/r15/Rinne-r15-Braid-Cape.jpg`；遊戲版、卡片已更新，`rinne_check` 通過。
+      下一步候選：頭髮與裙子彈簧骨（辮子、後髮、裙、斗篷晃動）、側邊鬢髮在肩上的折線、後髮髮絲紋理
 
 待辦（下一步建議）：
 - 原創女角璃音 R10：頭髮與裙子彈簧骨（`spring_*` 骨，viewer 已支援），見 art/original/rinne/README.md
