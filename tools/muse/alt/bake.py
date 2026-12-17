@@ -1,12 +1,14 @@
 """A3: bake the turnaround into a UV texture on a decimated mesh (instead of per-vertex colours).
 
 Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000] [--tex 2048] [--cut Y]
-       [--views front,side,back] [--blend 0.05] [--power 4]
+       [--views front,side,back] [--blend 0.05] [--power 4] [--select mrf --lam 0.05] [--guard PX]
   a1_full.glb  full-resolution A1 in the v30 frame (to_glb.py output): occluder and feet registration
   src_mesh     mesh to bake, with filled vertex colours used where no view sees a texel
                (reproject.py output for the A2 body, or the A1 GLB itself)
   --cut Y      keep only the largest piece below y (as hybrid.py does)
   --views      colour from these views only (leave-one-out tests; src_mesh colours should come from the same views)
+  --select mrf one view per face instead of the per-texel average (texsel.py, A16; needs PyMaxflow); --lam seam cost
+  --guard PX   drop texels within PX reference pixels of a nearer occluder edge (texsel.gather_views, A16)
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -26,6 +28,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
 import refviews
+import texsel
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ref')
@@ -41,6 +44,11 @@ ap.add_argument('--quality', type=int, default=92)
 ap.add_argument('--name', default='A3 baked')
 ap.add_argument('--views', default='front,side,back')
 ap.add_argument('--power', type=float, default=4, help='view weight facing**power (refviews.gather)')
+ap.add_argument('--select', default='blend', choices=['blend', 'mrf'], help='per-texel average or one view per face')
+ap.add_argument('--lam', type=float, default=0.05, help='--select mrf: seam cost per mean edge length')
+ap.add_argument('--guard', type=float, default=0, help='occlusion-edge guard band in reference pixels (0: off)')
+ap.add_argument('--gdepth', type=float, default=0.02, help='--guard: an occluder this much nearer counts')
+ap.add_argument('--report', default=None, help='JSON with the texel coverage (and the face labels of --select mrf)')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref)
@@ -114,10 +122,21 @@ fallback = (col[fw] * bary[..., None]).sum(1)
 print('texels', len(P))
 
 # 4. colour from the reference, vertex colour where unseen
-seen = {}
-csum, wsum = refviews.gather(ref, views, P, N, [occ], occ.vertices, args.power, tol=args.tol, report=seen)
-print('texels seen per view', seen, 'any view %.3f' % (wsum > 1e-4).mean())
+pv = texsel.gather_views(ref, views, P, N, [occ], occ.vertices, args.power, tol=args.tol, guard=args.guard,
+                         gdepth=args.gdepth)
+csum = sum(c * w[:, None] for c, w in pv.values())
+wsum = sum(w for c, w in pv.values())
+info = dict(seen={k: int((w > 0).sum()) for k, (c, w) in pv.items()}, any=round(float((wsum > 1e-4).mean()), 4))
+print('texels seen per view', info['seen'], 'any view %.3f' % info['any'])
 texel = (csum + fallback * args.blend) / (wsum + args.blend)[:, None]
+if args.select == 'mrf':
+    Fw = vmap[Fuv]  # faces on the welded vertices: the atlas splits vertices on chart seams
+    lab, keys, info['select'] = texsel.select(face, Fw, V, pv, args.blend, args.lam)
+    print('select', info['select'])
+    num, den, ok = texsel.texels(fw, bary, pv, fallback, lab, keys, len(V), Fw, args.blend)
+    texel[ok] = num[ok] / den[ok, None]
+if args.report:
+    json.dump(info, open(args.report, 'w'), indent=1)
 img = np.zeros((T, T, 3))
 filled = np.zeros((T, T), bool)
 img[ty, tx] = texel

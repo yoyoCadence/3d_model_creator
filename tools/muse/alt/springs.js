@@ -1,15 +1,16 @@
-// Spring-bone check for the A-series GLBs: the plain unlit renderer of plain.js plus the game's own SpringBones
-// (site/js/viewer.js, copied next to this file as viewer.js before bundling). Driven by springcheck.cjs.
+// Spring-bone check for the A-series GLBs: unlit renderer plus the game's own SpringBones (site/js/viewer.js, copied
+// next to this file as viewer.js before bundling). Driven by springcheck.cjs. Unlike plain.js (made for the A1 GLBs,
+// whose COLOR_0 holds sRGB values), this one is colour-managed like the game and the v30 portrait renderer: the hybrid
+// GLBs (A2 on) store linear COLOR_0 as glTF requires, which a raw pass-through draws too dark (A16).
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {SpringBones} from './viewer.js'
-T.ColorManagement.enabled=false
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 document.body.append(r.domElement);r.setSize(640,720);r.setClearColor('#d7ced0')
-r.outputColorSpace=T.LinearSRGBColorSpace
+r.outputColorSpace=T.SRGBColorSpace
 let model,clips=[],mixer,springs,action,root
 window.boot=async(url,scale=1)=>{const g=await new GLTFLoader().loadAsync(url);model=g.scene;clips=g.animations
- model.traverse(o=>{if(!o.isMesh)return;const map=o.material.map||null;if(map)map.colorSpace=T.NoColorSpace
+ model.traverse(o=>{if(!o.isMesh)return;const map=o.material.map||null;if(map)map.colorSpace=T.SRGBColorSpace
   o.material=new T.MeshBasicMaterial({vertexColors:!!o.geometry.attributes.color,map});o.frustumCulled=false})
  root=new T.Group();root.add(model);model.scale.setScalar(scale)
  mixer=new T.AnimationMixer(model);springs=new SpringBones(model)
