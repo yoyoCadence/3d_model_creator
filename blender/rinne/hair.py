@@ -513,18 +513,61 @@ def side_locks(body, rnd):
     return [right, left]
 
 
+def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0.056):
+    """R15: let the braid hang. The hand-placed path held it out as a stiff rod over the shoulder, its end
+    floating in front of the bust. A small position-based rope: the root (behind the ear) and the next
+    point are pinned, every other point falls under gravity, keeps its length, resists sharp bends, and
+    is pushed out of the body (capelet, bust, sleeves...) with friction, so it lies over the shoulder,
+    follows the chest and hangs straight down from the front of the bust."""
+    pts = resample(path, n)
+    total = sum((b - a).length for a, b in zip(pts, pts[1:]))
+    L = total * length / (n - 1)        # hanging straight it would reach the skirt: ends at the waist
+    # the part from behind the ear over the top of the shoulder is held as designed (with the root behind
+    # the ear the whole braid would otherwise slide back off the shoulder); it hangs free from the front
+    # of the shoulder on
+    pin = next((i for i, p in enumerate(pts) if p.y < -0.070), 2) + 1
+    prev = [p.copy() for p in pts]
+    g = Vector((0, 0, -0.00035))
+    for _ in range(steps):
+        for i in range(pin, n):
+            v = (pts[i] - prev[i]) * 0.94
+            prev[i] = pts[i].copy()
+            pts[i] = pts[i] + v + g
+            pts[i].x += (lane_x - pts[i].x) * 0.03     # it lies on the front of the bust, not off its side
+        for _ in range(4):
+            for i in range(pin - 1, n - 1):                     # keep segment length
+                a, b = pts[i], pts[i + 1]
+                d = b - a
+                ln = d.length or 1e-9
+                corr = d * ((ln - L) / ln)
+                if i < pin:
+                    pts[i + 1] = b - corr
+                else:
+                    pts[i] = a + corr * 0.5
+                    pts[i + 1] = b - corr * 0.5
+            for i in range(pin, n - 1):                         # braids are stiff: no sharp bends
+                pts[i] = pts[i].lerp((pts[i - 1] + pts[i + 1]) * 0.5, 0.12)
+        for i in range(pin, n):                                 # collide, with friction
+            q = body.push_out(pts[i], radius, axis=True)
+            if (q - pts[i]).length > 1e-7:
+                prev[i] = prev[i].lerp(q, 0.85)
+                pts[i] = q
+    return pts
+
+
 def braid(body, sheet, ribbon_sheet):
     """One low braid behind her left ear, over the left shoulder and down the front, tied with a ribbon
     and ending in a short tuft."""
-    ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.064, 0.012, 0.836), (0.078, -0.030, 0.800),
-                                (0.080, -0.088, 0.770), (0.075, -0.140, 0.730), (0.071, -0.150, 0.690),
-                                (0.068, -0.132, 0.648))]
+    # over the shoulder close to the neck (across the collarbone), so it hangs down the front of the chest
+    ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.062, 0.012, 0.838), (0.068, -0.028, 0.804),
+                                (0.062, -0.078, 0.778), (0.056, -0.132, 0.738), (0.054, -0.150, 0.692),
+                                (0.054, -0.136, 0.648))]
     centre = [body.push_out(p, 0.014, axis=True) for p in resample(ctrl, 60)]
     for _ in range(3):                         # smooth out kinks from the push, then make sure it is outside
         for _ in range(8):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
         centre = [body.push_out(p, 0.0135, axis=True) for p in centre]
-    centre = resample(centre, 90)
+    centre = resample(drape_rope(body, centre), 90)
     import os
     if os.environ.get("RINNE_DEBUG"):
         print("BRAID", [tuple(round(c, 3) for c in p) for p in centre[::6]])
