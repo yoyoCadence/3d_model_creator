@@ -2,7 +2,7 @@
 
 Usage: python hybrid.py v30.glb a1_body.(glb|ply) out.glb [--faces 150000] [--cut 0.80] [--dx -0.0028] [--dz -0.044]
        [--neck-y 0.81] [--choker 0.797 0.828] [--choker-rgb 52 30 36] [--skin] [--hair a1_hair.glb [--hair-replaces ...]
-       [--hair-clearance 0.002]]
+       [--hair-clearance 0.002] [--hair-clearance-deg 2]] [--head-dz 0 [--head-dz-taper 'Forelock 00'] [--head-dz-neck]]
 
 - v30 keeps its skeleton, animations and only the head meshes. Its shoulder skin (mesh 0) is clipped to the
   neck column so that the A1 collar and shoulders show. The gem collar and spiked collar (not in the turnaround)
@@ -14,6 +14,10 @@ Usage: python hybrid.py v30.glb a1_body.(glb|ply) out.glb [--faces 150000] [--cu
   the v30 neck at the turnaround's choker height and colour.
 - dx, dz move the v30 head onto the A1 neck. Defaults come from the reference eye centre (x) and the face /
   shoulder depth offset between the two models (z); both models already share height 1 and eye height.
+- --head-dz (A26) moves only the v30 head meshes, not the skeleton: with --dz the v30 face sits on the A1 face, but
+  the turnaround side view has its eye, mouth, chin and cheek edge 3-11 scorer px further back (only the nose tip
+  matches). The forelock moves only below the eyes (its bangs already meet the drawn bangs), the neck column stays
+  (neck.py lofts from it), and A1 hair that the old face hid but the moved face does not moves back with it.
 """
 import argparse
 import json
@@ -42,6 +46,18 @@ ap.add_argument('--hair-replaces', default='Rounded scalp hair.001,Tail 00,Conto
                 help='v30 meshes that --hair replaces (comma separated)')
 ap.add_argument('--hair-clearance', type=float, default=0,
                 help='with --hair: keep the back of the v30 skull this far inside the A1 hair (A7 uses 0.002; 0 = off)')
+ap.add_argument('--head-dz', type=float, default=0,
+                help='A26: move the kept v30 head meshes this far along z on top of --dz, without the skeleton '
+                     '(negative = back), to put the face where the turnaround side view has it (A26 uses -0.009)')
+ap.add_argument('--head-dz-taper', default='Forelock 00',
+                help='v30 head meshes (comma separated) that --head-dz moves fully only below --head-dz-taper-y Y0 and '
+                     'not at all above Y1: the forelock, whose bangs already meet the drawn bangs')
+ap.add_argument('--head-dz-taper-y', type=float, nargs=2, default=[0.87, 0.91], metavar=('Y0', 'Y1'))
+ap.add_argument('--head-dz-neck', action='store_true',
+                help='--head-dz also moves the v30 neck column (neck.py lofts from it, so the nape moves back too)')
+ap.add_argument('--hair-clearance-deg', type=float, default=2,
+                help='cone (degrees, seen from the head centre) in which a hair surface counts as covering a skull '
+                     'vertex (A26 uses 5: with the head moved back the skull also shows through narrow gaps)')
 ap.add_argument('--skin', action='store_true',
                 help='bind the A1 body and the choker band to the v30 skeleton (weights from the nearest v30 body surface)')
 ap.add_argument('--skin-k', type=int, default=8, help='v30 vertices blended per body vertex')
@@ -105,10 +121,34 @@ for node in d['nodes']:
 # 1. v30: keep head meshes, clip the shoulder skin to the neck column
 if args.hair:
     HEAD = HEAD - set(args.hair_replaces.split(','))
+moved = {}
+skull_moved = []  # (before, after) bind positions of the v30 skull, for the A1 hair carried along below
+
+
+def head_shift(p, taper):
+    """--head-dz on one primitive (an accessor shared by several primitives is moved once)."""
+    i = p['attributes']['POSITION']
+    if i not in moved:
+        P = read(i).astype(np.float64)
+        w = np.ones(len(P))
+        if taper:
+            y0, y1 = args.head_dz_taper_y
+            t = np.clip((y1 - P[:, 1]) / (y1 - y0), 0, 1)
+            w = t * t * (3 - 2 * t)
+        moved[i] = add((P + np.c_[0 * w, 0 * w, args.head_dz * w]).astype('<f4'), 'POSITION', 34962)
+    p['attributes']['POSITION'] = moved[i]
+    return i, moved[i]
+
+
 for node in d['nodes']:
     if 'mesh' not in node:
         continue
     name = d['meshes'][node['mesh']]['name']
+    if args.head_dz and (name in HEAD or (name == NECK and args.head_dz_neck)):
+        for p in d['meshes'][node['mesh']]['primitives']:
+            i, j = head_shift(p, name in args.head_dz_taper.split(','))
+            if name == 'Sculpted skull and jaw':
+                skull_moved.append((read(i).astype(np.float64), read(j).astype(np.float64)))
     if name == NECK:
         for p in d['meshes'][node['mesh']]['primitives']:
             P = read(p['attributes']['POSITION'])
@@ -367,6 +407,33 @@ if args.hair:
     d['materials'].append(dict(name='A1 hair', doubleSided=True, extensions=dict(KHR_materials_unlit={}),
                                pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(d['textures']) - 1),
                                                          metallicFactor=0, roughnessFactor=1)))
+    if skull_moved:
+        # --head-dz: A1 hair that the old face hid (behind its front surface) but that is in front of the moved face
+        # moves back with it (a lock under the chin). Face front = highest skull z per 4 mm cell in x, y, carried
+        # three cells (12 mm) down below the jaw.
+        hq = hb['pos'] - np.array([args.dx, 0, args.dz])
+        cell = lambda Q: np.floor(Q[:, :2] / 0.004).astype(np.int64)
+        lo = min(cell(K).min() for pair in skull_moved for K in pair) - 1
+        shape = max(cell(K).max() for pair in skull_moved for K in pair) - lo + 2
+        fronts = []
+        for k in range(2):
+            K = np.concatenate([pair[k] for pair in skull_moved])
+            c = cell(K) - lo
+            grid = np.full((shape, shape), -np.inf)
+            np.maximum.at(grid, (c[:, 0], c[:, 1]), K[:, 2])
+            for _ in range(3):
+                down = np.isinf(grid[:, :-1]) & ~np.isinf(grid[:, 1:])
+                grid[:, :-1][down] = grid[:, 1:][down]
+            fronts.append(grid)
+        c = cell(hq) - lo
+        ok = (c >= 0).all(1) & (c < shape).all(1)
+        f0 = np.full(len(hq), -np.inf)
+        f1 = np.full(len(hq), np.inf)
+        f0[ok], f1[ok] = fronts[0][c[ok, 0], c[ok, 1]], fronts[1][c[ok, 0], c[ok, 1]]
+        carry = ok & (hq[:, 2] > f1) & (hq[:, 2] <= f0 + 0.001)
+        hb['pos'] = hb['pos'].copy()
+        hb['pos'][carry, 2] += args.head_dz
+        print('A1 hair vertices carried back with the face', int(carry.sum()))
     nv = len(hb['pos'])
     hp = dict(attributes=dict(POSITION=add((hb['pos'] - np.array([args.dx, 0, args.dz], '<f4')).astype('<f4'), 'POSITION', 34962),
                               NORMAL=add(hb['nrm'], 'NORMAL', 34962), TEXCOORD_0=add(hb['uv'], 'TEXCOORD_0', 34962),
@@ -378,9 +445,9 @@ if args.hair:
     print('A1 hair', len(hb['idx']) // 3, 'faces on joint', hj)
     scene['nodes'].append(len(d['nodes']) - 1)
     # The v30 cranium (and the v30 scalp cap, when kept as an under-layer) is a little fuller than the A1 scalp in
-    # places, so it pokes through the hair. Look from the head centre: where hair lies within 2 degrees of a vertex,
-    # the vertex must stay --hair-clearance inside the nearest (inner) hair surface. Only the back and top of the
-    # head (behind the centre, above the ears).
+    # places, so it pokes through the hair. Look from the head centre: where hair lies within --hair-clearance-deg
+    # of a vertex, the vertex must stay --hair-clearance inside the nearest (inner) hair surface. Only the back and
+    # top of the head (behind the centre, above the ears).
     if args.hair_clearance > 0:
         c = np.array([-args.dx, 0.905, -0.03 - args.dz])  # hair.py's head centre (0, .905, -.03), in bind space
         hq = hb['pos'] - np.array([args.dx, 0, args.dz])
@@ -396,7 +463,7 @@ if args.hair:
                 v = P - c
                 r = np.linalg.norm(v, axis=1)
                 back = (v[:, 2] < 0) & (P[:, 1] > 0.86)
-                hits = tree.query_ball_point(v[back] / r[back, None], 2 * np.sin(np.radians(1)))
+                hits = tree.query_ball_point(v[back] / r[back, None], 2 * np.sin(np.radians(args.hair_clearance_deg / 2)))
                 inner = np.array([rq[h].min() if h else np.inf for h in hits])
                 lim = inner - args.hair_clearance
                 idx = np.nonzero(back)[0][r[back] > lim]

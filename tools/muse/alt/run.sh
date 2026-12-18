@@ -536,3 +536,60 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A25-Project.jpg" grid 逐頂點投
   "A25＝單一平均色；投影＝正面、側面、鏡射側面；只投影正面／側面＝留一" \
   "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A25="$WORK/face_A25-HairFill" 投影="$WORK/face_A25-Project" \
   只投影正面="$WORK/face_A25-Project-front" 只投影側面="$WORK/face_A25-Project-side"
+# 24. A26: the v30 head is registered to the A1 face (hybrid.py --dz), but in the side view the drawn eye, mouth, chin
+#     and cheek edge are 4-8 scorer px further back than the v30 face (only the nose tip matches), while the A1 hair
+#     front already meets the drawing. hybrid.py --head-dz moves the v30 head meshes back without the skeleton; the
+#     forelock moves only below the eyes (its bangs meet the drawn bangs), the neck column stays (neck.py lofts from
+#     it; moving it shows the nape), A1 hair the old face hid moves with the face, and the hair-clearance cone widens
+#     to 5 degrees (the skull showed through narrow gaps at the crown). Rest of the chain as step 23. Variants:
+#     -6 mm, no forelock taper, forelock kept, neck moved, 2-degree cone. (-12 mm moves springs.py's tail-root
+#     ellipsoid, the v30 skull's bounding box, and the left tail no longer fits the cached A20 strands.)
+a26() {  # a26 NAME hybrid-options...
+  local N=$1; shift
+  $PY $HERE/hybrid.py "$WORK/a18_v30.glb" "$WORK/a22_body40k.glb" "$WORK/a26_${N}_pre.glb" --skin --hair "$WORK/a25_hair30k.glb" \
+    --hair-replaces "$REP" --hair-clearance 0.002 "$@"
+  $PY $HERE/headcolor.py "$REF" "$WORK/a26_${N}_pre.glb" "$WORK/a26_${N}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png"
+  $PY $HERE/neck.py "$REF" "$WORK/a26_${N}_a8.glb" "$WORK/a26_${N}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+  $PY $HERE/springs.py "$WORK/a26_${N}_a13.glb" "$WORK/a26_${N}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+    --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+  $PY $HERE/hands.py "$WORK/a26_${N}_a15.glb" "$WORK/a18_v30.glb" "$WORK/a26_${N}_a18.glb"
+  $PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/a26_${N}_a18.glb" "$WORK/a26_${N}_a19.glb"
+  $PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "$WORK/a26_${N}_a19.glb" "$WORK/Kurumi-A26-$N.glb" \
+    --report "$WORK/a26_${N}_facecolor.json"
+  local M=A26-$N
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/face_$M" "$SB" $HERE/spring_face.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/head_$M" "$SB" $HERE/spring_head.json
+}
+a26 HeadBack --head-dz -0.009 --hair-clearance-deg 5
+a26 6mm --head-dz -0.006 --hair-clearance-deg 5
+a26 NoTaper --head-dz -0.009 --hair-clearance-deg 5 --head-dz-taper ""
+a26 KeepFore --head-dz -0.009 --hair-clearance-deg 5 --head-dz-taper-y 0.70 0.71
+a26 Neck --head-dz -0.009 --hair-clearance-deg 5 --head-dz-neck
+a26 Cone2 --head-dz -0.009
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a26.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" A25="$WORK/mirror_A25-HairFill" \
+  A26="$WORK/mirror_A26-HeadBack" 6mm="$WORK/mirror_A26-6mm" notaper="$WORK/mirror_A26-NoTaper" \
+  keepfore="$WORK/mirror_A26-KeepFore" neck="$WORK/mirror_A26-Neck" cone2="$WORK/mirror_A26-Cone2"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Side.jpg" zoom 側臉的前後位置 \
+  "左＝參考圖的側面；A25、A26＝左側對位後；A26 頭往後 9 mm" profilebody \
+  150,50,250,160 A25="$WORK/mirror_A25-HairFill" A26="$WORK/mirror_A26-HeadBack"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-RightSide.jpg" zoom 右側臉的前後位置 \
+  "左＝參考圖的側面；A25、A26＝右側（yaw -90°）鏡射後對位" mprofile \
+  150,50,250,160 A25="$WORK/mirror_A25-HairFill" A26="$WORK/mirror_A26-HeadBack"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Variants.jpg" zoom 頭往後移的做法 \
+  "A26＝-9 mm、瀏海眼睛以上不動、脖子不動；6mm；瀏海全移；瀏海不動；脖子也移" profilebody \
+  150,50,250,160 A25="$WORK/mirror_A25-HairFill" A26="$WORK/mirror_A26-HeadBack" 6mm="$WORK/mirror_A26-6mm" \
+  瀏海全移="$WORK/mirror_A26-NoTaper" 瀏海不動="$WORK/mirror_A26-KeepFore" 脖子也移="$WORK/mirror_A26-Neck"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Face.jpg" grid "頭往後 9 mm 的近景" \
+  "SpringBones 跑 5 秒後　·　c60 外眼角被 A1 側髮蓋到一點；cm60 下巴右邊露出遠側的 A1 側髮" \
+  "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A25="$WORK/face_A25-HairFill" A26="$WORK/face_A26-HeadBack"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Head.jpg" grid "頭部近景：頭往後 9 mm" \
+  "SpringBones 跑 5 秒後" \
+  "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側" A25="$WORK/head_A25-HairFill" A26="$WORK/head_A26-HeadBack"
