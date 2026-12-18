@@ -1,0 +1,320 @@
+{
+ "description": "A23: head hair and headdress also coloured from the mirrored side view (tails masked, face excluded). evaluate.py --align --hands --mirror a22_mirrormask.png --mirror-tails a23_tailmask.png; SpringBones 5 s.",
+ "models": {
+  "A22": {
+   "front_dE": 7.42,
+   "front_head_dE": 10.53,
+   "back_dE": 6.87,
+   "back_head_dE": 8.28,
+   "side_dE": 8.37,
+   "side_head_dE": 10.05,
+   "right_dE": 10.39,
+   "right_head_rows_dE": 18.51,
+   "right_head_notail": {
+    "px": 9456,
+    "deltaE": 21.6,
+    "SSIM": 0.1189
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  },
+  "A23": {
+   "front_dE": 7.52,
+   "front_head_dE": 11.0,
+   "back_dE": 6.92,
+   "back_head_dE": 8.53,
+   "side_dE": 8.4,
+   "side_head_dE": 10.21,
+   "right_dE": 9.06,
+   "right_head_rows_dE": 12.56,
+   "right_head_notail": {
+    "px": 9455,
+    "deltaE": 13.24,
+    "SSIM": 0.4779
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  }
+ },
+ "variants": {
+  "hair_bake_mside": {
+   "note": "hair bake only: mside with the tail mask, no face mask; headcolor and neck as A22",
+   "front_dE": 7.58,
+   "front_head_dE": 11.3,
+   "back_dE": 6.92,
+   "back_head_dE": 8.54,
+   "side_dE": 8.37,
+   "side_head_dE": 10.05,
+   "right_dE": 8.93,
+   "right_head_rows_dE": 11.94,
+   "right_head_notail": {
+    "px": 9456,
+    "deltaE": 12.37,
+    "SSIM": 0.5016
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  },
+  "all_mside": {
+   "note": "hair bake, headcolor (tail mask) and neck (A22 hair mask) with mside, no face mask",
+   "front_dE": 7.59,
+   "front_head_dE": 11.33,
+   "back_dE": 6.92,
+   "back_head_dE": 8.53,
+   "side_dE": 8.37,
+   "side_head_dE": 10.05,
+   "right_dE": 8.9,
+   "right_head_rows_dE": 11.83,
+   "right_head_notail": {
+    "px": 9455,
+    "deltaE": 12.21,
+    "SSIM": 0.511
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  },
+  "tailmask_with_mirrored_face": {
+   "note": "as all_mside, but the mside mask also covers the mirrored face (tail mask + face projected at mside); no exclusion in the real views",
+   "front_dE": 7.52,
+   "front_head_dE": 11.01,
+   "back_dE": 6.91,
+   "back_head_dE": 8.49,
+   "side_dE": 8.37,
+   "side_head_dE": 10.05,
+   "right_dE": 9.16,
+   "right_head_rows_dE": 13.01,
+   "right_head_notail": {
+    "px": 9457,
+    "deltaE": 13.88,
+    "SSIM": 0.4513
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  },
+  "facemask_all_views_dilate3": {
+   "note": "face mask in front, side and back (nape) views",
+   "front_dE": 7.52,
+   "front_head_dE": 11.0,
+   "back_dE": 6.92,
+   "back_head_dE": 8.54,
+   "side_dE": 8.4,
+   "side_head_dE": 10.21,
+   "right_dE": 9.06,
+   "right_head_rows_dE": 12.56,
+   "right_head_notail": {
+    "px": 9455,
+    "deltaE": 13.24,
+    "SSIM": 0.4779
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  },
+  "facemask_all_views_dilate8": {
+   "note": "as above, dilated 8 px",
+   "front_dE": 7.51,
+   "front_head_dE": 10.94,
+   "back_dE": 6.92,
+   "back_head_dE": 8.54,
+   "side_dE": 8.43,
+   "side_head_dE": 10.33,
+   "right_dE": 9.1,
+   "right_head_rows_dE": 12.73,
+   "right_head_notail": {
+    "px": 9455,
+    "deltaE": 13.48,
+    "SSIM": 0.4638
+   },
+   "right_body": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   },
+   "side_IoU": 0.9028,
+   "right_IoU": 0.9033
+  }
+ },
+ "hair_texels_seen": {
+  "note": "bake.py report, 1,723,350 texels of the A1 hair atlas",
+  "A22": {
+   "front": 263006,
+   "side": 266014,
+   "back": 374104,
+   "any_view": 0.473
+  },
+  "mside_no_face_mask": {
+   "front": 263006,
+   "side": 266014,
+   "back": 374104,
+   "mside": 143075,
+   "any_view": 0.522
+  },
+  "A23": {
+   "front": 263006,
+   "side": 257732,
+   "back": 374104,
+   "mside": 131935,
+   "any_view": 0.517
+  }
+ },
+ "hair_texel_colours": {
+  "note": "texels of the hair atlas: gold = CIELAB b* > 30 and L* > 40 (the yellow eye); skin-like = facemask.py skin test",
+  "A22": {
+   "gold": 663,
+   "skin_like": 2143
+  },
+  "mside_no_face_mask": {
+   "gold": 675,
+   "skin_like": 4573
+  },
+  "A23": {
+   "gold": 215,
+   "skin_like": 1994
+  }
+ },
+ "facemask": {
+  "front": 3244,
+  "side": 1690,
+  "note": "masked pixels after the 3 px dilation"
+ },
+ "tailmask": {
+  "projected": 18973,
+  "mask": 19611,
+  "note": "mirrormask.py --meshes \"A20 tail strands\" --both, side segment"
+ },
+ "hand_fit_check": {
+  "note": "negative: rigid/scale fit of the v30 hands to the turnaround hand mask (A18 handmask.py); probe only, not in run.sh. IoU of the rendered hand silhouette with the mask, rig offset applied.",
+  "A22_IoU": {
+   "left": {
+    "front": 0.588,
+    "side": 0.551,
+    "back": 0.505
+   },
+   "right": {
+    "front": 0.524,
+    "back": 0.531
+   }
+  },
+  "fit_7dof_all_views": {
+   "left": {
+    "front": 0.706,
+    "side": 0.605,
+    "back": 0.754
+   },
+   "right": {
+    "front": 0.781,
+    "back": 0.666
+   }
+  },
+  "left_fit_front_back_heldout_side": {
+   "fit_7dof": 0.47,
+   "fit_scale_xy": 0.549,
+   "unfitted": 0.551
+  },
+  "scale_scan": {
+   "L1.0": [
+    0.5884802220680083,
+    0.5513698630136986,
+    0.5054308472121651
+   ],
+   "L1.05": [
+    0.6080536912751678,
+    0.5912653975363942,
+    0.5467322557976106
+   ],
+   "L1.1": [
+    0.6256476683937824,
+    0.6209721463681048,
+    0.5665322580645161
+   ],
+   "L1.15": [
+    0.6232329440688383,
+    0.646588486140725,
+    0.5826419910657307
+   ],
+   "L1.2": [
+    0.597006332757628,
+    0.6342078708375378,
+    0.5978391356542617
+   ],
+   "L1.25": [
+    0.5655209452201934,
+    0.6075166508087536,
+    0.5723025583982202
+   ],
+   "L1.3": [
+    0.5285,
+    0.5797752808988764,
+    0.5412558380902958
+   ],
+   "R1.0": [
+    0.5235332043842682,
+    0.5313751668891856
+   ],
+   "R1.05": [
+    0.5228519195612431,
+    0.5294117647058824
+   ],
+   "R1.1": [
+    0.5040137614678899,
+    0.5143540669856459
+   ],
+   "R1.15": [
+    0.4794227685729556,
+    0.486562150055991
+   ],
+   "R1.2": [
+    0.4595808383233533,
+    0.4603258013662638
+   ],
+   "R1.25": [
+    0.4386704119850187,
+    0.43101761252446186
+   ],
+   "R1.3": [
+    0.42082046757829733,
+    0.4065934065934066
+   ]
+  },
+  "sleeve_vs_forearm": {
+   "centroid_behind_cm": [
+    1.2,
+    2.4
+   ],
+   "centroid_inward_cm": 1.0,
+   "axis_angle_deg": [
+    3.7,
+    4.8
+   ]
+  }
+ }
+}

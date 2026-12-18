@@ -2,6 +2,7 @@
 
 Usage: python neck.py turnaround.png hybrid.glb out.glb [--top 0.845] [--clip 0.835] [--rings 40] [--seg 192]
        [--outset 0.0015] [--flare 4] [--views front,side,back] [--power 4] [--dx -0.0028] [--dz -0.044]
+       [--views front,side,back,mside --mirror M]
 
 hybrid.py closes the gap between the v30 neck and the A1 shoulders with a ring of one flat colour, sized on the
 v30 neck where it already flares into the shoulders. In the scorer frame the ring is 33-48 px wide where the
@@ -45,6 +46,7 @@ ap.add_argument('--outset', type=float, default=0.0015)
 ap.add_argument('--flare', type=float, default=4)
 ap.add_argument('--views', default='front,side,back')
 ap.add_argument('--power', type=float, default=4, help='view weight facing**power (refviews.gather)')
+ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A23)')
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
 args = ap.parse_args()
@@ -151,7 +153,7 @@ print('loft: top ring %.4f-%.4f (%d neck bins), bottom %.4f-%.4f at y %.3f-%.3f 
       % (r_top.min(), r_top.max(), n_top, r_bot.min(), r_bot.max(), y_bot.min(), y_bot.max(), n_bot, len(LP)))
 
 # --- colours from the turnaround ---
-ref, views = refviews.load(args.ref)
+ref, views = refviews.load(args.ref, mirror=(args.mirror or True) if 'mside' in args.views.split(',') else None)
 views = {k: views[k] for k in args.views.split(',')}
 seen = {}
 csum, wsum = refviews.gather(ref, views, LP, LN, occ + [loft], body[1], args.power, report=seen)
