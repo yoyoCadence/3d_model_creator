@@ -26,10 +26,10 @@ Tried and not used by default (no gain in the scores, see the A20 README):
 - recolour(): the turnaround projected onto every texel of the strands as the body bake does (refviews.gather),
   over the colour field;
 - root > 0: over the first `root` stations the core blends from the envelope's bounding ellipse to the fitted
-  radius (solid like the A15 clumps under the tie) and ends no higher than that. Meant to hide the light cut edge
-  of the kept generated hair between the strands; the ellipse is wider than the turnaround's tail at the tie (upper
-  outline 3.57 -> 4.00 px front, 3.40 -> 3.94 back) and the edge stays light, since its colour, not a gap, is the
-  problem.
+  radius (solid like the A15 clumps under the tie) and ends no higher than that. Meant to hide the light frill
+  under the tie; the ellipse is wider than the turnaround's tail there (upper outline 3.57 -> 4.00 px front,
+  3.40 -> 3.94 back) and the frill stays light: it was the texture sampler (A21, springs.py --clamp-tex);
+- fill > 0 (build only, A21): the same blend from the envelope R(theta) itself, no refit; no gain.
 """
 import numpy as np
 from PIL import Image, ImageDraw
@@ -262,8 +262,10 @@ def fit(envs, counts, views, fxs, zone, fg, to_world, prior=None, w_prior=0.5, i
     return out, hist
 
 
-def build(env, lay, ring=6, tile=(32, 256), edge=0.22, taper=0.15, point=1.0, streak=0.15, root=0, seed=0):
-    """Mesh of one tail's strands (clumps.Tubes; same output dict as clumps.build)."""
+def build(env, lay, ring=6, tile=(32, 256), edge=0.22, taper=0.15, point=1.0, streak=0.15, root=0, fill=0, seed=0):
+    """Mesh of one tail's strands (clumps.Tubes; same output dict as clumps.build). fill > 0 (A21): over the first
+    `fill` stations the core's cross-section blends from the envelope R(theta) itself (what the A15 clumps cover)
+    to the fitted radius, closing the gaps between the strands under the tie; the layout is not refitted."""
     nst, C, T, N, B, gs = env['nst'], env['C'], env['T'], env['N'], env['B'], env['gs']
     U, V, r, E = lay['U'], lay['V'], lay['r'], lay['E']
     M = len(E)
@@ -296,7 +298,16 @@ def build(env, lay, ring=6, tile=(32, 256), edge=0.22, taper=0.15, point=1.0, st
     js = jf[:n]
     cut = np.clip((Ec - js) / (taper * (nst - 1)), 0, 1) ** 0.6
     ce = np.array([np.interp(Ec, jf, C[:, c]) for c in range(3)])
-    if root > 0:
+    if fill > 0:
+        _, _, w = root_ellipse(env, fill)
+        nb = env['R'].shape[1]
+        thc = (np.arange(nb) + 0.5) / nb * 2 * np.pi
+        ring2 = 2 * nb
+        tb.ring, tb.alpha = ring2, np.linspace(0, 2 * np.pi, ring2 + 1)
+        Ra = np.stack([np.interp(tb.alpha, thc, env['R'][j], period=2 * np.pi) for j in range(n)])
+        ra = rb = w[:n, None] * Ra + ((1 - w[:n]) * rc[:n] * cut)[:, None] + 0.0005
+        rg = np.sqrt((ra * rb).mean(1))
+    elif root > 0:
         ea, eb, w = root_ellipse(env, root)
         ra = w[:n] * ea[:n] + (1 - w[:n]) * rc[:n] * cut + 0.0005
         rb = w[:n] * eb[:n] + (1 - w[:n]) * rc[:n] * cut + 0.0005

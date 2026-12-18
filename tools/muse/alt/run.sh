@@ -339,3 +339,30 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A20-Motion.jpg" grid 雙馬尾：�
   "同一段動作腳本（遊戲的 SpringBones，每秒 60 步）　·　鏡頭跟著角色轉" \
   "c1_side=走路 1 秒・側面,c2_side=邊走邊轉身・側面,c2_back=邊走邊轉身・背面,c4_side=奔跑 1 秒・側面,c4_back=奔跑 1 秒・背面,c5_side=煞停・側面" \
   A19="$WORK/motion_A19-HandColor" A20="$WORK/motion_A20-Strands"
+# 19. A21: the tail texture runs from the roots (v = 0) to the tips (v = 1) and glTF samplers REPEAT by default, so
+#     linear and mipmap filtering mixed the light tip rows into the root caps: the light frill at the ties of
+#     A15-A20. springs.py --clamp-tex gives the clump/strand texture a CLAMP_TO_EDGE sampler; the meshes and the
+#     textures are the same bytes (A20's fitted layout is reused from step 18's cache). A19 with the sampler is
+#     rebuilt too, to show the frill was the sampler there as well.
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then HV=(); else HV=(--views front,back); fi
+  for RUN in a21:"--strands 16,8 --strand-ref $REF --strand-reg $WORK/a18_fit.glb --strand-cache $WORK/a20_strands.npz" a19c:""; do
+    N=${RUN%%:*}; X=${RUN#*:}
+    $PY $HERE/springs.py "$WORK/a18_a13$FB.glb" "$WORK/${N}_a15$FB.glb" --settle --clumps 7 $X --clamp-tex
+    $PY $HERE/hands.py "$WORK/${N}_a15$FB.glb" "$WORK/a18_v30.glb" "$WORK/${N}_a18$FB.glb"
+    $PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/${N}_a18$FB.glb" "$WORK/${N}_hc$FB.glb" ${HV[@]+"${HV[@]}"}
+  done
+  cp "$WORK/a21_hc$FB.glb" "$WORK/Kurumi-A21-Clamp$FB.glb"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-A21-Clamp$FB.glb" "$WORK/a21_sc$FB" "$SB" $HERE/spring_settled.json
+  node $HERE/springcheck.cjs "$WORK/a19c_hc$FB.glb" "$WORK/a19c_sc$FB" "$SB" $HERE/spring_settled.json
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a21.json" --align --hands A19="$WORK/a19_sc" A19_clamp="$WORK/a19c_sc" \
+  A20="$WORK/a20_sc" A21="$WORK/a21_sc" A19_front_back="$WORK/a19_sc_fb" A19_clamp_front_back="$WORK/a19c_sc_fb" \
+  A20_front_back="$WORK/a20_sc_fb" A21_front_back="$WORK/a21_sc_fb"
+for M in A19-HandColor:Kurumi-A19-HandColor A19c:a19c_hc A20-Strands:Kurumi-A20-Strands A21-Clamp:Kurumi-A21-Clamp; do
+  node $HERE/springcheck.cjs "$WORK/${M#*:}.glb" "$WORK/tie_${M%%:*}" "$SB" $HERE/spring_tie.json
+done
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A21-Tie.jpg" grid 馬尾根部：取樣改成夾邊 \
+  "SpringBones 跑 5 秒後　·　只改髮束貼圖的取樣方式（REPEAT → CLAMP_TO_EDGE），網格與貼圖不變" \
+  "rback=長馬尾・背面,rq=長馬尾・右後 45°,rside=長馬尾・側面,lback=短馬尾・背面,lq=短馬尾・左後 45°" \
+  A19="$WORK/tie_A19-HandColor" "A19＋夾邊=$WORK/tie_A19c" A20="$WORK/tie_A20-Strands" A21="$WORK/tie_A21-Clamp"

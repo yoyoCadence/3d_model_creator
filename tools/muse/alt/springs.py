@@ -4,7 +4,7 @@ Usage: python springs.py in.glb out.glb [--mesh "A1 hair"] [--skull "Sculpted sk
        [--root 2.0] [--bone 0.16] [--band 0.6] [--preset hair] [--settle] [--report r.json]
        [--clumps K [--clump-rmax 0.06] [--clump-overlap 0.03]
         [--strands NR,NL --strand-ref turnaround.png --strand-reg fit.glb [--strand-iters 500] [--strand-cache f.npz]
-         [--strand-prior 0.5] [--strand-recolour front,side,back] [--strand-root 6]]]
+         [--strand-prior 0.5] [--strand-recolour front,side,back] [--strand-root 6]]] [--clamp-tex]
 
 The A1 hair is one rigid shell on the head bone. Here each tail gets a chain spring_<preset>Tail<R|L>_0 .. _<n-1>
 closed by spring_<preset>Tail<R|L>_end, parented to the head, so the game and the comparison page (viewer.js
@@ -38,7 +38,12 @@ register the views (as in reproject/bake). --strand-cache: the fitted layout is 
 else fitted and written there (the leave-one-out run has the same hair geometry and silhouettes). Variants that did
 not help (A20 README): --strand-prior W keeps the A15 coverage where the tail lies in front of the body;
 --strand-recolour VIEWS projects those turnaround views onto the strand textures; --strand-root N makes the core solid
-(the envelope's bounding ellipse) over the first N stations.
+(the envelope's bounding ellipse) over the first N stations; --strand-fill N (A21) blends the core from the envelope
+cross-section itself over the first N stations, without refitting.
+
+A21 (--clamp-tex): the clump/strand texture runs from the roots (v = 0) to the tips (v = 1), and glTF samplers
+REPEAT by default, so linear and mipmap filtering mixed the light tip rows into the root caps and first rings: the
+light 'frill' at the ties of A15-A20. The texture gets its own CLAMP_TO_EDGE sampler.
 """
 import argparse
 import io
@@ -74,6 +79,11 @@ ap.add_argument('--strand-cache', default=None)
 ap.add_argument('--strand-prior', type=float, default=0, help='A20 variant: keep the A15 coverage over the body')
 ap.add_argument('--strand-recolour', default=None, help='A20 variant: views projected onto the strands (front,side,back)')
 ap.add_argument('--strand-root', type=int, default=0, help='A20 variant: solid core over this many root stations')
+ap.add_argument('--strand-fill', type=int, default=0,
+                help='A21: the core takes the envelope cross-section over this many root stations (no refit)')
+ap.add_argument('--clamp-tex', action='store_true',
+                help='A21: sample the clump/strand texture with CLAMP_TO_EDGE (the default REPEAT blends the tip rows '
+                     'into the root caps)')
 ap.add_argument('--report', default=None)
 args = ap.parse_args()
 
@@ -351,7 +361,7 @@ def strand_parts(parts, keep_f):
           {k: (v['dice_clumps'], v['dice_strands']) for k, v in sil.items()})
     out = []
     for (ch, _, g_top), env, lay in zip(parts, envs, lays):
-        cl = strands_mod.build(env, lay, root=args.strand_root)
+        cl = strands_mod.build(env, lay, root=args.strand_root, fill=args.strand_fill)
         report[ch['tag']]['strands'] = dict(n=len(lay['E']), vertices=len(cl['P']), triangles=len(cl['F']),
                                             ends=np.round(lay['E'], 2).tolist(), core_end=round(float(lay['Ec'][0]), 2))
         print(ch['tag'], 'strands', len(lay['E']), '%d vertices, %d triangles' % (len(cl['P']), len(cl['F'])))
@@ -460,6 +470,11 @@ else:
     t2 = dict(source=len(d['images']) - 1)
     if 'sampler' in tex:
         t2['sampler'] = tex['sampler']
+    if args.clamp_tex:  # v = 0 at the roots, 1 at the tips: REPEAT filters the two into each other
+        smp = dict(d['samplers'][tex['sampler']]) if 'sampler' in tex else dict(magFilter=9729, minFilter=9987)
+        smp.update(wrapS=33071, wrapT=33071)
+        d.setdefault('samplers', []).append(smp)
+        t2['sampler'] = len(d['samplers']) - 1
     d['textures'].append(t2)
     m2 = json.loads(json.dumps(mat))
     m2['name'] = TAILS
