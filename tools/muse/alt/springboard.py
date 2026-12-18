@@ -8,7 +8,8 @@ Usage: python springboard.py turnaround.png out.jpg settle label=render_dir [lab
          one row per render dir, one column per shot <key>.png (springcheck.cjs shots, e.g. close-ups)
        python springboard.py turnaround.png out.jpg zoom title subtitle view x0,y0,x1,y1 label=dir ...
          (A18) the reference and each render dir's <view>.png, registered and aligned as evaluate.py --align, cropped
-         to the box (registered 424x668 frame) at 2x; green = the reference's dark-mask outline
+         to the box (registered 424x668 frame) at 2x; green = the reference's dark-mask outline; view mprofile
+         (A22, yaw -90) is flipped and set beside the reference side view, as evaluate.py --mirror scores it
 settle and motion take optional --title=... and --sub=... (default: the A14 captions)
 """
 import sys
@@ -76,7 +77,7 @@ elif MODE == 'zoom':
     pw, ph = 2 * (x1 - x0), 2 * (y1 - y0)
     im, d = board(28 + len(cols) * (pw + 12), 160 + ph, title, sub)
     for j, (name, src) in enumerate(cols):
-        a = ref.copy() if src == 'ref' else ev.aligned(ref, f'{src}/{view}.png')[0].copy()
+        a = ref.copy() if src == 'ref' else ev.aligned(ref, ev.render(src, view))[0].copy()
         if src != 'ref':
             a[edge] = (0, 230, 90)
         d.text((28 + j * (pw + 12), 112), name, font=font(20), fill='#fff4e5')

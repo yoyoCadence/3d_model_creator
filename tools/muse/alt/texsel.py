@@ -20,7 +20,7 @@ def gather_views(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, s
     occluder onto what lies behind it)."""
     H, W = ref.shape[:2]
     out = {}
-    for k in [k for k in ('front', 'side', 'back') if k in views]:
+    for k in [k for k in refviews.ORDER if k in views]:
         fx = refviews.feet_x(views, k, reg_points)
         px, py, z = refviews.to_px(views, k, P, fx)
         zb = refviews.zbuffer(views, k, fx, occluders, (H, W), ss)
@@ -34,6 +34,8 @@ def gather_views(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, s
         facing = N @ refviews.toward(k)
         w = np.where(vis & (facing > graze), np.clip(facing, 0, 1) ** power, 0)
         w *= views[k]['sample'][np.clip(py.astype(int), 0, H - 1), np.clip(px.astype(int), 0, W - 1)]
+        if 'gain' in views[k]:
+            w = w * views[k]['gain']  # refviews.load(mirror_gain=...)
         out[k] = (refviews.bilinear(ref, px, py), w)
     return out
 

@@ -366,3 +366,42 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A21-Tie.jpg" grid 馬尾根部：�
   "SpringBones 跑 5 秒後　·　只改髮束貼圖的取樣方式（REPEAT → CLAMP_TO_EDGE），網格與貼圖不變" \
   "rback=長馬尾・背面,rq=長馬尾・右後 45°,rside=長馬尾・側面,lback=短馬尾・背面,lq=短馬尾・左後 45°" \
   A19="$WORK/tie_A19-HandColor" "A19＋夾邊=$WORK/tie_A19c" A20="$WORK/tie_A20-Strands" A21="$WORK/tie_A21-Clamp"
+# 20. A22: the turnaround never shows the character's right side, so the body texture there was front and back pixels
+#     at grazing angles (smeared skirt tiers, the stocking ribbon on the thigh). The costume is close to
+#     mirror-symmetric, so the side view flipped left-right is a fourth view 'mside' at yaw -90 (refviews.load
+#     mirror=), at the same weight as the real side; the hair projected into the side view is masked out of it
+#     (mirrormask.py: the twin tails are uneven, A11). Only the body texture changes: hair, head and neck colours and
+#     the tails (step 19's cached layout and clamped sampler) are as in A21. There is no leave-one-out run: without
+#     the side view there is nothing to mirror. Scores add the right side (evaluate.py --mirror: the yaw -90 render
+#     flipped against the reference side; "body" with the hair hidden and the reference hair masked).
+$PY $HERE/mirrormask.py "$REF" "$D/hair30k.glb" "$WORK/a18_fit.glb" "$WORK/a22_mirrormask.png"
+EX=(--exclude "$WORK/a18_handmask.png" --mirror "$WORK/a22_mirrormask.png")
+$PY $HERE/reproject.py "$REF" "$WORK/a18_fit.glb" "$WORK/a18_v30.glb" "$WORK/a22_body.ply" --views front,side,back,mside \
+  "${EX[@]}"
+$PY $HERE/bake.py "$REF" "$WORK/a18_fit.glb" "$WORK/a22_body.ply" "$WORK/a22_body40k.glb" --cut 0.80 --faces 40000 \
+  --views front,side,back,mside "${EX[@]}"
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "$WORK/a22_body40k.glb" "$WORK/a22_pre.glb" --skin --hair "$D/hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002
+$PY $HERE/headcolor.py "$REF" "$WORK/a22_pre.glb" "$WORK/a22_a8.glb" --parts hair
+$PY $HERE/neck.py "$REF" "$WORK/a22_a8.glb" "$WORK/a22_a13.glb"
+$PY $HERE/springs.py "$WORK/a22_a13.glb" "$WORK/a22_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+$PY $HERE/hands.py "$WORK/a22_a15.glb" "$WORK/a18_v30.glb" "$WORK/a22_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/a22_a18.glb" "$WORK/Kurumi-A22-Mirror.glb"
+for M in A21-Clamp A22-Mirror; do
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a22.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  A21="$WORK/mirror_A21-Clamp" A22="$WORK/mirror_A22-Mirror"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A22-Right.jpg" zoom 右側：用鏡射的側面參考圖上色 \
+  "左＝參考圖的側面（左半身）；A21、A22＝右半身（yaw −90°）左右翻轉後對位　·　綠線＝參考圖的暗部輪廓" mprofile \
+  100,150,330,560 A21="$WORK/mirror_A21-Clamp" A22="$WORK/mirror_A22-Mirror"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A22-Turn.jpg" grid 參考圖看不到的右半身 \
+  "SpringBones 跑 5 秒後　·　A22 只改身體貼圖：右半身多了鏡射的側面參考圖" \
+  "r45=右前 45°,mprofile=右側,r135=右後 45°" A21="$WORK/mirror_A21-Clamp" A22="$WORK/mirror_A22-Mirror"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A22-Front.jpg" zoom 代價：正面的右側邊緣 \
+  "對位後的評分畫面　·　正面斜看的右側裙層改由鏡射側面上色，和正面參考圖的細節錯開" full 10,120,190,400 \
+  A21="$WORK/mirror_A21-Clamp" A22="$WORK/mirror_A22-Mirror"

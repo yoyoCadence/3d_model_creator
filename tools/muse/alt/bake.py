@@ -2,6 +2,7 @@
 
 Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000] [--tex 2048] [--cut Y]
        [--views front,side,back] [--blend 0.05] [--power 4] [--select mrf --lam 0.05] [--guard PX] [--exclude M]
+       [--views front,side,back,mside --mirror M]
   a1_full.glb  full-resolution A1 in the v30 frame (to_glb.py output): occluder and feet registration
   src_mesh     mesh to bake, with filled vertex colours used where no view sees a texel
                (reproject.py output for the A2 body, or the A1 GLB itself)
@@ -10,6 +11,8 @@ Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000
   --select mrf one view per face instead of the per-texel average (texsel.py, A16; needs PyMaxflow); --lam seam cost
   --guard PX   drop texels within PX reference pixels of a nearer occluder edge (texsel.gather_views, A16)
   --exclude M  mask PNG of reference pixels no texel samples (handmask.py: the hands, A18)
+  --mirror M   with mside in --views: the side view flipped stands in for the unseen right side; M (mirrormask.py)
+               masks the side pixels it must not use (the asymmetric twin tails, A22)
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -51,9 +54,13 @@ ap.add_argument('--guard', type=float, default=0, help='occlusion-edge guard ban
 ap.add_argument('--gdepth', type=float, default=0.02, help='--guard: an occluder this much nearer counts')
 ap.add_argument('--report', default=None, help='JSON with the texel coverage (and the face labels of --select mrf)')
 ap.add_argument('--exclude', default=None, help='mask PNG of reference pixels never sampled (handmask.py, A18)')
+ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A22)')
+ap.add_argument('--mirror-gain', type=float, default=1.0, help='weight factor of the mside view (A22)')
 args = ap.parse_args()
 
-ref, views = refviews.load(args.ref, exclude=args.exclude)
+ref, views = refviews.load(args.ref, exclude=args.exclude,
+                          mirror=(args.mirror or True) if 'mside' in args.views.split(',') else None,
+                          mirror_gain=args.mirror_gain)
 views = {k: views[k] for k in args.views.split(',')}
 occ = trimesh.load(args.a1, force='mesh', process=False)
 src = trimesh.load(args.src, force='mesh', process=False)
