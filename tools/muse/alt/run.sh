@@ -593,3 +593,32 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Face.jpg" grid "頭往後 9 mm
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A26-Head.jpg" grid "頭部近景：頭往後 9 mm" \
   "SpringBones 跑 5 秒後" \
   "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側" A25="$WORK/head_A25-HairFill" A26="$WORK/head_A26-HeadBack"
+# 25. A27: step 23's per-vertex projected face target (facecolor.py --project) again, on the aligned A26 face. A25 left
+#     it out because one held-out direction got worse while the face sat 3-11 px off the drawing; now both are better
+#     or level. Leave-one-out against the single mean target (the A24 runs, here on A26).
+FC=("$REF" "$WORK/a23_facemask.png" "$WORK/a26_HeadBack_a19.glb")
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A27-FaceProject.glb" --project --report "$WORK/a27_project.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A27-Project-front.glb" --project --project-views front --views front \
+  --report "$WORK/a27_project_front.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A27-Project-side.glb" --project --project-views side,mside --views side \
+  --report "$WORK/a27_project_side.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A27-Mean-front.glb" --views front --report "$WORK/a27_mean_front.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A27-Mean-side.glb" --views side --report "$WORK/a27_mean_side.json"
+for M in A27-FaceProject A27-Project-front A27-Project-side A27-Mean-front A27-Mean-side; do
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/face_$M" "$SB" $HERE/spring_face.json
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a27.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" A26="$WORK/mirror_A26-HeadBack" \
+  A27="$WORK/mirror_A27-FaceProject" projfront="$WORK/mirror_A27-Project-front" projside="$WORK/mirror_A27-Project-side" \
+  meanfront="$WORK/mirror_A27-Mean-front" meanside="$WORK/mirror_A27-Mean-side"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A27-Face.jpg" grid "臉色：單一平均色 vs 逐頂點投影" \
+  "A26＝單一平均色；A27＝投影正面、側面、鏡射側面；下兩列＝留一" \
+  "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A26="$WORK/face_A26-HeadBack" A27="$WORK/face_A27-FaceProject" \
+  只投影正面="$WORK/face_A27-Project-front" 只投影側面="$WORK/face_A27-Project-side"

@@ -1,0 +1,910 @@
+{
+ "description": "A27: facecolor.py --project (per-vertex target from the face skin of front, side and mirrored side, smoothed and projected) on the aligned A26 face, against the single mean target; leave-one-out with one view per target. Scores from evaluate.py --align --hands --mirror --mirror-tails --face.",
+ "adopted": "Kurumi-A27-FaceProject.glb (facecolor.py --project on a26_HeadBack_a19.glb)",
+ "glb_md5_prefix": "04c8c6b4",
+ "leave_one_out": {
+  "front_held_out": {
+   "mean_side_target": 4.99,
+   "projected_side_target": 4.39
+  },
+  "side_held_out": {
+   "mean_front_target": 6.22,
+   "projected_front_target": 6.18
+  },
+  "right_held_out": {
+   "mean_front_target": 5.58,
+   "projected_front_target": 5.66
+  },
+  "a25_on_misaligned_face": {
+   "front_held_out": [
+    4.98,
+    4.39
+   ],
+   "side_held_out": [
+    8.19,
+    8.33
+   ],
+   "note": "[mean, projected], A25 metrics, face 3-11 px off the drawing"
+  }
+ },
+ "models": {
+  "A26": {
+   "front": {
+    "deltaE": 7.51,
+    "deltaE_head": 11.09,
+    "SSIM_head": 0.744,
+    "face": {
+     "skin_deltaE": 6.26,
+     "both_deltaE": 4.62,
+     "both_px": 961,
+     "both_lab": [
+      81.8,
+      8.3,
+      7.0
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.12,
+    "SSIM_head": 0.8348,
+    "face": {
+     "skin_deltaE": 13.68,
+     "both_deltaE": 6.35,
+     "both_px": 390,
+     "both_lab": [
+      78.8,
+      9.8,
+      8.8
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.3
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.9,
+    "SSIM_head": 0.8114,
+    "face": {
+     "skin_deltaE": 27.5,
+     "both_deltaE": 5.82,
+     "both_px": 239,
+     "both_lab": [
+      79.3,
+      9.5,
+      7.7
+     ],
+     "ref_both_lab": [
+      82.5,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  },
+  "A27": {
+   "front": {
+    "deltaE": 7.52,
+    "deltaE_head": 11.11,
+    "SSIM_head": 0.7442,
+    "face": {
+     "skin_deltaE": 5.94,
+     "both_deltaE": 4.22,
+     "both_px": 941,
+     "both_lab": [
+      83.4,
+      8.0,
+      6.7
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.12,
+    "SSIM_head": 0.8347,
+    "face": {
+     "skin_deltaE": 13.55,
+     "both_deltaE": 6.17,
+     "both_px": 391,
+     "both_lab": [
+      79.2,
+      9.7,
+      8.8
+     ],
+     "ref_both_lab": [
+      81.5,
+      8.3,
+      7.3
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.9,
+    "SSIM_head": 0.8114,
+    "face": {
+     "skin_deltaE": 27.33,
+     "both_deltaE": 5.55,
+     "both_px": 240,
+     "both_lab": [
+      81.2,
+      9.0,
+      7.9
+     ],
+     "ref_both_lab": [
+      82.5,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  },
+  "projfront": {
+   "front": {
+    "deltaE": 7.52,
+    "deltaE_head": 11.11,
+    "SSIM_head": 0.7443,
+    "face": {
+     "skin_deltaE": 5.97,
+     "both_deltaE": 4.24,
+     "both_px": 942,
+     "both_lab": [
+      83.4,
+      8.1,
+      6.8
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.13,
+    "SSIM_head": 0.8347,
+    "face": {
+     "skin_deltaE": 13.61,
+     "both_deltaE": 6.18,
+     "both_px": 390,
+     "both_lab": [
+      79.2,
+      9.7,
+      8.9
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.2
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.9,
+    "SSIM_head": 0.8114,
+    "face": {
+     "skin_deltaE": 27.37,
+     "both_deltaE": 5.66,
+     "both_px": 240,
+     "both_lab": [
+      81.4,
+      9.0,
+      8.2
+     ],
+     "ref_both_lab": [
+      82.5,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  },
+  "projside": {
+   "front": {
+    "deltaE": 7.52,
+    "deltaE_head": 11.11,
+    "SSIM_head": 0.7439,
+    "face": {
+     "skin_deltaE": 6.08,
+     "both_deltaE": 4.39,
+     "both_px": 955,
+     "both_lab": [
+      82.2,
+      8.2,
+      6.7
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.12,
+    "SSIM_head": 0.8348,
+    "face": {
+     "skin_deltaE": 13.62,
+     "both_deltaE": 6.27,
+     "both_px": 388,
+     "both_lab": [
+      78.9,
+      9.8,
+      8.6
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.3
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.9,
+    "SSIM_head": 0.8115,
+    "face": {
+     "skin_deltaE": 27.39,
+     "both_deltaE": 5.6,
+     "both_px": 238,
+     "both_lab": [
+      79.8,
+      9.2,
+      7.5
+     ],
+     "ref_both_lab": [
+      82.4,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  },
+  "meanfront": {
+   "front": {
+    "deltaE": 7.51,
+    "deltaE_head": 11.11,
+    "SSIM_head": 0.7437,
+    "face": {
+     "skin_deltaE": 6.16,
+     "both_deltaE": 4.51,
+     "both_px": 961,
+     "both_lab": [
+      82.3,
+      8.2,
+      6.9
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.12,
+    "SSIM_head": 0.8348,
+    "face": {
+     "skin_deltaE": 13.57,
+     "both_deltaE": 6.22,
+     "both_px": 390,
+     "both_lab": [
+      79.3,
+      9.7,
+      9.0
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.3
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.9,
+    "SSIM_head": 0.8115,
+    "face": {
+     "skin_deltaE": 27.38,
+     "both_deltaE": 5.58,
+     "both_px": 239,
+     "both_lab": [
+      79.7,
+      9.4,
+      7.8
+     ],
+     "ref_both_lab": [
+      82.4,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  },
+  "meanside": {
+   "front": {
+    "deltaE": 7.51,
+    "deltaE_head": 11.06,
+    "SSIM_head": 0.7451,
+    "face": {
+     "skin_deltaE": 6.6,
+     "both_deltaE": 4.99,
+     "both_px": 965,
+     "both_lab": [
+      80.7,
+      8.4,
+      7.2
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   },
+   "back": {
+    "deltaE": 6.94,
+    "deltaE_head": 8.65,
+    "SSIM_head": 0.7839
+   },
+   "side": {
+    "deltaE": 8.1,
+    "deltaE_head": 9.13,
+    "SSIM_head": 0.835,
+    "face": {
+     "skin_deltaE": 14.04,
+     "both_deltaE": 6.73,
+     "both_px": 389,
+     "both_lab": [
+      78.0,
+      9.8,
+      8.7
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.2
+     ]
+    }
+   },
+   "right": {
+    "deltaE": 8.89,
+    "deltaE_head": 11.89,
+    "SSIM_head": 0.8116,
+    "face": {
+     "skin_deltaE": 27.81,
+     "both_deltaE": 6.29,
+     "both_px": 238,
+     "both_lab": [
+      78.5,
+      9.5,
+      7.8
+     ],
+     "ref_both_lab": [
+      82.4,
+      7.8,
+      6.7
+     ]
+    }
+   }
+  }
+ },
+ "facecolor_reports": {
+  "project": {
+   "target_lab": [
+    81.20999908447266,
+    8.3100004196167,
+    7.400000095367432
+   ],
+   "pixels": 2366,
+   "views": "front,side",
+   "sigma": 0.01,
+   "meshes": {
+    "Sculpted skull and jaw": {
+     "vertices": 4493,
+     "skin_like": 3076,
+     "before_lab": [
+      71.65,
+      16.28,
+      12.77
+     ],
+     "after_lab": [
+      78.8,
+      11.33,
+      10.63
+     ],
+     "mean_gain": [
+      1.165,
+      1.654,
+      1.779
+     ],
+     "clipped": 2488,
+     "clipped_skin_like": 1721
+    },
+    "Articulated eyelids": {
+     "vertices": 4590,
+     "skin_like": 4590,
+     "before_lab": [
+      72.95,
+      14.18,
+      10.06
+     ],
+     "after_lab": [
+      79.81,
+      8.32,
+      8.32
+     ],
+     "mean_gain": [
+      1.094,
+      1.338,
+      1.339
+     ],
+     "clipped": 787,
+     "clipped_skin_like": 787
+    },
+    "Outer ear": {
+     "vertices": 66,
+     "skin_like": 66,
+     "before_lab": [
+      73.78,
+      20.98,
+      10.25
+     ],
+     "after_lab": [
+      81.14,
+      8.4,
+      7.39
+     ],
+     "mean_gain": [
+      0.978,
+      1.426,
+      1.366
+     ],
+     "clipped": 0,
+     "clipped_skin_like": 0
+    }
+   },
+   "project": {
+    "Sculpted skull and jaw": {
+     "seen": 1060,
+     "vertices": 4493,
+     "target_lab_mean": [
+      81.59,
+      8.26,
+      7.33
+     ]
+    },
+    "Outer ear": {
+     "seen": 0,
+     "vertices": 66,
+     "target_lab_mean": [
+      81.21,
+      8.31,
+      7.4
+     ]
+    },
+    "Articulated eyelids": {
+     "seen": 417,
+     "vertices": 4590,
+     "target_lab_mean": [
+      79.91,
+      8.31,
+      8.02
+     ]
+    },
+    "sampled_px": {
+     "front": 2240,
+     "side": 1181,
+     "mside": 1181
+    }
+   }
+  },
+  "project_front": {
+   "target_lab": [
+    81.7300033569336,
+    8.229999542236328,
+    7.289999961853027
+   ],
+   "pixels": 1586,
+   "views": "front",
+   "sigma": 0.01,
+   "meshes": {
+    "Sculpted skull and jaw": {
+     "vertices": 4493,
+     "skin_like": 3076,
+     "before_lab": [
+      71.65,
+      16.28,
+      12.77
+     ],
+     "after_lab": [
+      78.99,
+      11.48,
+      10.75
+     ],
+     "mean_gain": [
+      1.178,
+      1.679,
+      1.809
+     ],
+     "clipped": 2535,
+     "clipped_skin_like": 1767
+    },
+    "Articulated eyelids": {
+     "vertices": 4590,
+     "skin_like": 4590,
+     "before_lab": [
+      72.95,
+      14.18,
+      10.06
+     ],
+     "after_lab": [
+      79.86,
+      8.32,
+      8.31
+     ],
+     "mean_gain": [
+      1.095,
+      1.341,
+      1.342
+     ],
+     "clipped": 794,
+     "clipped_skin_like": 794
+    },
+    "Outer ear": {
+     "vertices": 66,
+     "skin_like": 66,
+     "before_lab": [
+      73.78,
+      20.98,
+      10.25
+     ],
+     "after_lab": [
+      81.67,
+      8.33,
+      7.27
+     ],
+     "mean_gain": [
+      0.991,
+      1.45,
+      1.393
+     ],
+     "clipped": 0,
+     "clipped_skin_like": 0
+    }
+   },
+   "project": {
+    "Sculpted skull and jaw": {
+     "seen": 972,
+     "vertices": 4493,
+     "target_lab_mean": [
+      82.0,
+      8.2,
+      7.24
+     ]
+    },
+    "Outer ear": {
+     "seen": 0,
+     "vertices": 66,
+     "target_lab_mean": [
+      81.73,
+      8.23,
+      7.29
+     ]
+    },
+    "Articulated eyelids": {
+     "seen": 417,
+     "vertices": 4590,
+     "target_lab_mean": [
+      79.96,
+      8.3,
+      8.0
+     ]
+    },
+    "sampled_px": {
+     "front": 2240
+    }
+   }
+  },
+  "project_side": {
+   "target_lab": [
+    80.12999725341797,
+    8.460000038146973,
+    7.650000095367432
+   ],
+   "pixels": 780,
+   "views": "side",
+   "sigma": 0.01,
+   "meshes": {
+    "Sculpted skull and jaw": {
+     "vertices": 4493,
+     "skin_like": 3076,
+     "before_lab": [
+      71.65,
+      16.28,
+      12.77
+     ],
+     "after_lab": [
+      78.09,
+      11.05,
+      10.39
+     ],
+     "mean_gain": [
+      1.134,
+      1.598,
+      1.711
+     ],
+     "clipped": 2349,
+     "clipped_skin_like": 1582
+    },
+    "Articulated eyelids": {
+     "vertices": 4590,
+     "skin_like": 4590,
+     "before_lab": [
+      72.95,
+      14.18,
+      10.06
+     ],
+     "after_lab": [
+      80.04,
+      8.51,
+      7.87
+     ],
+     "mean_gain": [
+      1.101,
+      1.347,
+      1.362
+     ],
+     "clipped": 836,
+     "clipped_skin_like": 836
+    },
+    "Outer ear": {
+     "vertices": 66,
+     "skin_like": 66,
+     "before_lab": [
+      73.78,
+      20.98,
+      10.25
+     ],
+     "after_lab": [
+      80.07,
+      8.56,
+      7.63
+     ],
+     "mean_gain": [
+      0.952,
+      1.376,
+      1.312
+     ],
+     "clipped": 0,
+     "clipped_skin_like": 0
+    }
+   },
+   "project": {
+    "Sculpted skull and jaw": {
+     "seen": 642,
+     "vertices": 4493,
+     "target_lab_mean": [
+      80.51,
+      8.39,
+      7.51
+     ]
+    },
+    "Outer ear": {
+     "seen": 0,
+     "vertices": 66,
+     "target_lab_mean": [
+      80.13,
+      8.46,
+      7.65
+     ]
+    },
+    "Articulated eyelids": {
+     "seen": 0,
+     "vertices": 4590,
+     "target_lab_mean": [
+      80.13,
+      8.46,
+      7.65
+     ]
+    },
+    "sampled_px": {
+     "side": 1181,
+     "mside": 1181
+    }
+   }
+  },
+  "mean_front": {
+   "target_lab": [
+    81.7300033569336,
+    8.229999542236328,
+    7.289999961853027
+   ],
+   "pixels": 1586,
+   "views": "front",
+   "sigma": 0.01,
+   "meshes": {
+    "Sculpted skull and jaw": {
+     "vertices": 4493,
+     "skin_like": 3076,
+     "before_lab": [
+      71.65,
+      16.28,
+      12.77
+     ],
+     "after_lab": [
+      78.72,
+      11.52,
+      10.74
+     ],
+     "mean_gain": [
+      1.172,
+      1.672,
+      1.8
+     ],
+     "clipped": 2493,
+     "clipped_skin_like": 1725
+    },
+    "Articulated eyelids": {
+     "vertices": 4590,
+     "skin_like": 4590,
+     "before_lab": [
+      72.95,
+      14.18,
+      10.06
+     ],
+     "after_lab": [
+      81.39,
+      8.45,
+      8.08
+     ],
+     "mean_gain": [
+      1.146,
+      1.42,
+      1.447
+     ],
+     "clipped": 2327,
+     "clipped_skin_like": 2327
+    },
+    "Outer ear": {
+     "vertices": 66,
+     "skin_like": 66,
+     "before_lab": [
+      73.78,
+      20.98,
+      10.25
+     ],
+     "after_lab": [
+      81.67,
+      8.33,
+      7.27
+     ],
+     "mean_gain": [
+      0.991,
+      1.45,
+      1.393
+     ],
+     "clipped": 0,
+     "clipped_skin_like": 0
+    }
+   }
+  },
+  "mean_side": {
+   "target_lab": [
+    80.12999725341797,
+    8.460000038146973,
+    7.650000095367432
+   ],
+   "pixels": 780,
+   "views": "side",
+   "sigma": 0.01,
+   "meshes": {
+    "Sculpted skull and jaw": {
+     "vertices": 4493,
+     "skin_like": 3076,
+     "before_lab": [
+      71.65,
+      16.28,
+      12.77
+     ],
+     "after_lab": [
+      77.68,
+      11.1,
+      10.48
+     ],
+     "mean_gain": [
+      1.126,
+      1.586,
+      1.695
+     ],
+     "clipped": 2288,
+     "clipped_skin_like": 1520
+    },
+    "Articulated eyelids": {
+     "vertices": 4590,
+     "skin_like": 4590,
+     "before_lab": [
+      72.95,
+      14.18,
+      10.06
+     ],
+     "after_lab": [
+      80.04,
+      8.51,
+      7.87
+     ],
+     "mean_gain": [
+      1.101,
+      1.347,
+      1.362
+     ],
+     "clipped": 836,
+     "clipped_skin_like": 836
+    },
+    "Outer ear": {
+     "vertices": 66,
+     "skin_like": 66,
+     "before_lab": [
+      73.78,
+      20.98,
+      10.25
+     ],
+     "after_lab": [
+      80.07,
+      8.56,
+      7.63
+     ],
+     "mean_gain": [
+      0.952,
+      1.376,
+      1.312
+     ],
+     "clipped": 0,
+     "clipped_skin_like": 0
+    }
+   }
+  }
+ }
+}
