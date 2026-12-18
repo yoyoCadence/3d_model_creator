@@ -2,6 +2,7 @@
 
 Usage: python facecolor.py turnaround.png facemask.png in.glb out.glb [--views front,side] [--sigma 0.01]
        [--meshes 'Sculpted skull and jaw,Articulated eyelids,Outer ear'] [--texture] [--report r.json]
+       [--project [--project-views front,side,mside] [--power 4] [--prior 1] [--min-cover 0.25] [--dx .. --dz ..]]
 
 The v30 face is unlit: colour = base texture x COLOR_0. Its texture ('Rosewater 18') paints a light falloff: a pale
 front strip and darker, redder sides, so the cheek in the side view is CIELAB about (72, 18, 12) where the drawing is
@@ -16,6 +17,13 @@ and back of the skull) the colour stops short of it; the report counts those ver
 --texture: the first mesh's texture takes the rest. Its gain above 1 (per vertex and channel) is interpolated over
 its triangles in UV space (u wraps; texels no triangle covers take the nearest covered one) and multiplied into the
 texture; then every mesh is recoloured as above against the new texture. Without it the texture is not touched.
+--project (A25): the target is per vertex instead of one mean. The drawing's face is not flat (the edges of the front
+face are about L* 77 against 83 in the middle, the skin under the bangs 72, the side view darker towards the ear).
+Per view in --project-views, the reference face skin is smoothed by normalised convolution (Gaussian of --sigma at the
+view's scale; pixels where less than --min-cover of the neighbourhood is skin are not sampled) and projected onto the
+vertices with refviews.gather (visibility against every mesh, weight facing**--power; mside is the side view
+mirrored for the character's right). Per vertex, target = Gaussian average (--sigma) of the projected colours weighted
+by their view weights, plus the mean target at weight --prior, so unseen vertices fall back to the mean.
 Geometry, rig and shape keys are untouched.
 """
 import argparse
@@ -41,6 +49,13 @@ ap.add_argument('--sigma', type=float, default=0.01, help='Gaussian radius of th
 ap.add_argument('--meshes', default='Sculpted skull and jaw,Articulated eyelids,Outer ear')
 ap.add_argument('--texture', action='store_true', help="move the gain that COLOR_0 cannot hold into the first "
                 "mesh's texture")
+ap.add_argument('--project', action='store_true', help='per-vertex target projected from the reference (A25)')
+ap.add_argument('--project-views', default='front,side,mside')
+ap.add_argument('--power', type=float, default=4, help='--project: view weight facing**power (refviews.gather)')
+ap.add_argument('--prior', type=float, default=1.0, help='--project: weight of the mean target per vertex')
+ap.add_argument('--min-cover', type=float, default=0.25, help='--project: least skin share of a sampled pixel')
+ap.add_argument('--dx', type=float, default=-0.0028, help='rig offset of the skinned meshes (hybrid.py)')
+ap.add_argument('--dz', type=float, default=-0.044)
 ap.add_argument('--report')
 args = ap.parse_args()
 
@@ -121,8 +136,8 @@ def sample(tex, uv):
     return tex[np.clip((uv[:, 1] % 1) * h, 0, h - 1).astype(int), np.clip((uv[:, 0] % 1) * w, 0, w - 1).astype(int)]
 
 
-def gains(P, final):
-    """per vertex: target / the Gaussian average of the skin-like final colours nearby; and the skin-like test"""
+def gains(P, final, tgt):
+    """per vertex: tgt / the Gaussian average of the skin-like final colours nearby; and the skin-like test"""
     L = lab_of(final)
     sk = (L[:, 0] > 60) & (L[:, 1] < 30)
     base = np.empty_like(final)
@@ -130,7 +145,7 @@ def gains(P, final):
     for i, nb in enumerate(tree.query_ball_point(P, 3 * args.sigma)):
         wgt = np.exp(-np.sum((P[nb] - P[i]) ** 2, 1) / (2 * args.sigma ** 2)) * sk[nb]
         base[i] = (final[nb] * wgt[:, None]).sum(0) / wgt.sum() if wgt.sum() > 0 else final[sk].mean(0)
-    return target / np.maximum(base, 1e-4), sk, L
+    return tgt / np.maximum(base, 1e-4), sk, L
 
 
 def uv_field(uv, tri, val, h, w):
@@ -167,14 +182,68 @@ def mesh_of(name):
     return [m for m in d['meshes'] if m['name'] == name][0]['primitives'][0]
 
 
+def projected(names):
+    """--project: per-vertex targets of the named meshes' first primitives (see the module docstring)"""
+    import trimesh
+    pv = args.project_views.split(',')
+    refm, vws = refviews.load(args.ref, mirror=True if 'mside' in pv else None)
+    x0, x1 = refviews.SEG['side']
+    sk = skin if refm.shape[1] == skin.shape[1] else np.concatenate([skin, skin[:, x0:x1][:, ::-1]], 1)
+    seg = dict(refviews.SEG, mside=(skin.shape[1], skin.shape[1] + x1 - x0))
+    lr = lin(refm.astype(np.float64))
+    off = np.array([args.dx, 0, args.dz])
+    skinned = {n['mesh'] for n in d['nodes'] if 'mesh' in n and 'skin' in n}
+    occ, pts, body = [], {}, None
+    for mi, me in enumerate(d['meshes']):
+        for pi, p in enumerate(me['primitives']):
+            P = read(p['attributes']['POSITION']) + (off if mi in skinned else 0)
+            F = read(p['indices']).reshape(-1, 3).astype(np.int64)
+            occ.append(trimesh.Trimesh(P, F, process=False))
+            if me['name'] == 'A1 projected body' and body is None:
+                body = P
+            if me['name'] in names and pi == 0:
+                pts[me['name']] = occ[-1]
+    out, info = {}, {}
+    for k in pv:
+        a, b = seg[k]
+        m = np.zeros(sk.shape)
+        m[:, a:b] = sk[:, a:b]
+        spx = args.sigma * (vws[k]['bot'] - vws[k]['top'])
+        den = ndi.gaussian_filter(m, spx)
+        low = np.stack([ndi.gaussian_filter(lr[..., c] * m, spx) for c in range(3)], -1)
+        low /= np.maximum(den, 1e-6)[..., None]
+        vk = dict(vws[k], sample=np.zeros_like(m, bool))
+        vk['sample'][:, a:b] = den[:, a:b] > args.min_cover
+        info[k] = int(vk['sample'].sum())
+        for name, mesh in pts.items():
+            c, w = refviews.gather(low, {k: vk}, mesh.vertices, mesh.vertex_normals, occ, body, args.power)
+            cs, ws = out.get(name, (0, 0))
+            out[name] = (cs + c, ws + w)
+    res = {}
+    for name, mesh in pts.items():
+        cs, ws = out[name]
+        P = mesh.vertices
+        acc, wt = np.zeros((len(P), 3)) + args.prior * target, np.zeros(len(P)) + args.prior
+        for i, nb in enumerate(cKDTree(P).query_ball_point(P, 3 * args.sigma)):
+            g = np.exp(-np.sum((P[nb] - P[i]) ** 2, 1) / (2 * args.sigma ** 2))
+            acc[i] += (g[:, None] * cs[nb]).sum(0)
+            wt[i] += (g * ws[nb]).sum()
+        res[name] = acc / wt[:, None]
+        rep.setdefault('project', {})[name] = dict(seen=int((ws > 0).sum()), vertices=len(P),
+                                                   target_lab_mean=lab_of(res[name]).mean(0).round(2).tolist())
+    rep.setdefault('project', {})['sampled_px'] = info
+    return res
+
+
 new_images = {}
 names = args.meshes.split(',')
+vtarget = projected(names) if args.project else {}
 if args.texture:  # pass 1: the first mesh's gain above 1 goes into its texture
     p = mesh_of(names[0])
     ti = tex_index(d['materials'][p['material']])
     P, C, uv = read(p['attributes']['POSITION']), read(p['attributes']['COLOR_0']), read(p['attributes']['TEXCOORD_0'])
     tex = image(ti)
-    g, sk, _ = gains(P, sample(tex, uv) * C[:, :3])
+    g, sk, _ = gains(P, sample(tex, uv) * C[:, :3], vtarget.get(names[0], target))
     extra = np.maximum(C[:, :3] * g, 1)
     tri = read(p['indices']).astype(int).reshape(-1, 3)
     field, covered = uv_field(uv, tri, extra, *tex.shape[:2])
@@ -198,7 +267,7 @@ for name in names:  # pass 2: COLOR_0 against the (new) texture
     C = read(ci)
     ti = tex_index(d['materials'][p['material']])
     T = np.ones((len(P), 3)) if ti is None else sample(image(ti), read(p['attributes']['TEXCOORD_0']))
-    g, sk, L = gains(P, T * C[:, :3])
+    g, sk, L = gains(P, T * C[:, :3], vtarget.get(name, target))
     clipped = (C[:, :3] * g > 1).any(1)  # the texture alone is darker than the target there
     C[:, :3] = np.clip(C[:, :3] * g, 0, 1)
     write(ci, C)
