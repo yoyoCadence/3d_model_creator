@@ -489,3 +489,50 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A24-Side.jpg" zoom 側臉：鮭魚
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A24-Head.jpg" grid 頭部近景：臉部膚色 \
   "SpringBones 跑 5 秒後　·　A24 只改臉、眼瞼與耳朵的頂點色" \
   "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側" A23="$WORK/head_A23-MirrorHead" A24="$WORK/head_A24-FaceTone"
+# 23. A25: two follow-ups on the face. (a) The hair texels the face mask (step 21) takes out are seen by no view, so
+#     they took bake.py's fallback, the A1 projected vertex colour, which there was the eye and cheek of the drawing:
+#     an ochre block beside the left eye in every close-up. bake.py --fallback-hair refills the source colours that
+#     are not hair (yellowish, or pale and not red) along the mesh before they serve as the fallback; the rest of the
+#     chain is step 21-22 unchanged. (b) facecolor.py --project: per-vertex targets, the drawing's face skin smoothed
+#     per view and projected (front, side, mirrored side), instead of one mean; with leave-one-out runs. Close-ups:
+#     spring_face.json (front, 60 and 90 degrees left, 60 right).
+$PY $HERE/bake.py "$REF" "$D/fitc.glb" "$D/hair.glb" "$WORK/a25_hair30k.glb" --faces 30000 --name "A1 hair" "${M4[@]}" \
+  --mirror "$WORK/a23_tailmask.png" --exclude "$WORK/a23_facemask.png" --fallback-hair
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "$WORK/a22_body40k.glb" "$WORK/a25_pre.glb" --skin --hair "$WORK/a25_hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002
+$PY $HERE/headcolor.py "$REF" "$WORK/a25_pre.glb" "$WORK/a25_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png"
+$PY $HERE/neck.py "$REF" "$WORK/a25_a8.glb" "$WORK/a25_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+$PY $HERE/springs.py "$WORK/a25_a13.glb" "$WORK/a25_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+$PY $HERE/hands.py "$WORK/a25_a15.glb" "$WORK/a18_v30.glb" "$WORK/a25_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/a25_a18.glb" "$WORK/a25_a19.glb"
+FC=("$REF" "$WORK/a23_facemask.png" "$WORK/a25_a19.glb")
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A25-HairFill.glb" --report "$WORK/a25_facecolor.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A25-Project.glb" --project --report "$WORK/a25_project.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A25-Project-front.glb" --project --project-views front --views front \
+  --report "$WORK/a25_project_front.json"
+$PY $HERE/facecolor.py "${FC[@]}" "$WORK/Kurumi-A25-Project-side.glb" --project --project-views side,mside --views side \
+  --report "$WORK/a25_project_side.json"
+for M in A25-HairFill A25-Project A25-Project-front A25-Project-side; do
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/face_$M" "$SB" $HERE/spring_face.json
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A24-FaceTone.glb" "$WORK/face_A24-FaceTone" "$SB" $HERE/spring_face.json
+node $HERE/springcheck.cjs "$WORK/Kurumi-A25-HairFill.glb" "$WORK/head_A25-HairFill" "$SB" $HERE/spring_head.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a25.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" A24="$WORK/mirror_A24-FaceTone" \
+  A25="$WORK/mirror_A25-HairFill" proj="$WORK/mirror_A25-Project" projfront="$WORK/mirror_A25-Project-front" \
+  projside="$WORK/mirror_A25-Project-side"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A25-Hair.jpg" grid 眼睛旁的黃褐色塊 \
+  "SpringBones 跑 5 秒後　·　A25：看不到的頭髮貼圖不再取眼睛與臉頰色" \
+  "c60=左前 60°,c90=左側" A24="$WORK/face_A24-FaceTone" A25="$WORK/face_A25-HairFill"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A25-Project.jpg" grid 逐頂點投影參考圖的臉色 \
+  "A25＝單一平均色；投影＝正面、側面、鏡射側面；只投影正面／側面＝留一" \
+  "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A25="$WORK/face_A25-HairFill" 投影="$WORK/face_A25-Project" \
+  只投影正面="$WORK/face_A25-Project-front" 只投影側面="$WORK/face_A25-Project-side"

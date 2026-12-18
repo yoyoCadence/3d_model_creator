@@ -13,6 +13,9 @@ Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000
   --exclude M  mask PNG of reference pixels no texel samples (handmask.py: the hands, A18)
   --mirror M   with mside in --views: the side view flipped stands in for the unseen right side; M (mirrormask.py)
                masks the side pixels it must not use (the asymmetric twin tails, A22)
+  --fallback-hair  (A25, hair bakes) source colours that are not hair, yellowish (b* > 15 and above a*) or pale and
+               not red (L* > 55, a* < 25), are refilled along the mesh from their neighbours before they serve as the
+               unseen-texel colour: the A1 projection gave some hair vertices the eye, skin or backdrop colour
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -56,6 +59,7 @@ ap.add_argument('--report', default=None, help='JSON with the texel coverage (an
 ap.add_argument('--exclude', default=None, help='mask PNG of reference pixels never sampled (handmask.py, A18)')
 ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A22)')
 ap.add_argument('--mirror-gain', type=float, default=1.0, help='weight factor of the mside view (A22)')
+ap.add_argument('--fallback-hair', action='store_true', help='refill non-hair source colours before the fallback (A25)')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref, exclude=args.exclude,
@@ -73,6 +77,25 @@ if args.cut is not None:
     src = sorted(sub.split(only_watertight=False), key=lambda p: -len(p.faces))[0]
     col = src.visual.vertex_colors[:, :3].astype(np.float64) / 255
     V, F = src.vertices, src.faces
+
+if args.fallback_hair:
+    import scipy.sparse as sp
+    from skimage.color import rgb2lab
+    clab = rgb2lab(col[None])[0]
+    known = ~(((clab[:, 2] > 15) & (clab[:, 1] < clab[:, 2])) | ((clab[:, 0] > 55) & (clab[:, 1] < 25)))
+    print('fallback-hair: refill %d of %d source colours' % ((~known).sum(), len(col)))
+    e = trimesh.Trimesh(V, F, process=False).edges_unique
+    A = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])),
+                      shape=(len(V),) * 2).tocsr()
+    kf = known.astype(float)
+    col = col * kf[:, None]
+    for _ in range(400):
+        an, kn = A @ col, A @ kf
+        grow = (kf == 0) & (kn > 0)
+        if not grow.any():
+            break
+        col[grow] = an[grow] / kn[grow, None]
+        kf[grow] = 1
 
 # 1. decimate; colours from the nearest source vertex; drop degenerate faces
 if args.faces and len(F) > args.faces:
