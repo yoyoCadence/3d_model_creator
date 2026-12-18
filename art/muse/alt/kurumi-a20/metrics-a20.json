@@ -1,0 +1,1184 @@
+{
+ "note": "A20 (springs.py --strands 16,8): twin tails as strands fitted to the turnaround silhouettes. Scores: evaluate.py --align --hands on springcheck renders after 5 s of SpringBones (spring_settled.json). *_front_back: body, hair, head, neck and hand colour from the front and back views only (the strand layout is the same: it uses the silhouettes of all three views, like fit.py).",
+ "models": {
+  "A19": {
+   "full": {
+    "outerMAE_upper": 3.922,
+    "darkIoU_upper": 0.8541,
+    "darkIoU_full": 0.8914,
+    "figureIoU_full": 0.8927,
+    "deltaE_mean": 6.94,
+    "SSIM": 0.8317,
+    "SSIM_head": 0.763,
+    "deltaE_head": 10.28,
+    "SSIM_body": 0.8529,
+    "deltaE_body": 6.03,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.46
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.376,
+    "darkIoU_upper": 0.8722,
+    "darkIoU_full": 0.9063,
+    "figureIoU_full": 0.8972,
+    "deltaE_mean": 6.2,
+    "SSIM": 0.8404,
+    "SSIM_head": 0.7932,
+    "deltaE_head": 7.69,
+    "SSIM_body": 0.8556,
+    "deltaE_body": 5.79,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1624,
+     "deltaE": 7.56
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.295,
+    "darkIoU_upper": 0.8359,
+    "darkIoU_full": 0.8697,
+    "figureIoU_full": 0.8848,
+    "deltaE_mean": 8.25,
+    "SSIM": 0.8661,
+    "SSIM_head": 0.8291,
+    "deltaE_head": 10.07,
+    "SSIM_body": 0.878,
+    "deltaE_body": 7.71,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "A20": {
+   "full": {
+    "outerMAE_upper": 3.572,
+    "darkIoU_upper": 0.8563,
+    "darkIoU_full": 0.8927,
+    "figureIoU_full": 0.8926,
+    "deltaE_mean": 6.95,
+    "SSIM": 0.8322,
+    "SSIM_head": 0.7607,
+    "deltaE_head": 10.48,
+    "SSIM_body": 0.8543,
+    "deltaE_body": 5.98,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.46
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.405,
+    "darkIoU_upper": 0.8686,
+    "darkIoU_full": 0.9042,
+    "figureIoU_full": 0.8964,
+    "deltaE_mean": 6.47,
+    "SSIM": 0.8364,
+    "SSIM_head": 0.788,
+    "deltaE_head": 8.33,
+    "SSIM_body": 0.8516,
+    "deltaE_body": 5.95,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1617,
+     "deltaE": 7.45
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.005,
+    "darkIoU_upper": 0.8731,
+    "darkIoU_full": 0.8904,
+    "figureIoU_full": 0.9027,
+    "deltaE_mean": 8.37,
+    "SSIM": 0.8693,
+    "SSIM_head": 0.8324,
+    "deltaE_head": 10.05,
+    "SSIM_body": 0.8809,
+    "deltaE_body": 7.88,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "root6": {
+   "full": {
+    "outerMAE_upper": 3.995,
+    "darkIoU_upper": 0.855,
+    "darkIoU_full": 0.8919,
+    "figureIoU_full": 0.8919,
+    "deltaE_mean": 6.93,
+    "SSIM": 0.832,
+    "SSIM_head": 0.7603,
+    "deltaE_head": 10.44,
+    "SSIM_body": 0.8541,
+    "deltaE_body": 5.97,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.46
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.936,
+    "darkIoU_upper": 0.864,
+    "darkIoU_full": 0.9016,
+    "figureIoU_full": 0.8937,
+    "deltaE_mean": 6.48,
+    "SSIM": 0.8344,
+    "SSIM_head": 0.7817,
+    "deltaE_head": 8.44,
+    "SSIM_body": 0.851,
+    "deltaE_body": 5.93,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1615,
+     "deltaE": 7.46
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.138,
+    "darkIoU_upper": 0.8711,
+    "darkIoU_full": 0.8893,
+    "figureIoU_full": 0.9023,
+    "deltaE_mean": 8.38,
+    "SSIM": 0.8691,
+    "SSIM_head": 0.8314,
+    "deltaE_head": 10.14,
+    "SSIM_body": 0.8809,
+    "deltaE_body": 7.87,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "prior": {
+   "full": {
+    "outerMAE_upper": 3.961,
+    "darkIoU_upper": 0.8533,
+    "darkIoU_full": 0.8909,
+    "figureIoU_full": 0.892,
+    "deltaE_mean": 6.97,
+    "SSIM": 0.831,
+    "SSIM_head": 0.7597,
+    "deltaE_head": 10.53,
+    "SSIM_body": 0.853,
+    "deltaE_body": 6.0,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.49
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.682,
+    "darkIoU_upper": 0.8684,
+    "darkIoU_full": 0.9041,
+    "figureIoU_full": 0.896,
+    "deltaE_mean": 6.44,
+    "SSIM": 0.8356,
+    "SSIM_head": 0.7881,
+    "deltaE_head": 8.25,
+    "SSIM_body": 0.8507,
+    "deltaE_body": 5.94,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1622,
+     "deltaE": 7.53
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.223,
+    "darkIoU_upper": 0.8704,
+    "darkIoU_full": 0.8889,
+    "figureIoU_full": 0.901,
+    "deltaE_mean": 8.26,
+    "SSIM": 0.8694,
+    "SSIM_head": 0.831,
+    "deltaE_head": 10.13,
+    "SSIM_body": 0.8815,
+    "deltaE_body": 7.72,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "strands24_prior": {
+   "full": {
+    "outerMAE_upper": 3.889,
+    "darkIoU_upper": 0.8521,
+    "darkIoU_full": 0.8902,
+    "figureIoU_full": 0.8914,
+    "deltaE_mean": 6.98,
+    "SSIM": 0.8308,
+    "SSIM_head": 0.761,
+    "deltaE_head": 10.5,
+    "SSIM_body": 0.8522,
+    "deltaE_body": 6.01,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.46
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.86,
+    "darkIoU_upper": 0.8649,
+    "darkIoU_full": 0.9021,
+    "figureIoU_full": 0.8948,
+    "deltaE_mean": 6.47,
+    "SSIM": 0.835,
+    "SSIM_head": 0.7843,
+    "deltaE_head": 8.3,
+    "SSIM_body": 0.8511,
+    "deltaE_body": 5.96,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1640,
+     "deltaE": 7.52
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.216,
+    "darkIoU_upper": 0.8692,
+    "darkIoU_full": 0.8882,
+    "figureIoU_full": 0.9003,
+    "deltaE_mean": 8.32,
+    "SSIM": 0.8689,
+    "SSIM_head": 0.8316,
+    "deltaE_head": 10.08,
+    "SSIM_body": 0.8807,
+    "deltaE_body": 7.8,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "recolour": {
+   "full": {
+    "outerMAE_upper": 3.58,
+    "darkIoU_upper": 0.8563,
+    "darkIoU_full": 0.8927,
+    "figureIoU_full": 0.8926,
+    "deltaE_mean": 6.94,
+    "SSIM": 0.8316,
+    "SSIM_head": 0.7593,
+    "deltaE_head": 10.47,
+    "SSIM_body": 0.854,
+    "deltaE_body": 5.98,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1957,
+     "deltaE": 8.46
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.405,
+    "darkIoU_upper": 0.8688,
+    "darkIoU_full": 0.9044,
+    "figureIoU_full": 0.8963,
+    "deltaE_mean": 6.47,
+    "SSIM": 0.8359,
+    "SSIM_head": 0.7857,
+    "deltaE_head": 8.34,
+    "SSIM_body": 0.8517,
+    "deltaE_body": 5.94,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1640,
+     "deltaE": 7.64
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.034,
+    "darkIoU_upper": 0.8735,
+    "darkIoU_full": 0.8906,
+    "figureIoU_full": 0.9028,
+    "deltaE_mean": 8.36,
+    "SSIM": 0.8694,
+    "SSIM_head": 0.8323,
+    "deltaE_head": 10.07,
+    "SSIM_body": 0.881,
+    "deltaE_body": 7.86,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1218,
+     "deltaE": 6.59
+    }
+   }
+  },
+  "A19_front_back": {
+   "full": {
+    "outerMAE_upper": 3.968,
+    "darkIoU_upper": 0.8542,
+    "darkIoU_full": 0.891,
+    "figureIoU_full": 0.8926,
+    "deltaE_mean": 6.33,
+    "SSIM": 0.8401,
+    "SSIM_head": 0.7703,
+    "deltaE_head": 9.55,
+    "SSIM_body": 0.8617,
+    "deltaE_body": 5.45,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1945,
+     "deltaE": 8.38
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.373,
+    "darkIoU_upper": 0.8735,
+    "darkIoU_full": 0.907,
+    "figureIoU_full": 0.8977,
+    "deltaE_mean": 5.69,
+    "SSIM": 0.8486,
+    "SSIM_head": 0.7985,
+    "deltaE_head": 7.36,
+    "SSIM_body": 0.8647,
+    "deltaE_body": 5.23,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1744,
+     "deltaE": 7.74
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.297,
+    "darkIoU_upper": 0.8276,
+    "darkIoU_full": 0.8605,
+    "figureIoU_full": 0.8836,
+    "deltaE_mean": 15.82,
+    "SSIM": 0.7914,
+    "SSIM_head": 0.7507,
+    "deltaE_head": 19.31,
+    "SSIM_body": 0.8036,
+    "deltaE_body": 14.8,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  },
+  "A20_front_back": {
+   "full": {
+    "outerMAE_upper": 3.585,
+    "darkIoU_upper": 0.8563,
+    "darkIoU_full": 0.8922,
+    "figureIoU_full": 0.8925,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.8406,
+    "SSIM_head": 0.7677,
+    "deltaE_head": 9.77,
+    "SSIM_body": 0.8632,
+    "deltaE_body": 5.41,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1946,
+     "deltaE": 8.38
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.438,
+    "darkIoU_upper": 0.8697,
+    "darkIoU_full": 0.9048,
+    "figureIoU_full": 0.8968,
+    "deltaE_mean": 5.94,
+    "SSIM": 0.8448,
+    "SSIM_head": 0.7929,
+    "deltaE_head": 8.04,
+    "SSIM_body": 0.8612,
+    "deltaE_body": 5.36,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1733,
+     "deltaE": 7.64
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 2.993,
+    "darkIoU_upper": 0.8639,
+    "darkIoU_full": 0.8807,
+    "figureIoU_full": 0.9013,
+    "deltaE_mean": 15.8,
+    "SSIM": 0.7949,
+    "SSIM_head": 0.7544,
+    "deltaE_head": 19.24,
+    "SSIM_body": 0.8069,
+    "deltaE_body": 14.8,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  },
+  "root6_front_back": {
+   "full": {
+    "outerMAE_upper": 4.023,
+    "darkIoU_upper": 0.8549,
+    "darkIoU_full": 0.8913,
+    "figureIoU_full": 0.8918,
+    "deltaE_mean": 6.33,
+    "SSIM": 0.8404,
+    "SSIM_head": 0.7672,
+    "deltaE_head": 9.72,
+    "SSIM_body": 0.8631,
+    "deltaE_body": 5.4,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1946,
+     "deltaE": 8.38
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.956,
+    "darkIoU_upper": 0.8653,
+    "darkIoU_full": 0.9023,
+    "figureIoU_full": 0.8943,
+    "deltaE_mean": 5.95,
+    "SSIM": 0.8427,
+    "SSIM_head": 0.7863,
+    "deltaE_head": 8.16,
+    "SSIM_body": 0.8605,
+    "deltaE_body": 5.34,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1731,
+     "deltaE": 7.63
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.129,
+    "darkIoU_upper": 0.8627,
+    "darkIoU_full": 0.8801,
+    "figureIoU_full": 0.9009,
+    "deltaE_mean": 15.8,
+    "SSIM": 0.795,
+    "SSIM_head": 0.7539,
+    "deltaE_head": 19.27,
+    "SSIM_body": 0.807,
+    "deltaE_body": 14.8,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  },
+  "prior_front_back": {
+   "full": {
+    "outerMAE_upper": 3.986,
+    "darkIoU_upper": 0.8536,
+    "darkIoU_full": 0.8906,
+    "figureIoU_full": 0.892,
+    "deltaE_mean": 6.36,
+    "SSIM": 0.8395,
+    "SSIM_head": 0.7668,
+    "deltaE_head": 9.8,
+    "SSIM_body": 0.862,
+    "deltaE_body": 5.42,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1946,
+     "deltaE": 8.41
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.747,
+    "darkIoU_upper": 0.8698,
+    "darkIoU_full": 0.9048,
+    "figureIoU_full": 0.8964,
+    "deltaE_mean": 5.91,
+    "SSIM": 0.8442,
+    "SSIM_head": 0.7931,
+    "deltaE_head": 7.96,
+    "SSIM_body": 0.8604,
+    "deltaE_body": 5.34,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1740,
+     "deltaE": 7.7
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.276,
+    "darkIoU_upper": 0.8616,
+    "darkIoU_full": 0.8794,
+    "figureIoU_full": 0.8998,
+    "deltaE_mean": 15.75,
+    "SSIM": 0.7949,
+    "SSIM_head": 0.7532,
+    "deltaE_head": 19.29,
+    "SSIM_body": 0.8074,
+    "deltaE_body": 14.73,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  },
+  "strands24_prior_front_back": {
+   "full": {
+    "outerMAE_upper": 3.859,
+    "darkIoU_upper": 0.8522,
+    "darkIoU_full": 0.8898,
+    "figureIoU_full": 0.8913,
+    "deltaE_mean": 6.36,
+    "SSIM": 0.8393,
+    "SSIM_head": 0.768,
+    "deltaE_head": 9.76,
+    "SSIM_body": 0.8613,
+    "deltaE_body": 5.43,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1945,
+     "deltaE": 8.38
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.919,
+    "darkIoU_upper": 0.8659,
+    "darkIoU_full": 0.9027,
+    "figureIoU_full": 0.8953,
+    "deltaE_mean": 5.95,
+    "SSIM": 0.8433,
+    "SSIM_head": 0.7891,
+    "deltaE_head": 8.03,
+    "SSIM_body": 0.8606,
+    "deltaE_body": 5.38,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1755,
+     "deltaE": 7.69
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.283,
+    "darkIoU_upper": 0.8598,
+    "darkIoU_full": 0.8784,
+    "figureIoU_full": 0.899,
+    "deltaE_mean": 15.77,
+    "SSIM": 0.7946,
+    "SSIM_head": 0.7537,
+    "deltaE_head": 19.25,
+    "SSIM_body": 0.8066,
+    "deltaE_body": 14.77,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  },
+  "recolour_front_back": {
+   "full": {
+    "outerMAE_upper": 3.587,
+    "darkIoU_upper": 0.8563,
+    "darkIoU_full": 0.8922,
+    "figureIoU_full": 0.8925,
+    "deltaE_mean": 6.35,
+    "SSIM": 0.8398,
+    "SSIM_head": 0.7662,
+    "deltaE_head": 9.76,
+    "SSIM_body": 0.8627,
+    "deltaE_body": 5.41,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1946,
+     "deltaE": 8.38
+    }
+   },
+   "rear": {
+    "outerMAE_upper": 3.436,
+    "darkIoU_upper": 0.8701,
+    "darkIoU_full": 0.9051,
+    "figureIoU_full": 0.8968,
+    "deltaE_mean": 5.93,
+    "SSIM": 0.8444,
+    "SSIM_head": 0.7909,
+    "deltaE_head": 8.03,
+    "SSIM_body": 0.8614,
+    "deltaE_body": 5.35,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1758,
+     "deltaE": 7.82
+    }
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.035,
+    "darkIoU_upper": 0.8642,
+    "darkIoU_full": 0.8809,
+    "figureIoU_full": 0.9014,
+    "deltaE_mean": 15.79,
+    "SSIM": 0.795,
+    "SSIM_head": 0.7548,
+    "deltaE_head": 19.24,
+    "SSIM_body": 0.8069,
+    "deltaE_body": 14.79,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 726,
+     "deltaE": 10.45
+    }
+   }
+  }
+ },
+ "blurred_deltaE": {
+  "note": "mean dE over the both-figure pixels after a Gaussian blur of both images (sigma px)",
+  "main": {
+   "full": {
+    "A19": {
+     "0": 6.94,
+     "1": 4.96,
+     "2": 4.02,
+     "4": 3.21
+    },
+    "A20": {
+     "0": 6.95,
+     "1": 4.9,
+     "2": 3.87,
+     "4": 3.03
+    }
+   },
+   "rear": {
+    "A19": {
+     "0": 6.2,
+     "1": 4.48,
+     "2": 3.64,
+     "4": 2.91
+    },
+    "A20": {
+     "0": 6.47,
+     "1": 4.67,
+     "2": 3.75,
+     "4": 2.97
+    }
+   },
+   "profilebody": {
+    "A19": {
+     "0": 8.25,
+     "1": 6.32,
+     "2": 5.22,
+     "4": 4.2
+    },
+    "A20": {
+     "0": 8.37,
+     "1": 6.34,
+     "2": 5.1,
+     "4": 3.92
+    }
+   }
+  },
+  "front_back": {
+   "full": {
+    "A19": {
+     "0": 6.33,
+     "1": 4.41,
+     "2": 3.58,
+     "4": 2.93
+    },
+    "A20": {
+     "0": 6.35,
+     "1": 4.36,
+     "2": 3.44,
+     "4": 2.75
+    }
+   },
+   "rear": {
+    "A19": {
+     "0": 5.69,
+     "1": 3.98,
+     "2": 3.21,
+     "4": 2.57
+    },
+    "A20": {
+     "0": 5.94,
+     "1": 4.17,
+     "2": 3.32,
+     "4": 2.63
+    }
+   },
+   "profilebody": {
+    "A19": {
+     "0": 15.82,
+     "1": 13.78,
+     "2": 11.95,
+     "4": 9.51
+    },
+    "A20": {
+     "0": 15.8,
+     "1": 13.66,
+     "2": 11.7,
+     "4": 9.14
+    }
+   }
+  }
+ },
+ "tail_zone_dice": {
+  "note": "Dice with the turnaround figure mask in the fitting zone (pixels within 18 px of the A15 tails not covered by the rest of the model), springs.py report: (A15 clumps, strands)",
+  "A20": {
+   "front": {
+    "zone_px": 25236,
+    "dice_clumps": 0.8193,
+    "dice_strands": 0.8304
+   },
+   "side": {
+    "zone_px": 21225,
+    "dice_clumps": 0.8176,
+    "dice_strands": 0.9104
+   },
+   "back": {
+    "zone_px": 25305,
+    "dice_clumps": 0.8773,
+    "dice_strands": 0.8714
+   }
+  },
+  "root6": {
+   "front": {
+    "zone_px": 25236,
+    "dice_clumps": 0.8193,
+    "dice_strands": 0.8134
+   },
+   "side": {
+    "zone_px": 21225,
+    "dice_clumps": 0.8176,
+    "dice_strands": 0.9098
+   },
+   "back": {
+    "zone_px": 25305,
+    "dice_clumps": 0.8773,
+    "dice_strands": 0.851
+   }
+  },
+  "prior": {
+   "front": {
+    "zone_px": 25236,
+    "dice_clumps": 0.8193,
+    "dice_strands": 0.8225
+   },
+   "side": {
+    "zone_px": 21225,
+    "dice_clumps": 0.8176,
+    "dice_strands": 0.908
+   },
+   "back": {
+    "zone_px": 25305,
+    "dice_clumps": 0.8773,
+    "dice_strands": 0.8678
+   }
+  },
+  "strands24_prior": {
+   "front": {
+    "zone_px": 25236,
+    "dice_clumps": 0.8193,
+    "dice_strands": 0.82
+   },
+   "side": {
+    "zone_px": 21225,
+    "dice_clumps": 0.8176,
+    "dice_strands": 0.9047
+   },
+   "back": {
+    "zone_px": 25305,
+    "dice_clumps": 0.8773,
+    "dice_strands": 0.8592
+   }
+  }
+ },
+ "variants": {
+  "root6": "--strand-root 6: solid core (the envelope bounding ellipse) over the first 6 stations, refitted",
+  "prior": "--strand-prior 0.5: keep the A15 coverage where the tail lies in front of the body",
+  "strands24_prior": "--strands 24,10 --strand-prior 0.5",
+  "recolour": "--strand-recolour front,side,back (front,back for the leave-one-out run) on the A20 layout"
+ },
+ "strands": {
+  "fit": [
+   {
+    "it": 0,
+    "loss": 13.8207,
+    "soft_dice": {
+     "front": 0.7249,
+     "side": 0.7741,
+     "back": 0.7796
+    }
+   },
+   {
+    "it": 50,
+    "loss": 2.3085,
+    "soft_dice": {
+     "front": 0.7885,
+     "side": 0.7982,
+     "back": 0.8202
+    }
+   },
+   {
+    "it": 100,
+    "loss": 1.9672,
+    "soft_dice": {
+     "front": 0.7937,
+     "side": 0.8028,
+     "back": 0.833
+    }
+   },
+   {
+    "it": 150,
+    "loss": 1.9203,
+    "soft_dice": {
+     "front": 0.7936,
+     "side": 0.8142,
+     "back": 0.838
+    }
+   },
+   {
+    "it": 200,
+    "loss": 1.8825,
+    "soft_dice": {
+     "front": 0.8021,
+     "side": 0.8289,
+     "back": 0.8494
+    }
+   },
+   {
+    "it": 250,
+    "loss": 1.7871,
+    "soft_dice": {
+     "front": 0.8107,
+     "side": 0.8516,
+     "back": 0.8477
+    }
+   },
+   {
+    "it": 300,
+    "loss": 1.7827,
+    "soft_dice": {
+     "front": 0.8149,
+     "side": 0.8641,
+     "back": 0.8516
+    }
+   },
+   {
+    "it": 350,
+    "loss": 1.9417,
+    "soft_dice": {
+     "front": 0.8222,
+     "side": 0.8801,
+     "back": 0.8548
+    }
+   },
+   {
+    "it": 400,
+    "loss": 1.7917,
+    "soft_dice": {
+     "front": 0.8217,
+     "side": 0.8923,
+     "back": 0.8593
+    }
+   },
+   {
+    "it": 450,
+    "loss": 1.7232,
+    "soft_dice": {
+     "front": 0.8214,
+     "side": 0.8947,
+     "back": 0.8618
+    }
+   },
+   {
+    "it": 500,
+    "loss": 1.6915,
+    "soft_dice": {
+     "front": 0.8215,
+     "side": 0.8959,
+     "back": 0.8624
+    }
+   }
+  ],
+  "R": {
+   "n": 16,
+   "vertices": 4171,
+   "triangles": 7092,
+   "ends": [
+    48.49,
+    26.0,
+    30.67,
+    52.0,
+    30.23,
+    27.23,
+    34.01,
+    29.91,
+    41.45,
+    26.0,
+    42.18,
+    52.0,
+    41.54,
+    26.3,
+    26.0,
+    40.54
+   ],
+   "core_end": 6.41
+  },
+  "L": {
+   "n": 8,
+   "vertices": 893,
+   "triangles": 1500,
+   "ends": [
+    14.86,
+    11.72,
+    9.42,
+    9.97,
+    18.0,
+    17.77,
+    17.09,
+    16.28
+   ],
+   "core_end": 5.61
+  }
+ },
+ "motion": {
+  "note": "springstats.py --min-edge 0.001 on spring_check.json (as A15)",
+  "A19": {
+   "tips": {
+    "spring_hairTailR_end": {
+     "walk_end": 0.278,
+     "walk_rise": 0.16,
+     "turn_max": 0.418,
+     "run_end": 0.343,
+     "run_rise": 0.224,
+     "halt_max": 0.293,
+     "after_idle": 0.0
+    },
+    "spring_hairTailL_end": {
+     "walk_end": 0.105,
+     "walk_rise": 0.059,
+     "turn_max": 0.091,
+     "run_end": 0.118,
+     "run_rise": 0.075,
+     "halt_max": 0.083,
+     "after_idle": 0.0
+    }
+   },
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.253,
+     "max": 1.61,
+     "over_1_5x": 12
+    },
+    "turn": {
+     "p99": 1.33,
+     "max": 1.84,
+     "over_1_5x": 47
+    },
+    "stop": {
+     "p99": 1.106,
+     "max": 1.71,
+     "over_1_5x": 5
+    },
+    "run": {
+     "p99": 1.309,
+     "max": 1.72,
+     "over_1_5x": 42
+    },
+    "halt": {
+     "p99": 1.01,
+     "max": 1.04,
+     "over_1_5x": 0
+    }
+   },
+   "min_tail_body_distance": {
+    "idle": 0.0644,
+    "walk": 0.093,
+    "turn": 0.0934,
+    "stop": 0.0708,
+    "run": 0.0921,
+    "halt": 0.0639
+   },
+   "tail_vertices": 8933
+  },
+  "A20": {
+   "tips": {
+    "spring_hairTailR_end": {
+     "walk_end": 0.278,
+     "walk_rise": 0.16,
+     "turn_max": 0.418,
+     "run_end": 0.343,
+     "run_rise": 0.224,
+     "halt_max": 0.293,
+     "after_idle": 0.0
+    },
+    "spring_hairTailL_end": {
+     "walk_end": 0.105,
+     "walk_rise": 0.059,
+     "turn_max": 0.091,
+     "run_end": 0.118,
+     "run_rise": 0.075,
+     "halt_max": 0.083,
+     "after_idle": 0.0
+    }
+   },
+   "edge_stretch": {
+    "walk": {
+     "p99": 1.252,
+     "max": 1.77,
+     "over_1_5x": 17
+    },
+    "turn": {
+     "p99": 1.33,
+     "max": 1.68,
+     "over_1_5x": 44
+    },
+    "stop": {
+     "p99": 1.144,
+     "max": 2.55,
+     "over_1_5x": 23
+    },
+    "run": {
+     "p99": 1.311,
+     "max": 1.72,
+     "over_1_5x": 44
+    },
+    "halt": {
+     "p99": 1.01,
+     "max": 1.08,
+     "over_1_5x": 0
+    }
+   },
+   "min_tail_body_distance": {
+    "idle": 0.0563,
+    "walk": 0.093,
+    "turn": 0.0934,
+    "stop": 0.0659,
+    "run": 0.0921,
+    "halt": 0.056
+   },
+   "tail_vertices": 9168
+  }
+ },
+ "validator": {
+  "main": "0 errors, 0 warnings, 1 info (IMAGE_NPOT_DIMENSIONS)",
+  "front_back": "0 errors, 0 warnings, 1 info"
+ },
+ "reproducibility": "two independent runs of the fit (springs.py, CPU torch, seed 0) gave byte-identical layouts and GLBs"
+}

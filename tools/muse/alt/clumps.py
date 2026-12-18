@@ -119,18 +119,8 @@ def top(Hw, g, g_root, rmax, width=0.02, margin=0.01):
     return float(g_top)
 
 
-def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a=0.5, b=0.36, twist=0.6,
-          spread=0.12, taper=0.15, ring=8, tile=(32, 256), edge=0.22, attach=0.05, cover=1.0, point=1.0, streak=0.15,
-          seed=0):
-    """Clump mesh for one tail.
-
-    Hw: welded hair vertices; g: geodesic distance from this tail's tip (inf / large elsewhere); g_top: where the
-    clumps start (toward the root); colour: sRGB 0..1 per welded vertex (from the baked hair texture).
-    Tail vertices: g below g_top, and any vertex within `attach` of the centreline below its first station (strands
-    that join the tail only near the root have a long geodesic path but hang inside it).
-    Returns dict(P, N, UV, F, G (g per vertex), A (arc length along the centreline per vertex), tex (H x W x 3
-    uint8), member (tail vertex mask), g_station (station g of every vertex), stations).
-    """
+def envelope(Hw, g, g_top, colour, step=0.008, band=0.012, bins=16, pct=100, attach=0.05):
+    """Stations, envelope radius R (stations x bins) and median colour field of one tail (see build)."""
     gs, C, T, N, B = tail_stations(Hw, g, g_top, step, band)
     nst = len(gs)
     tj_all, dist_all = _project(Hw, C)
@@ -169,28 +159,37 @@ def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a
                 src = [i for i in range(nst) if np.isfinite(cc[i]).all()]
                 cc[j] = cc[min(src, key=lambda i: abs(i - j))]
         col[:, :, c] = gaussian_filter1d(_smooth_circ(cc, 1), 1.0, axis=0, mode='nearest')
+    return dict(gs=gs, C=C, T=T, N=N, B=B, R=R, col=col, bins=bins, nst=nst, member=member, tj_all=tj_all,
+                g_top=g_top)
 
-    def colour_at(j, phi):
-        f = (phi % (2 * np.pi)) / (2 * np.pi) * bins - 0.5
-        k0 = np.floor(f).astype(int)
-        w = (f - k0)[..., None]
-        jj = np.clip(j, 0, nst - 1)
-        ja = np.floor(jj).astype(int)
-        jb = np.minimum(ja + 1, nst - 1)
-        wj = (jj - ja)[..., None]
-        c_a = col[ja, k0 % bins] * (1 - w) + col[ja, (k0 + 1) % bins] * w
-        c_b = col[jb, k0 % bins] * (1 - w) + col[jb, (k0 + 1) % bins] * w
-        return c_a * (1 - wj) + c_b * wj
 
-    rng = np.random.default_rng(seed)
-    ends = spread * g_top * ((np.arange(K) * 0.618034 + 0.25) % 1.0)
-    ends[rng.permutation(K)[:1]] = 0.0  # one clump reaches the tip
-    tw, th_ = tile
-    ntile = K + 1
-    P, UV, F, G, JS = [], [], [], [], []
-    alpha = np.linspace(0, 2 * np.pi, ring + 1)  # ring + 1 with the seam duplicated (UV)
+def colour_at(env, j, phi):
+    """colour field of the envelope at (fractional) station j and angle phi around the centreline"""
+    bins, nst, col = env['bins'], env['nst'], env['col']
+    f = (phi % (2 * np.pi)) / (2 * np.pi) * bins - 0.5
+    k0 = np.floor(f).astype(int)
+    w = (f - k0)[..., None]
+    jj = np.clip(j, 0, nst - 1)
+    ja = np.floor(jj).astype(int)
+    jb = np.minimum(ja + 1, nst - 1)
+    wj = (jj - ja)[..., None]
+    c_a = col[ja, k0 % bins] * (1 - w) + col[ja, (k0 + 1) % bins] * w
+    c_b = col[jb, k0 % bins] * (1 - w) + col[jb, (k0 + 1) % bins] * w
+    return c_a * (1 - wj) + c_b * wj
 
-    def tube(ti, centre, dir_r, dir_t, sa, sb, gv, jv, tip_point, tip_g, tip_j):
+
+class Tubes:
+    """Tapered tubes with one texture tile each (u across the ring, v along the tail)."""
+
+    def __init__(self, nst, ntile, ring=8, tile=(32, 256)):
+        self.nst, self.ntile, self.ring, self.tile = nst, ntile, ring, tile
+        self.P, self.UV, self.F, self.G, self.JS = [], [], [], [], []
+        self.alpha = np.linspace(0, 2 * np.pi, ring + 1)  # ring + 1 with the seam duplicated (UV)
+
+    def tube(self, ti, centre, dir_r, dir_t, sa, sb, gv, jv, tip_point, tip_g, tip_j):
+        P, UV, F, G, JS = self.P, self.UV, self.F, self.G, self.JS
+        nst, ntile, ring, alpha = self.nst, self.ntile, self.ring, self.alpha
+        tw = self.tile[0]
         base = len(P)
         for s in range(len(centre)):
             for k, al in enumerate(alpha):
@@ -222,6 +221,78 @@ def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a
         last = base + (len(centre) - 1) * m
         for k in range(ring):
             F.append((last + k, tp, last + k + 1))
+
+    def finish(self, env, psi_shade, rng, streak):
+        """normals, texture and output. psi_shade(i, al, jy) -> (angle around the centreline, lock shade) of the
+        texture column at ring angle al of tile i, for stations jy."""
+        P, UV, F, G, JS = (np.array(self.P), np.array(self.UV), np.array(self.F, np.int64), np.array(self.G),
+                           np.array(self.JS))
+        nst, ntile = self.nst, self.ntile
+        tw, th_ = self.tile
+        # smooth normals per tube (tubes do not share vertices)
+        fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        Nv = np.zeros_like(P)
+        for c in range(3):
+            np.add.at(Nv, F[:, c], fn)
+        # the duplicated seam vertex shares its normal with vertex 0 of the ring
+        Nv /= np.maximum(np.linalg.norm(Nv, axis=1, keepdims=True), 1e-12)
+
+        # texture: tile per tube, x across the ring (vertex k at column 0.5 + (tw - 1) k / ring), y along the tail
+        tex = np.zeros((th_, tw * ntile, 3))
+        jy = np.arange(th_) / (th_ - 1) * (nst - 1)
+        yy = np.arange(th_) / (th_ - 1)
+        for i in range(ntile):
+            for xk in range(tw):
+                al = (xk - 0.5) / (tw - 1) * 2 * np.pi
+                psi, shade = psi_shade(i, al, jy)
+                tex[:, i * tw + xk] = colour_at(env, jy, psi) * shade
+        # strands: lighter and darker streaks along the tail (1-3 texels wide, drifting slowly across)
+        if streak > 0:
+            fine = gaussian_filter1d(rng.standard_normal((ntile, 4 * tw)), 1.5, axis=1, mode='wrap')
+            fine /= np.abs(fine).max(axis=1, keepdims=True)
+            for i in range(ntile):
+                drift = 1.5 * np.sin(2 * np.pi * (1.3 * yy + rng.random()))
+                for xk in range(tw):
+                    xs = (4 * (xk + drift)) % (4 * tw)
+                    x0 = np.floor(xs).astype(int)
+                    w = xs - x0
+                    n = fine[i, x0] * (1 - w) + fine[i, (x0 + 1) % (4 * tw)] * w
+                    tex[:, i * tw + xk] *= (1 + streak * n)[:, None]
+        tex = np.clip(tex * 255 + 0.5, 0, 255).astype(np.uint8)
+        gs, C = env['gs'], env['C']
+        jf = np.arange(nst, dtype=float)
+        g_station = np.interp(env['tj_all'], np.arange(nst), gs)
+        arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+        return dict(P=P, N=Nv, UV=UV, F=F, G=G, A=np.interp(JS, jf, arc), tex=tex, member=env['member'],
+                    g_station=g_station, stations=dict(g=gs, C=C, R=env['R'], arc=arc))
+
+
+def lock_shade(edge):
+    """lock shading: darker toward the sides and the back of each clump, scaled so that its mean over the visible
+    (outer) half is 1 and the projected colour is kept on average"""
+    half = np.linspace(-np.pi / 2, np.pi / 2, 181)
+    raw = lambda al: 1 - edge * np.sin(al) ** 2 - 0.5 * edge * (1 - np.cos(al)) / 2
+    return lambda al: raw(al) / raw(half).mean()
+
+
+def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a=0.5, b=0.36, twist=0.6,
+          spread=0.12, taper=0.15, ring=8, tile=(32, 256), edge=0.22, attach=0.05, cover=1.0, point=1.0, streak=0.15,
+          seed=0):
+    """Clump mesh for one tail.
+
+    Hw: welded hair vertices; g: geodesic distance from this tail's tip (inf / large elsewhere); g_top: where the
+    clumps start (toward the root); colour: sRGB 0..1 per welded vertex (from the baked hair texture).
+    Tail vertices: g below g_top, and any vertex within `attach` of the centreline below its first station (strands
+    that join the tail only near the root have a long geodesic path but hang inside it).
+    Returns dict(P, N, UV, F, G (g per vertex), A (arc length along the centreline per vertex), tex (H x W x 3
+    uint8), member (tail vertex mask), g_station (station g of every vertex), stations).
+    """
+    env = envelope(Hw, g, g_top, colour, step, band, bins, pct, attach)
+    gs, C, T, N, B, R, nst = env['gs'], env['C'], env['T'], env['N'], env['B'], env['R'], env['nst']
+    rng = np.random.default_rng(seed)
+    ends = spread * g_top * ((np.arange(K) * 0.618034 + 0.25) % 1.0)
+    ends[rng.permutation(K)[:1]] = 0.0  # one clump reaches the tip
+    tb = Tubes(nst, K + 1, ring, tile)
 
     jf = np.arange(nst, dtype=float)
     # clump placement: K points at equal arc length around each station's envelope (a flat section gets its clumps
@@ -257,7 +328,7 @@ def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a
         phe, Re = np.interp(je, jf, PHI[i]), np.interp(je, jf, RAD[i])
         Ce = np.array([np.interp(je, jf, C[:, c]) for c in range(3)])
         tip = Ce + 0.7 * Re * (np.cos(phe) * N[jn] + np.sin(phe) * B[jn]) + point * Re * T[jn]
-        tube(i, cen, dr, dt, sa, sb, gv, js, tip, ends[i], je)
+        tb.tube(i, cen, dr, dt, sa, sb, gv, js, tip, ends[i], je)
     # core: fills the middle, ends at the latest clump end
     ce = ends.max() + 0.5 * spread * g_top
     use = gs > ce
@@ -268,53 +339,17 @@ def build(Hw, g, g_top, colour, K=7, step=0.008, band=0.012, bins=16, pct=100, a
     ji = js.astype(int)
     je = np.interp(ce, gs[::-1], jf[::-1])
     Ce = np.array([np.interp(je, jf, C[:, c]) for c in range(3)])
-    tube(K, C[ji], N[ji], B[ji], rc, rc, gs[use], js, Ce, ce, je)
+    tb.tube(K, C[ji], N[ji], B[ji], rc, rc, gs[use], js, Ce, ce, je)
 
-    P, UV, F, G, JS = np.array(P), np.array(UV), np.array(F, np.int64), np.array(G), np.array(JS)
-    # smooth normals per tube (tubes do not share vertices)
-    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
-    Nv = np.zeros_like(P)
-    for c in range(3):
-        np.add.at(Nv, F[:, c], fn)
-    # the duplicated seam vertex shares its normal with vertex 0 of the ring
-    Nv /= np.maximum(np.linalg.norm(Nv, axis=1, keepdims=True), 1e-12)
+    lock = lock_shade(edge)
 
-    # texture: tile per clump, x across the ring (vertex k at column 0.5 + (tw - 1) k / ring), y along the tail
-    tex = np.zeros((th_, tw * ntile, 3))
-    # lock shading: darker toward the sides and the back of each clump, scaled so that its mean over the visible
-    # (outer) half is 1 and the projected colour is kept on average
-    half = np.linspace(-np.pi / 2, np.pi / 2, 181)
-    raw = lambda al: 1 - edge * np.sin(al) ** 2 - 0.5 * edge * (1 - np.cos(al)) / 2
-    lock = lambda al: raw(al) / raw(half).mean()
-    jy = np.arange(th_) / (th_ - 1) * (nst - 1)
-    yy = np.arange(th_) / (th_ - 1)
-    for i in range(ntile):
-        for xk in range(tw):
-            al = (xk - 0.5) / (tw - 1) * 2 * np.pi
-            if i < K:  # angle of this ring point around the centreline
-                phi_y, brel = np.interp(jy, jf, PHI[i]), np.interp(jy, jf, BREL[i])
-                psi = phi_y + np.arctan2(brel * np.sin(al), (1 - a) + a * np.cos(al))
-                shade = lock(al)
-            else:
-                psi, shade = al + 0 * jy, lock(np.pi / 2)
-            tex[:, i * tw + xk] = colour_at(jy, psi) * shade
-    # strands: lighter and darker streaks along the tail (1-3 texels wide, drifting slowly across)
-    if streak > 0:
-        fine = gaussian_filter1d(rng.standard_normal((ntile, 4 * tw)), 1.5, axis=1, mode='wrap')
-        fine /= np.abs(fine).max(axis=1, keepdims=True)
-        for i in range(ntile):
-            drift = 1.5 * np.sin(2 * np.pi * (1.3 * yy + rng.random()))
-            for xk in range(tw):
-                xs = (4 * (xk + drift)) % (4 * tw)
-                x0 = np.floor(xs).astype(int)
-                w = xs - x0
-                n = fine[i, x0] * (1 - w) + fine[i, (x0 + 1) % (4 * tw)] * w
-                tex[:, i * tw + xk] *= (1 + streak * n)[:, None]
-    tex = np.clip(tex * 255 + 0.5, 0, 255).astype(np.uint8)
-    g_station = np.interp(tj_all, np.arange(nst), gs)
-    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
-    return dict(P=P, N=Nv, UV=UV, F=F, G=G, A=np.interp(JS, jf, arc), tex=tex, member=member, g_station=g_station,
-                stations=dict(g=gs, C=C, R=R, arc=arc))
+    def psi_shade(i, al, jy):
+        if i < K:  # angle of this ring point around the centreline
+            phi_y, brel = np.interp(jy, jf, PHI[i]), np.interp(jy, jf, BREL[i])
+            return phi_y + np.arctan2(brel * np.sin(al), (1 - a) + a * np.cos(al)), lock(al)
+        return al + 0 * jy, lock(np.pi / 2)
+
+    return tb.finish(env, psi_shade, rng, streak)
 
 
 def chain_param(A, stations, joints):

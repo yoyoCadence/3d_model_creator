@@ -214,7 +214,7 @@ node $HERE/springcheck.cjs "$WORK/a15_fb.glb" "$WORK/a15_sc_fb" "$SB" $HERE/spri
 $PY $HERE/evaluate.py "$REF" "$WORK/eval_a15.json" A14="$WORK/a14_sc_settled" A15="$WORK/a15_sc_settled" \
   A14_front_back="$WORK/a14_sc_fb" A15_front_back="$WORK/a15_sc_fb"
 node $HERE/springcheck.cjs "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_check" "$SB" $HERE/spring_check.json "A15 tail clumps"
-$PY $HERE/springstats.py "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_check" --mesh "A1 hair,A15 tail clumps" > "$WORK/springstats_a15.json"
+$PY $HERE/springstats.py "$WORK/Kurumi-A15-Clumps.glb" "$WORK/a15_check" --mesh "A1 hair,A15 tail clumps" --min-edge 0.001 > "$WORK/springstats_a15.json"
 for M in A14-Springs A15-Clumps; do
   node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/close_$M" "$SB" $HERE/spring_close.json
   node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/motion_$M" "$SB" $HERE/spring_motion.json
@@ -297,3 +297,45 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A19-Side.jpg" zoom 側面：和參
   120,250,330,400 A18="$WORK/a18_sc" A19="$WORK/a19_sc"
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A19-Front.jpg" zoom 正面：和參考圖的手對照 "對位後的評分畫面" full \
   300,250,410,370 A18="$WORK/a18_sc" A19="$WORK/a19_sc"
+# 18. A20: the twin tails as thin strands fitted to the turnaround (springs.py --strands 16,8, strands.py). The A15
+#     clumps' union is the generated envelope, so the long tail reads as one rope; the turnaround has a fan of locks
+#     with background between them and pointed ends at different heights. Each tail keeps the A15 centreline, chains,
+#     weights and colour field; 16 (long tail) and 8 (short tail) tapered strands plus a core are fitted together
+#     (torch, CPU, about 10 minutes) to the reference figure mask near the tails in the three views, where no other
+#     part of the model covers it. The leave-one-out run reuses the fitted layout (same hair geometry and silhouettes;
+#     only the colours differ). Hands and hand colour as in steps 16-17.
+rm -f "$WORK/a20_strands.npz"
+for FB in "" _fb; do
+  if [ -z "$FB" ]; then HV=(); else HV=(--views front,back); fi
+  $PY $HERE/springs.py "$WORK/a18_a13$FB.glb" "$WORK/a20_a15$FB.glb" --settle --clumps 7 --strands 16,8 \
+    --strand-ref "$REF" --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" \
+    --report "$WORK/springs_a20$FB.json"
+  $PY $HERE/hands.py "$WORK/a20_a15$FB.glb" "$WORK/a18_v30.glb" "$WORK/a20_a18$FB.glb"
+  $PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/a20_a18$FB.glb" "$WORK/Kurumi-A20-Strands$FB.glb" \
+    ${HV[@]+"${HV[@]}"}
+  node $HERE/springcheck.cjs "$WORK/Kurumi-A20-Strands$FB.glb" "$WORK/a20_sc$FB" "$SB" $HERE/spring_settled.json
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a20.json" --align --hands A19="$WORK/a19_sc" A20="$WORK/a20_sc" \
+  A19_front_back="$WORK/a19_sc_fb" A20_front_back="$WORK/a20_sc_fb"
+for M in A19-HandColor A20-Strands; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/close_$M" "$SB" $HERE/spring_close.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/motion_$M" "$SB" $HERE/spring_motion.json
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A19-HandColor.glb" "$WORK/a19_check" "$SB" $HERE/spring_check.json "A15 tail clumps"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A20-Strands.glb" "$WORK/a20_check" "$SB" $HERE/spring_check.json "A20 tail strands"
+$PY $HERE/springstats.py "$WORK/Kurumi-A19-HandColor.glb" "$WORK/a19_check" --mesh "A1 hair,A15 tail clumps" --min-edge 0.001 > "$WORK/springstats_a19.json"
+$PY $HERE/springstats.py "$WORK/Kurumi-A20-Strands.glb" "$WORK/a20_check" --mesh "A1 hair,A20 tail strands" --min-edge 0.001 > "$WORK/springstats_a20.json"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A20-Tails.jpg" settle A19="$WORK/a19_sc" A20="$WORK/a20_sc" \
+  --title=雙馬尾改成擬合參考圖的細髮束 --sub="SpringBones 跑 5 秒後　·　A19＝A15 的 7 束＋芯，A20＝擬合三視圖剪影的 16＋8 束＋芯"
+for V in "full 0,40,175,330 正面" "rear 250,40,424,330 背面" "profilebody 230,20,424,330 側面"; do
+  read -r K BOX NAME <<< "$V"
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A20-Fit-$K.jpg" zoom "長馬尾：$NAME" "對位後的評分畫面　·　綠線＝參考圖的暗部輪廓" \
+    $K $BOX A19="$WORK/a19_sc" A20="$WORK/a20_sc"
+done
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A20-Close.jpg" grid 雙馬尾：近景 \
+  "SpringBones 跑 5 秒後　·　A19＝A15 的髮束，A20＝擬合參考圖的細髮束" \
+  "tfront=正面,tside=側面,tback=背面,tq=右後 45°,tql=左後" A19="$WORK/close_A19-HandColor" A20="$WORK/close_A20-Strands"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A20-Motion.jpg" grid 雙馬尾：動作中 \
+  "同一段動作腳本（遊戲的 SpringBones，每秒 60 步）　·　鏡頭跟著角色轉" \
+  "c1_side=走路 1 秒・側面,c2_side=邊走邊轉身・側面,c2_back=邊走邊轉身・背面,c4_side=奔跑 1 秒・側面,c4_back=奔跑 1 秒・背面,c5_side=煞停・側面" \
+  A19="$WORK/motion_A19-HandColor" A20="$WORK/motion_A20-Strands"

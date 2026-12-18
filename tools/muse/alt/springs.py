@@ -2,7 +2,9 @@
 
 Usage: python springs.py in.glb out.glb [--mesh "A1 hair"] [--skull "Sculpted skull and jaw"] [--parent head]
        [--root 2.0] [--bone 0.16] [--band 0.6] [--preset hair] [--settle] [--report r.json]
-       [--clumps K [--clump-rmax 0.06] [--clump-overlap 0.03]]
+       [--clumps K [--clump-rmax 0.06] [--clump-overlap 0.03]
+        [--strands NR,NL --strand-ref turnaround.png --strand-reg fit.glb [--strand-iters 500] [--strand-cache f.npz]
+         [--strand-prior 0.5] [--strand-recolour front,side,back] [--strand-root 6]]]
 
 The A1 hair is one rigid shell on the head bone. Here each tail gets a chain spring_<preset>Tail<R|L>_0 .. _<n-1>
 closed by spring_<preset>Tail<R|L>_end, parented to the head, so the game and the comparison page (viewer.js
@@ -28,6 +30,15 @@ A15 (--clumps K): each tail below the point where its g bands stop being tail ri
 clumps (clumps.py) in a new mesh 'A15 tail clumps' on the same skin; the original tail faces below that point
 minus --clump-overlap are removed (the overlap hides the joint under the kept root hair). The clump weights use the
 same hat functions, with the chain parameter linear in arc length between the joints (clumps.chain_param).
+
+A20 (--strands NR,NL with --clumps): the clumps of each tail (R, L) are replaced by NR / NL thin tapered strands whose
+layout is fitted to the turnaround's tail silhouettes in the three views (strands.py), in a mesh 'A20 tail strands';
+the cut of the original tail, the chains and the weights are those of --clumps. --strand-reg: the mesh whose feet
+register the views (as in reproject/bake). --strand-cache: the fitted layout is read from this .npz when it exists,
+else fitted and written there (the leave-one-out run has the same hair geometry and silhouettes). Variants that did
+not help (A20 README): --strand-prior W keeps the A15 coverage where the tail lies in front of the body;
+--strand-recolour VIEWS projects those turnaround views onto the strand textures; --strand-root N makes the core solid
+(the envelope's bounding ellipse) over the first N stations.
 """
 import argparse
 import io
@@ -55,6 +66,14 @@ ap.add_argument('--settle', action='store_true', help='lift the rest pose so the
 ap.add_argument('--clumps', type=int, default=0, help='A15: rebuild each tail below the root as this many clumps')
 ap.add_argument('--clump-rmax', type=float, default=0.06, help='clumps start where the tail ring gets this wide')
 ap.add_argument('--clump-overlap', type=float, default=0.03, help='geodesic overlap with the kept root hair')
+ap.add_argument('--strands', default=None, help='A20: strands per tail (R,L) fitted to --strand-ref')
+ap.add_argument('--strand-ref', default=None)
+ap.add_argument('--strand-reg', default=None)
+ap.add_argument('--strand-iters', type=int, default=500)
+ap.add_argument('--strand-cache', default=None)
+ap.add_argument('--strand-prior', type=float, default=0, help='A20 variant: keep the A15 coverage over the body')
+ap.add_argument('--strand-recolour', default=None, help='A20 variant: views projected onto the strands (front,side,back)')
+ap.add_argument('--strand-root', type=int, default=0, help='A20 variant: solid core over this many root stations')
 ap.add_argument('--report', default=None)
 args = ap.parse_args()
 
@@ -286,6 +305,70 @@ for ch in chains:
             Jt[v, i], Wt[v, i] = j, w
         moving[v] = Jt[v, 0] != hj or Wt[v, 0] < 1
 dt = 'u1' if len(joints) < 256 else '<u2'
+
+
+def strand_parts(parts, keep_f):
+    """A20: replace each tail's clumps by strands fitted to the turnaround (strands.py)"""
+    import os
+    import trimesh
+    import refviews
+    import strands as strands_mod
+    ref, views = refviews.load(args.strand_ref)
+    fg = strands_mod.figure_mask(ref)
+    reg = trimesh.load(args.strand_reg, force='mesh', process=False).vertices
+    fxs = {k: refviews.feet_x(views, k, reg) for k in strands_mod.VIEWS}
+    Aw, tw = bind[:3, :3], bind[:3, 3]
+    W = lambda P: P @ Aw.T + tw
+    others = [(W(H), HF[keep_f])]
+    for me in d['meshes']:
+        if me['name'] == args.mesh:
+            continue
+        for p in me['primitives']:
+            others.append((W(read(p['attributes']['POSITION'])), read(p['indices']).reshape(-1, 3).astype(np.int64)))
+    tails = [(W(cl['P']), cl['F']) for _, cl, _ in parts]
+    zone, prior = strands_mod.zones(views, fxs, tails, others, fg.shape, with_prior=args.strand_prior > 0)
+    envs = [clumps_mod.envelope(Hw, ch['g'], g_top, colw) for ch, _, g_top in parts]
+    counts = [int(x) for x in args.strands.split(',')]
+    if args.strand_cache and os.path.exists(args.strand_cache):
+        z = np.load(args.strand_cache)
+        lays = [{k: z[f'{k}{i}'] for k in ('U', 'V', 'r', 'E', 'rc', 'Ec', 'Pq', 'rq')} for i in range(len(parts))]
+        hist = 'cache'
+    else:
+        lays, hist = strands_mod.fit(envs, counts, views, fxs, zone, fg, (Aw, tw),
+                                     prior if args.strand_prior > 0 else None, args.strand_prior, iters=args.strand_iters,
+                                     root=args.strand_root,
+                                     log=lambda h: print('strands', h, flush=True))
+        if args.strand_cache:
+            np.savez(args.strand_cache, **{f'{k}{i}': lay[k] for i, lay in enumerate(lays) for k in lay})
+    sil = {}
+    for k in strands_mod.VIEWS:
+        old = strands_mod.raster(views, k, fxs[k], tails, fg.shape)
+        new = strands_mod.discs(views, k, fxs[k], lays, fg.shape)
+        sil[k] = dict(zone_px=int(zone[k].sum()), dice_clumps=strands_mod.dice(old, fg, zone[k]),
+                      dice_strands=strands_mod.dice(new, fg, zone[k]))
+    report['strands'] = dict(counts=counts, fit=hist, silhouette=sil)
+    print('strands: zone Dice with the turnaround (clumps -> strands)',
+          {k: (v['dice_clumps'], v['dice_strands']) for k, v in sil.items()})
+    out = []
+    for (ch, _, g_top), env, lay in zip(parts, envs, lays):
+        cl = strands_mod.build(env, lay, root=args.strand_root)
+        report[ch['tag']]['strands'] = dict(n=len(lay['E']), vertices=len(cl['P']), triangles=len(cl['F']),
+                                            ends=np.round(lay['E'], 2).tolist(), core_end=round(float(lay['Ec'][0]), 2))
+        print(ch['tag'], 'strands', len(lay['E']), '%d vertices, %d triangles' % (len(cl['P']), len(cl['F'])))
+        out.append((ch, cl, g_top))
+    if not args.strand_recolour:
+        return out
+    # the turnaround projected onto the strands (occluded by the rest of the model and by the strands themselves)
+    pv = {k: views[k] for k in args.strand_recolour.split(',')}
+    occ = [strands_mod._M(*o) for o in others] + [strands_mod._M(W(cl['P']), cl['F']) for _, cl, _ in out]
+    Nw = lambda N: N @ Aw.T / np.maximum(np.linalg.norm(N @ Aw.T, axis=1, keepdims=True), 1e-12)
+    seen = strands_mod.recolour([cl for _, cl, _ in out], [e['nst'] for e in envs],
+                                lambda P, N: refviews.gather(ref, pv, W(P), Nw(N), occ, reg))
+    report['strands']['projected'] = dict(views=args.strand_recolour, texels_seen=seen)
+    print('strands: texels with a projected colour', seen)
+    return out
+
+
 if not args.clumps:
     prim['attributes']['JOINTS_0'] = add(Jt[inv].astype(dt), 34962)
     prim['attributes']['WEIGHTS_0'] = add(Wt[inv].astype('<f4'), 34962)
@@ -308,7 +391,7 @@ else:
         cl = clumps_mod.build(Hw, ch['g'], g_top, colw, K=args.clumps)
         cut = g_top - args.clump_overlap
         removed |= (ch['g'] < cut) | (cl['member'] & (cl['g_station'] < cut))
-        parts.append((ch, cl))
+        parts.append((ch, cl, g_top))
         report[ch['tag']]['clumps'] = dict(g_top=round(g_top, 4), g_cut=round(cut, 4), vertices=len(cl['P']),
                                            triangles=len(cl['F']), stations=len(cl['stations']['g']))
         print(ch['tag'], 'clumps from g %.3f (root %.3f), cut below %.3f: %d vertices, %d triangles'
@@ -339,7 +422,11 @@ else:
     report['clump_removed_vertices'] = int(len(H) - len(kv))
     # clumps: one primitive of the hair mesh, its own small texture
     P_, N_, UV_, F_, J_, W_, tiles = [], [], [], [], [], [], []
-    for ch, cl in parts:
+    TAILS = 'A15 tail clumps'
+    if args.strands:
+        TAILS = 'A20 tail strands'
+        parts = strand_parts(parts, keep_f)
+    for ch, cl, _ in parts:
         sv = clumps_mod.chain_param(cl['A'], cl['stations'], ch['pts'])
         report[ch['tag']]['clumps']['weights'] = 'arc' if sv is not None else 'geodesic'
         if sv is None:  # joints out of order along the clump centreline: fall back to the geodesic parameter
@@ -369,13 +456,13 @@ else:
     buf.extend(bytes(-len(buf) % 4))
     d['bufferViews'].append(dict(buffer=0, byteOffset=len(buf), byteLength=len(png.getvalue())))
     buf.extend(png.getvalue())
-    d['images'].append(dict(name='A15 tail clumps', mimeType='image/png', bufferView=len(d['bufferViews']) - 1))
+    d['images'].append(dict(name=TAILS, mimeType='image/png', bufferView=len(d['bufferViews']) - 1))
     t2 = dict(source=len(d['images']) - 1)
     if 'sampler' in tex:
         t2['sampler'] = tex['sampler']
     d['textures'].append(t2)
     m2 = json.loads(json.dumps(mat))
-    m2['name'] = 'A15 tail clumps'
+    m2['name'] = TAILS
     m2['pbrMetallicRoughness']['baseColorTexture'] = dict(index=len(d['textures']) - 1)
     d['materials'].append(m2)
     cp = dict(attributes=dict(POSITION=add(np.vstack(P_).astype('<f4'), 34962, 'POSITION'),
@@ -387,10 +474,10 @@ else:
     if 'mode' in prim:
         cp['mode'] = prim['mode']
     # its own mesh and node next to the hair node, on the same skin
-    d['meshes'].append(dict(name='A15 tail clumps', primitives=[cp]))
+    d['meshes'].append(dict(name=TAILS, primitives=[cp]))
     mi = next(i for i, me in enumerate(d['meshes']) if me['name'] == args.mesh)
     hn = next(i for i, n in enumerate(d['nodes']) if n.get('mesh') == mi)
-    d['nodes'].append(dict(name='A15 tail clumps', mesh=len(d['meshes']) - 1, skin=d['nodes'][hn]['skin']))
+    d['nodes'].append(dict(name=TAILS, mesh=len(d['meshes']) - 1, skin=d['nodes'][hn]['skin']))
     if hn in parent_of:
         d['nodes'][parent_of[hn]]['children'].append(len(d['nodes']) - 1)
     else:
