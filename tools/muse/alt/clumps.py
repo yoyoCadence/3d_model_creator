@@ -191,9 +191,13 @@ class Tubes:
         nst, ntile, ring, alpha = self.nst, self.ntile, self.ring, self.alpha
         tw = self.tile[0]
         base = len(P)
+        per_vertex = np.ndim(sa) == 2  # semi-axes per station and ring vertex (stations x ring + 1)
         for s in range(len(centre)):
             for k, al in enumerate(alpha):
-                p = centre[s] + sa[s] * np.cos(al) * dir_r[s] + sb[s] * np.sin(al) * dir_t[s]
+                if per_vertex:
+                    p = centre[s] + sa[s, k] * np.cos(al) * dir_r[s] + sb[s, k] * np.sin(al) * dir_t[s]
+                else:
+                    p = centre[s] + sa[s] * np.cos(al) * dir_r[s] + sb[s] * np.sin(al) * dir_t[s]
                 P.append(p)
                 UV.append(((ti + (0.5 + (tw - 1) * k / ring) / tw) / ntile, jv[s] / (nst - 1)))
                 G.append(gv[s])
