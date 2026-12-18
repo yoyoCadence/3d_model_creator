@@ -1,0 +1,308 @@
+{
+ "note": "A22: the side view flipped left-right as a fourth view (mside, yaw -90) for the body texture; aligned scores (evaluate.py --align --hands --mirror), SpringBones settled 5 s. mprofile = the yaw -90 render flipped, scored against the reference side view; right_body_no_hair = the same shot with the hair meshes hidden, over figure pixels below row 150 that are not hair in the reference (mirrormask.py, registered).",
+ "glb": {
+  "file": "Kurumi-A22-Mirror.glb",
+  "md5": "59dc6ea08973b28c968f6d50c8e2f9f3",
+  "validator": "0 errors, 0 warnings"
+ },
+ "models": {
+  "A21": {
+   "full": {
+    "outerMAE_upper": 3.572,
+    "figureIoU_full": 0.8926,
+    "deltaE_mean": 6.94,
+    "SSIM": 0.8322,
+    "deltaE_head": 10.48,
+    "deltaE_body": 5.98,
+    "SSIM_body": 0.8543,
+    "shift": [
+     0,
+     0
+    ],
+    "hands_deltaE": 8.46
+   },
+   "rear": {
+    "outerMAE_upper": 3.39,
+    "figureIoU_full": 0.8963,
+    "deltaE_mean": 6.45,
+    "SSIM": 0.8367,
+    "deltaE_head": 8.25,
+    "deltaE_body": 5.95,
+    "SSIM_body": 0.8516,
+    "shift": [
+     0,
+     0
+    ],
+    "hands_deltaE": 7.45
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.055,
+    "figureIoU_full": 0.9028,
+    "deltaE_mean": 8.37,
+    "SSIM": 0.8693,
+    "deltaE_head": 10.05,
+    "deltaE_body": 7.88,
+    "SSIM_body": 0.8809,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands_deltaE": 6.59
+   },
+   "mprofile": {
+    "outerMAE_upper": 3.048,
+    "figureIoU_full": 0.9018,
+    "deltaE_mean": 16.24,
+    "SSIM": 0.7928,
+    "deltaE_head": 18.66,
+    "deltaE_body": 15.54,
+    "SSIM_body": 0.8048,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands_deltaE": 8.99,
+    "right_body_no_hair": {
+     "px": 41310,
+     "deltaE": 16.04,
+     "SSIM": 0.2771
+    }
+   }
+  },
+  "A22": {
+   "full": {
+    "outerMAE_upper": 3.572,
+    "figureIoU_full": 0.8926,
+    "deltaE_mean": 7.42,
+    "SSIM": 0.8258,
+    "deltaE_head": 10.53,
+    "deltaE_body": 6.57,
+    "SSIM_body": 0.8462,
+    "shift": [
+     0,
+     0
+    ],
+    "hands_deltaE": 8.44
+   },
+   "rear": {
+    "outerMAE_upper": 3.39,
+    "figureIoU_full": 0.8968,
+    "deltaE_mean": 6.87,
+    "SSIM": 0.8299,
+    "deltaE_head": 8.28,
+    "deltaE_body": 6.47,
+    "SSIM_body": 0.8427,
+    "shift": [
+     0,
+     0
+    ],
+    "hands_deltaE": 7.62
+   },
+   "profilebody": {
+    "outerMAE_upper": 3.053,
+    "figureIoU_full": 0.9028,
+    "deltaE_mean": 8.37,
+    "SSIM": 0.8693,
+    "deltaE_head": 10.05,
+    "deltaE_body": 7.88,
+    "SSIM_body": 0.8809,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands_deltaE": 6.6
+   },
+   "mprofile": {
+    "outerMAE_upper": 3.048,
+    "figureIoU_full": 0.9033,
+    "deltaE_mean": 10.39,
+    "SSIM": 0.8535,
+    "deltaE_head": 18.51,
+    "deltaE_body": 8.06,
+    "SSIM_body": 0.8829,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands_deltaE": 5.29,
+    "right_body_no_hair": {
+     "px": 41425,
+     "deltaE": 7.7,
+     "SSIM": 0.6793
+    }
+   }
+  }
+ },
+ "coverage": {
+  "reproject_vertices_coloured_directly": {
+   "A21": 0.343,
+   "A22": 0.396
+  },
+  "bake_texels_seen_any_view": {
+   "A21": 0.362,
+   "A22": 0.416
+  },
+  "bake_texels_seen_per_view_A22": {
+   "front": 277434,
+   "side": 180856,
+   "back": 273690,
+   "mside": 185045
+  }
+ },
+ "flank_front_back": {
+  "note": "mean dE over both-figure pixels below row 150 of the aligned front/back renders, by image half; front image-left and back image-right are the character's right",
+  "front": {
+   "A21": {
+    "image_left": 5.7,
+    "image_right": 6.29
+   },
+   "A22": {
+    "image_left": 6.81,
+    "image_right": 6.3
+   }
+  },
+  "rear": {
+   "A21": {
+    "image_left": 6.19,
+    "image_right": 5.74
+   },
+   "A22": {
+    "image_left": 6.2,
+    "image_right": 6.71
+   }
+  },
+  "front_skirt_flank_rows_240_360": {
+   "A21_right": 7.67,
+   "A22_right": 10.17,
+   "A21_left_real_side": 8.94
+  },
+  "blurred_dE_sigma_0_1_2_4": {
+   "front": {
+    "A21": [
+     6.94,
+     4.9,
+     3.87,
+     3.03
+    ],
+    "A22": [
+     7.42,
+     5.34,
+     4.24,
+     3.3
+    ]
+   },
+   "rear": {
+    "A21": [
+     6.45,
+     4.65,
+     3.73,
+     2.96
+    ],
+    "A22": [
+     6.87,
+     5.04,
+     4.07,
+     3.19
+    ]
+   }
+  }
+ },
+ "symmetry_of_reference": {
+  "note": "dE between a pixel and its mirror about the boots centre, body rows of the front/back views (sample masks); a 6 px shift of the same view for scale",
+  "front": {
+   "mirror": 8.94,
+   "best_axis_offset_px": 2,
+   "mirror_best": 8.05,
+   "shift6": 13.0
+  },
+  "back": {
+   "mirror": 8.52,
+   "best_axis_offset_px": 2,
+   "mirror_best": 8.15,
+   "shift6": 10.63
+  }
+ },
+ "cross_view_agreement": {
+  "note": "dE between view colours on 60k fitted-body points both views see (weight > 0.02); mside shifted dx, dy in -4..4 px: zero shift is best",
+  "side_vs_front": 14.0,
+  "side_vs_back": 14.19,
+  "mside_vs_front": 14.15,
+  "mside_vs_back": 14.25
+ },
+ "variants": {
+  "note": "--mirror-gain g (mside weight factor) and a tested gate t (mside weight times max(0, 1 - real view weight / t), not kept): the same trade-off; A22 = gain 1",
+  "A21": {
+   "front_dE": 6.94,
+   "back_dE": 6.45,
+   "right_body_no_hair": {
+    "px": 41310,
+    "deltaE": 16.04,
+    "SSIM": 0.2771
+   }
+  },
+  "g0.03": {
+   "front_dE": 7.13,
+   "back_dE": 6.61,
+   "side_dE": 8.37,
+   "right_dE": 12.4,
+   "right_body_no_hair": {
+    "px": 41436,
+    "deltaE": 10.54,
+    "SSIM": 0.5012
+   }
+  },
+  "g0.1": {
+   "front_dE": 7.19,
+   "back_dE": 6.67,
+   "side_dE": 8.37,
+   "right_dE": 11.7,
+   "right_body_no_hair": {
+    "px": 41439,
+    "deltaE": 9.55,
+    "SSIM": 0.5692
+   }
+  },
+  "g0.3": {
+   "front_dE": 7.28,
+   "back_dE": 6.75,
+   "side_dE": 8.37,
+   "right_dE": 11.01,
+   "right_body_no_hair": {
+    "px": 41435,
+    "deltaE": 8.58,
+    "SSIM": 0.6296
+   }
+  },
+  "t0.02": {
+   "front_dE": 7.14,
+   "back_dE": 6.64,
+   "side_dE": 8.37,
+   "right_dE": 11.52,
+   "right_body_no_hair": {
+    "px": 41432,
+    "deltaE": 9.25,
+    "SSIM": 0.5867
+   }
+  },
+  "t0.0625": {
+   "front_dE": 7.2,
+   "back_dE": 6.7,
+   "side_dE": 8.37,
+   "right_dE": 11.14,
+   "right_body_no_hair": {
+    "px": 41434,
+    "deltaE": 8.72,
+    "SSIM": 0.6182
+   }
+  },
+  "A22_gain1": {
+   "front_dE": 7.42,
+   "back_dE": 6.87,
+   "right_body_no_hair": {
+    "px": 41425,
+    "deltaE": 7.7,
+    "SSIM": 0.6793
+   }
+  }
+ }
+}

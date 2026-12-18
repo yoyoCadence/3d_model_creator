@@ -14,12 +14,20 @@ the head-to-sole extent, and there the IoU is flat (1e-4 per px) while dE still 
 --hands (A19, with --align) adds "hands" to the aligned scores: the mean dE over the pixels of rows 260-420 (the hands
 hang there; the face and the thighs do not) that are skin-like (bright and warm) in both the reference and the render,
 with the pixel count. It measures the colour of the hands where they overlap the drawn ones, not their shape.
+
+--mirror HAIRMASK (A22) also scores "mprofile": the render at yaw -90 (the character's right, which the turnaround
+never shows; spring_mirror.json), flipped left-right, against the reference side view. The costume is close to
+mirror-symmetric but the twin tails are not, so with mprofile_nohair.png (the same shot with the hair meshes hidden)
+it adds "body": dE and SSIM over the figure pixels below the head that are not hair in the reference side (HAIRMASK,
+mirrormask.py, registered with the reference). The A22 texture takes this view as an input, so the score says how
+close the unseen side is to the mirrored drawing, not how well a held-out view is predicted.
 """
 import json
+import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from skimage.color import rgb2lab
 from skimage.metrics import structural_similarity
 
@@ -43,14 +51,46 @@ def register(a):
 
 def imgs(k, folder):
     if folder == 'ref':
-        x = dict(full=350, profilebody=935, rear=1570)[k]
+        x = dict(full=350, profilebody=935, rear=1570, mprofile=935)[k]
         return register(Image.open(REF).convert('RGB').crop((x - 290, 0, x + 290, 819)))
-    return register(Image.open(folder + '/' + k + '.png').convert('RGB'))
+    return register(render(folder, k))
 
 
 def ext(m):
     return np.c_[np.argmax(m, axis=1), m.shape[1] - 1 - np.argmax(m[:, ::-1], axis=1)]
 # ---- end verbatim ----
+
+
+def render(folder, k, suffix=''):
+    """A render; mprofile (yaw -90) is flipped left-right so it faces like the reference side view."""
+    im = Image.open(f'{folder}/{k}{suffix}.png').convert('RGB')
+    return ImageOps.mirror(im) if k == 'mprofile' else im
+
+
+def register_like(a, b, dx=0, resample=Image.Resampling.LANCZOS):
+    """register() of image a (crop window shifted dx px, as aligned() reports) applied to a same-size image b."""
+    y, x = np.where(mask(a)); scale = 652 / (y.max() - y.min())
+    size = (round(a.width * scale), round(a.height * scale))
+    a, b = a.resize(size, Image.Resampling.LANCZOS), b.resize(size, resample)
+    cy = round(y.min() * scale) - 7
+    im, out = np.array(a.crop((0, cy, a.width, cy + 668))), np.array(b.crop((0, cy, b.width, cy + 668)))
+    im[:max(0, -cy)] = im[max(0, -cy)]
+    out[:max(0, -cy)] = out[max(0, -cy)]
+    cx = round(center(mask(im))) + dx
+    return out[:, cx - 212:cx + 212]
+
+
+def body(ref, im, hair):
+    """dE and SSIM over the figure pixels (both images) below the head (rows 150.., as deltaE_body) that are not hair
+    in the reference."""
+    rf = figure(ref, np.median(ref[:, :8].reshape(-1, 3), 0))
+    pf = figure(im, (215, 206, 208))
+    keep = rf & pf & ~hair
+    keep[:150] = False
+    d = np.linalg.norm(rgb2lab(ref / 255.) - rgb2lab(im / 255.), axis=2)[keep]
+    g = lambda a, f: np.where(f[..., None], a, 128).mean(2)
+    _, smap = structural_similarity(g(ref, rf & ~hair), g(im, pf & ~hair), data_range=255, full=True)
+    return dict(px=int(keep.sum()), deltaE=round(float(d.mean()), 2), SSIM=round(float(smap[keep].mean()), 4))
 
 
 def figure(im, bg):
@@ -97,9 +137,11 @@ def hands(ref, im, rows=(260, 420)):
     return dict(px=int(both.sum()), deltaE=round(float(d.mean()), 2) if len(d) else None)
 
 
-def aligned(ref, path, rx=6, ry=0):
-    """register() as above, then the whole-pixel shift of the crop window that maximises dark-mask IoU with ref."""
-    a = Image.open(path).convert('RGB')
+def aligned(ref, a, rx=6, ry=0):
+    """register() as above, then the whole-pixel shift of the crop window that maximises dark-mask IoU with ref.
+    a: a render (PIL image, e.g. render()) or the path of one."""
+    if isinstance(a, str):
+        a = Image.open(a).convert('RGB')
     y, x = np.where(mask(a)); scale = 652 / (y.max() - y.min())
     a = a.resize((round(a.width * scale), round(a.height * scale)), Image.Resampling.LANCZOS)
     big = np.array(a)
@@ -127,18 +169,33 @@ def aligned(ref, path, rx=6, ry=0):
 if __name__ == '__main__':
     ALIGN = '--align' in sys.argv
     HANDS = '--hands' in sys.argv
+    args = sys.argv[3:]
+    HAIR = None
+    if '--mirror' in args:
+        i = args.index('--mirror')
+        crop = (935 - 290, 0, 935 + 290, 819)
+        HAIR = register_like(Image.open(REF).convert('RGB').crop(crop), Image.open(args[i + 1]).convert('L').crop(crop),
+                             resample=Image.Resampling.BILINEAR) > 127
+        del args[i:i + 2]
     result = {}
-    for arg in [a for a in sys.argv[3:] if a not in ('--align', '--hands')]:
+    for arg in [a for a in args if a not in ('--align', '--hands')]:
         name, folder = arg.split('=')
         result[name] = {}
-        for k in ('full', 'rear', 'profilebody'):
+        for k in ('full', 'rear', 'profilebody') + (('mprofile',) if HAIR is not None else ()):
             ref, im = imgs(k, 'ref'), imgs(k, folder)
             result[name][k] = scores(ref, im)
             Image.fromarray(np.hstack([ref, im])).save(f'{folder}/registered_{k}.png')
             if ALIGN:
-                im, shift = aligned(ref, f'{folder}/{k}.png')
+                im, shift = aligned(ref, render(folder, k))
                 result[name][k]['aligned'] = dict(scores(ref, im), shift=shift)
                 if HANDS:
                     result[name][k]['aligned']['hands'] = hands(ref, im)
+            if k == 'mprofile' and os.path.exists(f'{folder}/mprofile_nohair.png'):
+                # the hair-hidden shot, cropped with the full shot's registration (and alignment shift)
+                full, nohair = render(folder, k), render(folder, k, '_nohair')
+                result[name][k]['body'] = body(ref, register_like(full, nohair), HAIR)
+                if ALIGN:
+                    dx = result[name][k]['aligned']['shift'][0]
+                    result[name][k]['aligned']['body'] = body(ref, register_like(full, nohair, dx), HAIR)
         print(name, json.dumps(result[name]))
     json.dump(result, open(sys.argv[2], 'w'), indent=1)

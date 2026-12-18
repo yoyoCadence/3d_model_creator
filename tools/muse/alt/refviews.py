@@ -2,16 +2,21 @@
 
 Model frame: the to_glb.py output (feet y=0, height 1, facing +Z). Camera yaw follows three.js: the camera sits at
 (sin a, 0, cos a); the turnaround side view is yaw 90 as in the v30 audit.
+
+A22: load(mirror=...) adds a virtual view 'mside' at yaw -90 (the character's right, which the turnaround never shows):
+the side segment flipped left-right and appended to the right of the canvas. The costume is close to mirror-symmetric,
+the twin tails are not (A11), so mirror= takes a mask (mirrormask.py) of side-view pixels that mside must not sample.
 """
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 SEG = {'front': (60, 640), 'side': (740, 1180), 'back': (1290, 1860)}
-YAW = dict(front=0, side=90, back=180)
+YAW = dict(front=0, side=90, back=180, mside=-90)
+ORDER = ('front', 'side', 'back', 'mside')
 
 
-def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None):
+def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None, mirror=None, mirror_gain=1.0):
     """Reference image (float RGB 0..1) and per-view registration + sampling masks.
 
     A pixel is background when it is close to the row background in brightness AND hue. Pale skin is as close to
@@ -19,6 +24,9 @@ def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None):
     hole-filled, so gaps between hair strands stay background.
     exclude: optional mask image (non-zero = never sample, e.g. handmask.py's hand pixels); like the background it
     is taken out before the erosion, so its edge is guarded too. Registration is unchanged.
+    mirror: None (no 'mside' view, canvas as loaded), True, or a mask image in canvas coordinates whose side-segment
+    pixels (non-zero) the mirrored view does not sample (the twin tails); the returned canvas is then wider.
+    mirror_gain scales the mside weights (gather; A22 keeps 1, as the real side view).
     """
     ref = np.asarray(Image.open(path).convert('RGB')).astype(np.float32) / 255
     rowbg = np.median(ref[:, :20], 1)
@@ -31,8 +39,19 @@ def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None):
     strict = fg & ~bglike
     if exclude is not None:
         strict &= ~(np.asarray(Image.open(exclude).convert('L')) > 127)
+    seg = dict(SEG)
+    if mirror is not None:
+        x0, x1 = SEG['side']
+        W = ref.shape[1]
+        flip = lambda a: np.concatenate([a, a[:, x0:x1][:, ::-1]], 1)
+        mstrict = strict.copy()
+        if mirror is not True:
+            mstrict &= ~(np.asarray(Image.open(mirror).convert('L')) > 127)
+        ref, fg = flip(ref), flip(fg)
+        strict = np.concatenate([strict, mstrict[:, x0:x1][:, ::-1]], 1)
+        seg['mside'] = (W, W + x1 - x0)
     views = {}
-    for k, (x0, x1) in SEG.items():
+    for k, (x0, x1) in seg.items():
         m = np.zeros_like(fg)
         m[:, x0:x1] = fg[:, x0:x1]
         ys, xs = np.nonzero(m)
@@ -41,6 +60,8 @@ def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None):
         sm = np.zeros_like(fg)
         sm[:, x0:x1] = strict[:, x0:x1]
         views[k] = dict(top=top, bot=bot, cx=(bx.min() + bx.max()) / 2, sample=ndi.binary_erosion(sm, iterations=erode))
+    if mirror is not None:
+        views['mside']['gain'] = mirror_gain
     return ref, views
 
 
@@ -99,7 +120,7 @@ def bilinear(ref, px, py):
 
 
 def gather(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, ss=2, tol=0.004, report=None):
-    """Weighted sum of reference colours over the views in `views` (front/side/back) for points P with normals N.
+    """Weighted sum of reference colours over the views in `views` (front/side/back/mside) for points P with normals N.
 
     A point takes a colour from a view when it is not behind the occluders' depth buffer (minus tol), faces the
     camera more than `graze` (weight facing**power) and lands on a non-background, eroded reference pixel.
@@ -108,7 +129,7 @@ def gather(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, ss=2, t
     H, W = ref.shape[:2]
     colors = np.zeros((len(P), 3))
     weight = np.zeros(len(P))
-    for k in [k for k in ('front', 'side', 'back') if k in views]:
+    for k in [k for k in ORDER if k in views]:
         fx = feet_x(views, k, reg_points)
         px, py, z = to_px(views, k, P, fx)
         zb = zbuffer(views, k, fx, occluders, (H, W), ss)
@@ -119,6 +140,8 @@ def gather(ref, views, P, N, occluders, reg_points, power=4, graze=0.25, ss=2, t
         facing = N @ toward(k)
         w = np.where(vis & (facing > graze), np.clip(facing, 0, 1) ** power, 0)
         w *= views[k]['sample'][np.clip(py.astype(int), 0, H - 1), np.clip(px.astype(int), 0, W - 1)]
+        if 'gain' in views[k]:
+            w = w * views[k]['gain']
         colors += bilinear(ref, px, py) * w[:, None]
         weight += w
         if report is not None:
