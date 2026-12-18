@@ -372,7 +372,9 @@ def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=
             z = top.z + (z_end - top.z) * sv
             a_eff = a + (swing_to - a) * swing * smooth(sv / 0.5)
             r = Vector((math.sin(math.radians(a_eff)), -math.cos(math.radians(a_eff)), 0))
-            axis = Vector((0.0, -0.02, z)) if z < 0.84 else Vector((0.0, -0.012, z))
+            # R17: the axis eases from the head's centre to the body's (it switched at z 0.84, shifting
+            # the whole sheet 0.008 there: the step the side locks showed at the jaw)
+            axis = Vector((0.0, -0.012 - 0.008 * smooth((0.86 - z) / 0.04), z))
             rad = 0.0
             for tr in figure:
                 hit = tr.ray_cast(axis + r * 0.35, -r, 0.35)
@@ -380,9 +382,15 @@ def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=
                     rad = max(rad, (hit[0] - axis).dot(r))
             rowdat.append((sv, z, r, axis, rad))
         env = drape([d[1] for d in rowdat], [d[4] for d in rowdat])
+        # R17: the hang radius smoothed down the column (no kinks where the figure widens at the collar
+        # and capelet); a smoothed value is never let below what keeps the sheet clear of the figure
+        rr = [env[j] + lift for j in range(rows)]
+        for _ in range(6):
+            rr = [rr[0]] + [max(rr[j] if j == 0 else env[j] + lift * 0.7, (rr[j - 1] + 2 * rr[j] + rr[j + 1]) / 4)
+                            for j in range(1, rows - 1)] + [rr[-1]]
         for j, (sv, z, r, axis, rad) in enumerate(rowdat):
             bulge = (0.003 + 0.002 * (k % 2)) * (1 - tc * tc) * smooth(sv / 0.25)   # continuous at clump edges
-            hang = axis + r * (env[j] + lift + bulge)
+            hang = axis + r * (rr[j] + bulge)
             p = top.lerp(hang, smooth(sv / 0.2))
             col.append(len(verts))
             verts.append(p)
