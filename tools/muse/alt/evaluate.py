@@ -23,6 +23,11 @@ mirrormask.py, registered with the reference). The A22 texture takes this view a
 close the unseen side is to the mirrored drawing, not how well a held-out view is predicted.
 --mirror-tails TAILMASK (A23) with mprofile_notail.png (the tail strands hidden) adds "head": the same over the rows
 above 150 (head and headdress), leaving out the reference tails (mirrormask.py --meshes "A20 tail strands").
+--face FACEMASK (A24, with --align) adds "face" to the aligned front, side and mirrored-side scores: the mean dE over
+the reference face (facemask.py, registered with the reference) and over its skin pixels only (CIELAB L* > 65,
+4 < a* < 25, b* > 4 in the reference), with the render's mean Lab there, and over the pixels that pass the skin test
+in both images ("both": the colour where the skin overlaps; in the side views the model's hair covers part of the
+drawn cheek, which the skin figure counts). The whole face also counts the bangs, eyes and hairline.
 """
 import json
 import os
@@ -139,6 +144,21 @@ def hands(ref, im, rows=(260, 420)):
     return dict(px=int(both.sum()), deltaE=round(float(d.mean()), 2) if len(d) else None)
 
 
+def face(ref, im, fm):
+    """dE over the reference face mask fm, and over its skin pixels; the render's mean Lab on those skin pixels."""
+    lr, li = rgb2lab(ref / 255.), rgb2lab(im / 255.)
+    d = np.linalg.norm(lr - li, axis=2)
+    test = lambda x: (x[..., 0] > 65) & (x[..., 1] > 4) & (x[..., 1] < 25) & (x[..., 2] > 4)
+    sk = fm & test(lr)
+    both = sk & test(li)
+    return dict(px=int(fm.sum()), deltaE=round(float(d[fm].mean()), 2), skin_px=int(sk.sum()),
+                skin_deltaE=round(float(d[sk].mean()), 2), skin_lab=li[sk].mean(0).round(1).tolist(),
+                ref_skin_lab=lr[sk].mean(0).round(1).tolist(), both_px=int(both.sum()),
+                both_deltaE=round(float(d[both].mean()), 2) if both.any() else None,
+                both_lab=li[both].mean(0).round(1).tolist() if both.any() else None,
+                ref_both_lab=lr[both].mean(0).round(1).tolist() if both.any() else None)
+
+
 def aligned(ref, a, rx=6, ry=0):
     """register() as above, then the whole-pixel shift of the crop window that maximises dark-mask IoU with ref.
     a: a render (PIL image, e.g. render()) or the path of one."""
@@ -186,6 +206,15 @@ if __name__ == '__main__':
         TAILS = register_like(Image.open(REF).convert('RGB').crop(crop), Image.open(args[i + 1]).convert('L').crop(crop),
                               resample=Image.Resampling.BILINEAR) > 127
         del args[i:i + 2]
+    FACE = {}
+    if '--face' in args:
+        i = args.index('--face')
+        for k, cx in (('full', 350), ('profilebody', 935), ('mprofile', 935)):
+            crop = (cx - 290, 0, cx + 290, 819)
+            FACE[k] = register_like(Image.open(REF).convert('RGB').crop(crop),
+                                    Image.open(args[i + 1]).convert('L').crop(crop),
+                                    resample=Image.Resampling.BILINEAR) > 127
+        del args[i:i + 2]
     result = {}
     for arg in [a for a in args if a not in ('--align', '--hands')]:
         name, folder = arg.split('=')
@@ -199,6 +228,8 @@ if __name__ == '__main__':
                 result[name][k]['aligned'] = dict(scores(ref, im), shift=shift)
                 if HANDS:
                     result[name][k]['aligned']['hands'] = hands(ref, im)
+                if k in FACE:
+                    result[name][k]['aligned']['face'] = face(ref, im, FACE[k])
             if k == 'mprofile' and os.path.exists(f'{folder}/mprofile_nohair.png'):
                 # the hair-hidden shot, cropped with the full shot's registration (and alignment shift)
                 full, nohair = render(folder, k), render(folder, k, '_nohair')

@@ -51,7 +51,8 @@ for k in args.views.split(','):
             for dy in range(1, args.up + 1):
                 up[:-dy] |= hull[dy:]  # a pixel is in when the hull is within dy below it
             mask |= up
-mask = ndi.binary_dilation(mask, iterations=args.dilate)
+if args.dilate > 0:  # scipy repeats until nothing changes when iterations < 1
+    mask = ndi.binary_dilation(mask, iterations=args.dilate)
 for k in args.views.split(','):
     x0, x1 = refviews.SEG[k]
     print(k, 'masked pixels', int(mask[:, x0:x1].sum()))

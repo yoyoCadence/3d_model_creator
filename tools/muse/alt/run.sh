@@ -449,3 +449,43 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A23-Head.jpg" grid 頭部近景：
   "SpringBones 跑 5 秒後　·　A23 的頭髮烘焙加上鏡射側面（不取雙馬尾）並排除臉部像素" \
   "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側,hm135=右後 45°" A22="$WORK/head_A22-Mirror" \
   A23="$WORK/head_A23-MirrorHead"
+# 22. A24: the v30 face is unlit (base texture x COLOR_0) and its texture paints a light falloff: a pale front strip,
+#     redder and darker sides, so the profile cheek is salmon where the drawing is pale (CIELAB about (72, 18, 12)
+#     against (82, 8, 7)) and the front is warmer (a* 12 against 8). facecolor.py takes the mean colour of the
+#     turnaround's face skin (step 21's face mask; front and side views) and scales COLOR_0 of the skull, eyelids and
+#     ears so that each vertex's low-frequency colour (Gaussian, 1 cm, over skin-like vertices) becomes it; brows,
+#     lash line and mouth stay. Everything else is A23. Leave-one-out: the target from the front only or the side only
+#     (the other view held out). Variant: --texture also moves the gain COLOR_0 cannot hold (it stays within [0, 1];
+#     the texture's sides are too red) into the skull texture. Scores add the face (evaluate.py --face: the face mask,
+#     its skin pixels, and the pixels that are skin in both the reference and the render).
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "$WORK/Kurumi-A23-MirrorHead.glb" "$WORK/Kurumi-A24-FaceTone.glb" \
+  --report "$WORK/a24_facecolor.json"
+for V in front side; do
+  $PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "$WORK/Kurumi-A23-MirrorHead.glb" \
+    "$WORK/Kurumi-A24-FaceTone-$V.glb" --views $V --report "$WORK/a24_facecolor_$V.json"
+done
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "$WORK/Kurumi-A23-MirrorHead.glb" \
+  "$WORK/Kurumi-A24-FaceTone-tex.glb" --texture --report "$WORK/a24_facecolor_tex.json"
+for M in A24-FaceTone A24-FaceTone-front A24-FaceTone-side A24-FaceTone-tex; do
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A24-FaceTone.glb" "$WORK/head_A24-FaceTone" "$SB" $HERE/spring_head.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a24.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" A23="$WORK/mirror_A23-MirrorHead" \
+  A24="$WORK/mirror_A24-FaceTone" A24front="$WORK/mirror_A24-FaceTone-front" A24side="$WORK/mirror_A24-FaceTone-side" \
+  A24tex="$WORK/mirror_A24-FaceTone-tex"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A24-Face.jpg" zoom 臉部膚色：取參考圖的臉色 \
+  "對位後的評分畫面　·　A24 用參考圖臉部皮膚的平均色取代 v30 貼圖畫好的明暗" full \
+  150,30,280,160 A23="$WORK/mirror_A23-MirrorHead" A24="$WORK/mirror_A24-FaceTone"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A24-Side.jpg" zoom 側臉：鮭魚色的臉頰 \
+  "左＝參考圖的側面；A23、A24＝左側（yaw 90°）對位後　·　綠線＝參考圖的暗部輪廓" profilebody \
+  100,10,280,170 A23="$WORK/mirror_A23-MirrorHead" A24="$WORK/mirror_A24-FaceTone"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A24-Head.jpg" grid 頭部近景：臉部膚色 \
+  "SpringBones 跑 5 秒後　·　A24 只改臉、眼瞼與耳朵的頂點色" \
+  "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側" A23="$WORK/head_A23-MirrorHead" A24="$WORK/head_A24-FaceTone"
