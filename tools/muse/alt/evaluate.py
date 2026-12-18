@@ -21,6 +21,8 @@ mirror-symmetric but the twin tails are not, so with mprofile_nohair.png (the sa
 it adds "body": dE and SSIM over the figure pixels below the head that are not hair in the reference side (HAIRMASK,
 mirrormask.py, registered with the reference). The A22 texture takes this view as an input, so the score says how
 close the unseen side is to the mirrored drawing, not how well a held-out view is predicted.
+--mirror-tails TAILMASK (A23) with mprofile_notail.png (the tail strands hidden) adds "head": the same over the rows
+above 150 (head and headdress), leaving out the reference tails (mirrormask.py --meshes "A20 tail strands").
 """
 import json
 import os
@@ -80,13 +82,13 @@ def register_like(a, b, dx=0, resample=Image.Resampling.LANCZOS):
     return out[:, cx - 212:cx + 212]
 
 
-def body(ref, im, hair):
-    """dE and SSIM over the figure pixels (both images) below the head (rows 150.., as deltaE_body) that are not hair
-    in the reference."""
+def body(ref, im, hair, rows=slice(150, None)):
+    """dE and SSIM over the figure pixels (both images) of the rows (default below the head, as deltaE_body) that are
+    not hair in the reference."""
     rf = figure(ref, np.median(ref[:, :8].reshape(-1, 3), 0))
     pf = figure(im, (215, 206, 208))
-    keep = rf & pf & ~hair
-    keep[:150] = False
+    keep = np.zeros_like(rf)
+    keep[rows] = (rf & pf & ~hair)[rows]
     d = np.linalg.norm(rgb2lab(ref / 255.) - rgb2lab(im / 255.), axis=2)[keep]
     g = lambda a, f: np.where(f[..., None], a, 128).mean(2)
     _, smap = structural_similarity(g(ref, rf & ~hair), g(im, pf & ~hair), data_range=255, full=True)
@@ -177,6 +179,13 @@ if __name__ == '__main__':
         HAIR = register_like(Image.open(REF).convert('RGB').crop(crop), Image.open(args[i + 1]).convert('L').crop(crop),
                              resample=Image.Resampling.BILINEAR) > 127
         del args[i:i + 2]
+    TAILS = None
+    if '--mirror-tails' in args:
+        i = args.index('--mirror-tails')
+        crop = (935 - 290, 0, 935 + 290, 819)
+        TAILS = register_like(Image.open(REF).convert('RGB').crop(crop), Image.open(args[i + 1]).convert('L').crop(crop),
+                              resample=Image.Resampling.BILINEAR) > 127
+        del args[i:i + 2]
     result = {}
     for arg in [a for a in args if a not in ('--align', '--hands')]:
         name, folder = arg.split('=')
@@ -197,5 +206,11 @@ if __name__ == '__main__':
                 if ALIGN:
                     dx = result[name][k]['aligned']['shift'][0]
                     result[name][k]['aligned']['body'] = body(ref, register_like(full, nohair, dx), HAIR)
+            if k == 'mprofile' and TAILS is not None and os.path.exists(f'{folder}/mprofile_notail.png'):
+                full, notail = render(folder, k), render(folder, k, '_notail')
+                result[name][k]['head'] = body(ref, register_like(full, notail), TAILS, slice(0, 150))
+                if ALIGN:
+                    dx = result[name][k]['aligned']['shift'][0]
+                    result[name][k]['aligned']['head'] = body(ref, register_like(full, notail, dx), TAILS, slice(0, 150))
         print(name, json.dumps(result[name]))
     json.dump(result, open(sys.argv[2], 'w'), indent=1)

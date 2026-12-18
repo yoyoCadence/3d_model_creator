@@ -10,7 +10,8 @@ filter: hair only accepts dark pixels, the headpiece rejects skin-like pixels, s
 reference shows the face does not turn pink. Rejected or unseen vertices are filled along the mesh; a piece with no
 accepted vertex keeps its v30 colour. Textured primitives (strand density map) get COLOR_0 = reference / texture,
 so colour x texture matches the reference at the vertices and the strand pattern survives.
---views lets a leave-one-out test colour from some views and score on another.
+--views lets a leave-one-out test colour from some views and score on another; front,side,back,mside with --mirror
+(A23) adds the side view flipped for the character's right side, as reproject.py and bake.py (A22).
 """
 import argparse
 import io
@@ -35,6 +36,7 @@ ap.add_argument('--power', type=float, default=4, help='view weight facing**powe
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
 ap.add_argument('--hair-max-l', type=float, default=45, help='hair accepts pixels with CIELAB L* below this')
+ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A23)')
 args = ap.parse_args()
 PARTS = {'hair': {'Rounded scalp hair.001', 'Forelock 00', 'Tail 00'},
          'headpiece': {'Contoured velvet headpiece.001'}}
@@ -83,7 +85,7 @@ for mi, me in enumerate(d['meshes']):
             body_pts = P
         if me['name'] in targets:
             prims.append((me['name'], p, P, F))
-ref, views = refviews.load(args.ref)
+ref, views = refviews.load(args.ref, mirror=(args.mirror or True) if 'mside' in use else None)
 views = {k: views[k] for k in use}
 
 report = {}

@@ -405,3 +405,47 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A22-Turn.jpg" grid 參考圖看不
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A22-Front.jpg" zoom 代價：正面的右側邊緣 \
   "對位後的評分畫面　·　正面斜看的右側裙層改由鏡射側面上色，和正面參考圖的細節錯開" full 10,120,190,400 \
   A21="$WORK/mirror_A21-Clamp" A22="$WORK/mirror_A22-Mirror"
+# 21. A23: the head hair and headdress take the mirrored side view too (step 20 coloured only the body there). The
+#     twin tails are uneven, so mside skips only the tails (mirrormask.py --meshes "A20 tail strands" --both: where
+#     the tails land in the side view and in its mirror image); the rest of the hair and the headdress are close to
+#     mirror-symmetric. The generated hair and the v30 face do not line up, so hair beside the cheek lands on face
+#     pixels; mirrored, the right side took the cheek and the yellow eye, and the real side view already left a gold
+#     patch above the left ear. facemask.py masks the face (front and side views) out of the hair bake (bake.py
+#     --exclude; refviews.load flips the exclusion with the side view). headcolor.py (the v30 scalp and forelock) takes
+#     mside with the tail mask, neck.py with step 20's hair mask. Body, tails and hands are as in A22. Scores add the
+#     right side of the head (evaluate.py --mirror-tails: rows above the shoulders with the tail strands hidden).
+$PY $HERE/facemask.py "$REF" "$WORK/a23_facemask.png"
+$PY $HERE/mirrormask.py "$REF" "$WORK/Kurumi-A22-Mirror.glb" "$WORK/a18_fit.glb" "$WORK/a23_tailmask.png" \
+  --meshes "A20 tail strands" --both
+M4=(--views front,side,back,mside)
+$PY $HERE/bake.py "$REF" "$D/fitc.glb" "$D/hair.glb" "$WORK/a23_hair30k.glb" --faces 30000 --name "A1 hair" "${M4[@]}" \
+  --mirror "$WORK/a23_tailmask.png" --exclude "$WORK/a23_facemask.png"
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "$WORK/a22_body40k.glb" "$WORK/a23_pre.glb" --skin --hair "$WORK/a23_hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002
+$PY $HERE/headcolor.py "$REF" "$WORK/a23_pre.glb" "$WORK/a23_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png"
+$PY $HERE/neck.py "$REF" "$WORK/a23_a8.glb" "$WORK/a23_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+$PY $HERE/springs.py "$WORK/a23_a13.glb" "$WORK/a23_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+$PY $HERE/hands.py "$WORK/a23_a15.glb" "$WORK/a18_v30.glb" "$WORK/a23_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "$WORK/a23_a18.glb" "$WORK/Kurumi-A23-MirrorHead.glb"
+for M in A22-Mirror A23-MirrorHead; do
+  if [ "$M" = A23-MirrorHead ]; then
+    $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00"
+    node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+    node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+    cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  fi
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/head_$M" "$SB" $HERE/spring_head.json
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a23.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" A22="$WORK/mirror_A22-Mirror" A23="$WORK/mirror_A23-MirrorHead"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A23-Right.jpg" zoom 右側頭部：頭髮與頭飾也用鏡射的側面上色 \
+  "左＝參考圖的側面（左半身）；A22、A23＝右半身（yaw −90°）左右翻轉後對位　·　綠線＝參考圖的暗部輪廓" mprofile \
+  110,0,330,190 A22="$WORK/mirror_A22-Mirror" A23="$WORK/mirror_A23-MirrorHead"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A23-Head.jpg" grid 頭部近景：看得到與看不到的一側 \
+  "SpringBones 跑 5 秒後　·　A23 的頭髮烘焙加上鏡射側面（不取雙馬尾）並排除臉部像素" \
+  "h45=左前 45°,h90=左側,hm45=右前 45°,hm90=右側,hm135=右後 45°" A22="$WORK/head_A22-Mirror" \
+  A23="$WORK/head_A23-MirrorHead"
