@@ -28,6 +28,10 @@ the reference face (facemask.py, registered with the reference) and over its ski
 4 < a* < 25, b* > 4 in the reference), with the render's mean Lab there, and over the pixels that pass the skin test
 in both images ("both": the colour where the skin overlaps; in the side views the model's hair covers part of the
 drawn cheek, which the skin figure counts). The whole face also counts the bangs, eyes and hairline.
+A28: every score set also has deltaE_union and deltaE_union_head (rows 0-150): dE over the union of the two figures,
+both backgrounds replaced by one grey. deltaE_mean / deltaE_head only count the pixels that are figure in both images,
+so geometry added where the drawing has it raises them whenever its colour is not exact; the union versions count
+missing and extra figure as well.
 """
 import json
 import os
@@ -129,6 +133,15 @@ def scores(ref, im):
     b = slice(150, None)
     out['SSIM_body'] = round(float(structural_similarity(g(ref, rf)[b], g(im, pf)[b], data_range=255)), 4)
     out['deltaE_body'] = round(float(np.linalg.norm(lab_r - lab_p, axis=2)[b][both[b]].mean()), 2)
+    # A28: over the union of the two figures, both backgrounds replaced by one grey, so missing and extra geometry
+    # count too. deltaE_mean only counts pixels that are figure in both, so adding the right geometry where the model
+    # had none can raise it (its new pixels join the mean with imperfect colours), and removing it can lower it.
+    grey = np.array([200, 200, 200])
+    du = np.linalg.norm(rgb2lab(np.where(rf[..., None], ref, grey) / 255.)
+                        - rgb2lab(np.where(pf[..., None], im, grey) / 255.), axis=2)
+    union = rf | pf
+    out['deltaE_union'] = round(float(du[union].mean()), 2)
+    out['deltaE_union_head'] = round(float(du[h][union[h]].mean()), 2)
     return out
 
 
