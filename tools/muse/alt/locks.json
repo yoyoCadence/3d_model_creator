@@ -1,0 +1,15 @@
+{"note": "A28 seeds: [row, x] in turnaround pixels (front view centre x 350, side view centre x 921); rows = search range. L = character's left (image right in the front view, the side view), R = character's right.",
+ "locks": [
+  {"name": "side lock", "class": "hair", "front_scale": 0.7, "width_max": 12, "thick": 3, "root_extend": 12, "root_taper": 0.3,
+   "front": {"L": {"seed": [115, 387], "rows": [85, 160]}, "R": {"seed": [115, 310], "rows": [85, 160]}},
+   "side": {"seed": [150, 928], "rows": [100, 180]}},
+  {"name": "front lock", "class": "hair", "front_scale": 0.5, "width_max": 10, "thick": 3, "root_extend": 12, "root_taper": 0.3,
+   "front": {"L": {"seed": [115, 387], "rows": [85, 160]}, "R": {"seed": [115, 310], "rows": [85, 160]}},
+   "side": {"seed": [135, 898], "rows": [85, 180]}},
+  {"name": "ribbon tail a", "class": "red", "front_scale": 1, "width_max": 8, "thick": 2, "root_extend": 0, "root_taper": 0,
+   "front": {"L": {"seed": [120, 408], "rows": [85, 160]}, "R": {"seed": [120, 271], "rows": [85, 160]}},
+   "side": {"seed": [120, 953], "rows": [85, 165]}},
+  {"name": "ribbon tail b", "class": "red", "front_scale": 1, "width_max": 8, "thick": 2, "root_extend": 0, "root_taper": 0,
+   "front": {"L": {"seed": [120, 408], "rows": [85, 160]}, "R": {"seed": [120, 283], "rows": [85, 160]}},
+   "side": {"seed": [120, 966], "rows": [85, 165]}}
+ ]}

@@ -622,3 +622,48 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A27-Face.jpg" grid "臉色：單�
   "A26＝單一平均色；A27＝投影正面、側面、鏡射側面；下兩列＝留一" \
   "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A26="$WORK/face_A26-HeadBack" A27="$WORK/face_A27-FaceProject" \
   只投影正面="$WORK/face_A27-Project-front" 只投影側面="$WORK/face_A27-Project-side"
+# 26. A28: the locks and ribbon tails that hang beside the face (locks.py; seeds in locks.json). The drawn side view's
+#     front edge below the eye is a hair lock that hangs past the chin to the choker, and the front view frames the
+#     face with two such locks per side and with two red ribbon tails per bow; the A1 hair stops at the chin and has
+#     the ribbons only as baked colour. Per lock and view, the run of hair or red pixels is followed row by row from
+#     a seed and fitted by low-order polynomials; the lock is a flat strip whose two projections have the tracked
+#     widths, coloured from the drawing, on the head bone. Variants: per-row tracks (no polynomial), locks only,
+#     ribbons only. evaluate.py now also reports dE over the union of the figures (deltaE_union*): the both-figure
+#     dE counts new geometry only with its colour error, not the silhouette it fixes.
+a28() {  # a28 NAME locks-options...
+  local N=$1; shift
+  $PY $HERE/locks.py "$REF" "$WORK/Kurumi-A27-FaceProject.glb" "$WORK/Kurumi-A28-$N.glb" --report "$WORK/a28_$N.json" "$@"
+  local M=A28-$N
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" \
+    "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/face_$M" "$SB" $HERE/spring_face.json
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/bust_$M" "$SB" $HERE/spring_bust.json
+}
+a28 Locks --debug "$WORK/Kurumi-A28-Tracks.jpg"
+a28 PerRow --degree 0
+a28 LocksOnly --only "side lock,front lock"
+a28 RibbonsOnly --only "ribbon tail a,ribbon tail b"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A27-FaceProject.glb" "$WORK/bust_A27-FaceProject" "$SB" $HERE/spring_bust.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a28.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" A27="$WORK/mirror_A27-FaceProject" \
+  A28="$WORK/mirror_A28-Locks" perrow="$WORK/mirror_A28-PerRow" locksonly="$WORK/mirror_A28-LocksOnly" \
+  ribbonsonly="$WORK/mirror_A28-RibbonsOnly"
+zoom28() {  # zoom28 NAME VIEW TITLE SUBTITLE BOX
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A28-$1.jpg" zoom "臉旁垂下的髮束與緞帶：$3" "$4" $2 $5 \
+    A27="$WORK/mirror_A27-FaceProject" A28="$WORK/mirror_A28-Locks"
+}
+zoom28 Side profilebody 左側 "左＝參考圖的側面；A27、A28＝左側對位後" 140,40,260,175
+zoom28 RightSide mprofile 右側 "左＝參考圖的側面；A27、A28＝右側（yaw -90°）鏡射後對位" 140,40,260,175
+zoom28 Front full 正面 "左＝參考圖；A27、A28＝正面對位後" 90,20,334,190
+zoom28 Back rear 背面 "左＝參考圖；A27、A28＝背面對位後（髮束與緞帶不從背面取形狀）" 90,20,334,190
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A28-Bust.jpg" grid "臉旁的髮束與緞帶" \
+  "SpringBones 跑 5 秒後　·　逐列＝不做多項式擬合" "b0=正面,b45=左前 45°,b90=左側,bm45=右前 45°" \
+  A27="$WORK/bust_A27-FaceProject" A28="$WORK/bust_A28-Locks" 逐列="$WORK/bust_A28-PerRow"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A28-Face.jpg" grid "臉旁的髮束：近景" "SpringBones 跑 5 秒後" \
+  "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A27="$WORK/face_A27-FaceProject" A28="$WORK/face_A28-Locks"
