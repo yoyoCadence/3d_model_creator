@@ -1343,7 +1343,8 @@ export function toonMaterial(m, rig = null) {
   t.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
-      outgoingLight += vec3(0.55, 0.6, 0.7) * smoothstep(0.35, 0.6, rimF) * 0.45 * (1.0 - FACE_MASK);
+      vec3 rimC = min(0.42 * vec3(0.55, 0.6, 0.7) + 1.5 * diffuseColor.rgb, vec3(0.55, 0.6, 0.7));  // (in the cloth's own colour: no grey sheen on black)
+      outgoingLight += rimC * smoothstep(0.40, 0.62, rimF) * 0.45 * (1.0 - FACE_MASK);
       #include <opaque_fragment>`);
     if (!rig) {
       sh.fragmentShader = '#define FACE_MASK 0.0\n' + sh.fragmentShader;

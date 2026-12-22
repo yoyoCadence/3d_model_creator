@@ -250,9 +250,8 @@
       "shading": "toon",
       "pipeline": [
         "設計規格",
-        "蒼嵐（重做）：距離場身體與衣物＋畫好的臉、眼、髮束貼圖",
-        "弓弦與箭跟著 nock 骨拉開，雙骨 IK 讓手真的握弓、拉弦",
-        "緋槍：Skin modifier 身體＋NURBS 髮束",
+        "距離場身體與衣物＋畫好的臉、眼、髮束、火焰與風紋貼圖",
+        "蒼嵐：弓弦與箭跟著 nock 骨拉開；緋槍：長槍能在手中滑動（spear 骨）；雙骨 IK 讓手真的握住武器",
         "平塗色烘焙（AO 極少、無法線貼圖）",
         "19–20 骨 + 共用動作庫 + Shoot/Thrust",
         "GLB → 卡通渲染 + 描邊 + 輪廓光",
@@ -271,13 +270,12 @@
         "已綁骨架與動作（Idle + 射擊/突刺）"
       ],
       "cons": [
-        "緋槍仍是舊版，臉和髮型偏簡化",
         "描邊與色帶在 viewer 實作；進遊戲需用引擎的 toon shader（如 Unity Toon Shader、UE 自訂材質）"
       ],
       "models": {
         "sora": {
           "glb": "assets/models/anime-blender/sora.glb",
-          "seconds": 121.0,
+          "seconds": 121,
           "triangles": 104042,
           "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、風紋）",
           "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Shoot + Blink",
@@ -328,10 +326,10 @@
         },
         "kai": {
           "glb": "assets/models/anime-blender/kai.glb",
-          "seconds": 70.3,
-          "triangles": 27196,
-          "texture": "2048 平塗 BaseColor/ORM/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Thrust",
+          "seconds": 159.1,
+          "triangles": 103138,
+          "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、火焰下襬、背後火翼）",
+          "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Thrust + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/anime-blender/kai_studio_three_quarter.png",
             "studio_front": "assets/renders/anime-blender/kai_studio_front.png",
@@ -342,9 +340,9 @@
           "lods": [
             {
               "glb": "assets/models/anime-blender/kai_lod1.glb",
-              "triangles": 15022,
+              "triangles": 19915,
               "texture": 1024,
-              "bytes": 1480536,
+              "bytes": 3493300,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -356,9 +354,9 @@
             },
             {
               "glb": "assets/models/anime-blender/kai_lod2.glb",
-              "triangles": 6027,
+              "triangles": 13941,
               "texture": 512,
-              "bytes": 878584,
+              "bytes": 2295208,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

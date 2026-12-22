@@ -58,7 +58,7 @@
 
 ![ソラ](assets/renders/anime-blender/sora_studio_three_quarter.png) ![カイ](assets/renders/anime-blender/kai_studio_three_quarter.png)
 
-程序化建模（`blender/build_anime.py`）：曲線髮束、大眼貼片、天使環髮光、緞帶與圍巾；
+程序化建模（`blender/build_anime.py`）：距離場一體的身體與衣物、畫出來的眼睛與髮絲、天使環髮光、百褶裙與長襬；
 卡通渲染在即時 shader 端完成（三階色帶＋描邊＋輪廓光，見 `site/js/viewer.js` 的 `setShading('toon')`）。
 技術筆記見 `docs/research.md` §5。
 
