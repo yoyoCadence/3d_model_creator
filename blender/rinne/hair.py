@@ -195,7 +195,7 @@ class Sheet:
         self.verts, self.faces, self.data, self.uv = [], [], [], []
 
     def clump(self, body, path, width, thick, seg=12, rings=24, index=0, tip=0.5, tip_pow=1.6,
-              root_pinch=0.55, wrap=0.35, twist=0.0, outward=None, fork=0.0, shell=True):
+              root_pinch=0.55, wrap=0.35, twist=0.0, outward=None, fork=0.0, shell=True, atlas=None):
         """A lens-section lock: full width until `tip` (fraction of length), then a smooth point.
         `fork` > 0 splits the last part of the lock into two points (a notch along the middle)."""
         pts = resample(path, rings)
@@ -224,7 +224,8 @@ class Sheet:
                 p = c + lat * (u * w * spread) + out * (lens + wrapz + v_notch + w * wrap * 0.18)
                 self.verts.append(p)
                 self.data.append((s, u, f, index))
-                self.uv.append((k / seg, s))
+                self.uv.append((k / seg, s) if atlas is None else      # both faces use the strip, edge to edge
+                               (atlas[0] + (atlas[1] - atlas[0]) * (0.5 + 0.5 * u), 1 - s))
             if j:
                 for k in range(seg):
                     a0 = base + (j - 1) * seg + k
@@ -295,7 +296,7 @@ def shell(body, rnd):
     back = [c for c in range(cols) if abs(-180 + 360 * c / cols) >= 100]
     curtain_rows = 30
     cur = {}
-    figure = [t for t in body.trees]
+    figure = body.trees
     for c in back:
         a = -180 + 360 * c / cols
         rel = 180 - abs(a)                                   # 0 at the centre back
@@ -326,7 +327,7 @@ def shell(body, rnd):
             bulge = (0.0035 + 0.0025 * (k_clump % 2)) * (1 - t_cl * t_cl) * smooth(s / 0.3)
             hang = axis + r * (widest + clear + bulge)
             blend = smooth(s / 0.18)                         # ease out of the cap's lower edge
-            p = top.lerp(hang, blend) if blend < 1 else hang
+            p = outside(figure, top.lerp(hang, blend), axis, 0.004 + 0.004 * blend) if blend < 1 else hang
             col_pts.append(p)
         cur[c] = []
         for j, p in enumerate(col_pts, 1):
@@ -349,6 +350,61 @@ def shell(body, rnd):
             faces.append((a_col[j], b_col[j], b_col[j + 1], a_col[j + 1]))
     ob = make_mesh("Hair mass", verts, faces, uv)
     return ob, data
+
+
+def outside(trees, p, axis, clear=0.004):
+    """R20: the stretch between the scalp and the hanging part is a straight blend and cut through the round
+    back of the head: move p straight out of whatever it is inside."""
+    d = Vector((p.x - axis.x, p.y - axis.y, 0))
+    far = d.length
+    if far < 1e-6:
+        return p
+    d /= far
+    at = Vector((axis.x, axis.y, p.z))
+    for tr in trees:
+        hit = tr.ray_cast(at + d * 0.35, -d, 0.35)
+        if hit[0] is not None:
+            far = max(far, (hit[0] - at).dot(d) + clear)
+    return at + d * far
+
+
+def clear_nape(objs, clear=0.005):
+    """The final neck is made after the hair (its colours need the hair's shadows) and is wider at the nape
+    than the skull above it: the hair mass ran inside it there and a pink patch showed behind the ear."""
+    tree = BVHTree.FromObject(objs["Neck"], bpy.context.evaluated_depsgraph_get())
+    me = objs["Hair mass"].data
+    near = {}
+    for v in me.vertices:
+        if 0.79 < v.co.z < 0.90 and abs(math.degrees(math.atan2(v.co.x, -(v.co.y + 0.02)))) >= 102:
+            near[v.index] = []
+    for e in me.edges:
+        a, b = e.vertices
+        if a in near:
+            near[a].append(b)
+        if b in near:
+            near[b].append(a)
+
+    def out(co):
+        return outside([tree], co, Vector((0.0, -0.02, co.z)), clear)
+
+    start = {i: me.vertices[i].co.copy() for i in near}
+    pos = {i: out(co.copy()) for i, co in start.items()}
+    moved = {i for i in near if (pos[i] - start[i]).length > 1e-6}
+    soft = set(moved)                                        # smooth the pushed patch into what is round it
+    for _ in range(4):
+        soft |= {k for i in soft for k in near[i] if k in near}
+    uses = {}
+    for poly in me.polygons:
+        for k in poly.edge_keys:
+            uses[k] = uses.get(k, 0) + 1
+    soft -= {i for k, c in uses.items() if c == 1 for i in k}      # the sheet's own edge stays where it is
+    for _ in range(14):
+        pos.update({i: out(pos[i].lerp(sum((pos.get(k, me.vertices[k].co) for k in near[i]), Vector()) / len(near[i]), 0.5))
+                    for i in soft})
+    for i in soft | moved:
+        me.vertices[i].co = pos[i]
+    me.update()
+    print("RINNE nape: moved", len(moved), "hair vertices off the neck, smoothed", len(soft))
 
 
 def drape(zs, rads, slope=0.7):
@@ -452,7 +508,7 @@ def scalp_at_z(body, azim, z, lift):
     return p + n * lift
 
 
-def bang_path(body, a, el, z_end, lift_mid=0.0055):
+def bang_path(body, a, el, z_end, lift_mid=0.0055, lean=0.0):
     """A fringe lock that follows the forehead: crown root -> over the hairline -> down the forehead ->
     tip just above the brows, a fixed small distance off the skin (no brim)."""
     root = root_on_shell(body, a, el, sink=0.003)
@@ -462,7 +518,8 @@ def bang_path(body, a, el, z_end, lift_mid=0.0055):
         ctrl.append(p + n * (volume(a, e) + 0.002))
     zs = [ctrl[-1].z - (ctrl[-1].z - z_end) * t for t in (0.35, 0.7, 1.0)]
     for i, z in enumerate(zs):
-        ctrl.append(scalp_at_z(body, a * (1 + 0.06 * (i + 1) * smooth((abs(a) - 10) / 30)), z, lift_mid - 0.0008 * i))
+        ctrl.append(scalp_at_z(body, a * (1 + 0.06 * (i + 1) * smooth((abs(a) - 10) / 30)) + lean * ((i + 1) / 3) ** 1.5, z,
+                               lift_mid - 0.0008 * i))
     pts = resample(ctrl, 40)
     # never inside the skull: project each point radially (from the cranium centre) onto the outer surface
     # plus a lift - a nearest-surface push fails for points deep inside (it can find the inside of an eye
@@ -478,31 +535,59 @@ def bang_path(body, a, el, z_end, lift_mid=0.0055):
     return out
 
 
-BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height (resting on the brows, clear of the lids)
-    (-56, 9, 0.8790), (-42, 7, 0.8900), (-29, 7, 0.8945), (-16, 7, 0.8965), (-4, 6, 0.8950),
-    (8, 7, 0.8975), (21, 7, 0.8955), (34, 7, 0.8925), (46, 7, 0.8870), (58, 8, 0.8790)]
+# R20: clumps of different widths, some split, their tips leaning (ten equal round petals looked like a cut-out)
+BANG_CLUMPS = [  # centre azimuth, half width (deg), tip height (clear of the lids), lean of the tip (deg), notch depth
+    (-57, 9, 0.8755, 2.0, 0.026), (-44, 5, 0.8900, 3.5, 0.015), (-33, 7, 0.8925, 3.0, 0.022), (-20, 7, 0.8950, 3.5, 0.019),
+    (-9, 4, 0.9000, 2.5, 0.013), (1, 7, 0.8940, -1.5, 0.022), (12, 4, 0.8995, -3.0, 0.013), (23, 8, 0.8935, -3.5, 0.022),
+    (35, 5, 0.8945, -3.0, 0.016), (45, 6, 0.8875, -2.5, 0.019), (58, 8, 0.8750, -2.0, 0.026)]
+FRONT = dict(bangs=(0.0, 0.55), right=(0.55, 0.70), left=(0.70, 0.85), braid=(0.85, 1.0))   # u ranges in the front texture
+BANG_RING = 0.42                                             # where the ring of light sits on the bangs (v)
+
+
+def interp(x, xs, ys):
+    if x <= xs[0]:
+        return ys[0]
+    for a, b, ya, yb in zip(xs, xs[1:], ys, ys[1:]):
+        if x <= b:
+            return ya + (yb - ya) * (x - a) / (b - a)
+    return ys[-1]
 
 
 def fringe(body, rnd):
     """The fringe as one continuous sheet following the forehead, its hem cut into pointed clumps
     (notches between them); clump index and position across the clump are kept for the crease shading."""
-    cols, rows = 145, 30
+    cols, rows = 185, 30
+    n = len(BANG_CLUMPS)
+    mids = [c[0] for c in BANG_CLUMPS]
+    cuts = [-65.0]
+    for (a0, h0, *_), (a1, h1, *_) in zip(BANG_CLUMPS, BANG_CLUMPS[1:]):
+        cuts.append(a0 + (a1 - a0) * h0 / (h0 + h1))
+    cuts.append(65.0)
+    knots = sorted([(c, float(i)) for i, c in enumerate(cuts)] + [(m, i + 0.5) for i, m in enumerate(mids)])
+    ring_z = root_on_shell(body, 180, 62, sink=0.0).z - 0.050
     verts, uv, data, grid = [], [], [], []
     for c in range(cols):
         a = -64 + 128 * c / (cols - 1)
-        i = min(range(len(BANG_CLUMPS)), key=lambda k: abs(a - BANG_CLUMPS[k][0]) / BANG_CLUMPS[k][1])
-        ca, hw, tip = BANG_CLUMPS[i]
-        t = min(1.0, abs(a - ca) / hw)
-        # leaf-shaped clumps: a pointed tip, full sides, a narrow deep notch between neighbours
-        z_end = tip + 0.017 * (0.30 * t + 0.70 * t ** 2.4)
-        path = resample(bang_path(body, a, 70 - 6 * smooth(abs(a) / 64), z_end), rows)
+        q = interp(a, [k[0] for k in knots], [k[1] for k in knots])          # clump number + place across it
+        i = min(n - 1, int(q))
+        _, hw, tip, _, depth = BANG_CLUMPS[i]
+        t = (q - i) * 2 - 1
+        z_end = tip + depth * (0.55 * abs(t) + 0.45 * abs(t) ** 2.2)
+        lean = interp(a, mids, [b[3] for b in BANG_CLUMPS])
+        path = resample(bang_path(body, a, 70 - 6 * smooth(abs(a) / 64), z_end, lean=lean), rows)
+        high = ring_z + 0.017 * (1 - (a / 64) ** 2)                          # an arc, highest in the middle
+        sr = next((j - (high - p.z) / max(1e-6, path[j - 1].z - p.z) for j, p in enumerate(path) if j and p.z < high),
+                  rows / 2) / (rows - 1)
         col = []
         for j, p in enumerate(path):
             s = j / (rows - 1)
+            # a shallow swell across each clump, so neighbours part instead of lying flat
+            up = (p - body.center).normalized() * (0.0026 * (1 - t * t) * smooth((s - 0.25) / 0.4) * (hw / 7))
             col.append(len(verts))
-            verts.append(p)
-            uv.append((c / (cols - 1) * 4, s))
-            data.append((s, math.copysign(t, a - ca), 1.0, 100 + i))
+            verts.append(p + up)
+            v = interp(s, [0.0, sr, 1.0], [0.0, BANG_RING, 1.0])
+            uv.append((FRONT["bangs"][0] + (FRONT["bangs"][1] - FRONT["bangs"][0]) * q / n, 1 - v))
+            data.append((s, t, 1.0, 100 + i))
         grid.append(col)
     faces = [(grid[c][j], grid[c + 1][j], grid[c + 1][j + 1], grid[c][j + 1]) for c in range(cols - 1) for j in range(rows - 1)]
     return make_mesh("Bangs", verts, faces, uv), data
@@ -531,9 +616,9 @@ def side_locks(body, rnd):
     the front as they fall, the hem cut into three pointed tips. Her right reaches the chest; her left
     stops at the collarbone so the braid reads clearly."""
     right = layer_sheet(body, "Side locks R", 262, 298, 44, lambda rel: 0.745, 3, 0.0055, 210, rows=34, cols=37,
-                        tip_depth=0.035, swing_to=335, swing=0.35)
+                        tip_depth=0.035, swing_to=335, swing=0.35, atlas=FRONT["right"])
     left = layer_sheet(body, "Side locks L", 62, 98, 44, lambda rel: 0.805, 3, 0.0055, 220, rows=28, cols=37,
-                       tip_depth=0.025, swing_to=25, swing=0.35)
+                       tip_depth=0.025, swing_to=25, swing=0.35, atlas=FRONT["left"])
     return [right, left]
 
 
@@ -630,7 +715,7 @@ def braid(body, sheet, ribbon_sheet):
             slim = 1 - 0.28 * s
             path.append(c + lat * (math.sin(ph) * 0.0082 * slim) + out * (math.sin(2 * ph) * 0.0042 * slim))
         sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.70,
-                    tip_pow=2.4, root_pinch=0.7, wrap=0.0, outward=frame_out)
+                    tip_pow=2.4, root_pinch=0.7, wrap=0.0, outward=frame_out, atlas=FRONT["braid"])
     end = centre[-1]
     tan = (centre[-1] - centre[-4]).normalized()
     lat = tan.cross(Vector((0, -1, 0))).normalized()
@@ -852,11 +937,12 @@ def strand_texture():
     return im
 
 
-PAINTED = {"Back hair upper": "back", "Back hair mid": "back", "Hair mass": "mass"}
+PAINTED = {"Back hair upper": "back", "Back hair mid": "back", "Hair mass": "mass", "Bangs": "front",
+           "Side locks R": "front", "Side locks L": "front", "Braid": "front"}
 _STRANDS = {}
 
 
-def strands(rnd, W, H, clumps, ring=None):
+def strands(rnd, W, H, clumps, ring=None, base=0.70, locks=5, sheen=True):
     """Hair painted strand by strand on a strip of `clumps` pointed clumps (x across, y root to tip): locks
     with a lit and a shaded side, fine hairs that gather toward each tip, a serrated ring of light at
     y = ring, cooler toward the ends. Returns (tone 0..1, coolness 0..1)."""
@@ -874,8 +960,8 @@ def strands(rnd, W, H, clumps, ring=None):
         tc = ((x[cols] - k) * 2 - 1)[None, :]
         gather = 1 - 0.55 * sm((y - 0.55) / 0.45) ** 1.5
         q = tc / gather                                      # strands run toward the tip's point
-        t = np.full((H, len(cols)), 0.70) + rnd.uniform(-0.035, 0.035)
-        edges = np.sort(np.concatenate([[-1.0], np.linspace(-1, 1, 6)[1:-1] + rnd.uniform(-0.12, 0.12, 4), [1.0]]))
+        t = np.full((H, len(cols)), base) + rnd.uniform(-0.035, 0.035)
+        edges = np.sort(np.concatenate([[-1.0], np.linspace(-1, 1, locks + 1)[1:-1] + rnd.uniform(-0.12, 0.12, locks - 1), [1.0]]))
         jag = np.zeros_like(t)
         for a, b in zip(edges, edges[1:]):                   # locks: each its own tone, and a dark seam
             inside = (q >= a) & (q < b)
@@ -893,7 +979,8 @@ def strands(rnd, W, H, clumps, ring=None):
             on = sm((y - y0) / 0.10) * sm((y1 + 0.12 - y) / 0.10)
             t += rnd.choice([-0.10, -0.08, 0.07, 0.09]) * np.exp(-((q - c - bow) / w) ** 2) * on
         t -= 0.26 * sm((np.abs(tc) - 0.84) / 0.16) * sm((y - 0.05) / 0.2)     # where two clumps meet
-        t += 0.05 * np.exp(-((y - 0.52) / 0.10) ** 2)        # soft sheen on the shoulder blades
+        if sheen:
+            t += 0.05 * np.exp(-((y - 0.52) / 0.10) ** 2)    # soft sheen on the shoulder blades
         if ring:
             mid, size = ring
             n = 9
@@ -910,7 +997,8 @@ def strands(rnd, W, H, clumps, ring=None):
 
 def strand_image(kind, ring_z=None, top_z=None, sheet_top=None):
     """"back": the two outer sheets side by side (upper 9 clumps with the ring, mid 11); "mass": the hair
-    underneath, 32 clumps right round the head, its ring at the same height."""
+    underneath, 32 clumps right round the head, its ring at the same height; "front": the bangs, both side
+    locks and a braid strand (u ranges in FRONT)."""
     if kind in _STRANDS:
         return _STRANDS[kind]
     import tempfile
@@ -920,6 +1008,15 @@ def strand_image(kind, ring_z=None, top_z=None, sheet_top=None):
         halves = [strands(rnd, 1024, 1024, 9, ring=((sheet_top - ring_z) / (sheet_top - 0.735), 0.050)),
                   strands(rnd, 1024, 1024, 11)]
         tone, cool = (np.concatenate([h[i] for h in halves], axis=1) for i in (0, 1))
+    elif kind == "front":
+        rnd = np.random.default_rng(1910)
+        W, n = 2048, len(BANG_CLUMPS)
+        px = {k: round((b - a) * W) for k, (a, b) in FRONT.items()}
+        px["braid"] = W - sum(px[k] for k in ("bangs", "right", "left"))
+        parts = [strands(rnd, px["bangs"], 1024, n, ring=(BANG_RING, 0.050), base=0.78, locks=4, sheen=False),
+                 strands(rnd, px["right"], 1024, 3, base=0.76), strands(rnd, px["left"], 1024, 3, base=0.76),
+                 strands(rnd, px["braid"], 1024, 1, base=0.76, locks=9, sheen=False)]
+        tone, cool = (np.concatenate([p[i] for p in parts], axis=1) for i in (0, 1))
     else:
         span = top_z - MASS_HEM
         tone, cool = strands(np.random.default_rng(1909), 2048, 1024, 32, ring=((top_z - ring_z) / span, 0.0125 / span))
