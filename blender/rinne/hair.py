@@ -29,6 +29,9 @@ from mathutils.bvhtree import BVHTree
 PAL = dict(high="#ffffff", light="#e5eaf4", mid="#b4bcd3", shadow="#7c85a7", deep="#4d5578")
 RIBBON = "#2f63b8"
 KEY = Vector((-0.36, -0.9, 0.63)).normalized()
+# R19: a cool light from behind and above. With the key alone the whole back sat in one flat shadow tone,
+# and a third-person game shows her from behind most of the time.
+BACK_KEY = Vector((-0.45, 0.72, 0.55)).normalized()
 
 
 def srgb_to_lin(c):
@@ -241,8 +244,10 @@ def make_mesh(name, verts, faces, uv=None):
     if uv:
         layer = me.uv_layers.new(name="UVMap")
         for poly in me.polygons:
-            for li in poly.loop_indices:
-                layer.data[li].uv = uv[me.loops[li].vertex_index]
+            us = [uv[me.loops[li].vertex_index] for li in poly.loop_indices]
+            hi = max(u for u, _ in us)
+            for li, (u, v) in zip(poly.loop_indices, us):     # a face across the seam wraps on, not back
+                layer.data[li].uv = (u + 1 if hi - u > 0.5 else u, v)
     for p in me.polygons:
         p.use_smooth = True
     ob = bpy.data.objects.new(name, me)
@@ -256,10 +261,19 @@ def make_mesh(name, verts, faces, uv=None):
     return ob
 
 
+MASS_HEM = 0.585                         # the longest tip of the hair mass (centre back)
+
+
 def shell(body, rnd):
     """The hair mass: a cap lifted off the skull (crown volume) continuing into a curtain down the back
     to the waist, with a jagged hem. Returns (object, per-vertex data)."""
-    cols, cap_rows = 72, 18
+    cols, cap_rows = 160, 18                                 # R19: 72 columns cut the hem like paper
+    clump = 360 / 32
+    top_z = body.scalp(0, 88)[0].z + volume(0, 88)
+
+    def strand_uv(a, z):
+        return ((a + 180 + clump / 2) / 360, 1 - max(0.0, min(1.0, (top_z - z) / (top_z - MASS_HEM))))
+
     verts, uv, data, grid = [], [], [], []
     hairline = HAIRLINE
     for r in range(cap_rows):
@@ -272,7 +286,7 @@ def shell(body, rnd):
             p = p + n * volume(a, el)
             row.append(len(verts))
             verts.append(p)
-            uv.append((c / cols, t * 0.3))
+            uv.append(strand_uv(a, p.z))
             data.append((t * 0.3, 0.0, 1.0, c))
         grid.append(row)
     # the curtain: a smooth surface hanging down the back from the cap's lower edge. Each column hangs
@@ -286,10 +300,11 @@ def shell(body, rnd):
         a = -180 + 360 * c / cols
         rel = 180 - abs(a)                                   # 0 at the centre back
         top = verts[grid[-1][c]]
-        k_clump = int((a % 360 - 100) / (160 / 14))          # 14 clumps across the back
-        a0 = 100 + (k_clump + 0.5) * 160 / 14
-        t_cl = min(1.0, abs((a % 360) - a0) / (80 / 14))
-        z_end = 0.585 + 0.055 * smooth(rel / 80) + 0.035 * t_cl ** 1.6
+        k_clump = round((a % 360 - 180) / clump)
+        a0 = 180 + k_clump * clump                           # a clump hangs down the centre back
+        t_cl = min(1.0, abs((a % 360) - a0) / (clump / 2))
+        k_clump += 7
+        z_end = MASS_HEM + 0.055 * smooth(rel / 80) + 0.035 * t_cl ** 1.6
         col_pts = []
         rowdat = []
         for j in range(1, curtain_rows):
@@ -318,7 +333,7 @@ def shell(body, rnd):
             cur[c].append(len(verts))
             verts.append(p)
             sv = j / (curtain_rows - 1)
-            uv.append((c / cols * 6, 0.3 + 0.7 * sv))
+            uv.append(strand_uv(a, p.z))
             data.append((0.3 + 0.7 * sv, math.copysign(t_cl, (a % 360) - a0) * smooth(sv / 0.3), 1.0, 500 + k_clump))
     faces = []
     for r in range(cap_rows - 1):
@@ -352,7 +367,7 @@ def drape(zs, rads, slope=0.7):
 
 
 def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=26, cols=97, tip_depth=0.045,
-                swing_to=180.0, swing=0.32):
+                swing_to=180.0, swing=0.32, atlas=None):
     """An outer layer of the back hair: from the crown, hanging over the shell's curtain, its hem cut
     into pointed clumps (the stepped, layered look of anime back hair)."""
     verts, uv, data, grid = [], [], [], []
@@ -389,12 +404,13 @@ def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=
             rr = [rr[0]] + [max(rr[j] if j == 0 else env[j] + lift * 0.7, (rr[j - 1] + 2 * rr[j] + rr[j + 1]) / 4)
                             for j in range(1, rows - 1)] + [rr[-1]]
         for j, (sv, z, r, axis, rad) in enumerate(rowdat):
-            bulge = (0.003 + 0.002 * (k % 2)) * (1 - tc * tc) * smooth(sv / 0.25)   # continuous at clump edges
+            bulge = (0.0042 + 0.002 * (k % 2)) * (1 - tc * tc) * smooth(sv / 0.25)   # continuous at clump edges
             hang = axis + r * (rr[j] + bulge)
             p = top.lerp(hang, smooth(sv / 0.2))
             col.append(len(verts))
             verts.append(p)
-            uv.append((c / (cols - 1) * 5, sv))
+            uv.append((c / (cols - 1) * 5, sv) if atlas is None else
+                      (atlas[0] + (atlas[1] - atlas[0]) * c / (cols - 1), 1 - sv))
             data.append((sv, math.copysign(tc, a - a0) * smooth(sv / 0.25), 1.0, idx0 + k))
         grid.append(col)
     faces = [(grid[c][j], grid[c + 1][j], grid[c + 1][j + 1], grid[c][j + 1]) for c in range(cols - 1) for j in range(rows - 1)]
@@ -561,7 +577,7 @@ def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0
             for i in range(pin, n - 1):                         # braids are stiff: no sharp bends
                 pts[i] = pts[i].lerp((pts[i - 1] + pts[i + 1]) * 0.5, 0.12)
         for i in range(pin, n):                                 # collide, with friction
-            q = body.push_out(pts[i], radius, axis=True)
+            q = body.push_out(pts[i], radius, axis=True, shell=False)
             if (q - pts[i]).length > 1e-7:
                 prev[i] = prev[i].lerp(q, 0.85)
                 pts[i] = q
@@ -575,11 +591,12 @@ def braid(body, sheet, ribbon_sheet):
     ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.062, 0.012, 0.838), (0.068, -0.028, 0.804),
                                 (0.062, -0.078, 0.778), (0.056, -0.132, 0.738), (0.054, -0.150, 0.692),
                                 (0.054, -0.136, 0.648))]
-    centre = [body.push_out(p, 0.014, axis=True) for p in resample(ctrl, 60)]
+    # (R19: clear of the body only - it comes out from under the back hair, which used to throw it sideways)
+    centre = [body.push_out(p, 0.014, axis=True, shell=False) for p in resample(ctrl, 60)]
     for _ in range(3):                         # smooth out kinks from the push, then make sure it is outside
         for _ in range(8):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
-        centre = [body.push_out(p, 0.0135, axis=True) for p in centre]
+        centre = [body.push_out(p, 0.0135, axis=True, shell=False) for p in centre]
     centre = resample(drape_rope(body, centre), 90)
     global BRAID_PATH
     BRAID_PATH = [p.copy() for p in centre]           # the braid's centre line (springs.py)
@@ -587,19 +604,33 @@ def braid(body, sheet, ribbon_sheet):
     if os.environ.get("RINNE_DEBUG"):
         print("BRAID", [tuple(round(c, 3) for c in p) for p in centre[::6]])
     n = len(centre)
+    # R19: one smooth frame along the braid. Each strand used to take its direction from the body under it
+    # (jumping at every fold) and was wider than the braid itself, which read as crumpled paper.
+    tans = [(centre[min(n - 1, j + 1)] - centre[max(0, j - 1)]).normalized() for j in range(n)]
+    outs = [body.normal_at(c, shell=False) for c in centre]
+    for _ in range(30):
+        outs = [((outs[max(0, j - 1)] + outs[j] * 2 + outs[min(n - 1, j + 1)]) / 4).normalized() for j in range(n)]
+    outs = [(o - t * o.dot(t)).normalized() for o, t in zip(outs, tans)]
+    total = sum((b - a).length for a, b in zip(centre, centre[1:]))
+    turns = total / 0.056                                  # a lobe every 0.019 on each side
+
+    def frame_out(p):
+        return outs[min(range(n), key=lambda j: (centre[j] - p).length_squared)]
+
+    fine = 170
     for strand in range(3):
         path = []
-        for j, c in enumerate(centre):
-            s = j / (n - 1)
-            tan = (centre[min(n - 1, j + 1)] - centre[max(0, j - 1)]).normalized()
-            out = body.normal_at(c)
-            out = (out - tan * out.dot(tan)).normalized()
+        for m in range(fine):
+            s = m / (fine - 1)
+            j = min(n - 2, int(s * (n - 1)))
+            t = s * (n - 1) - j
+            c, out, tan = centre[j].lerp(centre[j + 1], t), outs[j].lerp(outs[j + 1], t), tans[j].lerp(tans[j + 1], t)
             lat = tan.cross(out).normalized()
-            ph = s * 2 * math.pi * 8 + strand * 2 * math.pi / 3
-            r = 0.0068 * (1 - 0.25 * s)
-            path.append(c + lat * (math.sin(ph) * r) + out * (math.sin(2 * ph) * r * 0.45))
-        sheet.clump(body, path, width=0.0125, thick=0.0068, seg=12, rings=130, index=300 + strand, tip=0.97,
-                    root_pinch=0.6, wrap=0.15)
+            ph = s * 2 * math.pi * turns + strand * 2 * math.pi / 3
+            slim = 1 - 0.28 * s
+            path.append(c + lat * (math.sin(ph) * 0.0082 * slim) + out * (math.sin(2 * ph) * 0.0042 * slim))
+        sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.70,
+                    tip_pow=2.4, root_pinch=0.7, wrap=0.0, outward=frame_out)
     end = centre[-1]
     tan = (centre[-1] - centre[-4]).normalized()
     lat = tan.cross(Vector((0, -1, 0))).normalized()
@@ -719,7 +750,17 @@ def paint_hair(ob, body, data, occluders, ring_z, inner=False):
         ao = 0.40 + 0.60 * free / 8
         shadowed = any(tr.ray_cast(p, KEY, 0.25)[0] is not None for tr in trees)
         lit = smooth((n.dot(KEY) + 0.02) / 0.16) * (0.2 if shadowed else 1.0)
+        behind = smooth((n.dot(BACK_KEY) + 0.05) / 0.75)
+        if behind > 0 and any(tr.ray_cast(p, BACK_KEY, 0.25)[0] is not None for tr in trees):
+            behind *= 0.35
         s, u, f, idx = data[v.index]
+        if ob.name in PAINTED:                              # colour comes from back_texture(): light only here
+            k = max(lit, 0.84 * behind) * (0.55 + 0.45 * ao)
+            c = mix(hexrgb("#a3abcd"), (1.0, 1.0, 1.0), k)
+            shade = 0.72 + 0.28 * smooth((ao - 0.4) / 0.45)
+            vc[v.index] = [x * shade for x in c]
+            continue
+        lit = max(lit, 0.72 * behind)
         if inner and idx >= 500:                            # the back curtain: painted like clumps
             inner_v = False
         else:
@@ -811,7 +852,95 @@ def strand_texture():
     return im
 
 
-def hair_material(name, textured=True):
+PAINTED = {"Back hair upper": "back", "Back hair mid": "back", "Hair mass": "mass"}
+_STRANDS = {}
+
+
+def strands(rnd, W, H, clumps, ring=None):
+    """Hair painted strand by strand on a strip of `clumps` pointed clumps (x across, y root to tip): locks
+    with a lit and a shaded side, fine hairs that gather toward each tip, a serrated ring of light at
+    y = ring, cooler toward the ends. Returns (tone 0..1, coolness 0..1)."""
+    import numpy as np
+
+    def sm(t):
+        t = np.clip(t, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    x = (np.arange(W) + 0.5) / W * clumps
+    y = ((np.arange(H) + 0.5) / H)[:, None]
+    tone = np.zeros((H, W))
+    for k in range(clumps):
+        cols = np.where((x >= k) & (x < k + 1))[0]
+        tc = ((x[cols] - k) * 2 - 1)[None, :]
+        gather = 1 - 0.55 * sm((y - 0.55) / 0.45) ** 1.5
+        q = tc / gather                                      # strands run toward the tip's point
+        t = np.full((H, len(cols)), 0.70) + rnd.uniform(-0.035, 0.035)
+        edges = np.sort(np.concatenate([[-1.0], np.linspace(-1, 1, 6)[1:-1] + rnd.uniform(-0.12, 0.12, 4), [1.0]]))
+        jag = np.zeros_like(t)
+        for a, b in zip(edges, edges[1:]):                   # locks: each its own tone, and a dark seam
+            inside = (q >= a) & (q < b)
+            t += inside * rnd.uniform(-0.05, 0.05)
+            jag += inside * rnd.uniform(-1, 1)
+            reach = rnd.uniform(0.05, 0.35)
+            seam = np.exp(-((q - a) / 0.030) ** 2) * sm((y - reach) / 0.2)
+            t -= 0.17 * seam
+            t += 0.07 * np.exp(-((q - a - 0.07) / 0.045) ** 2) * sm((y - reach) / 0.2)   # its lit edge
+        t -= 0.13 * sm((q + 0.10 * jag - 0.30) / 0.10)       # the side turned from the light
+        for _ in range(22):                                  # fine hairs, each fading in and out
+            c, w = rnd.uniform(-1, 1), rnd.uniform(0.010, 0.026)
+            y0, y1 = sorted(rnd.uniform(0.0, 1.05, 2))
+            bow = rnd.uniform(-0.05, 0.05) * np.sin(y * 3.1 + rnd.uniform(0, 6))
+            on = sm((y - y0) / 0.10) * sm((y1 + 0.12 - y) / 0.10)
+            t += rnd.choice([-0.10, -0.08, 0.07, 0.09]) * np.exp(-((q - c - bow) / w) ** 2) * on
+        t -= 0.26 * sm((np.abs(tc) - 0.84) / 0.16) * sm((y - 0.05) / 0.2)     # where two clumps meet
+        t += 0.05 * np.exp(-((y - 0.52) / 0.10) ** 2)        # soft sheen on the shoulder blades
+        if ring:
+            mid, size = ring
+            n = 9
+            cell = np.clip(((tc[0] + 1) / 2 * n).astype(int), 0, n - 1)
+            frac = np.abs(((tc[0] + 1) / 2 * n) % 1 * 2 - 1)
+            up, dn = rnd.uniform(0.35, 1.0, n)[cell] * size, rnd.uniform(0.45, 1.4, n)[cell] * size
+            c = mid + rnd.uniform(-0.16, 0.16) * size + 0.2 * size * tc[0] ** 2
+            top, bot = c - up * (1 - frac), c + dn * (1 - frac)
+            band = sm((y - top[None, :]) / 0.006 + 0.5) * sm((bot[None, :] - y) / 0.006 + 0.5)
+            t = t + band * (0.99 - t) * 0.92
+        tone[:, cols] = t
+    return tone, np.broadcast_to(sm((y - 0.74) / 0.26), tone.shape)
+
+
+def strand_image(kind, ring_z=None, top_z=None, sheet_top=None):
+    """"back": the two outer sheets side by side (upper 9 clumps with the ring, mid 11); "mass": the hair
+    underneath, 32 clumps right round the head, its ring at the same height."""
+    if kind in _STRANDS:
+        return _STRANDS[kind]
+    import tempfile
+    import numpy as np
+    if kind == "back":
+        rnd = np.random.default_rng(1908)
+        halves = [strands(rnd, 1024, 1024, 9, ring=((sheet_top - ring_z) / (sheet_top - 0.735), 0.050)),
+                  strands(rnd, 1024, 1024, 11)]
+        tone, cool = (np.concatenate([h[i] for h in halves], axis=1) for i in (0, 1))
+    else:
+        span = top_z - MASS_HEM
+        tone, cool = strands(np.random.default_rng(1909), 2048, 1024, 32, ring=((top_z - ring_z) / span, 0.0125 / span))
+    stops = np.array([0.0, 0.36, 0.62, 0.84, 1.0])
+    pal = np.array([[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in ("#505a83", "#8a94ba", "#bcc6e0", "#e6ebf6", "#ffffff")])
+    rgb = np.stack([np.interp(np.clip(tone, 0, 1), stops, pal[:, i]) for i in range(3)], axis=-1)
+    ice = np.array([0.66, 0.78, 0.97])
+    cool = cool[..., None]
+    rgb = rgb * (1 - 0.42 * cool) + rgb * ice * 0.42 * cool + 0.02 * cool
+    rgba = np.concatenate([np.clip(rgb, 0, 1), np.ones(tone.shape + (1,))], axis=-1)[::-1].astype(np.float32)
+    im = bpy.data.images.new(f"Hair strands {kind}", rgba.shape[1], rgba.shape[0], alpha=False)
+    im.pixels.foreach_set(rgba.ravel())
+    im.filepath_raw = f"{tempfile.mkdtemp()}/hair_{kind}.jpg"   # a JPEG: a quarter of the PNG's size
+    im.file_format = "JPEG"
+    im.save()
+    im.pack()
+    _STRANDS[kind] = im
+    return im
+
+
+def hair_material(name, textured=True, image=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -825,7 +954,7 @@ def hair_material(name, textured=True):
     ms = nt.nodes.new("ShaderNodeMixShader")
     if textured:
         tex = nt.nodes.new("ShaderNodeTexImage")
-        tex.image = strand_texture()
+        tex.image = image or strand_texture()
         mx = nt.nodes.new("ShaderNodeMix")
         mx.data_type = "RGBA"
         mx.blend_type = "MULTIPLY"
@@ -875,10 +1004,10 @@ def build(objs, arm, unlit):
     body.extra = [BVHTree.FromObject(mass, dg)]
     # two outer layers over the back: a short crown layer and a mid layer, each with its own pointed hem
     upper, upper_d = layer_sheet(body, "Back hair upper", 128, 232, 62, lambda rel: 0.735 + 0.02 * smooth(rel / 68),
-                                 9, 0.0045, 600, rows=24, tip_depth=0.040)
+                                 9, 0.0045, 600, rows=24, tip_depth=0.040, atlas=(0.0, 0.5))
     body.extra.append(BVHTree.FromObject(upper, bpy.context.evaluated_depsgraph_get()))
     mid, mid_d = layer_sheet(body, "Back hair mid", 120, 240, 46, lambda rel: 0.655 + 0.03 * smooth(rel / 76),
-                             11, 0.0030, 650, rows=28, tip_depth=0.045)
+                             11, 0.0030, 650, rows=28, tip_depth=0.045, atlas=(0.5, 1.0))
     fringe_ob, fringe_data = fringe(body, rnd)
     side_sheets = side_locks(body, rnd)
     br = Sheet("Braid")
@@ -892,11 +1021,16 @@ def build(objs, arm, unlit):
     parts[br.name] = (br.mesh(), br.data, False)
     objs_only = [o for o, _, _ in parts.values()]
     ring_z = body.top - 0.024
+    crown_ring = root_on_shell(body, 180, 62, sink=0.0).z - 0.050   # the ring of light on the back of the head
     mats = {False: hair_material("Silver hair"), True: hair_material("Silver hair mass")}
     out = {}
     for name, (ob, data, inner) in parts.items():
         paint_hair(ob, body, data, [o for o in objs_only if o is not ob], ring_z, inner=inner)
-        ob.data.materials.append(mats[inner])
+        kind = PAINTED.get(name)
+        if kind and kind not in mats:
+            mats[kind] = hair_material(f"Silver hair {kind}", image=strand_image(
+                kind, ring_z=crown_ring, top_z=body.scalp(0, 88)[0].z + volume(0, 88), sheet_top=root_on_shell(body, 180, 62, sink=0.0).z))
+        ob.data.materials.append(mats[kind or inner])
         skin_hair(ob, arm)
         out[name] = ob
     ribbon = rib.mesh()
