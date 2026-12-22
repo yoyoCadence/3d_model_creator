@@ -1022,3 +1022,21 @@ zoom36() {
     A35="$WORK/mirror_A35-Bust" A36="$WORK/mirror_A36-Sleeves"
 }
 zoom36 Side profilebody 左側 160,160,284,245; zoom36 Front full 正面左臂 220,160,344,245; zoom36 Back rear 背面 84,160,208,245
+# 35. A37: spring bones for the locks beside the face and the ribbon tails (hair bows, choker, sleeve bows), which were
+#     rigid. dangle.py hangs 14 chains on the head, chest and upper arms (dangle.json); only weights and joints change, and
+#     the settled shape is the modelled one, so the scores of A36 stand. danglecheck.py measures swing and how deep the
+#     parts dip into the body in a walk / run / halt / turn / wave script at game scale. $SB must hold the current
+#     site/js/viewer.js (step 14 copies it).
+$PY $HERE/dangle.py "$WORK/Kurumi-A36-Sleeves.glb" "$WORK/Kurumi-A37-Ribbons.glb" --report "$WORK/a37_dangle.json"
+for m in A36-Sleeves A37-Ribbons; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/dangle_$m" "$SB" $HERE/spring_dangle.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/ribbons_$m" "$SB" $HERE/spring_ribbons.json; wait $!
+done
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A37-Ribbons.glb" A36="$WORK/dangle_A36-Sleeves" A37="$WORK/dangle_A37-Ribbons" \
+  --ref "$WORK/dangle_A36-Sleeves" --report "$WORK/dangle_a37.json"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A37-Ribbons.jpg" grid "髮束與緞帶的彈簧骨" \
+  "遊戲的 SpringBones，角色高 1.66 m；走 1.4 m/s、跑 5.2 m/s、轉身 600°/s" \
+  "walk=走路,run=跑步,runq=跑步 40°,turn=急轉,walkarm=走路：左袖,runarm=跑步：右袖,wave1=揮手 0.4 秒,wave2=揮手 0.75 秒" \
+  A36="$WORK/ribbons_A36-Sleeves" A37="$WORK/ribbons_A37-Ribbons"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A37-Ribbons.glb" "$WORK/turn_A37-Ribbons" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A37="$WORK/turn_A37-Ribbons" --max 50

@@ -1,0 +1,91 @@
+"""A37: do the hanging parts swing, and do they stay out of the body while they do?
+
+Usage: python danglecheck.py model.glb name=springcheck_dir [name=springcheck_dir ...] [--ref dir] [--report r.json]
+
+Reads the vertex dumps of springcheck.cjs (spring_dangle.json). Per moment and loose piece: how far the lowest tenth of
+the piece is from where the rigid part would be (--ref: the same script with the model without these springs), and how
+deep its vertices lie under the nearest surface (body, skull). Depth and distance in px of the turnaround (1/801
+of the height). What already lies under the surface in the first dump (the roots) does not count.
+"""
+import json
+import sys
+
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+
+from glbedit import Glb
+
+SURF = ('A1 projected body', 'Sculpted skull and jaw')
+PARTS = ('A28 face locks', 'A29 choker ribbon', 'A36 sleeve bows')
+args = sys.argv[1:]
+ref, out_path, report = None, None, {}
+if '--report' in args:
+    i = args.index('--report')
+    out_path = args[i + 1]
+    del args[i:i + 2]
+if '--ref' in args:
+    i = args.index('--ref')
+    ref = json.load(open(args[i + 1] + '/springcheck.json'))['dumps']
+    del args[i:i + 2]
+g = Glb(args[0])
+faces, piece = {}, {}
+for m in SURF + PARTS:
+    p = g.mesh(m)['primitives'][0]
+    n = g.d['accessors'][p['attributes']['POSITION']]['count']
+    F = faces[m] = np.array(g.view(p['indices'])).reshape(-1, 3).astype(int)
+    if m in PARTS:
+        E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
+        piece[m] = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
+
+
+def depths(dump):
+    """signed depth under the nearest surface point, per part vertex"""
+    C, N = [], []
+    for m in SURF:
+        P = np.reshape(dump[m], (-1, 3))
+        T = P[faces[m]]
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        ok = np.linalg.norm(n, axis=1) > 1e-12
+        C.append(T[ok].mean(1))
+        N.append(n[ok] / np.linalg.norm(n[ok], axis=1)[:, None])
+    C, N = np.vstack(C), np.vstack(N)
+    tree, out = cKDTree(C), {}
+    for m in PARTS:
+        P = np.reshape(dump[m], (-1, 3))
+        d, i = tree.query(P, k=5)
+        s = np.median(((P[:, None] - C[i]) * N[i]).sum(2), 1)  # five faces vote: single normals are noisy
+        out[m] = np.where(d[:, 0] < 0.03, -s, 0) * 801
+    return out
+
+
+for a in args[1:]:
+    name, folder = a.split('=')
+    dumps = json.load(open(folder + '/springcheck.json'))['dumps']
+    base = None
+    total = []
+    for key, dump in dumps.items():
+        D = depths(dump)
+        base = base or {m: D[m] > 1 for m in PARTS}
+        row = []
+        for m in PARTS:
+            for k in range(piece[m].max() + 1):
+                s = piece[m] == k
+                P = np.reshape(dump[m], (-1, 3))[s]
+                deep = np.where(base[m][s], 0, D[m][s])
+                swing = 0
+                if ref:
+                    R = np.reshape(ref[key][m], (-1, 3))[s]
+                    y0 = np.reshape(ref['idle'][m], (-1, 3))[s][:, 1]
+                    low = y0 <= np.quantile(y0, 0.1)
+                    swing = np.linalg.norm(P[low].mean(0) - R[low].mean(0)) * 801
+                row.append((m[:3] + str(k), swing, max(0, deep.max()), int((deep > 2).sum())))
+        total.append((key, row))
+        report.setdefault(name, {})[key] = {n: dict(swing=round(float(s), 1), depth=round(float(d), 1), vertices=c) for n, s, d, c in row}
+        bad = [f'{n}:{d:.0f}px/{c}' for n, _, d, c in row if c > 5]
+        print(f'{name:6s} {key:7s} swing max {max(r[1] for r in row):5.1f} px  vertices >2 px under a surface '
+              f'{sum(r[3] for r in row):5d}  {" ".join(bad)}')
+    print(f'{name:6s} total  >2 px: {sum(r[3] for _, row in total for r in row)}')
+if out_path:
+    json.dump(report, open(out_path, 'w'), indent=1)
