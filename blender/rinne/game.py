@@ -38,7 +38,8 @@ P = arm.pose.bones
 
 # ---- opponents: lighter hair and outfit ---------------------------------------------------------------
 if LOD1:
-    keep = ("Head", "Eyes", "Eyelids", "Ears", "Hand", "Leg", "Buttons", "Cape clasp", "Crescent")
+    keep = ("Head", "Eyes", "Eyelids", "Ears", "Hand", "Leg", "Buttons", "Cape clasp", "Crescent",
+            "Neck", "Collar")       # (a thinned neck lets the layers under it through)
     for ob in list(bpy.context.scene.objects):
         if ob.type != "MESH" or ob.name.startswith(keep) or ob.data.shape_keys or len(ob.data.polygons) < 800:
             continue
@@ -49,6 +50,10 @@ if LOD1:
         m.use_collapse_triangulate = True
         bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0)
         bpy.ops.object.modifier_apply(modifier=m.name)
+    for im in bpy.data.images:                                # strand textures at half size (seen from afar)
+        if im.name.startswith("hair_") and im.size[0] > 1024:
+            im.scale(im.size[0] // 2, im.size[1] // 2)
+            im.pack()
 
 
 # ---- the game's clips -----------------------------------------------------------------------------------
