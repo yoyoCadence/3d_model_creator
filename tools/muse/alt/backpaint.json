@@ -1,0 +1,16 @@
+{
+ "comment": "A58: the picture of the back of the head, painted on the sheet of backhair.py. Pixels of turnaround.png, back view: [distance from the middle line, row], the same on both sides. back, centre, rim, spread: as in backhair.json. cords: the red cords; the first follows the edge of the hair. ties: [row of a strand at the middle line, row where it arrives at the side]; notch: how far strands dip at the parting [px, px sideways]; bend: power of the curve to the side. cord: half width of a cord; steep: how much of its depth counts for the width; smooth: rounding of the cords (px). read: distance from the parting between which colours are read. tufts: columns of the short hairs at the nape and how far they hang.",
+ "size": 768, "back": 1573.4, "centre": 68, "spread": 0.35, "width": 44.5,
+ "cords": [
+  [[-1.5, 46.9], [6, 46.8], [13, 47.1], [23.5, 49.7], [33.5, 54.5], [42.5, 61.5]],
+  [[8, 26.5], [11, 28], [18.5, 32], [27.5, 39], [33, 47.5], [37.5, 55], [43.5, 62.5]],
+  [[-1.5, 46], [9, 45.9], [13, 45.6], [19.5, 42.3], [27.5, 39.7], [33.5, 40.2], [38, 41.5]],
+  [[0.6, 45.8], [3, 42.8], [8, 37.5], [14.5, 32.6]]],
+ "cord": 0.92, "steep": 0.5, "smooth": 2,
+ "ties": [[40, 60], [50, 65], [66, 69.5], [82, 73], [99, 77], [115, 85], [131, 97]],
+ "notch": [3, 5], "bend": 3,
+ "read": [5, 37],
+ "tufts": [[-9.9, 2.6], [-7.6, 3.2], [-5.4, 2.4], [-1.2, 3.4], [0.9, 3], [3.4, 1.8], [5.7, 3.2], [8.4, 3.4], [10.8, 3], [13.2, 2.2]],
+ "colours": {"panel": [97, 77, 85], "panel low": [84, 64, 72], "band": [64, 60, 61], "black": [27, 22, 24],
+  "red": [186, 70, 80], "red light": [222, 106, 112], "red dark": [104, 32, 42]}
+}

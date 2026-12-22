@@ -7,7 +7,8 @@
 #               (the player's) and kurumi-game_lod1.glb (the opponents'), made by the unchanged packer from game.glb.
 #               gameshot.mjs, tree/tools/render/game_check.mjs and perf_check.mjs run on it
 # error: how far the surface may move when thinned, in heights of the body. The thinning is the packer's (it bends the
-# body in four poses), run from a copy of the script with this error and without its compression.
+# body in four poses), run from a copy of the script with this error and without its compression and its
+# filling of the gaps in textures (which leaves PNG); the packer does both later.
 set -euo pipefail
 SRC=$(realpath "$1"); OUT=$(realpath -m "$2"); ERR=${3:-0.0003}
 REPO=$(realpath "$(dirname "$0")/../../.."); T="$OUT/tree"
@@ -17,7 +18,7 @@ for d in "$REPO"/assets/game/*; do [ "$(basename "$d")" = muse ] || ln -sfn "$d"
 
 cp "$REPO/site/js/game/main.js" "$OUT/thin/site/js/game/"; cp "$SRC" "$OUT/thin/assets/models/muse/kurumi-game.glb"
 sed -e "s/'kurumi-game': { err: [0-9.]* }/'kurumi-game': { err: $ERR }/" -e '/F.textureCompress(/d' -e '/F.reorder(/d' -e 's/^ *F.quantize(.*$/  );/' \
-    -e '/doc.createExtension(/d' "$REPO/tools/pack/pack_game.mjs" > "$OUT/thin/tools/pack/thin.mjs"
+    -e '/doc.createExtension(/d' -e 's/await fillGaps(doc)/""/' "$REPO/tools/pack/pack_game.mjs" > "$OUT/thin/tools/pack/thin.mjs"
 [ "$(grep -c "'kurumi-game': { err: $ERR }" "$OUT/thin/tools/pack/thin.mjs")" = 1 ] || { echo "pack_game.mjs has changed: no error to set" >&2; exit 1; }
 node "$OUT/thin/tools/pack/thin.mjs" kurumi-game
 mv "$OUT/thin/assets/game/muse/kurumi-game.glb" "$OUT/game.glb"; rm -r "$OUT/thin"

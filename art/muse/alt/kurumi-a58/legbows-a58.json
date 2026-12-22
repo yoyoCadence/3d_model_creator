@@ -1,0 +1,658 @@
+{
+ "StockLF": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 9.5,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 4.7,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 8.8,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 10.6,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 23.1,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 23.5,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 19.1,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 11.8,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 22.5,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 22.8,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 16.8,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 14.5,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 8.4,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.1,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 20.2,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 22.6,
+   "deep": 0.0
+  },
+  "fall": {
+   "swing": 11.9,
+   "deep": 0.0
+  },
+  "land": {
+   "swing": 18.0,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "StockLB": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 8.8,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 3.8,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 8.2,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 10.0,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 24.1,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 23.1,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 21.2,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 12.0,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 22.1,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 22.0,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 15.4,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 14.1,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 7.0,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.3,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 16.9,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 22.3,
+   "deep": 0.0
+  },
+  "fall": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "land": {
+   "swing": 18.6,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "StockRF": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 6.7,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 7.7,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 16.7,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 4.9,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 22.7,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 22.8,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 16.8,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 1.8,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 22.9,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 23.1,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 19.2,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 22.7,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 6.6,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.1,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 20.2,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 22.6,
+   "deep": 0.0
+  },
+  "fall": {
+   "swing": 11.7,
+   "deep": 0.0
+  },
+  "land": {
+   "swing": 18.1,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "StockRB": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 5.9,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 7.3,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 14.5,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 3.3,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 22.1,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 22.0,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 15.4,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 1.7,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 22.3,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 24.1,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 21.2,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 22.1,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 6.2,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.3,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 16.8,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 22.3,
+   "deep": 0.0
+  },
+  "fall": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "land": {
+   "swing": 18.6,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "BootLO": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 12.8,
+   "deep": 1.9
+  },
+  "walk2": {
+   "swing": 8.1,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 21.0,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 21.7,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 6.2,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 3.4,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 21.4,
+   "deep": 4.7
+  },
+  "run4": {
+   "swing": 24.8,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 23.9,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 24.0,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 12.0,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 16.4,
+   "deep": 3.0
+  },
+  "halt2": {
+   "swing": 12.0,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.4,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 5.2,
+   "deep": 0.8
+  },
+  "top": {
+   "swing": 26.1,
+   "deep": 5.1
+  },
+  "fall": {
+   "swing": 22.9,
+   "deep": 5.1
+  },
+  "land": {
+   "swing": 9.8,
+   "deep": 0.6
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "BootLI": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 14.4,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 9.9,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 20.3,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 21.6,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 1.8,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 9.0,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 24.7,
+   "deep": 0.9
+  },
+  "run4": {
+   "swing": 24.4,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 23.9,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 23.9,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 12.3,
+   "deep": 0.0
+  },
+  "halt1": {
+   "swing": 18.0,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 11.5,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 1.4,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 1.0,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 24.6,
+   "deep": 0.0
+  },
+  "fall": {
+   "swing": 23.0,
+   "deep": 0.5
+  },
+  "land": {
+   "swing": 10.7,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "BootRO": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 21.4,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 3.8,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 9.2,
+   "deep": 1.2
+  },
+  "walk4": {
+   "swing": 6.4,
+   "deep": 0.5
+  },
+  "run1": {
+   "swing": 23.9,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 24.1,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 12.1,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 4.2,
+   "deep": 0.4
+  },
+  "run6": {
+   "swing": 4.4,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 21.6,
+   "deep": 5.0
+  },
+  "halt1": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 2.6,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 2.0,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 5.1,
+   "deep": 0.8
+  },
+  "top": {
+   "swing": 26.1,
+   "deep": 5.2
+  },
+  "fall": {
+   "swing": 22.8,
+   "deep": 5.2
+  },
+  "land": {
+   "swing": 9.7,
+   "deep": 0.6
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ },
+ "BootRI": {
+  "idle": {
+   "swing": 0.0,
+   "deep": 0.0
+  },
+  "walk1": {
+   "swing": 21.1,
+   "deep": 0.0
+  },
+  "walk2": {
+   "swing": 4.5,
+   "deep": 0.0
+  },
+  "walk3": {
+   "swing": 10.0,
+   "deep": 0.0
+  },
+  "walk4": {
+   "swing": 8.7,
+   "deep": 0.0
+  },
+  "run1": {
+   "swing": 23.9,
+   "deep": 0.0
+  },
+  "run2": {
+   "swing": 24.0,
+   "deep": 0.0
+  },
+  "run3": {
+   "swing": 12.3,
+   "deep": 0.0
+  },
+  "run4": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "run5": {
+   "swing": 1.8,
+   "deep": 0.0
+  },
+  "run6": {
+   "swing": 10.4,
+   "deep": 0.0
+  },
+  "run7": {
+   "swing": 24.7,
+   "deep": 1.1
+  },
+  "halt1": {
+   "swing": 23.8,
+   "deep": 0.0
+  },
+  "halt2": {
+   "swing": 2.6,
+   "deep": 0.0
+  },
+  "turn": {
+   "swing": 1.2,
+   "deep": 0.0
+  },
+  "up": {
+   "swing": 1.4,
+   "deep": 0.0
+  },
+  "top": {
+   "swing": 24.5,
+   "deep": 0.4
+  },
+  "fall": {
+   "swing": 22.9,
+   "deep": 0.5
+  },
+  "land": {
+   "swing": 10.5,
+   "deep": 0.0
+  },
+  "end": {
+   "swing": 0.0,
+   "deep": 0.0
+  }
+ }
+}

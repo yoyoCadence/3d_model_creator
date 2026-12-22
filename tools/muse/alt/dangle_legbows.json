@@ -1,0 +1,22 @@
+{
+ "comment": "A58: as dangle.json, for the ribbon tails of the bows on the stockings and on the boots. pieces: outer and inner sheet of one tail. Capsules run along the middle of the leg (rings of A40 legs and A41 boots); the radius follows from the surface. holder: a bone between thigh and ribbon, so that the capsules for the skirt do not push it (see dangle.py).",
+ "chains": [
+  {"name": "StockLF", "preset": "hair", "mesh": "A40 legs", "pieces": [9, 10], "parent": "thigh.L", "holder": "stocking_bow.L", "bones": 1},
+  {"name": "StockLB", "preset": "hair", "mesh": "A40 legs", "pieces": [11, 12], "parent": "thigh.L", "holder": "stocking_bow.L", "bones": 1},
+  {"name": "StockRF", "preset": "hair", "mesh": "A40 legs", "pieces": [23, 24], "parent": "thigh.R", "holder": "stocking_bow.R", "bones": 1},
+  {"name": "StockRB", "preset": "hair", "mesh": "A40 legs", "pieces": [25, 26], "parent": "thigh.R", "holder": "stocking_bow.R", "bones": 1},
+  {"name": "BootLO", "preset": "hair", "mesh": "A41 boots", "pieces": [15, 16], "parent": "shin.L", "bones": 1},
+  {"name": "BootLI", "preset": "hair", "mesh": "A41 boots", "pieces": [17, 18], "parent": "shin.L", "bones": 1},
+  {"name": "BootRO", "preset": "hair", "mesh": "A41 boots", "pieces": [36, 37], "parent": "shin.R", "bones": 1},
+  {"name": "BootRI", "preset": "hair", "mesh": "A41 boots", "pieces": [38, 39], "parent": "shin.R", "bones": 1}
+ ],
+ "hit": 15,
+ "skin": 4,
+ "merge": 3,
+ "colliders": [
+  {"name": "StockL", "bone": "thigh.L", "a": [0.052, 0.4, 0.049], "b": [0.0523, 0.33, 0.04], "only": ["hairStockL"], "surface": ["A40 legs"]},
+  {"name": "StockR", "bone": "thigh.R", "a": [-0.0473, 0.4, 0.049], "b": [-0.0476, 0.33, 0.04], "only": ["hairStockR"], "surface": ["A40 legs"]},
+  {"name": "BootL", "bone": "shin.L", "a": [0.0667, 0.2, 0.0217], "b": [0.0674, 0.13, 0.0236], "only": ["hairBootL"], "surface": ["A41 boots"]},
+  {"name": "BootR", "bone": "shin.R", "a": [-0.0607, 0.2, 0.0217], "b": [-0.0614, 0.13, 0.0236], "only": ["hairBootR"], "surface": ["A41 boots"]}
+ ]
+}

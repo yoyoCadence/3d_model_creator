@@ -15,6 +15,7 @@ joints are the centroids of the piece at equal steps from its top (or from `root
   free gap between the chain and the surface of the listed meshes, so nothing is pushed at rest and a swing stops at
   the surface. Chains whose radii differ by at most `merge` mm share a capsule (with the smaller radius). viewer.js has
   soft colliders for the same purpose, but they take the clearance from the lifted rest pose, not the settled one.
+- holder (A58): name of a bone made between the rig bone and the chain, for ribbons on a thigh that swings in a skirt.
 Only the weights and joints of the hanging pieces change, in place; no vertex moves.
 """
 import argparse
@@ -137,6 +138,11 @@ def hang(ch, C):
     kst, grav = PRESETS[ch['preset']]
     n = len(C) - 1
     pn = joints[slot[ch['parent']]]
+    if 'holder' in ch:
+        # viewer.js takes every chain on a bone that also carries a cap_in_ capsule (or on one above it) for cloth round
+        # that limb and pushes it out; a bone in between keeps a small ribbon on the limb out of that
+        i = next((i for i, n in enumerate(nodes) if n.get('name') == ch['holder']), None)
+        pn = add_node(ch['holder'], pn, [0, 0, 0], world(pn)) if i is None else i
     G = world(pn)
     Q, t, prev, bones, lift = G[:3, :3], G[:3, :3].T @ (C[0] - G[:3, 3]), pn, [], [C[0]]
     Rw = Q
