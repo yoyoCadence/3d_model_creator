@@ -365,6 +365,7 @@ if len(bones) > 1:  # root bone -> tip bone along each lock
     J[:, 1] = names.index(bones[1])
     W[:, 1] = u * u * (3 - 2 * u)
     W[:, 0] = 1 - W[:, 1]
+    J[W == 0] = 0  # glTF: unused influences name joint 0
 d['materials'].append({'name': args.name, 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}},
                        'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0,
                                                 'roughnessFactor': 1}})

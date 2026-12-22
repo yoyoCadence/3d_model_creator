@@ -667,3 +667,64 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A28-Bust.jpg" grid "臉旁的髮�
   A27="$WORK/bust_A27-FaceProject" A28="$WORK/bust_A28-Locks" 逐列="$WORK/bust_A28-PerRow"
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A28-Face.jpg" grid "臉旁的髮束：近景" "SpringBones 跑 5 秒後" \
   "c0=正面,c60=左前 60°,c90=左側,cm60=右前 60°" A27="$WORK/face_A27-FaceProject" A28="$WORK/face_A28-Locks"
+# 27. A29: the two red tails of the choker bow. In the A28 model they are paint on the chest (a red zigzag at 45
+#     degrees). locks.py traces them like the A28 locks (choker.json; weights from the neck bone at the bow to the
+#     chest bone at the tip). In the side view they are the front of the figure: the generator fused them, and hair,
+#     into the upper chest, so the traced tails lie inside the body. tuck.py pushes the chest back to the drawn front
+#     edge without the ribbon's pixels, and the body is baked again without the pixels that are separate meshes now
+#     (locks.py --mask: the tails, the A28 locks, and the hand mask of step 16). Rest of the chain as steps 24-26.
+#     Variants: the A28 locks' pixels kept in the bake; no tuck (the tails disappear in the chest). evaluate.py --box:
+#     the union dE of the upper chest alone, which the whole-figure scores hardly see.
+CH=(--spec $HERE/choker.json --name "A29 choker ribbon" --parent neck,chest)
+$PY $HERE/locks.py "$REF" "$WORK/Kurumi-A28-Locks.glb" "$WORK/a29_trace.glb" "${CH[@]}" --mask "$WORK/a29_ribbonmask.png"
+$PY $HERE/locks.py "$REF" "$WORK/Kurumi-A28-Locks.glb" "$WORK/a29_trace.glb" "${CH[@]}" --mask "$WORK/a29_mask_tails.png" \
+  --mask-add "$WORK/a18_handmask.png"
+$PY $HERE/locks.py "$REF" "$WORK/Kurumi-A27-FaceProject.glb" "$WORK/a29_trace.glb" --mask "$WORK/a29_mask.png" \
+  --mask-add "$WORK/a29_mask_tails.png"
+$PY $HERE/tuck.py "$REF" "$WORK/a18_fit.glb" "$WORK/a29_fit.glb" --exclude "$WORK/a29_ribbonmask.png" \
+  --report "$WORK/a29_tuck.json"
+a29() {  # a29 NAME FIT MASK
+  local N=$1 FIT=$2 EX=(--exclude "$3" --mirror "$WORK/a22_mirrormask.png") P="$WORK/a29_$1"
+  $PY $HERE/reproject.py "$REF" "$FIT" "$WORK/a18_v30.glb" "${P}_body.ply" "${M4[@]}" "${EX[@]}"
+  $PY $HERE/bake.py "$REF" "$FIT" "${P}_body.ply" "${P}_body40k.glb" --cut 0.80 --faces 40000 "${M4[@]}" "${EX[@]}"
+  $PY $HERE/hybrid.py "$WORK/a18_v30.glb" "${P}_body40k.glb" "${P}_pre.glb" --skin --hair "$WORK/a25_hair30k.glb" \
+    --hair-replaces "$REP" --hair-clearance 0.002 --head-dz -0.009 --hair-clearance-deg 5
+  $PY $HERE/headcolor.py "$REF" "${P}_pre.glb" "${P}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png"
+  $PY $HERE/neck.py "$REF" "${P}_a8.glb" "${P}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+  $PY $HERE/springs.py "${P}_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+    --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+  $PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+  $PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+  $PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+  $PY $HERE/locks.py "$REF" "${P}_a27.glb" "${P}_a28.glb"
+  local M=A29-$N
+  $PY $HERE/locks.py "$REF" "${P}_a28.glb" "$WORK/Kurumi-$M.glb" "${CH[@]}" --report "${P}.json"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" \
+    "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/chest_$M" "$SB" $HERE/spring_chest.json
+}
+a29 Choker "$WORK/a29_fit.glb" "$WORK/a29_mask.png"
+a29 LocksInBake "$WORK/a29_fit.glb" "$WORK/a29_mask_tails.png"
+a29 NoTuck "$WORK/a18_fit.glb" "$WORK/a29_mask.png"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A28-Locks.glb" "$WORK/chest_A28-Locks" "$SB" $HERE/spring_chest.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a29.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" --box chest:full=176,136,248,160 \
+  --box chest:profilebody=178,136,212,160 --box chest:mprofile=178,136,212,160 A28="$WORK/mirror_A28-Locks" \
+  A29="$WORK/mirror_A29-Choker" locksinbake="$WORK/mirror_A29-LocksInBake" notuck="$WORK/mirror_A29-NoTuck"
+zoom29() {  # zoom29 NAME VIEW TITLE SUBTITLE
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A29-$1.jpg" zoom "領結的緞帶尾：$3" "$4" $2 150,105,274,190 \
+    A28="$WORK/mirror_A28-Locks" A29="$WORK/mirror_A29-Choker"
+}
+zoom29 Side profilebody 左側 "左＝參考圖的側面；A28、A29＝左側對位後"
+zoom29 RightSide mprofile 右側 "左＝參考圖的側面；A28、A29＝右側（yaw -90°）鏡射後對位"
+zoom29 Front full 正面 "左＝參考圖；A28、A29＝正面對位後"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A29-Chest.jpg" grid "領結緞帶與上胸：近景" \
+  "SpringBones 跑 5 秒後　·　不後推＝同樣重烤、加上緞帶，但胸口不後推：緞帶埋在胸裡" \
+  "k0=正面,k45=左前 45°,k90=左側,km45=右前 45°" A28="$WORK/chest_A28-Locks" A29="$WORK/chest_A29-Choker" \
+  不後推="$WORK/chest_A29-NoTuck"
