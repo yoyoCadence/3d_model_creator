@@ -14,8 +14,8 @@ PBR metallic-roughness 貼圖（BaseColor／ORM／Normal／Emissive，視角色�
 | 主骨架 | `hips`、`spine`、`chest`、`neck`、`head`、`upper_arm.L/R`…（19 根） | 一般人形骨架，可做 Humanoid／IK 重定向 |
 | 動作 | 每個動作一個 animation：Idle／Walk／Run／Jump／Wave／Hit＋各自招式 | 動畫片段；Walk／Run 是原地循環 |
 | 命中時間 | `animations[].extras.hit`（秒） | 設成動畫事件（Animation Event／Anim Notify／Method Track） |
-| 物理骨鏈 | `spring_<類型><名稱>_<i>`（hair／cloth／skirt／cape），結尾 `_end` | 對應到引擎的 dynamic bone／彈簧骨系統 |
-| 碰撞體 | `col_<骨>_<半徑mm>`（球）、`cap_<骨>_<半徑mm>`＋`_end`（膠囊） | 物理骨的碰撞體；半徑寫在名字裡 |
+| 物理骨鏈 | `spring_<類型><名稱>_<i>`（hair／cloth／skirt／robe／cape），結尾 `_end` | 對應到引擎的 dynamic bone／彈簧骨系統 |
+| 碰撞體 | `col_<骨>_<半徑mm>`（球）、`cap_<骨>_<半徑mm>`＋`_end`（膠囊） | 物理骨的碰撞體；半徑寫在名字裡。`cap_in_…` 是長袍裡的腿腳，網頁版只把布往外推，引擎裡當一般膠囊即可 |
 | LOD | `<角色>_lod1.glb`、`<角色>_lod2.glb`（同一副骨架、同樣的動作） | LOD 群組 |
 | 眨眼 | morph target `Blink`（部分角色） | Blend shape，程式驅動 |
 | 臉部遮罩 | 頂點屬性 `_FACEMASK`（動漫／Q版／水墨） | 卡通臉部陰影用；不做卡通渲染可忽略 |
@@ -55,7 +55,7 @@ python3 tools/export/clip_events.py assets/models/chibi/cocoa.glb --json cocoa.e
 - 命中事件：動畫的 `extras.hit` **不會**被匯入（實測），用 `clip_events.py` 的時間在動畫加 **Call Method Track**。
 - 物理骨鏈：**SpringBoneSimulator3D**（4.4 起）可直接驅動我們的骨鏈——實測拖動角色時鏈尖甩開 0.24–0.59 m。
   - **最快的做法**：把 `tools/engine/godot/spring_bones_from_names.gd`（下載 zip 的 `godot/` 裡也有）加成角色節點的子節點，
-    它在 `_ready`（含編輯器預覽，`@tool`）依骨骼名稱建好全部骨鏈（依 hair／cloth／skirt／cape 套不同的硬度、阻力、重力）
+    它在 `_ready`（含編輯器預覽，`@tool`）依骨骼名稱建好全部骨鏈（依 hair／cloth／skirt／robe／cape 套不同的硬度、阻力、重力）
     與碰撞體（`col_*` 球、`cap_*` 膠囊），不寫進場景檔。10 隻角色實測：每隻 2–19 條鏈＋7 個碰撞體，拖動時鏈尖擺動 0.27–0.83 m
   - 為什麼不附 `.tscn`：要把節點加進匯入模型內部得把實例設成「可編輯子節點」，Godot 會把網格、動畫、骨架整份複製進場景檔（每隻約 3 MB）
   - 編輯器裡選骨即可；用腳本設定時要用骨骼索引：`sim.set_root_bone(0, skel.find_bone("spring_cape0_0"))`、

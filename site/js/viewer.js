@@ -183,6 +183,9 @@ export const VIEWS = {
 // are pushed out of them (legs through skirts, back through capes); a name starting with soft marks a
 // collider that never pushes a joint past its rest distance; _only<type><id>_ in the name marks
 // one that is there for those chains alone (cap_waist_onlybraid_74: her skirt, as the braid feels it).
+// cap_in_... is a limb that is always inside the cloth hung round it (legs in a long robe): it pushes a joint
+// outward only, away from the bone the chain hangs on, however fast the limb moves and whichever side of it the
+// joint was left on. Pushed to the nearest side, a robe let the legs of a runner through.
 // ---------------------------------------------------------------------------------------------
 // wind: how far the character's own travel may trail a bone behind its rest direction (tangent of the
 // angle at a full run, per bone, whatever the bone's length; see SpringBones._carry)
@@ -196,12 +199,15 @@ const SPRING_PRESETS = {
   lock: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30, limit: 20, hold: true },
   cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02, wind: 0.60, limit: 65 },
   skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03, wind: 0.20, limit: 45 },
+  // an ankle-long robe (Mo Bai): heavier than a skirt, and bends less per bone, or a landing blows it up to the waist
+  robe: { stiffness: 5.0, drag: 0.42, gravity: 1.6, hit: 0.03, wind: 0.18, limit: 26 },
   // thick, stiff felt (voxel witch): settles ~14 deg off vertical where `cloth` would sag to ~7 deg and lose the A-line flare
   cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025, wind: 0.48, limit: 45 },
   // a short shoulder cape lying on the body (Rinne): stiff, lies close (small hit), flutters at the hem only
   capelet: { stiffness: 4.2, drag: 0.36, gravity: 0.35, hit: 0.012, wind: 0.20, limit: 26 },
 };
 const STEP = 1 / 60;
+const TMP = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
 export class SpringBones {
   constructor(root) {
@@ -234,6 +240,29 @@ export class SpringBones {
           if (c.end) seg.set(near.clone(), c.end.getWorldPosition(new THREE.Vector3())).closestPointToPoint(tail, true, near);
           return [c, near.distanceTo(tail) / c.bone.getWorldScale(new THREE.Vector3()).x];
         }));
+      }
+    }
+    this.wraps = [];                   // chains hung round limbs (cap_in_...), each root to tip
+    for (const c of this.colliders) c.inside = /^(col|cap)_in_/.test(c.bone.name);
+    if (this.colliders.some((c) => c.inside)) {
+      root.updateMatrixWorld(true);
+      const p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+      for (const j of this.joints) {
+        let top = j.bone;
+        while (top.parent?.name.startsWith('spring_')) top = top.parent;
+        j.anchor = top.parent;                       // the bone the chain hangs on, and the way out from it
+        const out = top.getWorldPosition(new THREE.Vector3()).sub(j.anchor.getWorldPosition(p));
+        out.addScaledVector(up, -out.dot(up)).normalize();
+        j.out = out.applyQuaternion(j.anchor.getWorldQuaternion(new THREE.Quaternion()).invert());
+        j.around = new Set(this.colliders.filter((c) => {
+          let b = c.inside ? c.bone : null;
+          while (b && b !== j.anchor) b = b.parent;
+          return !!b;
+        }));
+        if (!j.around.size) continue;
+        j.away = new THREE.Vector3(); j.was = new THREE.Vector3();
+        const chain = this.wraps.find((w) => w[0].bone === top);
+        if (chain) chain.push(j); else this.wraps.push([j]);
       }
     }
     for (const c of this.colliders) c.only = [...c.bone.name.matchAll(/_only([A-Za-z0-9]+)/g)].map((m) => `spring_${m[1]}`);
@@ -293,12 +322,66 @@ export class SpringBones {
     this.acc = Math.max(0, this.acc - n * STEP);
   }
 
+  // How far the limbs inside the cloth ask joint j, standing at p, to move outward (along j.away). Beside a limb the
+  // cloth comes down like a tent, one across to one in, so the chains next to the pushed one do not leave a spike.
+  _inside(j, p) {
+    const out = j.away, [a, b, q] = TMP;
+    let lift = 0;
+    for (const c of j.around) {
+      let t = 0;
+      if (c.end) {                                   // where the line outward through p passes the capsule
+        a.copy(c.p).addScaledVector(out, -c.p.dot(out));
+        b.copy(c.q).addScaledVector(out, -c.q.dot(out)).sub(a);
+        q.copy(p).addScaledVector(out, -p.dot(out)).sub(a);
+        t = b.lengthSq() < 1e-6 ? +(c.q.dot(out) > c.p.dot(out)) : THREE.MathUtils.clamp(q.dot(b) / b.lengthSq(), 0, 1);
+      }
+      a.copy(c.p);
+      if (c.end) a.lerp(c.q, t);
+      b.subVectors(p, a);
+      const s = b.dot(out), r = (c.r + j.preset.hit) * c.k, side = Math.sqrt(Math.max(0, b.lengthSq() - s * s));
+      lift = Math.max(lift, (side < r ? Math.sqrt(r * r - side * side) : r - side) - s);
+    }
+    return lift;
+  }
+
+  // A foot kicked up behind lifts the whole length of the robe, not just the joint it touches: each chain is relaxed
+  // as a rope, out of the limbs and at its own length, before its bones are turned one by one.
+  _wrap() {
+    const root = new THREE.Vector3(), d = new THREE.Vector3(), pq = new THREE.Quaternion();
+    for (const chain of this.wraps) {
+      chain[0].bone.getWorldPosition(root);
+      const away = chain[0].away.copy(chain[0].out).applyQuaternion(chain[0].anchor.getWorldQuaternion(pq));
+      for (const j of chain) { j.away.copy(away); j.was.copy(j.cur); }
+      let touched = -1;                              // the lowest joint a limb pushes
+      for (let k = 0; k < 8; k++) {
+        let any = false;
+        chain.forEach((j, i) => {
+          const lift = this._inside(j, j.cur);
+          if (lift > 1e-4) { j.cur.addScaledVector(away, lift); any = true; touched = Math.max(touched, i); }
+        });
+        if (!any) break;
+        chain.forEach((j, i) => {
+          const from = i ? chain[i - 1].cur : root, len = j.len || 1e-6;
+          d.subVectors(j.cur, from);
+          const pull = 1 - len / Math.max(d.length(), 1e-6);
+          j.cur.addScaledVector(d, i ? -pull / 2 : -pull);
+          if (i) from.addScaledVector(d, pull / 2);
+        });
+      }
+      chain.forEach((j, i) => {
+        j.lifted = i <= touched;                     // what hangs below it bends no further than usual
+        if (touched >= 0) j.prev.add(d.subVectors(j.cur, j.was));                   // moved, not thrown
+      });
+    }
+  }
+
   _step(dt) {
     const head = new THREE.Vector3(), tail = new THREE.Vector3(), dir = new THREE.Vector3();
     const pq = new THREE.Quaternion(), frame = new THREE.Quaternion(), turn = new THREE.Quaternion();
     this.root.updateMatrixWorld(true);
     // radii and clearances are in model units: a model built 1 m tall and shown at 1.66 has them 1.66 times as big
     for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); c.k = c.bone.getWorldScale(tail).x; }
+    if (this.wraps.length) this._wrap();
     const seg = new THREE.Line3(), near = new THREE.Vector3();
     for (const j of this.joints) {
       const { bone, preset } = j;
@@ -311,10 +394,10 @@ export class SpringBones {
       dir.copy(j.axis).applyQuaternion(frame);  // where the bone points without physics
       const next = j.cur.clone()
         .addScaledVector(tail.subVectors(j.cur, j.prev), 1 - preset.drag)
-        .addScaledVector(dir, preset.stiffness * dt * len);
-      next.y -= preset.gravity * dt * len;
+        .addScaledVector(dir, j.lifted ? 0 : preset.stiffness * dt * len);   // (cloth lying on a leg is held there)
+      if (!j.lifted) next.y -= preset.gravity * dt * len;
       next.sub(head);
-      const most = THREE.MathUtils.degToRad(preset.limit);
+      const most = THREE.MathUtils.degToRad(j.lifted ? 120 : preset.limit);   // (a robe lifted by a leg bends as far as it must)
       const clamp = () => {
         if (next.angleTo(dir) <= most) return;
         tail.crossVectors(dir, next).normalize();   // the axis first: once next is a copy of dir there is none,
@@ -324,11 +407,18 @@ export class SpringBones {
       next.setLength(len).add(head);
       for (const c of this.colliders) {
         if (c.only.length && !c.only.some((n) => bone.name.startsWith(n))) continue;
+        if (j.around?.has(c)) continue;
         if (c.end) seg.set(c.p, c.q).closestPointToPoint(next, true, near);
         else near.copy(c.p);
         const d = next.clone().sub(near);
         const r = (c.soft ? Math.min(c.r + preset.hit, j.clear.get(c)) : c.r + preset.hit) * c.k;
         if (d.lengthSq() < r * r) next.copy(near).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
+      }
+      if (j.around?.size) {                          // (twice: keeping the bone's length pulls it back in a little)
+        for (let k = 0; k < 2; k++) {
+          const lift = this._inside(j, next);
+          if (lift > 0) next.addScaledVector(j.away, lift).sub(head).setLength(len).add(head);
+        }
       }
       if (preset.hold) { next.sub(head); clamp(); next.setLength(len).add(head); }
       j.prev.copy(j.cur);
