@@ -1487,3 +1487,23 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A55-Motion.jpg" grid "動作中的
   A54="$WORK/yokemove_A54-Sleeves" A55="$WORK/yokemove_A55-Yoke"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A55-Reference.jpg" $HERE/spring_yoke.json "項圈、肩帶與肩膀和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A54="$WORK/yoke_A54-Sleeves" A55="$WORK/yoke_A55-Yoke"
+
+# 54. A56: the game version, tried in a copy of the game (the repo's site/ and assets/game/ are only read). Needs THREE_DIR
+#     (three@0.170.0) and PACK_DIR (node_modules of tools/pack/pack_game.mjs). gamebuild.py adds the game's clips and pistol,
+#     one atlas, colours that survive the tone curve; gamepack.sh thins it and packs it with the game's packer.
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A55-Yoke.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a56_full.glb"
+  bash $HERE/gamepack.sh "$WORK/a56_full.glb" "$WORK/a56"        # game.glb = Kurumi-A56-Game.glb
+  T=$WORK/a56/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a56_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for s in game_moves game_ref; do
+    node $HERE/gameshot.mjs "$T" "$WORK/${s}_new" $HERE/$s.json & node $HERE/gameshot.mjs "$REPO" "$WORK/${s}_old" $HERE/$s.json & wait
+  done
+  node $HERE/gameshot.mjs "$T" "$WORK/game_moves_lod" $HERE/game_moves.json kurumi lod
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A56-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線；現役＝Muse v21" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" \
+    現役="$WORK/game_moves_old" A56玩家="$WORK/game_moves_new" A56對手="$WORK/game_moves_lod"
+  $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A56-Reference.jpg" $HERE/game_ref.json "遊戲畫面和參考圖比較" "同一個取景範圍" \
+    front=front,back=back,face=front,bust=front,skirt=back 現役="$WORK/game_ref_old" A56="$WORK/game_ref_new"
+fi
