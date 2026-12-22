@@ -1457,3 +1457,33 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A54-Motion.jpg" grid "動作中的
   A53="$WORK/armmove_A53-Corset" A54="$WORK/armmove_A54-Sleeves"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A54-Reference.jpg" $HERE/spring_arm.json "袖子和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A53="$WORK/arm_A53-Corset" A54="$WORK/arm_A54-Sleeves"
+
+# 53. A55: skin of neck, shoulders, chest, back and upper arms as one smooth surface (bust.py; bust.json) instead of the rest
+#     of the generated body and the old neck, then choker and shoulder straps (yoke.py; yoke.json) instead of the projected
+#     meshes of A29, A32 and A33. Starts from the body before the corset: the corset is made again because the red piping of
+#     its back now fades out under the arm, the sleeves because they sit on it. bust.py solves the weights of the shoulders
+#     itself, so armweights.py is not needed.
+$PY $HERE/corset.py "$REF" "$WORK/a53_armpit.glb" "$WORK/a55_corset.glb" --piping 78,28
+$PY $HERE/armsleeve.py "$REF" "$WORK/a55_corset.glb" "$WORK/a55_sleeves.glb"
+$PY $HERE/bust.py "$REF" "$WORK/a53_armpit.glb" "$WORK/a55_sleeves.glb" "$WORK/a55_skin.glb"
+$PY $HERE/yoke.py "$REF" "$WORK/a55_skin.glb" "$WORK/Kurumi-A55-Yoke.glb"
+a32 A55-Yoke
+turned A55-Yoke &
+for m in A54-Sleeves A55-Yoke; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/yoke_$m" "$SB" $HERE/spring_yoke.json &
+done; wait
+for m in A54-Sleeves A55-Yoke; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/yokemove_$m" "$SB" $HERE/spring_yokemove.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A55-Yoke.glb" "$WORK/turn_A55-Yoke" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a55.json" A38="$WORK/mirror_A38-Cuffs" A54="$WORK/turned_A54-Sleeves" A55="$WORK/turned_A55-Yoke" --camera \
+  --box yoke:full=152,114,272,202 --box yoke:profilebody=174,120,250,212 --box yoke:mprofile=174,120,250,212 --box yoke:rear=152,114,272,212
+$PY $HERE/skincheck.py A55="$WORK/turn_A55-Yoke" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A55-Yoke.jpg" grid "項圈、肩帶與肩膀" "A54＝投影貼圖與生成的皮膚；A55＝皮膚重做成一整片，項圈與肩帶重畫" \
+  "q45=左前 45°,q315=右前 45°,q135=左後 45°,q225=右後 45°,high=斜上,bhigh=後方斜上" \
+  A54="$WORK/yoke_A54-Sleeves" A55="$WORK/yoke_A55-Yoke"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A55-Motion.jpg" grid "動作中的肩膀" "遊戲的 SpringBones 與動作" \
+  "run1=跑步,run2=跑步 0.18 秒後,run2b=背面,wave_f=舉手,wave_b=舉手 背面,jump=跳躍" \
+  A54="$WORK/yokemove_A54-Sleeves" A55="$WORK/yokemove_A55-Yoke"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A55-Reference.jpg" $HERE/spring_yoke.json "項圈、肩帶與肩膀和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A54="$WORK/yoke_A54-Sleeves" A55="$WORK/yoke_A55-Yoke"

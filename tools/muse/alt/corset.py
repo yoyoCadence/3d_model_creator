@@ -31,6 +31,7 @@ ap.add_argument('out')
 ap.add_argument('--spec', default=str(Path(__file__).with_name('corset.json')))
 ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
 ap.add_argument('--atlas')
+ap.add_argument('--piping', default='100,5.729577951308232', help='A55: degrees from the front where the red piping of the back starts, and over which it fades in')
 args = ap.parse_args()
 spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
 _, loaded = refviews.load(args.ref)
@@ -283,7 +284,8 @@ img = over(img, spec['colours']['piping'], w * 0.45 * np.clip(1.3 - np.abs(under
 d = np.abs(off['back lacing'])
 img = over(img, tones(d < 2, 'red'), np.clip(1.5 - d / 0.6, 0, 1))
 img = over(img, spec['colours']['dark'], 0.6 * np.clip(1.2 - np.abs(d - 1.5) / 0.4, 0, 1))
-w = np.clip((b - np.radians(100)) / 0.1, 0, 1) * soft(-off['back lacing'])
+starts, fades = np.radians([float(v) for v in args.piping.split(',')])
+w = np.clip((b - starts) / fades, 0, 1) * soft(-off['back lacing'])
 img = over(img, spec['colours']['red'][2][1:], 0.85 * w * np.clip(1.8 - np.abs(down - 1.9 - 1.6 * np.clip((np.pi - b - 0.8) / 0.6, 0, 1)) / 0.6, 0, 1))
 
 # --- cords --------------------------------------------------------------------------------------------------------------
