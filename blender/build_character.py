@@ -199,8 +199,9 @@ BLINK = {}
 SPRINGS = {}
 # collider radius = body radius x scale (bulky armour -> larger). inside: the legs never leave the cloth hung round
 # them (long robes: cap_in_..., see SpringBones in site/js/viewer.js) and the feet get a capsule too, `foot` in radius;
-# shin: the shins' radius when they wear boots (0 = from the body)
-COLLIDER = {"scale": 1.25, "torso": 1.15, "inside": False, "foot": 0.05, "shin": 0}
+# shin: the shins' radius when they wear boots (0 = from the body);
+# extra: more capsules, (name, bone, from, to, radius) - e.g. a skirt as the ribbons hanging beside it feel it
+COLLIDER = {"scale": 1.25, "torso": 1.15, "inside": False, "foot": 0.05, "shin": 0, "extra": []}
 
 
 def spring(name, pts, parent):
@@ -531,6 +532,11 @@ def build_armature(J, R=None):
                 b.head, b.tail, b.parent = a0, a1, eb[bone]
                 e = eb.new(f"{kind}{bone.replace('.', '')}_end")
                 e.head, e.tail, e.parent = a1, a1 + (a1 - a0).normalized() * 0.02, b
+        for name, bone, a0, a1, r in COLLIDER["extra"]:
+            a0, a1 = Vector(a0), Vector(a1)
+            b, e = eb.new(f"cap_{name}_{int(round(r * 1000))}"), eb.new(f"cap_{name}_end")
+            b.head, b.tail, b.parent = a0, a1, eb[bone]
+            e.head, e.tail, e.parent = a1, a1 + (a1 - a0).normalized() * 0.02, b
     bpy.ops.object.mode_set(mode="OBJECT")
     for b in arm_data.bones:
         b.use_deform = not (b.name.startswith(("col_", "cap_")) or b.name.endswith("_end") and b.name.startswith("spring_"))

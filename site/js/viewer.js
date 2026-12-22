@@ -246,13 +246,18 @@ export class SpringBones {
     for (const c of this.colliders) c.inside = /^(col|cap)_in_/.test(c.bone.name);
     if (this.colliders.some((c) => c.inside)) {
       root.updateMatrixWorld(true);
-      const p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+      const p = new THREE.Vector3(), rq = root.getWorldQuaternion(new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(rq);
       for (const j of this.joints) {
         let top = j.bone;
         while (top.parent?.name.startsWith('spring_')) top = top.parent;
         j.anchor = top.parent;                       // the bone the chain hangs on, and the way out from it
         const out = top.getWorldPosition(new THREE.Vector3()).sub(j.anchor.getWorldPosition(p));
         out.addScaledVector(up, -out.dot(up)).normalize();
+        // legs swing fore and aft: pushed straight out from the hips, the chains either side of a leg slide apart as
+        // they go and it comes through between them, so chains near the front and back go (almost) straight ahead
+        out.applyQuaternion(rq.clone().invert());
+        const side = Math.atan2(out.x, Math.abs(out.z)), turned = side * Math.abs(side) / (Math.PI / 2);
+        out.set(Math.sin(turned), 0, Math.cos(turned) * (out.z < 0 ? -1 : 1)).applyQuaternion(rq);
         j.out = out.applyQuaternion(j.anchor.getWorldQuaternion(new THREE.Quaternion()).invert());
         j.around = new Set(this.colliders.filter((c) => {
           let b = c.inside ? c.bone : null;
