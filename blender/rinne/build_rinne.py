@@ -886,6 +886,7 @@ def main():
     hair.clear_nape(objs)
     import springs
     springs.build(objs, arm, hair)
+    outfit.collar.ride(objs["Collar wings"], objs["Capelet"])
     outfit.tuck_under(objs)
     arm.data.pose_position = "POSE"
     rename_rig(arm)

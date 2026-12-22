@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
+import collar
 import jewel
 import ribbon
 
@@ -304,29 +305,6 @@ def skin_chain(ob, arm, side, joints):
 # ---------------------------------------------------------------------------------------------------
 # blouse details: stand collar, centre-front placket with silver buttons
 # ---------------------------------------------------------------------------------------------------
-def collar(fig):
-    """A stand collar round the neck: a band from the blouse neckline up the neck, rolled top edge."""
-    seg, rows = 48, 8
-    rings = []
-    for j in range(rows):
-        t = j / (rows - 1)
-        z = 0.797 + 0.021 * t                    # R10: top lowered 0.825 -> 0.818 so a neck shows under the chin
-        axis = Vector((0.0, -0.010 - 0.006 * t, z))
-        ring = []
-        for k in range(seg):
-            a = 2 * math.pi * k / seg
-            r = Vector((math.sin(a), -math.cos(a), 0))
-            rad = max(fig.radius(axis, r), 0.024)
-            front_open = 0.0015 * math.exp(-((a - 0) / 0.18) ** 2 if a < math.pi else -((a - 2 * math.pi) / 0.18) ** 2)
-            ring.append(axis + r * (rad + 0.0024 + 0.0008 * math.sin(math.pi * t) + front_open))
-        rings.append(ring)
-    # roll the top edge outward a little
-    top = rings[-1]
-    axis = Vector((0.0, -0.016, 0.818))
-    rings.append([axis + (p - axis) * 1.025 + Vector((0, 0, -0.0015)) for p in top])
-    return ring_mesh("Collar", rings)
-
-
 def placket_and_buttons(fig):
     """The front placket (a narrow raised strip down the centre front over the bust) and silver buttons."""
     zs = [0.790 - i * 0.004 for i in range(26)]
@@ -626,7 +604,7 @@ def cape_fold(a, t):
 _FOLDS = _folds()
 
 
-def capelet(fig):
+def capelet(fig, neck, body):
     cols, rows = CAPE_COLS, CAPE_ROWS
     a0, a1 = CAPE_OPEN, 2 * math.pi - CAPE_OPEN
     colsets = []
@@ -647,6 +625,7 @@ def capelet(fig):
             rr = max(env[j] + 0.0055 + 0.010 * smooth(t) ** 1.5 + ripple, top_r if j == 0 else 0)
             col.append(Vector((0.0, -0.02 if z < 0.80 else -0.014, z)) + r * rr)
         colsets.append(col)
+    collar.yoke(colsets, neck, body)                              # R26: up over the shoulder to the neck
     rings = [[colsets[k][j] for k in range(cols)] for j in range(rows)]
     # folded hem: a short return on the inside so the edge reads as cloth with thickness
     last = rings[-1]
@@ -937,7 +916,8 @@ def build(objs, arm, kit):
     under = skirt(fig_c, "Petticoat", 0.560, 0.4265, 0.0425, LACE_LOBES, 0.0016, 0.0035, rows=12, scallop=0.0055)
     over = skirt(fig_c, "Skirt", 0.618, 0.448, 0.046, 28, 0.0075, 0.0085, rows=27, trim=SKIRT_TRIM)
     out["Petticoat"], out["Skirt"] = under, over
-    col = collar(fig)
+    neck = collar.Neck(objs["Shoulders"])
+    col = collar.stand(neck, ring_mesh)
     placket, buttons = placket_and_buttons(fig)
     out["Collar"], out["Placket"], out["Buttons"] = col, placket, buttons
     sleeves = {}
@@ -947,8 +927,9 @@ def build(objs, arm, kit):
         out[sl.name] = sl
     # the capelet drapes over blouse, collar and sleeves
     fig_cape = Figure({**objs, **out}, ("Blouse", "Collar", "Sleeve L", "Sleeve R"))
-    out["Capelet"] = capelet(fig_cape)
-    out["Cape clasp"] = clasp(Figure({**objs, **out}, ("Blouse", "Collar", "Placket", "Capelet")), out["Capelet"])
+    out["Capelet"] = capelet(fig_cape, neck, [fig_cape.trees[i] for i in (0, 2, 3)])
+    out["Collar wings"], shape = collar.wings(out["Capelet"], CAPE_COLS, CAPE_OPEN, neck, mesh_from)
+    out["Cape clasp"] = clasp(Figure({**objs, **out}, ("Blouse", "Collar", "Collar wings", "Placket", "Capelet")), out["Capelet"])
     for sl, *_ in sleeves.values():
         round_sleeve_head(sl)
     out["Corset piping"] = piping("Corset piping", body_ring(fig, zs[-1] + 0.001, 96, 0.0044))
@@ -956,7 +937,7 @@ def build(objs, arm, kit):
     paint = {
         "Corset": (NAVY, (0.55, 0.58, 0.72)), "Corset lacing": (SILVER, (0.7, 0.72, 0.82)),
         "Petticoat": (SNOW, (0.70, 0.73, 0.86)), "Skirt": (NAVY, (0.55, 0.58, 0.72)),
-        "Collar": (SNOW, (0.70, 0.73, 0.86)), "Placket": (SNOW, (0.72, 0.75, 0.88)),
+        "Collar": (SNOW, (0.80, 0.83, 0.93)), "Placket": (SNOW, (0.72, 0.75, 0.88)), "Collar wings": (SNOW, (0.80, 0.83, 0.93)),
         "Buttons": (SILVER, (0.6, 0.63, 0.75)), "Sleeve L": (SNOW, (0.70, 0.73, 0.86)),
         "Sleeve R": (SNOW, (0.70, 0.73, 0.86)), "Capelet": (NAVY, (0.52, 0.55, 0.70)),
         "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
@@ -966,9 +947,11 @@ def build(objs, arm, kit):
             jewel.paint(ob, jewel.ON_WHITE, jewel.KEY)
         else:
             base, tint = paint[name]
-            bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
+            # (the head's shadow, cut off hard across them, turned the collar and the throat a flat grey)
+            seen = [out["Capelet"]] if name.startswith("Collar") else occl[1:] if name == "Placket" else occl
+            bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in seen if o is not ob], back=0.75)
         unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
-               "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
+               "Collar": "Snow collar", "Collar wings": "Snow collar wings", "Placket": "Snow placket", "Buttons": "Silver buttons",
                "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",
                "Corset piping": "Silver piping"}.get(name, "Snow sleeve"), ob)
     shade_pleats(out["Skirt"], 0.62, 1.75, 27)
@@ -981,6 +964,7 @@ def build(objs, arm, kit):
         shade_folds(sl, shade)
         paint_faces(sl, SLEEVE_SEG, SNOW, lambda row, k: {cuff_row: SILVER, cuff_row + 1: NAVY, cuff_row + 2: SILVER}.get(row))
     cape_embroidery(out["Capelet"])
+    textured_unlit(out["Collar wings"].data.materials[0], collar.trim_image(shape, NAVY, SILVER))
     for name, ob in out.items():
         if name.startswith("Sleeve"):
             side = name[-1]
@@ -988,7 +972,7 @@ def build(objs, arm, kit):
         elif name in ("Skirt", "Petticoat"):
             skin(ob, arm, ["hips", "spine", "thigh.L", "thigh.R"], power=3.0)
         else:
-            bones = (["hips", "spine", "chest", "neck", "head"] if name == "Collar" else
+            bones = (["hips", "spine", "chest", "neck", "head"] if name.startswith("Collar") else
                      ["chest", "neck", "shoulder.L", "shoulder.R", "upper_arm.L", "upper_arm.R"] if name == "Capelet" else
                      ["chest", "neck"] if name == "Cape clasp" else ["hips", "spine", "chest"])
             skin(ob, arm, bones)

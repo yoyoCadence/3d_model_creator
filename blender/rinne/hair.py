@@ -66,7 +66,7 @@ def sph(azim, elev):
 class Body:
     def __init__(self, objs):
         dg = bpy.context.evaluated_depsgraph_get()
-        names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Sleeve L", "Sleeve R", "Capelet")
+        names = ("Head", "Ears", "Shoulders", "Blouse", "Collar", "Collar wings", "Sleeve L", "Sleeve R", "Capelet")
         self.trees = [BVHTree.FromObject(objs[n], dg) for n in names if n in objs]
         self.face = []      # (eyes and lids are not colliders: pushing locks off them crumples the fringe)
         self.head = self.trees[0]
@@ -89,7 +89,7 @@ class Body:
                 if hit[0] is None:
                     continue
                 loc, n = hit[0], hit[1]
-                if axis and n.dot(loc - Vector((0.001, -0.02, loc.z))) < 0:
+                if axis and n.z < 0.6 and n.dot(loc - Vector((0.001, -0.02, loc.z))) < 0:      # (the top of a shoulder looks up)
                     n = -n
                 d = (p - loc).dot(n)
                 if d < c:
@@ -97,6 +97,30 @@ class Body:
                     moved = True
             if not moved:
                 break
+        return p
+
+    def lay(self, p, c):
+        """R26: put p on the clothes, `c` clear of them, for something that hangs down her front. push_out() goes by
+        the side of the nearest face a point is on, which means nothing past the edge of an open sheet
+        (capelet, collar): it threw the braid up and back into a loop behind the shoulder, and held it 0.04 off
+        her chest. Here: inside means below the cloth and behind it; out by the shorter way, then true distance."""
+        top = front = None
+        for tr in self.trees[3:]:                           # (the clothes, not the head)
+            hit = tr.ray_cast(Vector((p.x, p.y, 0.862)), Vector((0, 0, -1)), 0.4)
+            if hit[0] is not None and (top is None or hit[0].z > top):
+                top = hit[0].z
+            hit = tr.ray_cast(Vector((p.x, -0.40, p.z)), Vector((0, 1, 0)), 0.45)
+            if hit[0] is not None and (front is None or hit[0].y < front):
+                front = hit[0].y
+        if top is not None and p.z < top and (front is None or p.y > front):
+            if front is None or top - p.z < p.y - front:
+                p = Vector((p.x, p.y, top + c))
+            else:
+                p = Vector((p.x, front - c, p.z))
+        for tr in self.trees:
+            loc, _, _, d = tr.find_nearest(p, c)
+            if loc is not None and d > 1e-6:
+                p = p + (p - loc) * ((c - d) / d)
         return p
 
     def normal_at(self, p, shell=True):
@@ -371,6 +395,9 @@ def outside(trees, p, axis, clear=0.004):
     return at + d * far
 
 
+_MASS = {}                               # what paint_hair() needs to light the hair mass again (clear_nape)
+
+
 def clear_nape(objs, clear=0.005):
     """The final neck is made after the hair (its colours need the hair's shadows) and is wider at the nape
     than the skull above it: the hair mass ran inside it there and a pink patch showed behind the ear."""
@@ -407,6 +434,12 @@ def clear_nape(objs, clear=0.005):
     for i in soft | moved:
         me.vertices[i].co = pos[i]
     me.update()
+    # R26: lit again where it now lies (it was painted while still inside the neck: a dark blue smudge behind the ear)
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    class Now:
+        trees = [BVHTree.FromObject(objs[n], dg) for n in ("Head", "Neck", "Blouse", "Collar wings", "Sleeve L", "Sleeve R", "Capelet")]
+    paint_hair(objs["Hair mass"], Now, _MASS["data"], _MASS["occluders"], _MASS["ring_z"])
     print("RINNE nape: moved", len(moved), "hair vertices off the neck, smoothed", len(soft))
 
 
@@ -628,19 +661,21 @@ def side_locks(body, rnd):
 BRAID_PATH, BRAID_FREE_FROM = [], None
 
 
-def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.69, lane_x=0.056):
+HANG = 0.170                             # length of the braid from the front of the shoulder down: ends at the waist
+
+
+def drape_rope(body, path, n=56, steps=260, radius=0.0135, hang=HANG, lane_x=0.056):
     """R15: let the braid hang. The hand-placed path held it out as a stiff rod over the shoulder, its end
     floating in front of the bust. A small position-based rope: the root (behind the ear) and the next
     point are pinned, every other point falls under gravity, keeps its length, resists sharp bends, and
     is pushed out of the body (capelet, bust, sleeves...) with friction, so it lies over the shoulder,
     follows the chest and hangs straight down from the front of the bust."""
     pts = resample(path, n)
-    total = sum((b - a).length for a, b in zip(pts, pts[1:]))
-    L = total * length / (n - 1)        # hanging straight it would reach the skirt: ends at the waist
     # the part from behind the ear over the top of the shoulder is held as designed (with the root behind
     # the ear the whole braid would otherwise slide back off the shoulder); it hangs free from the front
     # of the shoulder on
     pin = next((i for i, p in enumerate(pts) if p.y < -0.070), 2) + 1
+    L = hang / (n - pin)                 # (R26: a set length; as a share of the path it changed with every bump under it)
     global BRAID_FREE_FROM
     BRAID_FREE_FROM = pts[pin].copy()                 # where the braid starts to hang (springs.py)
     prev = [p.copy() for p in pts]
@@ -665,7 +700,7 @@ def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.69, lane_x=0
             for i in range(pin, n - 1):                         # braids are stiff: no sharp bends
                 pts[i] = pts[i].lerp((pts[i - 1] + pts[i + 1]) * 0.5, 0.12)
         for i in range(pin, n):                                 # collide, with friction
-            q = body.push_out(pts[i], radius, axis=True, shell=False)
+            q = body.lay(pts[i], radius)
             if (q - pts[i]).length > 1e-7:
                 prev[i] = prev[i].lerp(q, 0.85)
                 pts[i] = q
@@ -680,11 +715,12 @@ def braid(body, sheet):
                                 (0.062, -0.078, 0.778), (0.056, -0.132, 0.738), (0.054, -0.150, 0.692),
                                 (0.054, -0.136, 0.648))]
     # (R19: clear of the body only - it comes out from under the back hair, which used to throw it sideways)
-    centre = [body.push_out(p, 0.014, axis=True, shell=False) for p in resample(ctrl, 60)]
+    onto = body.lay
+    centre = [onto(p, 0.014) for p in resample(ctrl, 60)]
     for _ in range(3):                         # smooth out kinks from the push, then make sure it is outside
         for _ in range(8):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
-        centre = [body.push_out(p, 0.0135, axis=True, shell=False) for p in centre]
+        centre = [onto(p, 0.0135) for p in centre]
     centre = resample(drape_rope(body, centre), 90)
     # R21: the stretch over the shoulder was left with a hump and a sideways loop by the pushes (the capelet's
     # folds made it worse): relax it, keeping a slightly smaller distance from the cloth
@@ -692,14 +728,14 @@ def braid(body, sheet):
     for _ in range(6):
         for _ in range(14):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 if i < over else centre[i] for i in range(1, 89)] + [centre[-1]]
-        centre = [body.push_out(p, 0.0112, axis=True, shell=False) if i < over else p for i, p in enumerate(centre)]
+        centre = [onto(p, 0.0112) if i < over else p for i, p in enumerate(centre)]
     for _ in range(4):
         centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 if i < over + 4 else centre[i] for i in range(1, 89)] + [centre[-1]]
     # and the whole rope once more, so the relaxed part runs on into the hanging part without a corner
     for _ in range(3):
         for _ in range(10):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, 89)] + [centre[-1]]
-        centre = [body.push_out(p, 0.0105, axis=True, shell=False) for p in centre]
+        centre = [onto(p, 0.0105) for p in centre]
     for _ in range(3):
         centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, 89)] + [centre[-1]]
     centre = resample(centre, 90)
@@ -1121,6 +1157,7 @@ def build(objs, arm, unlit):
     crown_ring = root_on_shell(body, 180, 62, sink=0.0).z - 0.050   # the ring of light on the back of the head
     mats = {False: hair_material("Silver hair"), True: hair_material("Silver hair mass")}
     out = {}
+    _MASS.update(data=mass_data, occluders=[o for o in objs_only if o is not mass], ring_z=ring_z)
     for name, (ob, data, inner) in parts.items():
         paint_hair(ob, body, data, [o for o in objs_only if o is not ob], ring_z, inner=inner)
         kind = PAINTED.get(name)

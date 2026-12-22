@@ -143,6 +143,7 @@ CAPE_COLS, CAPE_ROWS = 168, 30          # outfit.capelet()'s grid (rings from th
 _HALF = ((18, "chest"), (36, "chest"), (52, "shoulder"), (66, "upper_arm"), (82, "upper_arm"), (98, "upper_arm"),
          (114, "upper_arm"), (130, "upper_arm"), (147, "shoulder"), (165, "chest"))
 CAPE_CHAINS = _HALF + ((180, "chest"),) + tuple((360 - a, p) for a, p in reversed(_HALF))
+YOKE = 7                                 # its first rows, collar.YOKE
 CAPE_SHARE = 0.7                         # the rest stays on the capelet's own (animated) weights
 
 
@@ -156,6 +157,9 @@ def capelet_chains(ob, root=0.34, bones=2):
         acc = [0.0]
         for r in range(1, CAPE_ROWS):
             acc.append(acc[-1] + (grid[r][k] - grid[r - 1][k]).length)
+        # R26: the yoke over the shoulder lies still; the drape is measured as if it began at the old neckline
+        lie = (0.812 - grid[YOKE][k].z) / acc[YOKE]
+        acc = [a * lie if r <= YOKE else a - acc[YOKE] * (1 - lie) for r, a in enumerate(acc)]
         along.append([a / acc[-1] for a in acc])
     azs = [azimuth(grid[-1][k]) for k in range(CAPE_COLS)]
 
