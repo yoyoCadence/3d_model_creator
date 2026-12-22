@@ -71,6 +71,10 @@
 | `armsleeve.py`／`armsleeve.json`／`spring_arm.json`／`spring_armmove.json` | A54：整條袖子。座標是沿手臂往下的 t、往外的 u、往前的 w（px），只寫她的左手，右手鏡射；`flounces` 是四層荷葉邊，`cords` 是綁繩（側面圖的欄、列、離布的高度），`bend` 是上臂到前臂的權重範圍；`--atlas` 輸出貼圖 |
 | `bust.py`／`bust.json` | A55：脖子、肩膀、胸口、背與上臂的皮膚，做成一整片平滑曲面，顏色只取自皮膚像素，權重一起解（不再需要 `armweights.py`）。第二個參數是切馬甲之前的身體。`top`、`arm`、`pit` 是肩膀、手臂、腋下縫的輪廓；`sink` 是皮膚退到馬甲內側的 px |
 | `yoke.py`／`yoke.json`／`spring_yoke.json`／`spring_yokemove.json` | A55：項圈（帶子、兩層荷葉邊、蝴蝶結）與肩帶。貼著 `bust.py` 的皮膚走，權重取自皮膚；蝴蝶結尾沿用舊零件的彈簧骨。`--atlas` 輸出貼圖 |
+| `gamebuild.py` | A56：做出遊戲要的 GLB。加入現役遊戲版的動作與槍、貼圖併成一張、反算色調曲線（`--tone 曝光,亮度`）、布料只畫正面、把重合的外層與裡層推開（`--apart`） |
+| `gamepack.sh` | A56：用遊戲的打包程式減面並打包，放進遊戲的一份複本（`tree/`）。需要 `PACK_DIR`；不寫入 repo |
+| `gameshot.mjs`／`game_moves.json`／`game_ref.json` | A56：在遊戲裡操作角色並拍近照，可選玩家版或對手版與場景。需要 `THREE_DIR` |
+| `sidecheck.mjs` | A56：只畫正面時，每個網格會露出多少破洞（要用打包前的模型） |
 | `skirtfolds.py`／`skirtfolds.json`／`spring_skirtfolds.json` | A51：裙子各層。`folds` 是下擺轉折點（角度、列），瓣與谷輪流；`regular` 是規則的荷葉邊。`out`、`in` 是凹凸的 px，`turn`、`lean`、`gather` 同 `headband.json`；`over` 是壓在外面的蝴蝶結。`dark`、`hidden` 調整明暗的對應。`--atlas` 輸出貼圖 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |

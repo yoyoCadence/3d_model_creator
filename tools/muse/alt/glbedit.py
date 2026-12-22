@@ -29,7 +29,7 @@ class Glb:
         dt = np.dtype({5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']])
         n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
         return np.lib.stride_tricks.as_strided(
-            np.frombuffer(bytes(self.buf) if mem is None else mem, dt,
+            np.frombuffer(bytes(self.buf) + bytes(-len(self.buf) % 4) if mem is None else mem, dt,
                           offset=bv.get('byteOffset', 0) + a.get('byteOffset', 0)),
             (a['count'], n), (bv.get('byteStride', 0) or dt.itemsize * n, dt.itemsize))
 

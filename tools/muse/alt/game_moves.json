@@ -1,0 +1,5 @@
+[{"shot":"idle","hold":{"sec":0.8},"yaw":0},{"shot":"idle45","yaw":45},{"shot":"back","yaw":180},
+{"shot":"run1","hold":{"sec":0.7,"y":1},"yaw":60},{"shot":"run2","hold":{"sec":0.12,"y":1},"yaw":20},{"shot":"run3","hold":{"sec":0.12,"y":1},"yaw":150},
+{"shot":"turn","hold":{"sec":0.25,"x":1},"yaw":90},
+{"shot":"jump1","hold":{"sec":0.28,"y":1,"jump":true},"yaw":40},{"shot":"jump2","hold":{"sec":0.35,"y":1},"yaw":40},
+{"shot":"shot1","hold":{"sec":1.2},"yaw":40},{"shot":"shot2","hold":{"sec":0.42,"attack":true},"yaw":60},{"shot":"shot3","yaw":-30}]
