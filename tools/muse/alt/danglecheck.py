@@ -6,7 +6,7 @@ Reads the vertex dumps of springcheck.cjs (spring_dangle.json). Per moment and l
 the piece is from where the rigid part would be (--ref: the same script with the model without these springs), and how
 deep its vertices lie under the nearest surface (body, skull). Depth and distance in px of the turnaround (1/801
 of the height). A47: the front hair counts too, when the model has it (springcheck.cjs then needs its name); A49: the twin
-tails when they are among the dumps. --inside (A47): the body
+tails when they are among the dumps; A59: the bows at the sides of the head (spring_sidebow.json). --inside (A47): the body
 is open at the neck, and near its rim the nearest faces look the wrong way; so a vertex only counts when the surfaces also
 lie on both sides of it along two horizontal lines. What already lies under the surface in the first dump (the roots) does not count.
 """
@@ -35,9 +35,12 @@ if '--ref' in args:
     ref = json.load(open(args[i + 1] + '/springcheck.json'))['dumps']
     del args[i:i + 2]
 g = Glb(args[0])
-PARTS += tuple(m for m in ('A47 front hair',) if g.mesh(m))
+PARTS = tuple(m for m in PARTS + ('A47 front hair',) if g.mesh(m))
 first = next(iter(json.load(open(args[1].split('=')[1] + '/springcheck.json'))['dumps'].values()))
 PARTS += tuple(m for m in ('A45 tails',) if m in first)  # A49: the twin tails when they were dumped too
+if 'A55 skin' in first:  # A59: later models, with what was dumped of them
+    SURF = ('A55 skin', 'Sculpted skull and jaw')
+    PARTS = tuple(m for m in PARTS + ('A59 side bows',) if m in first)
 faces, piece = {}, {}
 for m in SURF + PARTS:
     p = g.mesh(m)['primitives'][0]
