@@ -180,16 +180,20 @@ export const VIEWS = {
 // Rig convention (blender/build_character.py): chain joints are bones named spring_<type><id>_<i>,
 // each chain ends in a spring_..._end bone; type picks the preset. Sphere colliders are bones named
 // col_<bone>_<radius in mm>, capsules are cap_<name>_<radius in mm> with a cap_<name>_end child; cloth tails
-// are pushed out of them (legs through skirts, back through capes).
+// are pushed out of them (legs through skirts, back through capes); a name starting with soft marks a
+// collider that never pushes a joint past its rest distance.
 // ---------------------------------------------------------------------------------------------
 // wind: how far the character's own travel may trail a bone behind its rest direction (tangent of the
 // angle at a full run, per bone, whatever the bone's length; see SpringBones._carry)
 const SPRING_PRESETS = {
-  hair: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30 },
-  cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02, wind: 0.60 },
-  skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03, wind: 0.20 },
+  // limit: the most one bone may bend off its rest direction (degrees): past that hair folds back on itself
+  hair: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30, limit: 48 },
+  cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02, wind: 0.60, limit: 65 },
+  skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03, wind: 0.20, limit: 45 },
   // thick, stiff felt (voxel witch): settles ~14 deg off vertical where `cloth` would sag to ~7 deg and lose the A-line flare
-  cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025, wind: 0.48 },
+  cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025, wind: 0.48, limit: 45 },
+  // a short shoulder cape lying on the body (Rinne): stiff, lies close (small hit), flutters at the hem only
+  capelet: { stiffness: 4.2, drag: 0.36, gravity: 0.35, hit: 0.012, wind: 0.20, limit: 26 },
 };
 const STEP = 1 / 60;
 
@@ -211,6 +215,21 @@ export class SpringBones {
         rest: o.quaternion.clone(), axis: child.position.clone().normalize(), q: o.quaternion.clone(),
         cur: new THREE.Vector3(), prev: new THREE.Vector3() });
     });
+    // soft colliders (col_soft... / cap_soft...) may be fatter than the gap to the cloth lying on them: each
+    // one only pushes a joint back out to the distance it has in the rest pose, so nothing moves at rest
+    const soft = this.colliders.filter((c) => (c.soft = /^(col|cap)_soft/.test(c.bone.name)));
+    if (soft.length) {
+      root.updateMatrixWorld(true);
+      const tail = new THREE.Vector3(), near = new THREE.Vector3(), seg = new THREE.Line3();
+      for (const j of this.joints) {
+        j.child.getWorldPosition(tail);
+        j.clear = new Map(soft.map((c) => {
+          c.bone.getWorldPosition(near);
+          if (c.end) seg.set(near.clone(), c.end.getWorldPosition(new THREE.Vector3())).closestPointToPoint(tail, true, near);
+          return [c, near.distanceTo(tail) / c.bone.getWorldScale(new THREE.Vector3()).x];
+        }));
+      }
+    }
     this.acc = 0;
     this.needsReset = true;
     this.seen = new THREE.Matrix4();   // the root's placement at the last simulated step
@@ -271,7 +290,7 @@ export class SpringBones {
     const head = new THREE.Vector3(), tail = new THREE.Vector3(), dir = new THREE.Vector3();
     const pq = new THREE.Quaternion(), frame = new THREE.Quaternion(), turn = new THREE.Quaternion();
     this.root.updateMatrixWorld(true);
-    // radii are in model units: a model built 1 m tall and shown at 1.66 has colliders 1.66 times as big
+    // radii and clearances are in model units: a model built 1 m tall and shown at 1.66 has them 1.66 times as big
     for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); c.k = c.bone.getWorldScale(tail).x; }
     const seg = new THREE.Line3(), near = new THREE.Vector3();
     for (const j of this.joints) {
@@ -287,12 +306,15 @@ export class SpringBones {
         .addScaledVector(tail.subVectors(j.cur, j.prev), 1 - preset.drag)
         .addScaledVector(dir, preset.stiffness * dt * len);
       next.y -= preset.gravity * dt * len;
-      next.sub(head).setLength(len).add(head);
+      next.sub(head);
+      const bend = next.angleTo(dir), most = THREE.MathUtils.degToRad(preset.limit);
+      if (bend > most) next.copy(dir).applyAxisAngle(tail.crossVectors(dir, next).normalize(), most);
+      next.setLength(len).add(head);
       for (const c of this.colliders) {
         if (c.end) seg.set(c.p, c.q).closestPointToPoint(next, true, near);
         else near.copy(c.p);
         const d = next.clone().sub(near);
-        const r = c.r * c.k + preset.hit;
+        const r = (c.soft ? Math.min(c.r + preset.hit, j.clear.get(c)) : c.r + preset.hit) * c.k;
         if (d.lengthSq() < r * r) next.copy(near).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
       }
       j.prev.copy(j.cur);
