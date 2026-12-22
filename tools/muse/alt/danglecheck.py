@@ -1,11 +1,13 @@
 """A37: do the hanging parts swing, and do they stay out of the body while they do?
 
-Usage: python danglecheck.py model.glb name=springcheck_dir [name=springcheck_dir ...] [--ref dir] [--report r.json]
+Usage: python danglecheck.py model.glb name=springcheck_dir [name=springcheck_dir ...] [--ref dir] [--report r.json] [--inside]
 
 Reads the vertex dumps of springcheck.cjs (spring_dangle.json). Per moment and loose piece: how far the lowest tenth of
 the piece is from where the rigid part would be (--ref: the same script with the model without these springs), and how
 deep its vertices lie under the nearest surface (body, skull). Depth and distance in px of the turnaround (1/801
-of the height). What already lies under the surface in the first dump (the roots) does not count.
+of the height). A47: the front hair counts too, when the model has it (springcheck.cjs then needs its name). --inside (A47): the body
+is open at the neck, and near its rim the nearest faces look the wrong way; so a vertex only counts when the surfaces also
+lie on both sides of it along two horizontal lines. What already lies under the surface in the first dump (the roots) does not count.
 """
 import json
 import sys
@@ -21,6 +23,8 @@ SURF = ('A1 projected body', 'Sculpted skull and jaw')
 PARTS = ('A28 face locks', 'A29 choker ribbon', 'A36 sleeve bows')
 args = sys.argv[1:]
 ref, out_path, report = None, None, {}
+inside_too = '--inside' in args
+args = [a for a in args if a != '--inside']
 if '--report' in args:
     i = args.index('--report')
     out_path = args[i + 1]
@@ -30,6 +34,7 @@ if '--ref' in args:
     ref = json.load(open(args[i + 1] + '/springcheck.json'))['dumps']
     del args[i:i + 2]
 g = Glb(args[0])
+PARTS += tuple(m for m in ('A47 front hair',) if g.mesh(m))
 faces, piece = {}, {}
 for m in SURF + PARTS:
     p = g.mesh(m)['primitives'][0]
@@ -40,14 +45,33 @@ for m in SURF + PARTS:
         piece[m] = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
 
 
+def between(P, T):
+    """is there surface T on both sides of the points P, along x and along z?"""
+    out = np.ones(len(P), bool)
+    for u, w in ((0, 2), (2, 0)):
+        a, b, c = (T[:, i][:, [u, 1]] for i in range(3))
+        e, f = b - a, c - a
+        det = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+        ok = np.abs(det) > 1e-14
+        a, e, f, det, z = a[ok], e[ok], f[ok], det[ok], T[ok][:, :, w]
+        for i in np.nonzero(out)[0]:
+            q = P[i, [u, 1]] - a
+            s, t = (q[:, 0] * f[:, 1] - q[:, 1] * f[:, 0]) / det, (e[:, 0] * q[:, 1] - e[:, 1] * q[:, 0]) / det
+            hit = (s >= 0) & (t >= 0) & (s + t <= 1)
+            d = (z[:, 0] + s * (z[:, 1] - z[:, 0]) + t * (z[:, 2] - z[:, 0]))[hit] - P[i, w]
+            out[i] = (d > 0).any() and (d < 0).any()
+    return out
+
+
 def depths(dump):
     """signed depth under the nearest surface point, per part vertex"""
-    C, N = [], []
+    C, N, tris = [], [], []
     for m in SURF:
         P = np.reshape(dump[m], (-1, 3))
         T = P[faces[m]]
         n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
         ok = np.linalg.norm(n, axis=1) > 1e-12
+        tris.append(T[ok])
         C.append(T[ok].mean(1))
         N.append(n[ok] / np.linalg.norm(n[ok], axis=1)[:, None])
     C, N = np.vstack(C), np.vstack(N)
@@ -57,6 +81,9 @@ def depths(dump):
         d, i = tree.query(P, k=5)
         s = np.median(((P[:, None] - C[i]) * N[i]).sum(2), 1)  # five faces vote: single normals are noisy
         out[m] = np.where(d[:, 0] < 0.03, -s, 0) * 801
+        if inside_too:
+            k = np.nonzero(out[m] > 1)[0]
+            out[m][k[~between(P[k], np.vstack(tris))]] = 0
     return out
 
 
