@@ -1697,3 +1697,28 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A62-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A61="$WORK/game_moves_a61" A62="$WORK/game_moves_a62"
 fi
+
+# 61. A63: clean painted strands for the front hair and the tails (hairpaint.py); hairstat.py compares them with the drawing.
+$PY $HERE/hairpaint.py "$WORK/Kurumi-A62-Waist.glb" "$WORK/Kurumi-A63-Hair.glb"
+a32 A63-Hair
+turned A63-Hair
+for m in A62-Waist A63-Hair; do node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/hair_${m%%-*}" "$SB" $HERE/spring_hair.json & done; wait
+$PY $HERE/hairstat.py "$REF" $HERE/spring_hair.json A62="$WORK/hair_A62" A63="$WORK/hair_A63"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A63-Hair.glb" "$WORK/turn_A63-Hair" "$SB" $HERE/spring_turn.json
+eval34 "$WORK/eval_a63.json" A62="$WORK/turned_A62-Waist" A63="$WORK/turned_A63-Hair" --camera
+$PY $HERE/skincheck.py A63="$WORK/turn_A63-Hair" --max 50 --box 0,0,640,500
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A63-Reference.jpg" $HERE/spring_hair.json "頭髮和參考圖比較" \
+  "同一個取景範圍；髮絲改成沿髮束方向畫，底色的明暗仍取自參考圖" "f=front,t=front,b=back" A62="$WORK/hair_A62" A63="$WORK/hair_A63"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A63-Turn.jpg" grid "頭髮轉一圈" "A62＝投影的斑塊，髮束根部穿出瀏海；A63＝乾淨的髮絲" \
+  "L0=正面,L45=45°,L90=側面,L135=135°,L225=右後 45°,L315=右 45°" A62="$WORK/hair_A62" A63="$WORK/hair_A63"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/hairpaint.py "$WORK/a62_grip.glb" "$WORK/a63_grip.glb"
+  $PY $HERE/gamebuild.py "$WORK/a63_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a63_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a63_full.glb" "$WORK/a63"        # game.glb = Kurumi-A63-Game.glb
+  T=$WORK/a63/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a63_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 62 63; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A63-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A62="$WORK/game_moves_a62" A63="$WORK/game_moves_a63"
+fi
