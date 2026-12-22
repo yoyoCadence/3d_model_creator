@@ -22,8 +22,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from glbedit import Glb
@@ -108,11 +106,7 @@ pieces = {}
 def piece(mesh, ks):
     """vertex mask of loose pieces of a mesh"""
     if mesh not in pieces:
-        p = g.mesh(mesh)['primitives'][0]
-        n = d['accessors'][p['attributes']['POSITION']]['count']
-        F = np.array(g.view(p['indices'])).reshape(-1, 3).astype(int)
-        E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
-        pieces[mesh] = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
+        pieces[mesh] = g.pieces(mesh)
     return np.isin(pieces[mesh], ks)
 
 
@@ -130,13 +124,7 @@ def line(hp):
     add['TEXCOORD_0'][:] = old['TEXCOORD_0'][np.where(gone)[0][0]]  # the dark spot of the texture
     where = np.zeros(n, int)
     where[pick] = np.arange(len(pick)) + n
-    keep = np.r_[np.where(~gone)[0], np.arange(n, n + len(pick))]
-    new_at = np.full(n + len(pick), -1)
-    new_at[keep] = np.arange(len(keep))
-    F = new_at[np.vstack([F[~gone[F[:, 0]]], where[F[s[F[:, 0]]]][:, ::-1]])]
-    for k, v in old.items():
-        p['attributes'][k] = g.add(np.concatenate([v, add[k]])[keep], 34962, k == 'POSITION')
-    p['indices'] = g.add(F.astype('<u4').ravel(), 34963)
+    g.grow(hp['mesh'], gone, add, where[F[s[F[:, 0]]]][:, ::-1])
     del pieces[hp['mesh']]
 
 
@@ -216,7 +204,8 @@ for ch in spec['chains']:
 
 for hp in spec.get('hoops', []):
     # a skirt: chains side by side round the axis, each vertex between the two next to it and between two bones of each
-    line(hp)
+    if 'lining' in hp:
+        line(hp)
     prim = g.mesh(hp['mesh'])['primitives'][0]['attributes']
     P = np.array(g.view(prim['POSITION']), float)
     n, (top, low) = hp['bones'], hp['height']
@@ -237,7 +226,7 @@ for hp in spec.get('hoops', []):
         chains.append(hang(dict(hp, name=f"{hp['name']}{k}"), np.array(C) + bind[:3, 3]))
     J, W = g.view(prim['JOINTS_0'], g.buf), g.view(prim['WEIGHTS_0'], g.buf)
     lid, inner = hp['lid']
-    skip = piece(hp['mesh'], [lid]) & (np.linalg.norm((P - c)[:, [0, 2]], axis=1) < inner)
+    skip = piece(hp['mesh'], hp.get('skip', [])) | piece(hp['mesh'], [lid]) & (np.linalg.norm((P - c)[:, [0, 2]], axis=1) < inner)
     s, f = np.clip((top - P[:, 1]) / (top - low) * n, 0, n), np.interp(ang(P) % (2 * np.pi), np.r_[turns, 2 * np.pi], np.arange(m + 1.0))
     for v in np.where(~skip & (s > 0))[0]:
         h = min(s[v] / 0.5, 1.0)
