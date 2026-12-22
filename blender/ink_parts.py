@@ -31,11 +31,11 @@ class Head:
                       egg(s(0, -0.150, 0.170), (r(0.270), r(0.255 - 0.02 * m), r(0.25))),
                       egg(s(0, -0.075, -0.03), (r(0.285 + 0.01 * m), r(0.315), r(0.37))))
         jaw = blend(r(0.09),
-                    mirrored(cone(s(0.185 + 0.03 * m, 0.02, -0.25 - 0.03 * m), s(0.035 + 0.03 * m, -0.29, -0.437), r(0.085), r(0.052 + 0.01 * m))),
+                    mirrored(cone(s(0.185 + 0.010 * m, 0.02, -0.25 - 0.02 * m), s(0.035 + 0.008 * m, -0.29, -0.437 + 0.022 * m), r(0.085), r(0.052 + 0.01 * m))),
                     mirrored(egg(s(0.15, -0.20, -0.165), (r(0.125), r(0.125), r(0.15)))),
                     mirrored(egg(s(0.100, -0.215, -0.290), (r(0.105), r(0.115), r(0.13)))),
                     egg(s(0, -0.26, -0.29), (r(0.14), r(0.10), r(0.14))),
-                    egg(s(0, -0.294, -0.408), (r(0.068 + 0.025 * m), r(0.062), r(0.062))))
+                    egg(s(0, -0.294, -0.408 - 0.012 * m), (r(0.068 + 0.030 * m), r(0.062), r(0.062 + 0.004 * m))))
         nose = blend(r(0.03),
                      tube([(*s(0, -0.362, 0.05), r(0.022)), (*s(0, -0.392, -0.06), r(0.021)), (*s(0, -0.437, -0.158), r(0.027))]),
                      mirrored(egg(s(0.030, -0.398, -0.172), (r(0.024), r(0.040), r(0.021)))),
@@ -74,7 +74,7 @@ class Head:
         P = sdf.points(obj)
         up = np.clip((P - self.neck_base) @ (self.neck_top - self.neck_base) / ((self.neck_top - self.neck_base) @ (self.neck_top - self.neck_base)), -1, 2)
         front = step(-P[:, 1], -c[1] - 0.05 * h, -c[1] + 0.22 * h)
-        jaw = step(P[:, 2], c[2] - (0.50 + 0.0 * front) * h, c[2] - (0.30 + 0.14 * front) * h)
+        jaw = step(P[:, 2], c[2] - (0.50 + 0.08 * front) * h, c[2] - (0.30 + 0.18 * front) * h)        # (all of the chin, its underside too, turns with the head)
         head = np.maximum(jaw, step(up, 0.55, 1.05))
         chest = 1 - step(up, -0.25, 0.35)
         sdf.skin(obj, {"head": head, "neck": (1 - head) * (1 - chest), "chest": (1 - head) * chest})
@@ -225,12 +225,23 @@ def ear(head, sx, mat):
 
 
 # ---- jacket with wide sleeves -----------------------------------------------------------------------------------------------
+def skin_points(obj):
+    """Where the vertices of a cloth take their weights from: those of its inner wall from their twin on the outer one, so
+    that the two never pass through each other however far the cloth swings."""
+    P = sdf.points(obj)
+    n = obj.get("wall", 0)
+    if n and len(P) >= 2 * n:
+        P[n:2 * n] = P[:n]
+    return P
+
+
 class Jacket:
     """Upper garment: chest, sloping shoulders and wide sleeves as one surface, whatever pose the rig's arms rest in.
 
     J: the rig's joints. body: field of the torso under the cloth. sleeve: dict(r=(shoulder, elbow, wrist), past: how far
     the cuff reaches beyond the wrist, drop: length of the hanging cuff, back: the same at the elbow (part of drop),
-    start: where on the upper arm the bag begins (0..1), thick: half its thickness at the arm)."""
+    start: where on the upper arm the bag begins (0..1), thick: half its thickness at the arm, hang: how far below the
+    forearm the cloth passes from the arm to its own bones)."""
 
     def __init__(self, J, body, sleeve):
         self.J, self.S, self.arms, self.body = J, sleeve, {}, body
@@ -308,6 +319,7 @@ class Jacket:
         bc.solidify(obj, wall, rim_mat_offset=1)
         obj.data.materials.append(rim)
         obj.modifiers["solid"].offset = -1
+        obj["wall"] = len(obj.data.vertices)
         bc.apply_modifiers(obj)
         bc.shade(obj, True, 60)
         obj["cloth"] = True
@@ -345,7 +357,7 @@ class Jacket:
             if hasattr(self, "chain_names"):             # what hangs below the forearm goes to the chains
                 along = (P - el) @ H / max((cuff - el) @ H, 1e-6)
                 depth = el[2] + np.clip(along, -0.3, 1.2) * (cuff[2] - el[2]) - P[:, 2]
-                hang = step(depth, 0.035, 0.095) * step((P - el) @ H, -0.09, -0.02) * on_arm
+                hang = step(depth, *self.S.get("hang", (0.035, 0.095))) * step((P - el) @ H, -0.09, -0.02) * on_arm
                 across = step(along, 0.38, 0.95)
                 for name, share in zip(self.chain_names[s], (across, 1 - across)):
                     pts = bc.SPRINGS[name]["pts"]

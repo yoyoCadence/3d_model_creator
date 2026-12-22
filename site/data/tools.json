@@ -750,7 +750,7 @@
       "shading": "ink",
       "pipeline": [
         "水墨色票建模（宣紙白／淡墨／濃墨＋一點朱紅）",
-        "墨白：交領長袍、垂墜廣袖、高馬尾＋白髮帶、斗笠、劍＋紅穗",
+        "墨白：和青蓮同一套距離場工具重做：長身窄腰、染墨廣袖、開襟外袍（墨竹＋朱印）＋內袍、寬腰帶與玉佩、銀冠玉簪＋高馬尾、右手長劍、左手劍鞘",
         "青蓮：距離場一體成形的頭頸與上衣廣袖、有手指的手；雙層褶裙（染墨下擺＋墨荷）、紅腰帶、披帛、半束髮＋玉簪＋蓮花步搖、花鈿",
         "油紙傘：傘面用程式畫的紅梅、16 傘骨＋撐骨、紅傘緣；手持紅蓮（兩層花瓣）",
         "即時水墨 shader：亮度→三階墨色、保留朱紅、宣紙紋理",
@@ -766,7 +766,7 @@
       },
       "pros": [
         "獨特的非寫實（NPR）水墨風：同一模型切 PBR／水墨都成立",
-        "廣袖、襦裙褶皺、披帛、油紙傘等全部程序化（墨白 68／青蓮 186 零件）",
+        "廣袖、襦裙褶皺、披帛、油紙傘等全部程序化，沒有任何外部素材",
         "只用朱紅（腰帶、蓮花、傘緣、花鈿）當視覺焦點，符合水墨構圖"
       ],
       "cons": [
@@ -776,9 +776,9 @@
       "models": {
         "mobai": {
           "glb": "assets/models/ink/mobai.glb",
-          "seconds": 47.0,
-          "triangles": 59188,
-          "texture": "2048 BaseColor/ORM/Emissive（水墨色票）",
+          "seconds": 84.6,
+          "triangles": 84174,
+          "texture": "2048 BaseColor/ORM（平塗＋墨竹、朱印）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
           "shading": "ink",
           "renders": {
@@ -791,9 +791,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/mobai_lod1.glb",
-              "triangles": 14937,
+              "triangles": 20355,
               "texture": 1024,
-              "bytes": 2245212,
+              "bytes": 2899968,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -805,9 +805,9 @@
             },
             {
               "glb": "assets/models/ink/mobai_lod2.glb",
-              "triangles": 5945,
+              "triangles": 10974,
               "texture": 512,
-              "bytes": 1552144,
+              "bytes": 2165316,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -844,7 +844,7 @@
               "glb": "assets/models/ink/qinglian_lod1.glb",
               "triangles": 20481,
               "texture": 1024,
-              "bytes": 3085800,
+              "bytes": 3085664,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -858,7 +858,7 @@
               "glb": "assets/models/ink/qinglian_lod2.glb",
               "triangles": 12893,
               "texture": 512,
-              "bytes": 2432864,
+              "bytes": 2432612,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

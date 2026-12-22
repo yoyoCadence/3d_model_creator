@@ -4,10 +4,9 @@ Modelled in an ink palette (paper white, wash greys, ink black, one red accent) 
 the full look comes from the real-time ink shader (site/js/viewer.js, setShading('ink')): luminance ->
 three ink tones, red accents preserved, paper grain, thick brush outlines on a paper background.
 
-Details: topknot + jade hairpin, long high ponytail with white ribbons, framing locks, ink-stroke face
-(sharp rising brows, almond eyes), cross-collar robe, wide sleeves drooping under gravity, long robe with a
-front slit and folds, black sash with long tails and a red seal, cloth boots, bamboo hat slung on the back,
-jian (straight sword) with red tassel, scabbard, long flowing scarf. Idle + Slash clips, Blink morph.
+Both heroes (Mo Bai and Qing Lian 青蓮, the lady with the umbrella) are built from the same organic parts: ink_parts.py
+(head, jacket with wide sleeves, pleated skirts, hands, locks of hair, on the distance fields of sdf.py) and pictures
+painted by ink_brush.py (bamboo and a seal on his robe, lotus on her skirt, plum on the umbrella).
 
 Usage: blender -b --factory-startup -P blender/build_ink.py -- --char mobai --out assets/models/ink/mobai.glb
 """
@@ -27,18 +26,11 @@ import build_character as bc  # noqa: E402
 import build_chibi  # noqa: E402,F401
 import ink_brush  # noqa: E402
 import ink_parts as ip  # noqa: E402
-from build_anime import anime_head, face_y, hair_cap, ribbon, strand  # noqa: E402
-from build_character import (build_body, cyl_between, ellipsoid, idle_keys, key_loc, key_rot, make_mat,  # noqa: E402
-                             mirror_joints, rounded_box, set_mat, shade, solidify, subsurf, tag_blink, torus)
+from build_anime import strand  # noqa: E402
+from build_character import (build_body, cyl_between, ellipsoid, key_loc, key_rot, make_mat,  # noqa: E402
+                             mirror_joints, rounded_box, set_mat, shade, solidify, torus)
 
 bc.STYLE.update(gradient=(0.95, 1.03), ao_in_albedo=0.25, normal_map=False, coat=0.0)
-
-
-def cone_point(a, z, z_top, z_bot, r_top, r_bot, folds=9, amp=0.016, yscale=0.85, off=0.0):
-    """The point of a robe_cone's cloth at angle a and height z, `off` outside it (ribbons lying on a skirt)."""
-    k = min(1.0, max(0.0, (z_top - z) / (z_top - z_bot)))
-    r = (r_top + (r_bot - r_top) * k) * (1 + amp * 6 * math.sin(a * folds + 0.7) * k ** 1.5) + off
-    return Vector((r * math.cos(a), r * math.sin(a) * yscale, z))
 
 
 def smooth_path(pts, n):
@@ -64,282 +56,410 @@ def smooth_path(pts, n):
     return res
 
 
-def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, amp=0.016, seg=64, yscale=0.85, slit_deg=None, fold_z=None, hidden=None):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=seg, radius1=r_bot, radius2=r_top, depth=z_top - z_bot)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, (z_top + z_bot) / 2))
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=6)
-    if slit:  # (half width, y sign) open slit down the front/back
-        hw, ys = slit
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) < hw and
-                                   f.calc_center_median().y * ys > 0 and f.calc_center_median().z < z_top - 0.12], context="FACES")
-    def off(f):  # degrees from the front
-        c = f.calc_center_median()
-        return abs(math.degrees(math.atan2(c.x, -c.y)))
-    if hidden:  # (degrees from the front, height): beyond and above these another layer covers it - no cloth to poke through
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if off(f) > hidden[0] and f.calc_center_median().z > hidden[1]], context="FACES")
-    if slit_deg:  # front opening along the cone's own columns: straight edges (the test above leaves steps)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if off(f) < slit_deg and f.calc_center_median().z < z_top - 0.12], context="FACES")
-    for v in bm.verts:
-        a = math.atan2(v.co.y, v.co.x)
-        k = min(1.0, max(0.0, (z_top - v.co.z) / (z_top - (z_bot if fold_z is None else fold_z))))  # (fold_z: a shorter layer over a longer one)
-        r = 1 + amp * 6 * math.sin(a * folds + 0.7) * k ** 1.5  # deepening folds toward the hem
-        v.co.x *= r
-        v.co.y *= r * yscale
-        v.co.z += 0.01 * math.cos(a * folds) * k ** 2
-    obj = bc.mesh_from_bmesh(name, bm)
-    set_mat(obj, mat, [rim])
-    solidify(obj, 0.008, rim_mat_offset=1)
-    subsurf(obj, 1)
-    bc.apply_modifiers(obj)
-    shade(obj, True, 180)
-    return obj
+# ----------------------------------------------------------------------------------------
+# 墨白 Mo Bai - wandering swordsman
+# ----------------------------------------------------------------------------------------
+
+# long, level eyes under straight brows that rise to the temple
+MOBAI_EYES = dict(x=0.156, z=-0.020, w=0.094, up=0.034, low=0.019, tilt=0.028, gaze=-0.004, iris=0.041, lash=0.017, wing=0.022,
+                  brow=[(0.055, 0.070), (0.110, 0.087), (0.180, 0.110), (0.250, 0.122), (0.305, 0.108)], brow_w=[0.013, 0.023, 0.024, 0.015, 0.003])
 
 
-def wide_sleeve(name, sh, wr, mat, rim, r1=0.065, r2=0.17, droop=0.16):
-    sh, wr = Vector(sh), Vector(wr)
-    d = (wr - sh)
-    end = wr + d.normalized() * 0.08
-    obj = cyl_between(name, sh.lerp(wr, 0.15), end, r1, r2, mat, 32, cap=False)
-    axis = (end - sh).normalized()
-    L = (end - sh).length
-    for v in obj.data.vertices:  # the underside of a wide sleeve hangs down
-        t = max(0.0, (v.co - sh).dot(axis) / L)
-        foot = sh + axis * (v.co - sh).dot(axis)
-        below = (v.co - foot).z < 0
-        if below:
-            v.co.z -= droop * t ** 2
-    bm = bmesh.new(); bm.from_mesh(obj.data)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1)
-    bm.to_mesh(obj.data); bm.free()
-    obj.data.materials.append(rim)
-    solidify(obj, 0.007, rim_mat_offset=1)
-    subsurf(obj, 1)
-    bc.apply_modifiers(obj)
-    shade(obj, True, 180)
-    return obj
+def mobai_mats(H=1.85):
+    m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **k)                      # noqa: E731
+    return dict(
+        skin=m("skin", "#EBD3BD", 0.6, noise=0.015), white=m("white", "#F4F1EA", 0.75, noise=0.04, noise_scale=8), coat=m("coat", "#F1EDE4", 0.75, noise=0.04, noise_scale=8),
+        grey=m("grey", "#D6D1C8", 0.75, noise=0.05, noise_scale=8), wash=m("wash", "#8F8B84", 0.7, noise=0.05), dark=m("dark", "#2A2A2C", 0.6, noise=0.04),
+        ink=m("ink", "#141416", 0.5, noise=0.03), sheen=m("sheen", "#6C6A67", 0.5, noise=0.05), red=m("red", "#B8322A", 0.5, noise=0.03), jade=m("jade", "#7FB59A", 0.25, noise=0.03),
+        steel=m("steel", "#D4DAE0", 0.25, metal=0.9, noise=0.03, edge=0.3), silver=m("silver", "#C9CDD2", 0.3, metal=0.8, noise=0.03, edge=0.3),
+        bronze=m("bronze", "#8A6A3A", 0.4, metal=0.8, noise=0.05, edge=0.25),
+        lip=m("lip", "#B0746A", 0.5, noise=0.0), lip_dark=m("lip_dark", "#63382F", 0.5, noise=0.0), eye_white=m("eye_white", "#F4F0E8", 0.4, noise=0.0),
+        iris=m("iris", "#2E2523", 0.3, noise=0.0), fold=m("fold", "#8A6E62", 0.7, noise=0.0))
 
 
-def comb_from_parting(hc, hr, sx, n=6, width=0.013, start=56.0, low=24.0):
-    """Hair combed from the centre parting round the temple to behind the ear, lying on the head: n strands a side."""
-    out = []
-    for k in range(n):
-        path = []
-        for t in range(9):
-            u = t / 8
-            az = math.radians(3 + 99 * u ** 0.9) * sx                        # from the front towards the side
-            el = math.radians(start + 5.5 * k - (start + low - 8 * k) * u ** 1.7)         # and down
-            s = 1.10 + 0.012 * math.sin(math.pi * u)
-            p = hc + Vector((hr[0] * s * math.sin(az) * math.cos(el), -hr[1] * s * math.cos(az) * math.cos(el), hr[2] * s * math.sin(el)))
-            path.append((*p, width * (1 - 0.6 * u ** 3)))
-        out.append(path)
+def mobai_rig():
+    """At rest both arms are bent, forearms forward and down, so that the sleeves' bags hang free of them."""
+    return mirror_joints({
+        "hips": (0, 0, 0.98), "spine": (0, 0, 1.12), "chest": (0, 0, 1.3),
+        "neck": (0, 0.004, 1.475), "head": (0, 0, 1.52), "head_top": (0, 0, 1.8),
+        "shoulder.L": (0.170, 0, 1.425), "elbow.L": (0.312, 0.028, 1.184),
+        "wrist.L": (0.394, -0.128, 1.002), "hand_end.L": (0.418, -0.182, 0.944),
+        "hip.L": (0.09, 0, 0.93), "knee.L": (0.1, -0.015, 0.52),
+        "ankle.L": (0.105, 0.015, 0.09), "toe.L": (0.105, -0.12, 0.03),
+    })
+
+
+def mobai_body():
+    """The figure under the robe: a long flat trunk, square shoulders."""
+    return ip.blend(0.05, ip.egg((0, 0.006, 1.285), (0.142, 0.094, 0.180)), ip.egg((0, 0.002, 1.090), (0.126, 0.090, 0.150)), ip.mirrored(ip.egg((0.062, -0.046, 1.340), (0.066, 0.046, 0.058))),
+                    ip.mirrored(ip.tube([(0.030, 0.020, 1.466, 0.034), (0.085, 0.014, 1.448, 0.038), (0.150, 0.004, 1.420, 0.045)])))
+
+
+def mobai_head(M):
+    head = ip.Head((0, -0.006, 1.632), 0.243, (0, 0.018, 1.440), 0.043, fem=0.0, chest=ip.grow(mobai_body(), -0.007))
+    parts = [(head.skin(M["skin"], 1.345, 5.0, tris=7600), "skinned")]
+    parts += ip.eyes(head, M, MOBAI_EYES)
+    parts += ip.lips(head, M["lip"], M["lip_dark"], w=0.068, up=0.011, low=0.015)
+    parts += [ip.ear(head, sx, M["skin"]) for sx in (-1, 1)]
+    return head, parts
+
+
+def mobai_jacket(J, M):
+    """White robe top with wide sleeves dyed black toward the hem, a black collar crossed left over right over a white one."""
+    jacket = ip.Jacket(J, mobai_body(), dict(r=(0.047, 0.050, 0.046), past=0.026, drop=0.34, back=0.70, start=0.60, thick=0.034, hang=(0.030, 0.150)))
+
+    def neck(P):
+        v = (np.abs(P[:, 0]) < np.interp(P[:, 2], [1.352, 1.376, 1.440, 1.462], [0.0, 0.012, 0.052, 0.060])) & (P[:, 1] < -0.03) & (P[:, 2] > 1.352)
+        return v | ((np.hypot(P[:, 0] / 0.060, (P[:, 1] - 0.000) / 0.074) < 1) & (P[:, 2] > 1.40))
+    jacket.chains()
+    top = jacket.build("jacket", M["white"], M["wash"], 1.045, neck, step_mm=9.0, tris=7000)
+    Q = ip.sdf.points(top)
+    deep = np.zeros(len(Q))
+    for a in jacket.arms.values():                       # the sleeves stood in ink up to the forearm
+        on = ip.step(a["sx"] * Q[:, 0], 0.19, 0.24)
+        deep = np.maximum(deep, on * ip.step(a["cuff"].z - Q[:, 2], 0.03, 0.30))
+    ip.wash(top, deep)
+    half = [(0.054, -0.062, 1.440), (0.062, 0.0, 1.462), (0.043, 0.058, 1.472), (0.0, 0.072, 1.475)]
+    ring = half + [(-x, y, z) for x, y, z in half[-2::-1]]
+    path = smooth_path([(-0.004, -0.13, 1.360), (-0.016, -0.13, 1.380)] + ring[::-1] + [(0.012, -0.13, 1.378), (-0.030, -0.13, 1.300), (-0.074, -0.13, 1.200), (-0.098, -0.12, 1.120)], 72)
+    lift = np.interp(np.linspace(0, 1, 73), [0, 0.12, 0.5, 1], [0.0005, 0.002, 0.003, 0.0045])
+    collar = [ip.band("collar", jacket.field, path, 0.034, M["dark"], lift=lift, thick=0.004),
+              ip.band("collar_red", jacket.field, [p + Vector((0, 0, 0.026)) if p.z < 1.43 else p + Vector((0, 0, 0.016)) for p in path[5:]], 0.013, M["red"], lift=lift[5:] - 0.0012, thick=0.002, across=2)]
+    out = [(top, "skinned")] + [(o, "skinned") for o in collar]
+    for o, _ in out:
+        P = ip.skin_points(o)
+        W = jacket.weights(P, low=(1.26, 1.15))
+        k = ip.step(-P[:, 2], -1.12, -1.05)
+        W["hips"], W["spine"] = W["spine"] * k, W["spine"] * (1 - k)
+        ip.sdf.skin(o, W)
+    return jacket, out
+
+
+SWORD_R, SWORD_DIR = Vector((-0.424, -0.180, 0.943)), Vector((-0.20, -0.84, -0.50))                                  # grip, and the way the blade points
+SHEATH_L, SHEATH_DIR = Vector((0.424, -0.180, 0.943)), Vector((0.16, 0.86, -0.49))                                   # where the left hand holds the scabbard, toward its tip
+
+
+def mobai_hands(J, M):
+    return [(ip.fist("hand.R", J["wrist.R"], SWORD_R, SWORD_DIR, -1, M["skin"], r=0.014, size=1.12), "hand.R"),
+            (ip.fist("hand.L", J["wrist.L"], SHEATH_L, -SHEATH_DIR, 1, M["skin"], r=0.017, size=1.12), "hand.L")]
+
+
+def turned(objs, at, d, hint=(0, 0, 1)):
+    """Parts modelled along +Z at the origin, put at `at` with their Z along d."""
+    m = Matrix.Translation(Vector(at)) @ _frame(d, hint).to_matrix().to_4x4()
+    for o in objs:
+        o.data.transform(m)
+    return objs
+
+
+def jian(M, blade=0.78):
+    """A straight sword along +Z, the hand at the origin: flat grip bound in cord, winged guard, a blade with a ridge, a red tassel."""
+    grip = ip.sdf.mesh("grip", lambda P: ip.egg((0, 0, 0), (0.0150, 0.0115, 9.0))(P) * 1.0 + 0.0009 * np.sin(P[:, 2] / 0.0021), (-0.022, -0.018, -0.078), (0.022, 0.018, 0.062), 0.0028, M["ink"], rounds=2, tris=1200)
+    guard = ip.sdf.mesh("guard", ip.blend(0.008, ip.egg((0, 0, 0.068), (0.026, 0.017, 0.013)), ip.mirrored(ip.cone((0.012, 0, 0.066), (0.050, 0, 0.082), 0.011, 0.006))), (-0.07, -0.03, 0.04), (0.07, 0.03, 0.11), 0.0035, M["silver"], tris=700)
+    pommel = ip.sdf.mesh("pommel", ip.blend(0.006, ip.egg((0, 0, -0.086), (0.021, 0.014, 0.012)), ip.egg((0, 0, -0.072), (0.013, 0.011, 0.010))), (-0.03, -0.03, -0.11), (0.03, 0.03, -0.05), 0.0035, M["silver"], tris=400)
+    rows = []
+    for k in range(13):                                  # diamond section, narrowing evenly, a point like a leaf
+        u = k / 12
+        z = 0.076 + blade * u
+        w = 0.0175 * (1 - 0.28 * u) * (1.0 if u < 0.92 else max(0.02, (1 - u) / 0.08) ** 0.6)
+        h = 0.0042 * (1 - 0.35 * u) * (1.0 if u < 0.95 else 0.45)
+        rows.append([(w, 0, z), (0, h, z), (-w, 0, z), (0, -h, z)])
+    steel = ip.grid_mesh("blade", rows, M["steel"], closed=True)
+    shade(steel, True, 20)
+    cord = strand("tassel_cord", [(0, 0, -0.094, 0.0028), (0.003, 0.004, -0.112, 0.0028), (0.006, 0.012, -0.124, 0.0028)], M["red"])
+    return [grip, guard, pommel, steel, cord]
+
+
+def scabbard(M, ln=0.80):
+    """Along +Z from its mouth at z = -0.05: black lacquer, silver bands."""
+    body = ip.sdf.mesh("scabbard", lambda P: np.maximum(ip.egg((0, 0, 0), (0.0215, 0.0130, 60.0))(P), np.abs(P[:, 2] - (ln / 2 - 0.05)) - ln / 2), (-0.03, -0.02, -0.07), (0.03, 0.02, ln), 0.006, M["ink"], rounds=2, tris=700)
+    out = [body]
+    for i, (z, w, g) in enumerate(((-0.044, 0.016, 1.10), (0.085, 0.010, 1.10), (0.27, 0.010, 1.10), (ln - 0.075, 0.034, 1.12))):
+        out.append(ip.sdf.mesh(f"scab_band{i}", lambda P, z=z, w=w, g=g: np.maximum(ip.egg((0, 0, 0), (0.0215 * g, 0.0130 * g + 0.0006, 60.0))(P), np.abs(P[:, 2] - z) - w / 2),
+                               (-0.03, -0.022, z - w / 2 - 0.008), (0.03, 0.022, z + w / 2 + 0.008), 0.004, M["silver"], rounds=2, tris=260))
     return out
+
+
+def mobai_hair(head, jacket, skirt, M):
+    """Everything combed up into a silver crown on the crown of the head, a long ponytail and two ribbons falling from it."""
+    h, c = head.h, Vector(head.c)
+    H = np.array(c)
+    scalp = ip.grow(head.face, 0.0075)
+    apex = np.array([0, 0.170, 0.500])                   # where it is all tied (fractions of h)
+
+    def grooved(P):
+        q = P - (H + apex * h)
+        return scalp(P) - 0.0012 * np.sin(np.arctan2(q[:, 0], q[:, 1]) * 40) * ip.step(np.linalg.norm(q, axis=1), 0.04, 0.09)
+    hx, hz = [0, 0.09, 0.17, 0.235, 0.285, 0.33, 0.36], [0.330, 0.338, 0.318, 0.215, 0.110, 0.030, -0.03]                    # a man's hairline: higher at the temples
+
+    def hairline(P):
+        x, y, z = np.abs(P[:, 0] - c.x) / h, (P[:, 1] - c.y) / h, (P[:, 2] - c.z) / h
+        ear = np.interp(y, [-0.13, -0.10, -0.03, 0.005, 0.05, 0.14, 0.19], [0.20, -0.10, -0.13, 0.02, 0.055, 0.045, -0.235])                    # sideburns, round the ear, down the nape
+        return np.where(y < -0.115, z > np.interp(x, hx, hz), z > ear)
+    cap = ip.sdf.mesh("hair_cap", grooved, c - Vector((0.45, 0.5, 0.4)) * h, c + Vector((0.45, 0.55, 0.6)) * h, 0.0045, M["ink"], keep=hairline, tris=3200)
+    parts = [(cap, "head")]
+    rng = np.random.default_rng(4)
+    # locks from the hairline all round, up over the skull to the tie
+    starts = [(0.030, -0.365, 0.322), (0.105, -0.350, 0.328), (0.185, -0.315, 0.290), (0.245, -0.255, 0.195), (0.292, -0.170, 0.095), (0.318, -0.062, -0.075), (0.338, 0.075, 0.066),
+              (0.322, 0.205, -0.060), (0.270, 0.310, -0.120), (0.185, 0.385, -0.150), (0.090, 0.425, -0.185)]
+    for sx in (-1, 1):
+        for k, s0 in enumerate(starts):
+            s0 = np.array(s0)
+            mid = s0 * 0.45 + apex * 0.55 + np.array([0.10 * s0[0] / 0.33, 0.06 * np.sign(s0[1] - 0.05), 0.10])
+            near = s0 * 0.12 + apex * 0.88
+            P = on_head(scalp, head, np.array([s0, s0 * 0.75 + mid * 0.25, mid, near, apex + (0, 0, 0.01)]) * (sx, 1, 1), 0.0014 + 0.0013 * (k % 2), 16)
+            n = ip.sdf.normals(scalp, P)
+            w = 0.027 if k < 8 else 0.030
+            parts.append((ip.clump(f"comb{sx}{k}", P, n, [(0.72 if k < 4 else 0.30) * w, 0.95 * w, w, 0.9 * w, 0.6 * w, 0.35 * w], [0.0006, 0.0045, 0.0072, 0.0072, 0.006, 0.004], M["ink"], across=4), "head"))
+            if k in (1, 3, 5, 8):
+                Q = on_head(scalp, head, np.array([s0 * 0.8 + mid * 0.2, mid, near]) * (sx, 1, 1) + (0.012 * sx, 0, 0), 0.0082, 10)[1:-2]
+                parts.append((ip.clump(f"sheen{sx}{k}", Q, ip.sdf.normals(scalp, Q), [0.0, 0.0028, 0.0034, 0.0], 0.0013, M["sheen"], across=2), "head"))
+    # loose locks before the ears, down to the collarbones, and a wisp over the brow
+    cloth = lambda P: np.minimum(jacket.field(P), skirt.field(P))                    # noqa: E731
+    for sx, s in ((-1, "R"), (1, "L")):
+        top = on_head(scalp, head, np.array([(0.170, -0.330, 0.330), (0.262, -0.262, 0.205), (0.318, -0.190, 0.050), (0.322, -0.185, -0.110)]) * (sx, 1, 1), 0.005, 12)
+        for k, (dx, end, w) in enumerate(((0.0, 1.335, 0.0165), (0.012, 1.400, 0.0085))):
+            hang = np.array([(0.079, -0.056, 1.540), (0.078 + dx, -0.074, 1.480), (0.082 + dx, -0.104, 0.5 * (1.48 + end)), (0.080 + dx, -0.122, end)]) * (sx, 1, 1)
+            P = ip.push_out(cloth, ip.smooth(np.concatenate([top[: -1 - k], hang]), 26), 0.010 + 0.003 * k)
+            P = ip.smooth(P[::3], 24)
+            n = np.array([(0.6 * sx, -1, 0.0)] * len(P)) * 0.6 + 0.4 * np.clip(ip.sdf.normals(scalp, P), -1, 1)
+            if k == 0:
+                bc.spring(f"lock{s}", ip.smooth(P[P[:, 2] < c.z - 0.10 * h], 4), "head")
+            parts.append((ip.clump(f"lock{s}{k}", P, n, [0.004, 0.55 * w, w, w, 0.85 * w, 0.5 * w, 0.0], [0.003, 0.0055, 0.007, 0.0065, 0.005, 0.0], M["ink"], across=4), f"spring:lock{s}"))
+    wisp = on_head(scalp, head, np.array([(0.075, -0.360, 0.345), (0.120, -0.395, 0.260), (0.142, -0.420, 0.150), (0.120, -0.440, 0.060)]), 0.007, 12)
+    parts.append((ip.clump("wisp", wisp, np.array([(0.2, -1, 0)] * len(wisp)), [0.003, 0.007, 0.0065, 0.0], [0.002, 0.004, 0.0035, 0.0], M["ink"], across=4), "head"))
+
+    # the crown: a silver cuff round the knot with a leaf in front, a jade pin through it
+    A = H + apex * h
+    up = Vector((0, 0.28, 0.96)).normalized()
+    side = Vector((1, 0, 0))
+    fwd = up.cross(side)
+    base = Vector(A) + up * 0.002
+    rows = []
+    for j in range(5):
+        v = j / 4
+        rows.append([base + up * (0.044 * v * (1.0 + 0.55 * max(0.0, -math.sin(a)) ** 3)) + side * (math.cos(a) * (0.030 + 0.005 * v)) + fwd * (math.sin(a) * (0.028 + 0.005 * v)) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)])
+    cuff = ip.grid_mesh("crown", rows, M["silver"], closed=True)
+    if sum((q.center - base).dot(q.normal) for q in cuff.data.polygons) < 0:
+        cuff.data.flip_normals()
+    solidify(cuff, 0.0032)
+    bc.apply_modifiers(cuff)
+    shade(cuff, True, 40)
+    parts += [(cuff, "head"), (torus("crown_ring", base + up * 0.004, 0.0315, 0.0036, M["silver"], rot=Vector((0, 0, 1)).rotation_difference(up).to_euler()), "head"),
+              (ellipsoid("topknot", base + up * 0.030, (0.027, 0.026, 0.026), M["ink"], 18, 10), "head"),
+              (ellipsoid("crown_jade", base + up * 0.030 - fwd * -0.0 + Vector((0, -0.034, 0.002)), (0.0075, 0.005, 0.0095), M["jade"], 12, 8), "head"),
+              (cyl_between("hairpin", base + up * 0.026 - side * 0.090, base + up * 0.030 + side * 0.085, 0.0040, 0.0030, M["jade"], 8), "head"),
+              (ellipsoid("hairpin_bead", base + up * 0.026 - side * 0.094, (0.0095, 0.0085, 0.0085), M["jade"], 10, 8), "head")]
+    # the ponytail springs up and back out of it and falls to the waist
+    root = np.array(base + up * 0.046)
+
+    def fall(x, back, end):
+        """One lock of it: x its place across, back its place from the head outward."""
+        return ip.smooth([root + (0.10 * x, -0.004, -0.004), root + (0.30 * x, 0.024 + 0.3 * back, 0.030 + 0.5 * back), root + (0.75 * x, 0.072 + 0.8 * back, 0.012 + 0.6 * back),
+                          (x, 0.176 + back, 1.690), (1.10 * x, 0.196 + back, 1.560), (1.10 * x, 0.176 + back, 1.400), (0.92 * x, 0.158 + back, 1.240), (0.66 * x, 0.152 + 0.8 * back, 1.100 + 0.5 * (end - 1.02)),
+                          (0.36 * x, 0.150 + 0.5 * back, end)], 30)
+    names = []
+    for k, x in enumerate((-0.030, 0.0, 0.030)):
+        P = fall(x, 0.012, 1.02)
+        names.append(f"hairTail{'ABC'[k]}")
+        bc.spring(names[-1], ip.smooth(P[7:], 6), "head")
+    tail = "spring:" + ",".join(names)
+    for layer, (count, back, w) in enumerate(((6, 0.0, 0.036), (6, 0.014, 0.030), (4, 0.026, 0.025))):
+        for k in range(count):
+            x = (-0.046 + 0.092 * k / (count - 1)) * (1 - 0.18 * layer) + rng.uniform(-0.003, 0.003)
+            P = fall(x, back + 0.004 * (k % 2) - 0.10 * abs(x), 1.02 + 1.6 * abs(x) + rng.uniform(-0.05, 0.05))
+            P[:, 0] += 0.010 * np.sin(np.linspace(0, 4.6, len(P))) + np.sin(np.linspace(0, 1, len(P)) * rng.uniform(4, 7) + rng.uniform(0, 6)) * np.linspace(0, 0.008, len(P))
+            t = np.gradient(P, axis=0)
+            n = np.stack([np.full(len(P), 9 * x), -t[:, 2] / np.linalg.norm(t, axis=1), t[:, 1] / np.linalg.norm(t, axis=1)], axis=1)                                   # square to it, away from the head
+            parts.append((ip.clump(f"tail{layer}{k}", P, n, [0.35 * w, 0.85 * w, w, w, 0.90 * w, 0.68 * w, 0.40 * w, 0.0], [0.006, 0.0095, 0.011, 0.011, 0.0095, 0.0065, 0.0], M["ink"], across=4), tail))
+            if layer == 2 and k in (0, 2):
+                Q = P[4:-5] + n[4:-5] / np.linalg.norm(n[4:-5], axis=1, keepdims=True) * 0.0108
+                parts.append((ip.clump(f"tail_sheen{k}", Q, n[4:-5], [0.0, 0.0034, 0.0040, 0.0026, 0.0], 0.0014, M["sheen"], across=2), tail))
+    for sx, s in ((-1, "R"), (1, "L")):                  # ribbons tied under the crown
+        P = ip.smooth([base + Vector(v) for v in ((0.022 * sx, 0.026, 0.006), (0.046 * sx, 0.062, 0.010), (0.068 * sx, 0.098, -0.060), (0.078 * sx, 0.112, -0.220), (0.082 * sx, 0.106, -0.420), (0.088 * sx, 0.110, -0.640 - 0.05 * sx))], 26)
+        P = ip.push_out(cloth, P, 0.016)
+        o = ip.strip(f"ribbon{s}", P, (1, 0.35 * sx, 0), [0.010, 0.020, 0.024, 0.026, 0.028], M["grey"], thick=0.002)
+        ip.wash(o, ip.step(-ip.sdf.points(o)[:, 2], -1.40, -1.12))
+        parts.append((o, bc.spring(f"scarfRibbon{s}", ip.smooth(P[3:], 6), "head")))
+    return parts
+
+
+def mobai_robe(J, jacket, M):
+    """The robe below the belt: an outer coat open in front with ink bamboo round it, a white one inside; belt, pendant, boots."""
+    bc.COLLIDER.update(scale=2.05, inside=True, foot=0.10, shin=0.094)                    # the legs stay inside at a run (cap_in_ capsules, dense chains)
+    chains = bc.radial_springs("robe", 0.90, 0.115, 0.165, 0.320, n=16, segs=5, parent="hips", yscale=0.85)
+    under = ip.Skirt(1.075, 0.105, 0.122, 0.314, pleats=18, amp=0.007)
+    over = ip.Skirt(1.085, 0.165, 0.133, 0.312, pleats=14, amp=0.009, fold_z=0.115, opening=lambda k: 1.5 + 15.0 * k ** 1.2)
+    parts = []
+    o = under.build("robe_inner", M["grey"], M["wash"], cols=132, rows=16, hidden=(30, 0.40))
+    o["texel"] = 0.6
+    parts.append((ip.wash(o, 0.55 * ip.step(-ip.sdf.points(o)[:, 2], -0.40, -0.12)), chains))
+    o = over.build("robe_outer", M["coat"], M["wash"], cols=144, rows=16, under=jacket.body)
+    Q = ip.sdf.points(o)
+    ip.wash(o, ip.step(-Q[:, 2], -0.50, -0.16))
+    around = (np.arctan2(Q[:, 1], Q[:, 0]) + math.pi / 2) % (2 * math.pi) / (2 * math.pi)
+    ip.paint_at(o, np.stack([around, (Q[:, 2] - 0.165) / 0.90], axis=1))
+    o["texel"] = 1.35
+    parts.append((o, chains))
+
+    waist = lambda P: smin2(over.field(P), jacket.body(P) - 0.008)                   # noqa: E731
+    ring = [over.point(a, 1.072, 0.006) for a in np.linspace(-math.pi / 2, 1.5 * math.pi, 73)]
+    parts.append((ip.band("belt", waist, ring, 0.068, M["ink"], lift=0.0055, thick=0.0045, across=5, closed=True), "hips"))
+    for k, dz in enumerate((0.0235, -0.0235)):
+        parts.append((ip.band(f"belt_line{k}", waist, [p + Vector((0, 0, dz)) for p in ring], 0.0055, M["red"], lift=0.0105, thick=0.002, across=2, closed=True), "hips"))
+    front = lambda x, z: Vector(ip.sdf.cast(waist, [(x, -0.3, z)], (0, 1, 0))[0][0])                                     # noqa: E731
+    parts.append((rounded_box("buckle", front(0, 1.072) + Vector((0, -0.013, 0)), (0.021, 0.0045, 0.023), M["silver"], 0.006, 3), "hips"))
+    parts.append((ellipsoid("buckle_jade", front(0, 1.072) + Vector((0, -0.018, 0)), (0.0115, 0.0045, 0.013), M["jade"], 14, 10), "hips"))
+    for k, (deg, fan, ln) in enumerate(((13, 2.0, 0.60), (19, 4.5, 0.50))):           # the belt's ends lie on the robe and move with its cloth
+        P = [over.point(math.radians(-90 + deg + fan * u), 1.045 - (ln - 0.02) * u, 0.012 + 0.004 * k + 0.005 * u) for u in np.linspace(0, 1, 17)]
+        a = math.radians(-90 + deg)
+        parts.append((ip.strip(f"belt_tail{k}", P, (-math.sin(a), math.cos(a), 0), [0.028, 0.034, 0.036, 0.038], M["ink"], thick=0.003), chains))
+    # a jade ring and a red tassel at his right hip
+    p = [over.point(math.radians(-90 - 24), z, 0.016) for z in (1.040, 0.975, 0.950, 0.925, 0.905, 0.760)]
+    a = math.radians(-90 - 24)
+    parts += [(cyl_between("pendant_cord", p[0], p[1], 0.0022, 0.0022, M["red"], 6), chains),
+              (torus("pendant", p[2], 0.018, 0.0062, M["jade"], rot=_frame(Vector((math.cos(a), math.sin(a), 0.1)), (0, 0, 1))), chains),
+              (strand("pendant_tassel", [(*p[3], 0.003), (*p[4], 0.0085), (*p[4].lerp(p[5], 0.5), 0.0105), (*p[5], 0.007)], M["red"]), chains)]
+    for s in ("L", "R"):                                 # the robe as the sleeves and ribbons feel it
+        hip, kn, an = (J[f"{j}.{s}"] for j in ("hip", "knee", "ankle"))
+        bc.COLLIDER["extra"] += [(f"softSkirtUp{s}_onlyscarf_onlysleeve", f"thigh.{s}", hip, kn, 0.17)]
+        kn, an = Vector(kn), Vector(an)
+        parts.append((ip.sdf.mesh(f"boot.{s}", ip.blend(0.03, ip.cone(kn + Vector((0, 0.004, -0.10)), an + Vector((0, 0.004, 0.03)), 0.058, 0.043), ip.cone(an + Vector((0, 0.004, 0.03)), an + Vector((0, 0.002, -0.03)), 0.043, 0.041)),
+                                  (kn.x - 0.09, -0.12, 0.05), (kn.x + 0.09, 0.12, kn.z - 0.03), 0.008, M["ink"], tris=700), f"shin.{s}"))
+    bc.COLLIDER["extra"] += [("softSkirt_onlyscarf_onlysleeve", "hips", (0, 0, 1.00), (0, 0.02, 0.45), 0.20), ("softBack_onlyhair_onlyscarf", "spine", (0, 0, 1.38), (0, 0.01, 1.05), 0.120)]
+    return over, parts
 
 
 def recipe_mobai():
     H = 1.85
-    J = mirror_joints({
-        "hips": (0, 0, 0.98), "spine": (0, 0, 1.12), "chest": (0, 0, 1.3),
-        "neck": (0, 0, 1.47), "head": (0, 0, 1.51), "head_top": (0, 0, 1.8),
-        "shoulder.L": (0.165, 0, 1.42), "elbow.L": (0.35, 0.01, 1.18),
-        "wrist.L": (0.47, -0.02, 0.95), "hand_end.L": (0.51, -0.035, 0.87),
-        "hip.L": (0.09, 0, 0.93), "knee.L": (0.1, -0.015, 0.52),
-        "ankle.L": (0.105, 0.015, 0.09), "toe.L": (0.105, -0.12, 0.03),
-    })
-    R = {"hips": (0.13, 0.1), "spine": (0.112, 0.085), "chest": (0.14, 0.1), "neck": 0.045,
-         "shoulder": 0.05, "elbow": 0.04, "wrist": 0.032, "hip": 0.08, "knee": 0.055,
-         "ankle": 0.04, "toe": 0.035}
-    M = dict(
-        skin=make_mat("skin", "#EEDAC6", 0.6, noise=0.02, height=H),
-        white=make_mat("white", "#F2EFE8", 0.75, noise=0.04, noise_scale=8, height=H),
-        grey=make_mat("grey", "#D3CFC6", 0.75, noise=0.05, noise_scale=8, height=H),
-        wash=make_mat("wash", "#8F8B84", 0.7, noise=0.05, height=H),
-        dark=make_mat("dark", "#2A2A2C", 0.6, noise=0.04, height=H),
-        ink=make_mat("ink", "#141416", 0.5, noise=0.03, height=H),
-        red=make_mat("red", "#B8322A", 0.5, noise=0.03, height=H),
-        jade=make_mat("jade", "#7FB59A", 0.25, noise=0.03, height=H),
-        straw=make_mat("straw", "#CDB98D", 0.8, noise=0.12, noise_scale=40, height=H),
-        steel=make_mat("steel", "#BCC5CF", 0.25, 0.9, noise=0.03, edge=0.3, height=H),
-        bronze=make_mat("bronze", "#8A6A3A", 0.4, 0.8, noise=0.05, edge=0.25, height=H),
-        lip=make_mat("lip", "#B57A6E", 0.5, noise=0.0, height=H),
-    )
+    J = mobai_rig()
+    R = {"hips": (0.13, 0.1), "spine": (0.085, 0.065), "chest": (0.09, 0.065), "neck": 0.02, "shoulder": 0.018, "elbow": 0.016, "wrist": 0.013,
+         "hip": 0.058, "knee": 0.045, "ankle": 0.028, "toe": 0.016}                      # (nothing of the body shows above the belt)
+    M = mobai_mats(H)
+    ip.painted([M["coat"]], ink_brush.bamboo_grove())
+    ip.dip(M["coat"], "#343335")
+    ip.dip(M["white"], "#343335")
+    ip.dip(M["grey"], "#4E4C4A")
     parts = [(build_body(J, R, M["white"]), None)]
-    hc, hr = Vector((0, -0.005, 1.6)), (0.093, 0.104, 0.122)
-    parts.append((anime_head(hc, hr, M["skin"]), "head"))
-    # --- ink-stroke face
-    for sx, side in ((-1, "R"), (1, "L")):
-        x, dz = 0.04 * sx, -0.006
-        c = Vector((x, face_y(hc, hr, x, dz) + 0.001, hc.z + dz))
-        parts.append((tag_blink(ellipsoid(f"eye.{side}", c, (0.02, 0.003, 0.0075), M["ink"], 16, 8, rot=(0, -0.12 * sx, 0.3 * sx)),
-                                side, hc.z + dz), "head"))
-        lid = []
-        for i in range(6):
-            u = -1 + 2 * i / 5
-            px = x + u * 0.026 * sx
-            pz = dz + 0.008 * (1 - u * u) + 0.007 * max(u, 0)
-            lid.append((px, face_y(hc, hr, px, pz) - 0.002, hc.z + pz, 0.003 if abs(u) < 0.8 else 0.0012))
-        parts.append((tag_blink(strand(f"lid.{side}", lid, M["ink"]), side, hc.z + dz), "head"))
-        brow = []
-        for i in range(5):
-            u = -1 + 2 * i / 4
-            px = x + u * 0.03 * sx
-            pz = dz + 0.032 + 0.014 * (u + 1) / 2  # sharply rising toward the temple
-            brow.append((px, face_y(hc, hr, px, pz) - 0.002, hc.z + pz, 0.0045 if u < 0.6 else 0.0015))
-        parts.append((strand(f"brow.{side}", brow, M["ink"]), "head"))
-        parts.append((ellipsoid(f"ear.{side}", hc + Vector((0.09 * sx, 0.01, -0.012)), (0.011, 0.018, 0.026), M["skin"], 10, 8), "head"))
-    parts.append((ellipsoid("nose", Vector((0, face_y(hc, hr, 0, -0.035) - 0.004, hc.z - 0.035)), (0.009, 0.011, 0.024), M["skin"], 10, 8,
-                            rot=(0.25, 0, 0)), "head"))
-    mouth = []
-    for i in range(5):
-        u = -1 + 2 * i / 4
-        px, pz = u * 0.017, -0.072 - 0.002 * u * u
-        mouth.append((px, face_y(hc, hr, px, pz) - 0.0015, hc.z + pz, 0.0018 if abs(u) < 0.9 else 0.0008))
-    parts.append((strand("mouth", mouth, M["lip"]), "head"))
+    head, p = mobai_head(M)
+    parts += p
+    jacket, p = mobai_jacket(J, M)
+    parts += p
+    robe, p = mobai_robe(J, jacket, M)
+    parts += p
+    parts += mobai_hair(head, jacket, robe, M)
+    parts += mobai_hands(J, M)
+    parts += [(shoe(J, s, M), f"foot.{s}") for s in ("L", "R")]
+    parts += [(o, "hand.R") for o in turned(jian(M), SWORD_R, SWORD_DIR, (1, 0, 0))]
+    end = SWORD_R - SWORD_DIR.normalized() * 0.122
+    P = ip.smooth([end, end + Vector((0.0, 0.004, -0.030)), end + Vector((0.0, 0.008, -0.090)), end + Vector((0.0, 0.010, -0.165))], 12)
+    parts.append((ip.clump("tassel", P, np.array([(-1.0, 0.1, 0)] * len(P)), [0.008, 0.019, 0.022, 0.024, 0.020], [0.006, 0.010, 0.011, 0.011, 0.007], M["red"], across=5), bc.spring("scarfTassel", ip.smooth(P, 3), "hand.R")))
+    parts += [(o, "hand.L") for o in turned(scabbard(M), SHEATH_L, SHEATH_DIR, (1, 0, 0))]
+    clips = {"Idle": mobai_idle_keys, "Walk": mobai_walk_keys, "Run": mobai_run_keys, "Jump": mobai_jump_keys, "Wave": mobai_wave_keys, "Hit": mobai_hit_keys, "Slash": mobai_slash_keys}
+    return J, R, M, parts, H, clips
 
-    # --- hair: cap, parted strands, framing locks, topknot + jade pin, long high ponytail, ribbons
-    parts.append((hair_cap(hc, hr, M["ink"], face_open=0.06), "head"))
-    top = hc.z + hr[2]
-    for sx in (-1, 1):
-        for k, path in enumerate(comb_from_parting(hc, hr, sx, width=0.0145)):
-            parts.append((strand(f"part{sx}{k}", path, M["ink"]), "head"))
-        wisps = [((0.010, 0.106, 0.004), (0.034, 0.088, 0.008), (0.060, 0.050, 0.008), (0.073, 0.005, 0.006), (0.078, -0.035, 0.0))]
-        if sx > 0:                                       # loose strands by the temples, one more on his left
-            wisps.append(((0.006, 0.107, 0.004), (0.022, 0.090, 0.007), (0.041, 0.058, 0.006), (0.050, 0.030, 0.0)))
-        for k, pts in enumerate(wisps):
-            parts.append((strand(f"wisp{sx}{k}", [(px * sx, face_y(hc, hr, px, pz) - 0.012, hc.z + pz, pr) for px, pz, pr in pts], M["ink"]), "head"))
-        parts.append((strand(f"lock{sx}", [(0.034 * sx, -0.076, hc.z + 0.107, 0.004), (0.066 * sx, -0.086, hc.z + 0.074, 0.012),
-                                           (0.09 * sx, -0.083, hc.z + 0.02, 0.014), (0.1 * sx, -0.085, hc.z - 0.05, 0.013),
-                                           (0.095 * sx, -0.08, hc.z - 0.15, 0.01), (0.11 * sx, -0.07, hc.z - 0.26, 0.0)], M["ink"]), "head"))
-    knot = hc + Vector((0, 0.03, hr[2] + 0.02))
-    parts += [
-        (ellipsoid("topknot", knot, (0.045, 0.045, 0.04), M["ink"], 20, 12), "head"),
-        (torus("knot_band", knot + Vector((0, 0, -0.02)), 0.038, 0.008, M["white"]), "head"),
-        (cyl_between("hairpin", knot + Vector((-0.09, 0.0, 0.01)), knot + Vector((0.09, 0.0, 0.025)), 0.0045, 0.0035, M["jade"], 8), "head"),
-        (ellipsoid("hairpin_bead", knot + Vector((-0.095, 0.0, 0.008)), (0.01, 0.01, 0.01), M["jade"], 10, 8), "head"),
-    ]
-    # (over the hat slung on his back, not through it: see the collider with the hat)
-    tail = [(knot.x, knot.y + 0.03, knot.z - 0.02, 0.038), (0.0, knot.y + 0.1, knot.z - 0.05, 0.042), (0.01, 0.215, 1.54, 0.04),
-            (0.025, 0.315, 1.34, 0.036), (0.035, 0.37, 1.16, 0.03), (0.03, 0.37, 0.98, 0.02), (0.045, 0.35, 0.84, 0.0)]
-    pony = bc.spring("hairTail", tail[1:], "head")
-    parts.append((strand("ponytail", tail, M["ink"], res=3), pony))
-    for sx in (-1, 1):
-        p0 = knot + Vector((0.02 * sx, 0.04, -0.02))
-        rp = [p0, (0.07 * sx, 0.15, 1.58), (0.1 * sx, 0.265, 1.36), (0.105 * sx, 0.315, 1.18), (0.1 * sx, 0.3, 1.03)]
-        parts.append((ribbon(f"hair_ribbon{sx}", smooth_path(rp, 14), [0.026] * 15, (sx * 0.3, 1, 0), M["white"], thickness=0.003, rim=M["dark"]),
-                      bc.spring(f"robeRibbon{'LR'[sx > 0]}", smooth_path(rp, 6), "head")))
 
-    # --- robes
-    parts += [
-        (ellipsoid("robe_top", (0, -0.002, 1.27), (0.15, 0.104, 0.2), M["grey"], 32, 20), "chest"),
-        (cyl_between("collar_inner", (0, 0, 1.4), (0, 0.005, 1.5), 0.06, 0.054, M["white"], 24, cap=False), "neck"),
-    ]
-    for sx in (-1, 1):  # cross collar (left over right)
-        parts.append((ribbon(f"collar{sx}", [(0.06 * sx, -0.06, 1.47), (0.0, -0.11, 1.33), (-0.07 * sx, -0.11, 1.12)],
-                             [0.035, 0.035, 0.03], (0, -1, 0.2), M["dark"], thickness=0.004), "chest"))
-    parts += [
-        (torus("sash", (0, 0, 1.02), 0.13, 0.035, M["ink"], scale=(1, 0.82, 1.4)), "hips"),
-        (ellipsoid("sash_knot", (0.06, -0.132, 1.02), (0.028, 0.02, 0.032), M["ink"], 12, 8), "hips"),
-        (rounded_box("seal", (-0.07, -0.118, 1.02), (0.016, 0.004, 0.016), M["red"], 0.003, 2), "hips"),
-    ]
-    # the legs stay inside the robe at a run: denser chains, leg and foot capsules that never let the cloth past them,
-    # and the inner robe is a lining just under the outer one (with a narrower cone the legs were always outside it)
-    bc.COLLIDER.update(scale=1.5, inside=True, foot=0.1, shin=0.092)     # (2-3 cm to spare: the cloth cuts corners between joints)
-    robe = bc.radial_springs("robe", 0.9, 0.12, 0.165, 0.3, n=16, segs=5, parent="hips", yscale=0.85)
-    over = (1.04, 0.12, 0.145, 0.32)
-    parts.append((robe_cone("robe_lower", *over, M["grey"], M["dark"], slit_deg=9.0), robe))
-    for k, (deg, fan, ln) in enumerate(((17, 1.5, 0.56), (23, 4.5, 0.46))):  # sash tails lie on the robe and move with its cloth
-        path = [Vector((0.056 + 0.012 * k, -0.146, 1.0))]
-        path += [cone_point(math.radians(-90 + deg + fan * u), 0.95 - (ln - 0.05) * u, *over, off=0.012 + 0.006 * u) for u in (i / 12 for i in range(13))]
-        a = math.radians(-90 + deg)
-        parts.append((ribbon(f"sash_tail{k}", path, [0.024] + [0.036] * 13, (math.cos(a), math.sin(a), 0), M["ink"], thickness=0.004), robe))
-    parts.append((robe_cone("robe_inner", 1.0, 0.105, 0.128, 0.3, M["white"], M["wash"]), robe))
-    for s, sx in (("L", 1), ("R", -1)):
-        sh, el, wr = Vector(J[f"shoulder.{s}"]), Vector(J[f"elbow.{s}"]), Vector(J[f"wrist.{s}"])
-        parts += [
-            (ellipsoid(f"shoulder_robe.{s}", sh + Vector((0.0, 0, 0.0)), (0.056, 0.06, 0.045), M["grey"], 18, 12), f"upper_arm.{s}"),
-            (wide_sleeve(f"sleeve_up.{s}", sh, el, M["grey"], M["dark"], r1=0.06, r2=0.08, droop=0.03), f"upper_arm.{s}"),
-            (wide_sleeve(f"sleeve.{s}", el, wr, M["grey"], M["dark"], r1=0.075, r2=0.17, droop=0.17), f"forearm.{s}"),
-            (cyl_between(f"cuff_inner.{s}", el.lerp(wr, 0.6), wr, 0.04, 0.036, M["white"], 16), f"forearm.{s}"),
-            (ellipsoid(f"hand.{s}", (wr + Vector(J[f"hand_end.{s}"])) / 2, (0.03, 0.026, 0.045), M["skin"], 14, 10), f"hand.{s}"),
-            (cyl_between(f"boot.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.12)), Vector(J[f"ankle.{s}"]) + Vector((0, 0, -0.02)),
-                         0.052, 0.045, M["ink"], 18), f"shin.{s}"),
-            (rounded_box(f"boot_foot.{s}", Vector(J[f"ankle.{s}"]) + Vector((0, -0.045, -0.045)), (0.04, 0.1, 0.035), M["ink"],
-                         0.028, 3), f"foot.{s}"),
-        ]
-    # long flowing scarf (飄帶) from the shoulders
-    sp = [(-0.13, 0.05, 1.45), (-0.16, 0.135, 1.32), (-0.18, 0.165, 1.1), (-0.2, 0.235, 0.85), (-0.215, 0.3, 0.55), (-0.23, 0.345, 0.24)]
-    parts.append((ribbon("scarf", smooth_path(sp, 20), [0.05 + 0.04 * min(1.0, i / 7) for i in range(21)], (-0.45, 1, 0.15), M["white"],
-                         thickness=0.003, rim=M["dark"]), bc.spring("robeScarf", smooth_path(sp, 7), "chest")))
-    bc.COLLIDER["extra"].append(("softRobe_onlyrobeScarf", "hips", (0, 0, 0.95), (0, 0.02, 0.35), 0.27))
-    for s in ("L", "R"):                                 # the robe over that leg, as the scarf feels it
-        hip, kn, an = (J[f"{j}.{s}"] for j in ("hip", "knee", "ankle"))
-        bc.COLLIDER["extra"] += [(f"softRobeUp{s}_onlyrobeScarf", f"thigh.{s}", hip, kn, 0.18), (f"softRobeLow{s}_onlyrobeScarf", f"shin.{s}", kn, an, 0.2)]
-    # bamboo hat slung on the back + cords
-    hat_c = Vector((0.0, 0.19, 1.18))
-    hat = cyl_between("douli", hat_c + Vector((0, -0.01, 0)), hat_c + Vector((0, 0.1, 0)), 0.26, 0.012, M["straw"], 48)
-    for v in hat.data.vertices:  # concentric weave ridges
-        rr = math.hypot(v.co.x - hat_c.x, v.co.z - hat_c.z)
-        v.co.y += 0.004 * math.sin(rr * 90)
-    shade(hat, True, 180)
-    dome = hat_c + Vector((0, 0.1 - 0.39, 0))              # the hat as a dome, for the hair and ribbons hanging over it
-    bc.COLLIDER["extra"].append(("softHat_onlyhairTail_onlyrobeRibbon", "chest", dome - Vector((0.01, 0, 0)), dome + Vector((0.01, 0, 0)), 0.455))
-    parts.append((hat, "chest"))
-    parts.append((torus("douli_rim", hat_c + Vector((0, -0.008, 0)), 0.26, 0.008, M["wash"], rot=(math.pi / 2, 0, 0), seg=48), "chest"))
-    for sx in (-1, 1):
-        parts.append((strand(f"hat_cord{sx}", [(0.22 * sx, 0.18, 1.2, 0.004), (0.16 * sx, -0.02, 1.38, 0.004),
-                                               (0.07 * sx, -0.08, 1.45, 0.003)], M["dark"]), "chest"))
-    # jian in the right hand, pointing down; red tassel from the pommel
-    gx, gy = -0.49, -0.035
-    parts += [
-        (cyl_between("grip", (gx, gy, 0.86), (gx, gy, 1.0), 0.016, 0.016, M["ink"], 12), "hand.R"),
-        (ellipsoid("pommel", (gx, gy, 1.01), (0.02, 0.02, 0.016), M["bronze"], 12, 8), "hand.R"),
-        (ellipsoid("guard", (gx, gy, 0.855), (0.055, 0.022, 0.014), M["bronze"], 16, 8), "hand.R"),
-        (rounded_box("blade", (gx, gy, 0.47), (0.016, 0.0035, 0.38), M["steel"], 0.0025, 2, taper_bottom=0.55), "hand.R"),
-        (rounded_box("blade_ridge", (gx, gy - 0.0035, 0.47), (0.002, 0.0015, 0.37), M["steel"], 0.001, 1, taper_bottom=0.5), "hand.R"),
-        (strand("tassel_cord", [(gx, gy, 1.02, 0.003), (gx + 0.01, gy + 0.01, 0.97, 0.003), (gx + 0.02, gy + 0.015, 0.93, 0.003)],
-                M["red"]), "hand.R"),
-        (strand("tassel", [(gx + 0.02, gy + 0.015, 0.93, 0.016), (gx + 0.024, gy + 0.02, 0.86, 0.02), (gx + 0.028, gy + 0.024, 0.79, 0.0)],
-                M["red"]), "hand.R"),
-    ]
-    # scabbard at the left hip
-    parts += [
-        (cyl_between("scabbard", (0.17, 0.02, 1.0), (0.33, 0.26, 0.36), 0.02, 0.016, M["ink"], 12), "hips"),
-        (torus("scab_ring_a", Vector((0.17, 0.02, 1.0)).lerp(Vector((0.33, 0.26, 0.36)), 0.1), 0.022, 0.005, M["bronze"],
-               rot=Vector((0, 0, 1)).rotation_difference(Vector((0.16, 0.24, -0.64))).to_euler()), "hips"),
-        (ellipsoid("scab_tip", (0.33, 0.26, 0.36), (0.022, 0.022, 0.022), M["bronze"], 10, 8), "hips"),
-    ]
-    return J, R, M, parts, H, {"Idle": idle_keys, "Walk": mobai_walk_keys, "Run": mobai_run_keys, "Slash": mobai_slash_keys}
+def _arm(arm, side, f, ux, uz, fx, hx=0.0, uy=0.0, hz=0.0):
+    P, sx = arm.pose.bones, 1 if side == "L" else -1
+    key_rot(P[f"upper_arm.{side}"], f, x=ux, y=uy * sx, z=uz * sx)                       # (uz > 0: toward the body)
+    key_rot(P[f"forearm.{side}"], f, x=fx)
+    key_rot(P[f"hand.{side}"], f, x=hx, z=hz * sx)
+
+
+def mobai_idle_keys(arm):
+    """Weight on one leg, the sword low and out, the scabbard held back."""
+    P = arm.pose.bones
+    for f, k in ((1, 0.0), (31, 1.0), (61, 0.0)):
+        key_loc(P["hips"], f, (0, -0.012 * k, 0))
+        key_rot(P["hips"], f, y=-6)
+        key_rot(P["spine"], f, x=-1.0, y=-3)
+        key_rot(P["chest"], f, x=-2.0 * k, y=-4)
+        key_rot(P["head"], f, x=1.5 + 1.2 * k, y=11, z=-1.5)
+        _arm(arm, "R", f, -4 - 1.5 * k, 7, 10 - 2 * k, 10)
+        _arm(arm, "L", f, 9 + 1.0 * k, 9, 2 - 2 * k, 6)
+        for s, a, b in (("R", -6, 9), ("L", 3, 3)):
+            key_rot(P[f"thigh.{s}"], f, x=a)
+            key_rot(P[f"shin.{s}"], f, x=b)
+            key_rot(P[f"foot.{s}"], f, x=-a - b)
 
 
 def mobai_walk_keys(arm):
-    """The shared walk with the sword arm held away from the robe."""
+    """The shared walk; the sword arm swings less, held away from the robe."""
     bc.walk_keys(arm)
+    ip.still(arm, "L")
+    ip.still(arm, "R")
     for f, ph in bc._cycle(24):
         s = math.sin(ph)
-        key_rot(arm.pose.bones["upper_arm.R"], f, x=4 - 12 * s, z=-6)
-        key_rot(arm.pose.bones["forearm.R"], f, x=-8 - 6 * max(0.0, s))
+        _arm(arm, "R", f, 0 - 9 * s, 4, 9 - 5 * max(0.0, s), 8)
+        _arm(arm, "L", f, 4 + 12 * s, 6, 4 - 7 * max(0.0, -s), 6)
 
 
 def mobai_run_keys(arm):
-    """The shared run, the sword trailing low behind him: swinging with the arm the blade went through the robe."""
+    """Leaning into it, the blade trailing low behind him, the scabbard back."""
     bc.run_keys(arm)
+    ip.still(arm, "L")
+    ip.still(arm, "R")
     for f, ph in bc._cycle(16):
         s, c = math.sin(ph), math.cos(ph)
-        key_rot(arm.pose.bones["upper_arm.R"], f, x=30 - 5 * s, z=-4 - 2 * c)
-        key_rot(arm.pose.bones["forearm.R"], f, x=-10 + 3 * c)
-        key_rot(arm.pose.bones["hand.R"], f, x=18 + 3 * s)
+        _arm(arm, "R", f, 38 - 5 * s, -10 - 2 * c, 20 + 3 * c, 40 + 3 * s)
+        _arm(arm, "L", f, 20 + 14 * s, 0, -8 + 6 * c, -4)
 
 
-@bc.hit(16)  # blade cuts down across the front
-def mobai_slash_keys(arm):
+def mobai_jump_keys(arm):
+    bc.jump_keys(arm)
+    ip.still(arm, "L")
+    ip.still(arm, "R")
+    for f, (rx, rz, re, rh), (lx, lz, le) in ((1, (0, 5, 9, 8), (6, 8, 3)), (9, (30, -6, 8, 26), (26, 0, -4)), (13, (18, -36, 10, 26), (0, -28, 6)), (19, (20, -50, 8, 30), (-10, -44, 0)),
+                                              (26, (8, -38, 8, 24), (-6, -34, 2)), (30, (-6, -10, -2, 14), (16, -8, -4)), (40, (0, 5, 9, 8), (6, 8, 3))):
+        _arm(arm, "R", f, rx, rz, re, rh)
+        _arm(arm, "L", f, lx, lz, le)
+
+
+def mobai_hit_keys(arm):
+    """Knocked half a step back, the scabbard arm up before him."""
+    P, L = arm.pose.bones, bc._leg_len(arm)
+    for f, k in ((1, 0.0), (4, 1.0), (9, 0.7), (20, 0.0)):
+        key_rot(P["spine"], f, x=-10 * k, y=-5 * k)
+        key_rot(P["chest"], f, x=-7 * k, y=-8 * k)
+        key_rot(P["head"], f, x=-5 * k, y=6 * k, z=4 * k)
+        _arm(arm, "R", f, 24 * k, 5 - 30 * k, 9 - 18 * k, 8)
+        _arm(arm, "L", f, 6 - 44 * k, 8 + 10 * k, 3 - 56 * k)
+        for s, a in (("L", -6), ("R", -14)):
+            key_rot(P[f"thigh.{s}"], f, x=a * k)
+            key_rot(P[f"shin.{s}"], f, x=20 * k)
+        key_loc(P["hips"], f, (0, -0.05 * L * k, -0.06 * L * k))
+
+
+def mobai_wave_keys(arm):
+    """A swordsman's greeting: the blade raised upright before his face, then lowered with a nod."""
     P = arm.pose.bones
-    seq = [(1, 0, 0, 0), (12, -120, -30, 20), (18, -30, -10, -25), (24, 20, 10, -30), (40, 0, 0, 0)]
-    for f, ua, fa, ch in seq:
-        key_rot(P["upper_arm.R"], f, x=ua, z=ua * 0.2)
-        key_rot(P["forearm.R"], f, x=fa)
-        key_rot(P["chest"], f, z=ch, x=-abs(ch) * 0.2)
-        key_rot(P["head"], f, z=-ch * 0.5)
-        key_rot(P["upper_arm.L"], f, x=-ua * 0.2, z=-abs(ua) * 0.15)
+    for f, k, nod in ((1, 0.0, 0.0), (12, 1.0, 0.0), (24, 1.0, 1.0), (32, 1.0, 1.0), (40, 0.9, 0.2), (56, 0.0, 0.0)):
+        key_rot(P["spine"], f, x=5 * nod)
+        key_rot(P["chest"], f, x=5 * nod, y=5 * k)
+        key_rot(P["head"], f, x=9 * nod, y=-3 * k)
+        _arm(arm, "R", f, -4 - 6 * k, 7 - 7 * k, 10 - 61 * k, 10 - 52 * k, uy=60 * k, hz=-19 * k)
+        _arm(arm, "L", f, 9, 9, 2, 6)
+
+
+@bc.hit(15)  # the blade comes down across the front
+def mobai_slash_keys(arm):
+    """Drawn back over the shoulder, a step in, a cut from high right to low left that carries the whole body round."""
+    P = arm.pose.bones
+    #      f, body turn, lean, arm x, arm z, elbow, wrist, front leg, step
+    seq = [(1, 0, 0, 0, 5, 9, 8, 0, 0), (7, -30, -6, -112, -34, -36, -20, -14, -0.01), (11, -34, -8, -134, -30, -44, -28, -20, -0.01), (15, 14, 14, -62, 18, 8, 16, -34, -0.07),
+           (18, 34, 18, -26, 38, 12, 24, -36, -0.09), (25, 38, 14, -16, 40, 6, 20, -30, -0.07), (40, 0, 0, 0, 5, 9, 8, 0, 0)]
+    for f, turn, lean, ax, az, el, wr, leg, dip in seq:
+        key_loc(P["hips"], f, (0, dip, 0))
+        key_rot(P["hips"], f, y=0.45 * turn, x=0.25 * lean)
+        key_rot(P["spine"], f, y=0.35 * turn, x=0.40 * lean)
+        key_rot(P["chest"], f, y=0.45 * turn, x=0.45 * lean)
+        key_rot(P["head"], f, y=-0.85 * turn, x=-0.6 * lean)
+        _arm(arm, "R", f, ax, az, el, wr)
+        _arm(arm, "L", f, 6 + 0.6 * abs(turn), 8 - 0.5 * abs(turn), 3, 0)
+        key_rot(P["thigh.R"], f, x=leg)
+        key_rot(P["shin.R"], f, x=-0.9 * leg)
+        key_rot(P["thigh.L"], f, x=-0.55 * leg)
+        key_rot(P["shin.L"], f, x=-0.25 * leg)
 
 
 # ----------------------------------------------------------------------------------------
@@ -839,7 +959,9 @@ def qinglian_dance_keys(arm):
         key_rot(P["head"], f, z=10 * k, x=-6 * k)
 
 
-STUDY = {"qjacket": lambda: (lambda M, J: qinglian_head(M)[1] + qinglian_jacket(J, M)[1] + qinglian_hands(J, M))(qinglian_mats(), qinglian_rig()),
+STUDY = {"mhead": lambda: mobai_head(mobai_mats())[1], "mall": lambda: recipe_mobai()[3][1:],
+         "mjacket": lambda: (lambda M, J: mobai_head(M)[1] + mobai_jacket(J, M)[1] + mobai_hands(J, M))(mobai_mats(), mobai_rig()),
+         "qjacket": lambda: (lambda M, J: qinglian_head(M)[1] + qinglian_jacket(J, M)[1] + qinglian_hands(J, M))(qinglian_mats(), qinglian_rig()),
          "qall": lambda: recipe_qinglian()[3][1:],
          "qhands": lambda: qinglian_hands(qinglian_rig(), qinglian_mats()),
          "qhead": lambda: qinglian_head(qinglian_mats())[1]}         # pieces to look at on their own

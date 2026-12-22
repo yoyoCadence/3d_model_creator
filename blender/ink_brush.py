@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 INK, RED = (0.030, 0.029, 0.031), (0.480, 0.036, 0.028)                       # linear
 
@@ -189,8 +189,70 @@ def plum_branch(n=1024, seed=3):
     return s
 
 
+def bamboo_leaf(s, x, y, ang, ln, density):
+    d = np.array([math.cos(ang), math.sin(ang)])
+    n = np.array([-d[1], d[0]]) * s.rng.uniform(-0.10, 0.10) * ln
+    a = np.array([x, y])
+    s.stroke([a, a + d * ln * 0.45 + n, a + d * ln], [ln * 0.03, ln * 0.13, ln * 0.115, ln * 0.06, 0.8], INK, density, dry=0.25)
+
+
+def bamboo_stalk(s, x, y0, top, w, lean, density):
+    """One stalk from y0 up to `top`: joints with a gap between them, twigs at the upper ones. Returns the joints."""
+    n, y, out = max(4, round((y0 - top) / (w * 5.6))), y0, []
+    for i in range(n):
+        ln = (y0 - top) / n * (0.86 + 0.028 * i)
+        x1, y1 = x + lean * ln * (1 + 0.05 * i), y - ln
+        k = w * (1 - 0.35 * i / n)
+        s.stroke([(x, y - 0.03 * ln), ((x + x1) / 2 + 0.02 * k, (y + y1) / 2), (x1, y1 + 0.03 * ln)], [k * 1.12, k * 0.92, k * 0.90, k * 1.10], INK, density, dry=0.35)
+        s.stroke([(x1 - 0.62 * k, y1 + 0.012 * ln), (x1, y1 + 0.03 * ln), (x1 + 0.62 * k, y1 + 0.010 * ln)], [k * 0.12, k * 0.20, k * 0.12], INK, min(1, density * 1.25))
+        out.append((x1, y1, k))
+        x, y = x1, y1
+    return out
+
+
+def seal(s, x, y, size, text=""):
+    """The painter's red seal: a worn square, the characters left white."""
+    n = int(size * 4)
+    im = Image.new("L", (n, n))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((n * 0.04, n * 0.03, n * 0.96, n * 0.97), n * 0.08, fill=255)
+    d.rectangle((n * 0.12, n * 0.11, n * 0.88, n * 0.89), outline=0, width=max(1, n // 30))
+    try:
+        f = ImageFont.truetype("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", int(n * 0.36))
+        for i, ch in enumerate(text):
+            d.text((n * 0.5, n * (0.31 + 0.38 * i)), ch, font=f, fill=0, anchor="mm", stroke_width=max(1, n // 90), stroke_fill=0)
+    except (OSError, ImportError):                       # (no such font here: the seal stays plain)
+        pass
+    m = np.asarray(im.resize((int(size), int(size)), Image.LANCZOS)) / 255.0
+    win = (slice(int(y), int(y) + m.shape[0]), slice(int(x), int(x) + m.shape[1]))
+    s.lay((m * np.clip(0.96 + 0.45 * (s.pool[win] - 0.5), 0.82, 1), win), RED)
+
+
+def bamboo_grove(w=2048, h=1024, seed=11):
+    """A long strip for a robe: ink bamboo in two stands, pale stalks in the mist behind the dark ones."""
+    s = Sheet(w, h, seed)
+    r = s.rng
+    for cx, k, sealed in ((0.15 * w, 0.80, False), (0.83 * w, 0.72, False), (0.49 * w, 1.0, True)):           # (the middle of the strip is his back)
+        for dx, top, wd, lean, dens in ((-190, 0.40, 15, 0.06, 0.22), (170, 0.30, 17, -0.05, 0.25), (-60, 0.12, 24, 0.05, 0.82), (62, 0.36, 19, 0.10, 0.60)):
+            joints = bamboo_stalk(s, cx + dx * k, h + 10, h * (1 - k) + top * h * k, wd * k, lean, dens)
+            for i, (x, y, q) in enumerate(joints):
+                if y > h * 0.80 or i < len(joints) - 5:
+                    continue
+                side = 1 if i % 2 else -1
+                tip = (x + side * r.uniform(60, 120) * k, y - r.uniform(20, 60) * k)
+                s.stroke([(x, y), ((x + tip[0]) / 2, (y + tip[1]) / 2 - 8 * k), tip], [q * 0.22, q * 0.16, q * 0.10], INK, dens)
+                for base in (tip, ((x + tip[0]) / 2, (y + tip[1]) / 2 - 8 * k)):                     # leaves hang in threes and fours
+                    for a in r.permutation([0.35, 0.80, 1.25, 1.75, 2.3])[: r.integers(3, 5)]:
+                        bamboo_leaf(s, *base, a + r.uniform(-0.12, 0.12), r.uniform(80, 140) * k, min(0.95, dens * r.uniform(0.85, 1.2)))
+        for _ in range(9):
+            bamboo_leaf(s, cx + r.uniform(-230, 230) * k, h - r.uniform(20, 90) * k, r.uniform(0.6, 2.5), r.uniform(50, 80) * k, 0.45)
+        if sealed:
+            seal(s, cx + 225 * k, h * 0.33, 96, "墨白")
+    return s
+
+
 if __name__ == "__main__":                               # python3 blender/ink_brush.py out.png : look at them
     import sys
-    for i, s in enumerate((lotus_pond(), plum_branch())):
+    for i, s in enumerate((lotus_pond(), plum_branch(), bamboo_grove())):
         im = s.rgb * s.a[..., None] + np.array((0.86, 0.84, 0.78)) * (1 - s.a[..., None])
         Image.fromarray((np.clip(im, 0, 1) ** (1 / 2.2) * 255).astype("uint8")).save(sys.argv[1].replace(".png", f"{i}.png"))
