@@ -32,6 +32,8 @@ A28: every score set also has deltaE_union and deltaE_union_head (rows 0-150): d
 both backgrounds replaced by one grey. deltaE_mean / deltaE_head only count the pixels that are figure in both images,
 so geometry added where the drawing has it raises them whenever its colour is not exact; the union versions count
 missing and extra figure as well.
+--box NAME:VIEW=x0,y0,x1,y1 (A29, with --align, repeatable) adds NAME to that view's aligned scores: the union dE and
+the figure IoU inside a box of the 424 x 668 crop (as in springboard.py zoom), for changes too small for the rest.
 """
 import json
 import os
@@ -145,6 +147,17 @@ def scores(ref, im):
     return out
 
 
+def box(ref, im, xy):
+    """union dE and figure IoU inside one box of the crop"""
+    x0, y0, x1, y1 = xy
+    rf = figure(ref, np.median(ref[:, :8].reshape(-1, 3), 0))[y0:y1, x0:x1]
+    pf = figure(im, (215, 206, 208))[y0:y1, x0:x1]
+    lab = [rgb2lab(np.where(f[..., None], a[y0:y1, x0:x1], (200, 200, 200)) / 255.) for a, f in ((ref, rf), (im, pf))]
+    u = rf | pf
+    return dict(px=int(u.sum()), deltaE_union=round(float(np.linalg.norm(lab[0] - lab[1], axis=2)[u].mean()), 2),
+                figureIoU=round(float((rf & pf).sum() / u.sum()), 4))
+
+
 def skin(im):
     f = im.astype(np.float64) / 255
     return (f @ [0.299, 0.587, 0.114] > 0.55) & (f[..., 0] - f[..., 2] > 0.04)
@@ -228,6 +241,12 @@ if __name__ == '__main__':
                                     Image.open(args[i + 1]).convert('L').crop(crop),
                                     resample=Image.Resampling.BILINEAR) > 127
         del args[i:i + 2]
+    BOXES = []
+    while '--box' in args:
+        i = args.index('--box')
+        key, xy = args[i + 1].split('=')
+        BOXES.append((*key.split(':'), [int(t) for t in xy.split(',')]))
+        del args[i:i + 2]
     result = {}
     for arg in [a for a in args if a not in ('--align', '--hands')]:
         name, folder = arg.split('=')
@@ -241,6 +260,9 @@ if __name__ == '__main__':
                 result[name][k]['aligned'] = dict(scores(ref, im), shift=shift)
                 if HANDS:
                     result[name][k]['aligned']['hands'] = hands(ref, im)
+                for bname, view, xy in BOXES:
+                    if view == k:
+                        result[name][k]['aligned'][bname] = box(ref, im, xy)
                 if k in FACE:
                     result[name][k]['aligned']['face'] = face(ref, im, FACE[k])
             if k == 'mprofile' and os.path.exists(f'{folder}/mprofile_nohair.png'):
