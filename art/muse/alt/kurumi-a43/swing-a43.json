@@ -1,0 +1,144 @@
+{
+ "A43": {
+  "idle": {
+   "hem_median": 0.0,
+   "hem_max": 0.0,
+   "hem_min": 0.0,
+   "through": 0,
+   "depth": 0.0
+  },
+  "walk1": {
+   "hem_median": 1.6,
+   "hem_max": 5.0,
+   "hem_min": -9.5,
+   "through": 0,
+   "depth": 0.0
+  },
+  "walk2": {
+   "hem_median": -0.3,
+   "hem_max": 5.6,
+   "hem_min": -11.4,
+   "through": 0,
+   "depth": 0.0
+  },
+  "walk3": {
+   "hem_median": 0.2,
+   "hem_max": 4.0,
+   "hem_min": -9.7,
+   "through": 0,
+   "depth": 0.0
+  },
+  "walk4": {
+   "hem_median": -0.3,
+   "hem_max": 6.3,
+   "hem_min": -10.5,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run1": {
+   "hem_median": 1.2,
+   "hem_max": 7.0,
+   "hem_min": -13.3,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run2": {
+   "hem_median": 2.0,
+   "hem_max": 8.7,
+   "hem_min": -11.8,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run3": {
+   "hem_median": 9.1,
+   "hem_max": 32.5,
+   "hem_min": -9.1,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run4": {
+   "hem_median": 9.1,
+   "hem_max": 36.8,
+   "hem_min": -9.4,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run5": {
+   "hem_median": 2.7,
+   "hem_max": 16.1,
+   "hem_min": -12.9,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run6": {
+   "hem_median": 2.0,
+   "hem_max": 7.4,
+   "hem_min": -12.3,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run7": {
+   "hem_median": 8.3,
+   "hem_max": 32.4,
+   "hem_min": -9.5,
+   "through": 0,
+   "depth": 0.0
+  },
+  "run8": {
+   "hem_median": 8.8,
+   "hem_max": 37.3,
+   "hem_min": -9.5,
+   "through": 1,
+   "depth": 1.8
+  },
+  "turn": {
+   "hem_median": -1.0,
+   "hem_max": 11.6,
+   "hem_min": -11.4,
+   "through": 0,
+   "depth": 0.0
+  },
+  "up": {
+   "hem_median": -11.7,
+   "hem_max": 1.2,
+   "hem_min": -16.6,
+   "through": 0,
+   "depth": 0.0
+  },
+  "top": {
+   "hem_median": 6.5,
+   "hem_max": 57.1,
+   "hem_min": 4.0,
+   "through": 0,
+   "depth": 0.0
+  },
+  "fall": {
+   "hem_median": 82.2,
+   "hem_max": 91.5,
+   "hem_min": 72.5,
+   "through": 0,
+   "depth": 0.0
+  },
+  "land": {
+   "hem_median": 93.1,
+   "hem_max": 105.1,
+   "hem_min": 73.9,
+   "through": 0,
+   "depth": 0.0
+  },
+  "crouch": {
+   "hem_median": 47.7,
+   "hem_max": 56.2,
+   "hem_min": 39.3,
+   "through": 0,
+   "depth": 0.0
+  },
+  "after": {
+   "hem_median": -4.3,
+   "hem_max": -2.1,
+   "hem_min": -6.9,
+   "through": 0,
+   "depth": 0.0
+  }
+ }
+}

@@ -1,0 +1,65 @@
+"""A42: does the skirt swing, how high does it fly, and do the legs come through it?
+
+Usage: python swingcheck.py name=model.glb=springcheck_dir ... [--report r.json]
+
+Reads the dumps of springcheck.cjs (spring_swing.json: "A39 skirt" and "A40 legs"). Per moment:
+- hem: how far the hem has risen from the first dump, less what the waistband has: median, lowest and highest over 36
+  directions (px of the turnaround, 1/801 of the height);
+- through: vertices of the legs (and of the shorts on them, A43) that lie outside the outermost tier at their own height and direction, and how far (px).
+"""
+import json
+import sys
+
+import numpy as np
+
+from glbedit import Glb
+
+TIERS = (4, 5, 6)  # pieces of the mesh "A39 skirt": over, red, under
+args = sys.argv[1:]
+out = None
+if '--report' in args:
+    i = args.index('--report')
+    out = args[i + 1]
+    del args[i:i + 2]
+B = 36
+
+
+def sector(P, c):
+    return ((np.arctan2(P[:, 0] - c[0], P[:, 2] - c[2]) / (2 * np.pi) + 0.5) * B).astype(int) % B
+
+
+report = {}
+for a in args:
+    name, model, folder = a.split('=')
+    g = Glb(model)
+    F = np.array(g.view(g.mesh('A39 skirt')['primitives'][0]['indices'])).reshape(-1, 3).astype(int)
+    piece = g.pieces('A39 skirt')
+    faces = F[np.isin(piece[F[:, 0]], TIERS)]
+    hem = piece == TIERS[-1]
+    a = g.mesh('A39 skirt')['primitives'][0]['attributes']
+    thigh = [i for i, j in enumerate(g.d['skins'][0]['joints']) if g.d['nodes'][j]['name'].startswith('thigh.')]
+    shorts = (np.array(g.view(a['WEIGHTS_0'])) * np.isin(np.array(g.view(a['JOINTS_0'])), thigh)).sum(1) > 0.5
+    first = None
+    for key, dump in json.load(open(folder + '/springcheck.json'))['dumps'].items():
+        P, L = (np.reshape(dump[m], (-1, 3)) for m in ('A39 skirt', 'A40 legs'))
+        L = np.vstack([L, P[shorts]])
+        c = P[piece == 1].mean(0)  # the waistband
+        low = np.array([P[hem][sector(P[hem], c) == k][:, 1].min() for k in range(B)])
+        first = low - c[1] if first is None else first
+        up = (low - c[1] - first) * 801
+        # radius of the surface in the direction and at the height of each leg vertex: densely sampled faces
+        T = P[faces]
+        w = np.array([[i, j, 6 - i - j] for i in range(7) for j in range(7 - i)]) / 6
+        Q = np.einsum('wk,fkd->wfd', w, T).reshape(-1, 3)
+        cell = lambda X: (np.floor((np.arctan2(X[:, 0] - c[0], X[:, 2] - c[2]) / (2 * np.pi) + 0.5) * 180).astype(int) % 180) * 1000 \
+            + np.clip(np.floor(X[:, 1] * 250).astype(int) + 100, 0, 999)
+        rad = np.zeros(180000)
+        np.maximum.at(rad, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))
+        gap = np.hypot(L[:, 0] - c[0], L[:, 2] - c[2]) - rad[cell(L)]
+        gap = np.where(rad[cell(L)] > 0, gap, 0) * 801
+        bad = gap > 1
+        report.setdefault(name, {})[key] = dict(hem_median=round(float(np.median(up)), 1), hem_max=round(float(up.max()), 1),
+                                                hem_min=round(float(up.min()), 1), through=int(bad.sum()), depth=round(float(gap.max()), 1))
+        print(f'{name:8s} {key:8s} hem {np.median(up):6.1f} px ({up.min():6.1f} .. {up.max():6.1f})   legs through: {bad.sum():5d} vertices, {gap.max():5.1f} px')
+if out:
+    json.dump(report, open(out, 'w'), indent=1)

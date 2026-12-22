@@ -845,12 +845,14 @@ a32() {  # a32 MODEL: renders for the scores and the boards
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
     "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands"
-  node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json
-  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/mirror_nohair_$1" "$SB" $HERE/spring_mirror.json
-  node $HERE/springcheck.cjs "$WORK/notail_$1.glb" "$WORK/mirror_notail_$1" "$SB" $HERE/spring_mirror.json
+  local J=()  # four small browsers side by side
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/mirror_nohair_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
+  node $HERE/springcheck.cjs "$WORK/notail_$1.glb" "$WORK/mirror_notail_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/straps_$1" "$SB" $HERE/spring_straps.json & J+=($!)
+  for j in "${J[@]}"; do wait "$j"; done
   cp "$WORK/mirror_nohair_$1/mprofile.png" "$WORK/mirror_$1/mprofile_nohair.png"
   cp "$WORK/mirror_notail_$1/mprofile.png" "$WORK/mirror_$1/mprofile_notail.png"
-  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/straps_$1" "$SB" $HERE/spring_straps.json
 }
 a32 A31-Rigid & J1=$!; a32 A32-Straps & J2=$!; wait $J1; wait $J2
 a32 A32-Paint & J1=$!; a32 A32-OnBody & J2=$!; wait $J1; wait $J2
@@ -1044,7 +1046,7 @@ $PY $HERE/skincheck.py A37="$WORK/turn_A37-Ribbons" --max 50
 #     red bow of the waist on it), the cuff is torn and slivers of the generated wrist show. cuff.py --tube lofts the sleeve
 #     down to the wrist from its outline in the front and the side view (on top of A36's tube) and drops the generated hand,
 #     --mask adds the lacing and the cuff to the pixels kept out of the bake, and the last call adds the wrist band, the
-#     dark and the red ruffle, seven cords per arm that lie on the sleeve, and the wrist inside the cuff.
+#     dark and the red ruffle, eight cords per arm that lie on the sleeve, and the wrist inside the cuff.
 $PY $HERE/cuff.py "$REF" "$WORK/a36_fit.glb" "$WORK/a38_fit.glb" --tube
 $PY $HERE/cuff.py "$REF" --mask "$WORK/a38_mask.png" --mask-add "$WORK/a36_mask.png"
 bodychain "$WORK/a38" "$WORK/a38_mask.png" "$WORK/a38_fit.glb" --nearest-fill 0.715 0.80 0.066 --fill-blend 0.002 \
@@ -1054,7 +1056,7 @@ $PY $HERE/straps.py "$REF" "$WORK/a38_lace.glb" "$WORK/a38_straps.glb" --passes 
 $PY $HERE/sleeve.py "$REF" "$WORK/a38_straps.glb" "$WORK/a38_sleeve.glb"
 $PY $HERE/cuff.py "$REF" "$WORK/a38_sleeve.glb" "$WORK/a38_cuff.glb" --report "$WORK/a38_cuff.json"
 $PY $HERE/dangle.py "$WORK/a38_cuff.glb" "$WORK/Kurumi-A38-Cuffs.glb"
-a32 A37-Ribbons & a32 A38-Cuffs; wait $!
+a32 A37-Ribbons; a32 A38-Cuffs
 eval34 "$WORK/eval_a38.json" A36="$WORK/mirror_A36-Sleeves" A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs" \
   --box foreL:full=285,209,362,306 --box foreR:full=62,209,139,306 --box foreL:rear=68,209,143,306 \
   --box foreR:rear=281,209,356,306 --box foreL:profilebody=190,209,256,306 --box foreR:mprofile=190,209,256,306
@@ -1073,3 +1075,135 @@ zoom38() {
     A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs"
 }
 zoom38 Side profilebody 左側 160,190,284,306; zoom38 Front full 正面左臂 250,190,374,306; zoom38 Back rear 背面左臂 50,190,174,306
+
+# 37. A39: waist and skirt. The generated skirt is one torn sheet: the projected picture hides that from the front, the side
+#     and the back, but from 45 degrees it is a heap of shards. skirt.py removes it from the finished GLB (no new bake) and
+#     builds eight ring tiers, the two bows and the thighs from skirt.json. Hems that differ in colour are traced in the
+#     three views, each tier gets its own strip of texture from the reference, seams run where two views agree best.
+$PY $HERE/skirt.py "$REF" "$WORK/Kurumi-A38-Cuffs.glb" "$WORK/Kurumi-A39-Skirt.glb" --report "$WORK/a39_skirt.json"
+a32 A39-Skirt
+eval34 "$WORK/eval_a39.json" A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt" \
+  --box skirt:full=90,217,334,394 --box skirt:rear=90,217,334,394 --box skirt:profilebody=112,217,326,394 \
+  --box skirt:mprofile=112,217,326,394 --box waist:full=140,217,284,268 --box waist:rear=140,217,284,268 \
+  --box waist:profilebody=140,217,276,268 --box waist:mprofile=140,217,276,268
+for m in A38-Cuffs A39-Skirt; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/skirt_$m" "$SB" $HERE/spring_skirt.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A39-Skirt.glb" "$WORK/dangle_A39-Skirt" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A39-Skirt.glb" "$WORK/turn_A39-Skirt" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A39-Skirt.glb" A39="$WORK/dangle_A39-Skirt" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A39="$WORK/turn_A39-Skirt" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-Skirt.jpg" grid "腰與裙子" "隱藏頭髮，SpringBones 跑 5 秒後" \
+  "a0=正面,a45=45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°" \
+  A38="$WORK/skirt_A38-Cuffs" A39="$WORK/skirt_A39-Skirt"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-Walk.jpg" grid "走路時的裙子" "隱藏頭髮，Walk 每隔 0.25 秒" \
+  "w1=正面,w2=45°,w3=左側,w4=背面,w5=正面,w6=右前 45°,w7=右側,w8=左後 45°" \
+  A38="$WORK/skirt_A38-Cuffs" A39="$WORK/skirt_A39-Skirt"
+zoom39() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-$1.jpg" zoom "裙子：$3" "左＝參考圖；A38、A39＝對位後" $2 $4 \
+    A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt"
+}
+zoom39 Side profilebody 左側 100,205,340,405; zoom39 Front full 正面 82,205,342,405; zoom39 Back rear 背面 82,205,342,405
+
+# 38. A40: the legs from the hem to the boots. No drawing shows the inner side of a leg, so the lace ended half way round;
+#     the bows beside the stocking tops were shards; the thighs carried weights of the hips and folded at the stocking top
+#     when walking. legs.py replaces A39's thighs and the old legs above the boots by ring tiers (the side view colours the
+#     inner side too), ribbons for the garter straps and the bows, and weights thigh -> shin with the change at the knee.
+$PY $HERE/legs.py "$REF" "$WORK/Kurumi-A39-Skirt.glb" "$WORK/Kurumi-A40-Legs.glb" --report "$WORK/a40_legs.json"
+a32 A40-Legs
+eval34 "$WORK/eval_a40.json" A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt" A40="$WORK/mirror_A40-Legs" \
+  --box legs:full=140,392,284,520 --box legs:rear=140,392,284,520 --box legs:profilebody=170,392,270,520 \
+  --box legs:mprofile=170,392,270,520 --box tops:full=140,392,284,440 --box tops:rear=140,392,284,440 \
+  --box tops:profilebody=170,392,270,440 --box tops:mprofile=170,392,270,440 &
+E=$!
+for m in A39-Skirt A40-Legs; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/legs_$m" "$SB" $HERE/spring_legs.json &
+done; wait $E; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A40-Legs.glb" "$WORK/dangle_A40-Legs" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A40-Legs.glb" "$WORK/turn_A40-Legs" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A40-Legs.glb" A40="$WORK/dangle_A40-Legs" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A40="$WORK/turn_A40-Legs" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A40-Legs.jpg" grid "襪口、吊襪帶與蝴蝶結" "隱藏頭髮，SpringBones 跑 5 秒後" \
+  "a0=正面,a45=45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°" \
+  A39="$WORK/legs_A39-Skirt" A40="$WORK/legs_A40-Legs"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A40-Walk.jpg" grid "走路時的腿" "隱藏頭髮，Walk 每隔 0.25 秒" \
+  "w1=正面,w2=45°,w3=左側,w4=背面,w5=正面,w6=右前 45°,w7=右側,w8=左後 45°" \
+  A39="$WORK/legs_A39-Skirt" A40="$WORK/legs_A40-Legs"
+zoom40() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A40-$1.jpg" zoom "腿：$3" "左＝參考圖；A39、A40＝對位後" $2 $4 \
+    A39="$WORK/mirror_A39-Skirt" A40="$WORK/mirror_A40-Legs"
+}
+zoom40 Side profilebody 左側 140,380,300,525; zoom40 Front full 正面 132,380,292,525; zoom40 Back rear 背面 132,380,292,525
+
+# 39. A41: the boots. Their inner side was a grey smear, the bows shards, the ruffle cut flat. legs.py again, with boots.json:
+#     upper, sole, heel and ruffle as ring tiers, the bow as ribbons on the upper; the old body ends above the boots.
+#     --camera scores with the known camera instead of the outline of the figure (see evaluate.py).
+$PY $HERE/legs.py "$REF" "$WORK/Kurumi-A40-Legs.glb" "$WORK/Kurumi-A41-Boots.glb" --spec $HERE/boots.json --report "$WORK/a41_boots.json"
+a32 A41-Boots
+eval34 "$WORK/eval_a41.json" A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt" A40="$WORK/mirror_A40-Legs" \
+  A41="$WORK/mirror_A41-Boots" --camera --box legs:full=140,392,284,520 --box legs:rear=140,392,284,520 \
+  --box legs:profilebody=170,392,270,520 --box legs:mprofile=170,392,270,520 --box boots:full=140,505,284,664 \
+  --box boots:rear=140,505,284,664 --box boots:profilebody=150,505,275,664 --box boots:mprofile=150,505,275,664 &
+E=$!
+for m in A40-Legs A41-Boots; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/boots_$m" "$SB" $HERE/spring_boots.json &
+done; wait $E; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A41-Boots.glb" "$WORK/dangle_A41-Boots" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A41-Boots.glb" "$WORK/turn_A41-Boots" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A41-Boots.glb" A41="$WORK/dangle_A41-Boots" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A41="$WORK/turn_A41-Boots" --max 50
+grid41() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A41-$1.jpg" grid "$2" "$3" "$4" A40="$WORK/boots_A40-Legs" A41="$WORK/boots_A41-Boots"
+}
+T="隱藏頭髮，SpringBones 跑 5 秒後"
+grid41 Boots "靴口、蝴蝶結與鞋帶" "$T" "a0=正面,a45=45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°"
+grid41 Feet "鞋面、厚底與鞋跟" "$T" "b0=正面,b45=45°,b90=左側,b135=左後 45°,b180=背面,b225=右後 45°,b270=右側,b315=右前 45°"
+grid41 Walk "走路時的靴子" "隱藏頭髮，Walk 每隔 0.25 秒" \
+  "w1=正面,w2=45°,w3=左側,w4=背面,w5=正面,w6=右前 45°,w7=右側,w8=左後 45°"
+zoom41() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A41-$1.jpg" zoom "靴子：$3" "左＝參考圖；A40、A41＝對位後" $2 $4 \
+    A40="$WORK/mirror_A40-Legs" A41="$WORK/mirror_A41-Boots"
+}
+zoom41 Side profilebody 左側 140,505,300,665; zoom41 Front full 正面 132,505,292,665; zoom41 Back rear 背面 132,505,292,665
+# 40. A42: spring bones for the skirt, which was one rigid piece on the hips: legs came right through it in a run or a jump.
+#     dangle.py --spec dangle_skirt.json hangs 16 chains of two bones round the hips (viewer.js preset `robe`), with a
+#     capsule in each thigh (cap_in_) that pushes them outward. springs.js now also has the game's Run and Jump.
+#     swingcheck.py counts the leg vertices outside the skirt at 20 moments; the settled shape is that of A41.
+$PY $HERE/dangle.py "$WORK/Kurumi-A41-Boots.glb" "$WORK/Kurumi-A42-Swing.glb" --spec $HERE/dangle_skirt.json --report "$WORK/a42_dangle.json"
+for m in A41-Boots A42-Swing; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/swing_$m" "$SB" $HERE/spring_swing.json &
+done; wait
+a32 A42-Swing
+$PY $HERE/swingcheck.py A41="$WORK/Kurumi-A41-Boots.glb=$WORK/swing_A41-Boots" A42="$WORK/Kurumi-A42-Swing.glb=$WORK/swing_A42-Swing" \
+  --report "$WORK/swing_a42.json" &
+eval34 "$WORK/eval_a42.json" A38="$WORK/mirror_A38-Cuffs" A41="$WORK/mirror_A41-Boots" A42="$WORK/mirror_A42-Swing" --camera; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A42-Swing.glb" "$WORK/dangle_A42-Swing" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A42-Swing.glb" "$WORK/turn_A42-Swing" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A42-Swing.glb" A42="$WORK/dangle_A42-Swing" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A42="$WORK/turn_A42-Swing" --max 50
+grid42() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A42-$1.jpg" grid "$2" "$3" "$4" A41="$WORK/swing_A41-Boots" A42="$WORK/swing_A42-Swing"
+}
+T="遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m"
+grid42 Run "走路、跑步、急轉時的裙子" "$T；走 1.4 m/s、跑 5.2 m/s、轉身 600°/s" \
+  "walk_q=走路,walk_s=走路 側面,walk_b=走路 背面,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_q=急轉,turn_b=急轉 背面"
+grid42 Jump "跳躍時的裙子" "$T" "top_q=上升,fall_q=下降,land_q=著地,crouch_q=蹲下緩衝"
+# 41. A43: what is under the skirt. In a jump (A42) the flat lid of A39 stayed behind as a black slab. petticoat.py puts dark
+#     shorts, a steep lid that follows the hem, and a dark inside of two tiers in its place, before the spring bones of step 40.
+$PY $HERE/petticoat.py "$WORK/Kurumi-A41-Boots.glb" "$WORK/a43_petticoat.glb"
+$PY $HERE/dangle.py "$WORK/a43_petticoat.glb" "$WORK/Kurumi-A43-Petticoat.glb" --spec $HERE/dangle_petticoat.json --report "$WORK/a43_dangle.json"
+a32 A43-Petticoat
+for m in A42-Swing A43-Petticoat; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/under_$m" "$SB" $HERE/spring_under.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/swing_A43-Petticoat" "$SB" $HERE/spring_swing.json; wait
+$PY $HERE/swingcheck.py A43="$WORK/Kurumi-A43-Petticoat.glb=$WORK/swing_A43-Petticoat" --report "$WORK/swing_a43.json" &
+eval34 "$WORK/eval_a43.json" A38="$WORK/mirror_A38-Cuffs" A42="$WORK/mirror_A42-Swing" A43="$WORK/mirror_A43-Petticoat" --camera; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/dangle_A43-Petticoat" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/turn_A43-Petticoat" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A43-Petticoat.glb" A43="$WORK/dangle_A43-Petticoat" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A43="$WORK/turn_A43-Petticoat" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A43-Under.jpg" grid "跳躍與跑步時的裙底" \
+  "隱藏頭髮，遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "idle=站立,run=跑步,runb=跑步 背面,top=上升,fall=下降,fall90=下降 側面,fall180=下降 背面,land=著地" \
+  A42="$WORK/under_A42-Swing" A43="$WORK/under_A43-Petticoat"

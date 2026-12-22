@@ -68,6 +68,13 @@ def load(path, bg_tol=60, bg_chroma=12, erode=2, exclude=None, mirror=None, mirr
     return ref, views
 
 
+def edges(views):
+    """The views for coordinates that count from the edge of the picture. load() registers by pixel numbers, so in to_px
+    and bilinear pixel i has its middle at i; in a crop, a zoom with a grid or an outline between two pixels it is at
+    i + 0.5. Use the views as loaded for feet_x, zbuffer and gather."""
+    return {k: dict(v, **{q: v[q] + 0.5 for q in ('top', 'bot', 'cx')}) for k, v in views.items()}
+
+
 def project(P, k):
     """x (image right), y (up), depth (larger = nearer) for view k."""
     a = np.radians(YAW[k])

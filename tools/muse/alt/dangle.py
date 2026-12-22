@@ -22,14 +22,12 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from glbedit import Glb
 
 # (stiffness, gravity) of the viewer.js presets in use
-PRESETS = dict(hair=(2.4, 0.5), lock=(2.4, 0.5), cloth=(1.0, 1.1), capelet=(4.2, 0.35))
+PRESETS = dict(hair=(2.4, 0.5), lock=(2.4, 0.5), cloth=(1.0, 1.1), capelet=(4.2, 0.35), skirt=(3.6, 0.4), robe=(5.0, 1.6))
 
 ap = argparse.ArgumentParser()
 ap.add_argument('glb')
@@ -108,29 +106,36 @@ pieces = {}
 def piece(mesh, ks):
     """vertex mask of loose pieces of a mesh"""
     if mesh not in pieces:
-        p = g.mesh(mesh)['primitives'][0]
-        n = d['accessors'][p['attributes']['POSITION']]['count']
-        F = np.array(g.view(p['indices'])).reshape(-1, 3).astype(int)
-        E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
-        pieces[mesh] = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
+        pieces[mesh] = g.pieces(mesh)
     return np.isin(pieces[mesh], ks)
+
+
+def line(hp):
+    """the inside of a tier as its own dark layer, in place of the flat panel that stood for it between the legs"""
+    p = g.mesh(hp['mesh'])['primitives'][0]
+    old = {k: np.array(g.view(i)) for k, i in p['attributes'].items()}
+    F = np.array(g.view(p['indices'])).reshape(-1, 3).astype(np.int64)
+    s, gone = piece(hp['mesh'], [hp['lining']]), piece(hp['mesh'], hp['panel'])
+    pick, n = np.where(s)[0], len(s)
+    add = {k: v[pick].copy() for k, v in old.items()}
+    c = (old['POSITION'][s].min(0) + old['POSITION'][s].max(0)) / 2
+    add['POSITION'][:, [0, 2]] = c[[0, 2]] + (add['POSITION'] - c)[:, [0, 2]] * 0.985
+    add['NORMAL'] *= -1
+    add['TEXCOORD_0'][:] = old['TEXCOORD_0'][np.where(gone)[0][0]]  # the dark spot of the texture
+    where = np.zeros(n, int)
+    where[pick] = np.arange(len(pick)) + n
+    g.grow(hp['mesh'], gone, add, where[F[s[F[:, 0]]]][:, ::-1])
+    del pieces[hp['mesh']]
 
 
 up = np.array([0, 1.0, 0])
 report = {}
-for ch in spec['chains']:
+
+
+def hang(ch, C):
+    """bones on ch['parent'] through the world points C, bound so that they settle there -> their joint numbers"""
     kst, grav = PRESETS[ch['preset']]
-    prim = g.mesh(ch['mesh'])['primitives'][0]['attributes']
-    sel = np.where(piece(ch['mesh'], ch['pieces']))[0]
-    P = np.array(g.view(prim['POSITION']), float)[sel]
-    n, top, low = ch['bones'], ch.get('root', P[:, 1].max()), P[:, 1].min()
-    ys = np.linspace(top, low, n + 1)
-    half = (top - low) / n * 0.25
-    C = []
-    for k, y in enumerate(ys):
-        c = P[np.abs(P[:, 1] - y) < half].mean(0)
-        C.append([c[0], y, c[2]])
-    C = np.array(C) + bind[:3, 3]  # world
+    n = len(C) - 1
     pn = joints[slot[ch['parent']]]
     G = world(pn)
     Q, t, prev, bones, lift = G[:3, :3], G[:3, :3].T @ (C[0] - G[:3, 3]), pn, [], [C[0]]
@@ -152,6 +157,35 @@ for ch in spec['chains']:
         t = axis * L
         lift.append(lift[-1] + Rw @ t)
         Q = Qk
+    off = float(np.linalg.norm(np.array(lift) - C, axis=1).max())
+    report[ch['name']] = dict(preset=ch['preset'], bones=n, length=round(float(np.linalg.norm(np.diff(C, axis=0), axis=1).sum()), 4),
+                              joints=C.round(4).tolist(), static_lift=round(off, 4))
+    print('%-10s %-5s %d bones, length %.3f, lifted at rest by up to %.4f' % (ch['name'], ch['preset'], n, report[ch['name']]['length'], off))
+    return bones
+
+
+def assign(J, W, v, w):
+    """the four largest of the weights w = {joint: weight} to vertex v"""
+    w = sorted(((x, j) for j, x in w.items() if x > 1e-4), reverse=True)[:4]
+    tot = sum(x for x, _ in w)
+    J[v], W[v] = 0, 0
+    for c, (x, j) in enumerate(w):
+        J[v, c], W[v, c] = j, x / tot
+
+
+for ch in spec['chains']:
+    prim = g.mesh(ch['mesh'])['primitives'][0]['attributes']
+    sel = np.where(piece(ch['mesh'], ch['pieces']))[0]
+    P = np.array(g.view(prim['POSITION']), float)[sel]
+    n, top, low = ch['bones'], ch.get('root', P[:, 1].max()), P[:, 1].min()
+    ys = np.linspace(top, low, n + 1)
+    half = (top - low) / n * 0.25
+    C = []
+    for k, y in enumerate(ys):
+        c = P[np.abs(P[:, 1] - y) < half].mean(0)
+        C.append([c[0], y, c[2]])
+    C = np.array(C) + bind[:3, 3]  # world
+    bones = hang(ch, C)
     s = np.clip((top - P[:, 1]) / (top - low) * n, 0, n)
     J, W = g.view(prim['JOINTS_0'], g.buf), g.view(prim['WEIGHTS_0'], g.buf)
     for i, v in enumerate(sel):
@@ -165,16 +199,49 @@ for ch in spec['chains']:
         for j, x in ((b, 1 - (q - b)), (b + 1, q - b)):
             if x * h > 0:
                 w[bones[j]] = w.get(bones[j], 0) + x * h
-        w = sorted(((x, j) for j, x in w.items() if x > 1e-4), reverse=True)[:4]
-        tot = sum(x for x, _ in w)
-        J[v], W[v] = 0, 0
-        for c, (x, j) in enumerate(w):
-            J[v, c], W[v, c] = j, x / tot
+        assign(J, W, v, w)
     del J, W
-    off = float(np.linalg.norm(np.array(lift) - C, axis=1).max())
-    report[ch['name']] = dict(preset=ch['preset'], bones=n, length=round(float(np.linalg.norm(np.diff(C, axis=0), axis=1).sum()), 4),
-                              joints=C.round(4).tolist(), static_lift=round(off, 4))
-    print('%-10s %-5s %d bones, length %.3f, lifted at rest by up to %.4f' % (ch['name'], ch['preset'], n, report[ch['name']]['length'], off))
+
+for hp in spec.get('hoops', []):
+    # a skirt: chains side by side round the axis, each vertex between the two next to it and between two bones of each
+    if 'lining' in hp:
+        line(hp)
+    prim = g.mesh(hp['mesh'])['primitives'][0]['attributes']
+    P = np.array(g.view(prim['POSITION']), float)
+    n, (top, low) = hp['bones'], hp['height']
+    turns = np.radians(sorted(set(hp['turns']) | {(360 - a) % 360 for a in hp['turns']}))
+    m = len(turns)
+    shape = P[piece(hp['mesh'], hp['shape'])]
+    c = np.array([(shape[:, 0].min() + shape[:, 0].max()) / 2, 0, (shape[:, 2].min() + shape[:, 2].max()) / 2])
+    ang = lambda Q: np.arctan2(Q[:, 0] - c[0], Q[:, 2] - c[2])  # 0 in front, a quarter turn at the character's left
+    chains = []
+    for k, a in enumerate(turns):
+        turned = np.abs((ang(shape) - a + np.pi) % (2 * np.pi) - np.pi)
+        C = []
+        for y in np.linspace(top, low, n + 1):
+            near = (turned < np.pi / 12) & (np.abs(shape[:, 1] - y) < hp['reach'])
+            assert near.any(), ('nothing to follow at', k, y)
+            r = np.linalg.norm((shape[near] - c)[:, [0, 2]], axis=1).mean()
+            C.append([c[0] + r * np.sin(a), y, c[2] + r * np.cos(a)])
+        chains.append(hang(dict(hp, name=f"{hp['name']}{k}"), np.array(C) + bind[:3, 3]))
+    J, W = g.view(prim['JOINTS_0'], g.buf), g.view(prim['WEIGHTS_0'], g.buf)
+    lid, inner = hp['lid']
+    skip = piece(hp['mesh'], hp.get('skip', [])) | piece(hp['mesh'], [lid]) & (np.linalg.norm((P - c)[:, [0, 2]], axis=1) < inner)
+    s, f = np.clip((top - P[:, 1]) / (top - low) * n, 0, n), np.interp(ang(P) % (2 * np.pi), np.r_[turns, 2 * np.pi], np.arange(m + 1.0))
+    for v in np.where(~skip & (s > 0))[0]:
+        h = min(s[v] / 0.5, 1.0)
+        h = h * h * (3 - 2 * h)
+        w = {}
+        for j, x in zip(J[v], W[v]):
+            w[int(j)] = w.get(int(j), 0) + float(x) * (1 - h)
+        q = np.clip(s[v] - 0.5, 0, n - 1)
+        b, k = min(int(q), n - 1), int(f[v])
+        for i, y in ((k % m, k + 1 - f[v]), ((k + 1) % m, f[v] - k)):
+            for j, x in ((b, 1 - (q - b)), (b + 1, q - b)):
+                if x * y * h > 0:
+                    w[chains[i][j]] = w.get(chains[i][j], 0) + x * y * h
+        assign(J, W, v, w)
+    del J, W
 
 
 
@@ -216,6 +283,20 @@ for c in spec['colliders']:
         add_node(f'{base}_end', i, G[:3, :3].T @ (B - A), frame(G[:3, :3], B))
         report.setdefault('colliders', {})[base] = r
         print('collider', base, r)
+for c in spec.get('limbs', []):  # inside a skirt (cap_in_, viewer.js): pushes it outward only
+    pn = joints[slot[c['bone']]]
+    G = world(pn)
+    L = np.array(g.view(g.mesh(c['mesh'])['primitives'][0]['attributes']['POSITION']), float)
+    L = L[(L[:, 0] - spec['middle']) * c['side'] > 0] + bind[:3, 3]
+    ring = [L[np.abs(L[:, 1] - y) < 0.006] for y in c['rings']]  # the bone does not run in the middle of the limb
+    mid = [(q.min(0) + q.max(0)) / 2 for q in ring]
+    line = lambda y: mid[0] + (mid[1] - mid[0]) * (y - mid[0][1]) / (mid[1][1] - mid[0][1])
+    A, B = line(c['height'][0]), line(c['height'][1])
+    r = max(np.quantile([segment(p, A, B) for p in q], 0.9) for q in ring) * 1000
+    base = f"cap_in_{c['name']}" + ''.join('_only' + o for o in c['only'])
+    print('limb', c['name'], 'radius %.0f' % r, A.round(3), B.round(3))
+    i = add_node(f"{base}_{r + c['clear'] - c['hit']:.0f}", pn, G[:3, :3].T @ (A - G[:3, 3]), frame(G[:3, :3], A))
+    add_node(f'{base}_end', i, G[:3, :3].T @ (B - A), frame(G[:3, :3], B))
 for i, M in new:
     joints.append(i)
     ibm = np.concatenate([ibm, (np.linalg.inv(M) @ bind)[None]])
@@ -225,6 +306,8 @@ raw = ibm.transpose(0, 2, 1).reshape(-1, 16).astype('<f4')
 d['bufferViews'].append(dict(buffer=0, byteOffset=len(g.buf), byteLength=raw.nbytes))
 g.buf.extend(raw.tobytes())
 d['accessors'][skin['inverseBindMatrices']] = dict(bufferView=len(d['bufferViews']) - 1, componentType=5126, count=len(raw), type='MAT4')
+if spec.get('hoops'):
+    g.pack()
 g.save(args.out)
 if args.report:
     json.dump(report, open(args.report, 'w'), indent=1)
