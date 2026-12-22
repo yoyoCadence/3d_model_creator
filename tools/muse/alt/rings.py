@@ -1,4 +1,4 @@
-"""Ring tiers with a picture strip each (angle x height): shared by skirt.py (A39) and legs.py (A40).
+"""Ring tiers with a picture strip each (angle x height): shared by skirt.py (A39) and legs.py (A40); folds: skirtfolds.py (A51).
 
 A tier is a grid of rows x points around. Its picture is assembled from the views of the reference: every view colours the
 part that faces it, the seam between two views runs where they differ least, and what no view shows is filled from the
@@ -13,6 +13,15 @@ def quads(m, n):
     i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing='ij')
     a = (i * (n + 1) + j).ravel()
     return np.concatenate([np.stack([a, a + n + 1, a + n + 2], 1), np.stack([a, a + n + 2, a + 1], 1)])
+
+
+def meander(turn, lean):
+    """half a fold as cloth lies: its direction swings evenly to `turn` degrees and back. Beyond 90 it hangs over.
+    -> functions s -> share of the way along the hem and across it; lean > 1: the bend comes late (a wide start)"""
+    t = np.linspace(0, 1, 401)
+    a = np.radians(turn) * np.sin(np.pi * t ** lean)
+    x, y = (np.r_[0, np.cumsum((f(a)[1:] + f(a)[:-1]) / 2)] for f in (np.cos, np.sin))
+    return lambda s: (np.interp(s, t, x / x[-1]), np.interp(s, t, y / y[-1]))
 
 
 def patches_for(good, size, ends):

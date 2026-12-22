@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
 
 import refviews
 from glbedit import Glb
-from rings import quads
+from rings import meander, quads
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ref')
@@ -57,15 +57,6 @@ def model(Q):
     a, r, row = np.radians(Q[..., 0]), Q[..., 1], Q[..., 2]
     c = axis(row, 'side') - r * axis(row, 'ratio') * np.cos(a)
     return np.stack([x0 + r * np.sin(a) / S, (fv['bot'] - row) / S, -((c - sv['cx']) / SS + fx['side'])], -1) - OFF
-
-
-def meander(turn, lean):
-    """half a fold as cloth lies: its direction swings evenly to `turn` degrees and back. Beyond 90 it hangs over.
-    -> functions s -> share of the way along the hem and across it; lean > 1: the bend comes late (a wide start)"""
-    t = np.linspace(0, 1, 401)
-    a = np.radians(turn) * np.sin(np.pi * t ** lean)
-    x, y = (np.r_[0, np.cumsum((f(a)[1:] + f(a)[:-1]) / 2)] for f in (np.cos, np.sin))
-    return lambda s: (np.interp(s, t, x / x[-1]), np.interp(s, t, y / y[-1]))
 
 
 def tier(t):
