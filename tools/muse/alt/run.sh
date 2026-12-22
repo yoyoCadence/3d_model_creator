@@ -1432,3 +1432,28 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A53-Motion.jpg" grid "跑步與舉
   A52="$WORK/corsetmove_A52-Bows" A53="$WORK/corsetmove_A53-Corset"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A53-Reference.jpg" $HERE/spring_corset.json "馬甲和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A52="$WORK/corset_A52-Bows" A53="$WORK/corset_A53-Corset"
+
+# 52. A54: the sleeves (armsleeve.py; armsleeve.json): tube with a laced slit, four ruffles, band, bow, as one mesh instead of
+#     the four of A36 and A38 and the arm of the body below them. Before that armweights.py solves the weights of the shoulders.
+$PY $HERE/armweights.py "$REF" "$WORK/Kurumi-A53-Corset.glb" "$WORK/a54_weights.glb"
+$PY $HERE/armsleeve.py "$REF" "$WORK/a54_weights.glb" "$WORK/Kurumi-A54-Sleeves.glb"
+a32 A54-Sleeves
+turned A54-Sleeves &
+for m in A53-Corset A54-Sleeves; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/arm_$m" "$SB" $HERE/spring_arm.json &
+done; wait
+for m in A53-Corset A54-Sleeves; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/armmove_$m" "$SB" $HERE/spring_armmove.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A54-Sleeves.glb" "$WORK/turn_A54-Sleeves" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a54.json" A38="$WORK/mirror_A38-Cuffs" A53="$WORK/turned_A53-Corset" A54="$WORK/turned_A54-Sleeves" --camera \
+  --box sleeve:full=256,164,356,295 --box sleeve:profilebody=204,164,263,300 --box sleeve:mprofile=161,164,220,300 --box sleeve:rear=68,164,168,295
+$PY $HERE/skincheck.py A54="$WORK/turn_A54-Sleeves" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A54-Sleeves.jpg" grid "袖子" "A53＝投影貼圖；A54＝整條袖子重做，布的明暗取自參考圖" \
+  "q45=左前 45°,q315=右前 45°,q135=左後 45°,q225=右後 45°,high=斜上,bhigh=後方斜上" \
+  A53="$WORK/arm_A53-Corset" A54="$WORK/arm_A54-Sleeves"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A54-Motion.jpg" grid "動作中的袖子" "遊戲的 SpringBones 與動作" \
+  "run1=跑步,run2=跑步 0.18 秒後,run2b=背面,wave_f=舉手,wave_b=舉手 背面,jump=跳躍" \
+  A53="$WORK/armmove_A53-Corset" A54="$WORK/armmove_A54-Sleeves"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A54-Reference.jpg" $HERE/spring_arm.json "袖子和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A53="$WORK/arm_A53-Corset" A54="$WORK/arm_A54-Sleeves"
