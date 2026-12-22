@@ -843,8 +843,8 @@ $PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" "$WORK/Kurumi-A32-Paint.
 $PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-OnBody.glb" --max-tuck 0
 a32() {  # a32 MODEL: renders for the scores and the boards
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
-    "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
-  $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands"
+    "A1 hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands,A45 tails"
   local J=()  # four small browsers side by side
   node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
   node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/mirror_nohair_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
@@ -1227,3 +1227,27 @@ grid44() {
 }
 grid44 Front "頭飾：正面與側面" "h0=正面,h45=左前 45°,h315=右前 45°,h90=左側,up20=從上方"
 grid44 Back "頭飾：背面" "h135=左後 45°,h180=背面,h225=右後 45°,up160=背面 從上方"
+# 43. A45: the twin tails, from the tie to the tips. tails.py makes 22 clumps from lines traced in the front and the side view
+#     (tails.json) in place of the strands of A20 and of what the generated hair had left at the roots, with new weights
+#     on the spring bones of A14. The right bow moves 4.5 px in, to the end of the headdress.
+#     tails.json is already fitted; to do it again (2 minutes): tails.py "$REF" in.glb - --fit fitted.json
+$PY $HERE/tails.py "$REF" "$WORK/Kurumi-A44-Headdress.glb" "$WORK/Kurumi-A45-Tails.glb"
+a32 A45-Tails
+for m in A44-Headdress A45-Tails; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/tails_$m" "$SB" $HERE/spring_tails.json &
+done; wait
+TB=(--box tailR:full=40,20,165,310 --box tailR:rear=258,20,378,310 --box tails:profilebody=252,20,350,310
+  --box tails:mprofile=252,20,350,310 --box tailL:full=254,45,300,165 --box tailL:rear=124,45,170,165)
+eval34 "$WORK/eval_a45.json" "${TB[@]}" A38="$WORK/mirror_A38-Cuffs" A44="$WORK/mirror_A44-Headdress" A45="$WORK/mirror_A45-Tails" --camera
+node $HERE/springcheck.cjs "$WORK/Kurumi-A45-Tails.glb" "$WORK/dangle_A45-Tails" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A45-Tails.glb" "$WORK/turn_A45-Tails" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A45-Tails.glb" A45="$WORK/dangle_A45-Tails" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A45="$WORK/turn_A45-Tails" --max 50
+grid45() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A45-$1.jpg" grid "$2" "$3" "$4" \
+    A44="$WORK/tails_A44-Headdress" A45="$WORK/tails_A45-Tails"
+}
+grid45 Still "雙馬尾" "A44＝擬合剪影的髮束加生成的根部；A45＝從髮圈到尾端逐束描線" \
+  "s0=正面,s45=左前 45°,s90=左側,s135=左後 45°,s180=背面,s225=右後 45°,s315=右前 45°"
+grid45 Motion "雙馬尾的動作" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "walk=走路,run_s=跑步 側面,run_f=跑步 斜前,halt=急停,turn=急轉,fall=下降"
