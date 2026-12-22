@@ -790,3 +790,27 @@ zoom30() {  # zoom30 NAME VIEW TITLE SUBTITLE BOX
 zoom30 Side profilebody 左側 "左＝參考圖的側面；A29、A30＝左側對位後" 140,20,280,150
 zoom30 Front full 正面 "左＝參考圖；A29、A30＝正面對位後" 110,10,314,150
 zoom30 Back rear 背面 "左＝參考圖；A29、A30＝背面對位後" 110,10,314,150
+# 29. A31: bare scalp at the back of the head while turning or starting to run. The A14 weights fade from the head to
+#     the first tail bone over one whole bone length above the tail root (0.16), so the right tail's spring moves the
+#     back of the head and the bonnet (down to 0.32 head weight); since A26 moved the v30 head 9 mm back, the scalp
+#     under it shows (A14-A25 do not have it). springs.py
+#     --root-rigid: rigid on the head down to the root, then a blend over half a bone. The steps after springs.py are
+#     those of step 28. skincheck.py counts skin pixels at the back of the head in a turn / run-off scenario
+#     (spring_turn.json); --max makes it a regression check. SB must be bundled from the current site/js/viewer.js.
+P="$WORK/a31"
+$PY $HERE/springs.py "$WORK/a30_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex --root-rigid
+$PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+$PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json
+$PY $HERE/bow.py "$REF" "${P}_t.glb" "${P}_b.glb"
+$PY $HERE/locks.py "$REF" "${P}_b.glb" "${P}_l.glb" --spec $HERE/locks_a30.json > /dev/null
+$PY $HERE/locks.py "$REF" "${P}_l.glb" "$WORK/Kurumi-A31-Rigid.glb" "${CH[@]}" > /dev/null
+for M in A30-Bow A31-Rigid; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/turn_$M" "$SB" $HERE/spring_turn.json
+done
+$PY $HERE/skincheck.py A30="$WORK/turn_A30-Bow"
+$PY $HERE/skincheck.py A31="$WORK/turn_A31-Rigid" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A31-Turn.jpg" grid "轉身與起跑時的後腦" "Walk 動作＋彈簧骨" \
+  "t0=走路,t2=轉身 0.2 秒,t3=反向轉身,t5=起跑 0.4 秒,t6=停下" A30="$WORK/turn_A30-Bow" A31="$WORK/turn_A31-Rigid"

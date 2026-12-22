@@ -15,6 +15,8 @@ SpringBones; the name picks the preset) swing it without any code change:
   within --root skull half-extents of the skull centre (the ring starts to wrap around the head);
 - n = round(centreline length / --bone) bones (at least 2), joints at equal g steps from root to tip, each the
   centroid of the vertices within --band steps of it;
+- --root-rigid (A31): head weight 1 down to the root, then a smooth blend over half a bone; without it the weights
+  fade over one bone length above the root and the tail springs drag the back of the head along;
 - weights: chain parameter s = (g_root - g) / step (0 at the root, n at the tip), hat functions per bone with the
   head as bone -1, as blender/build_character.py spring_weights; vertices above the root (s <= -1) stay on the head,
   so the bonnet, crown and side locks do not move. Each loose piece off the welded mesh moves as one, at the median
@@ -68,6 +70,8 @@ ap.add_argument('--bone', type=float, default=0.16, help='target bone length (mo
 ap.add_argument('--band', type=float, default=0.6, help='joint = centroid of vertices within this many steps')
 ap.add_argument('--preset', default='hair', help='viewer.js spring preset (bone name prefix)')
 ap.add_argument('--settle', action='store_true', help='lift the rest pose so the chains settle as modelled')
+ap.add_argument('--root-rigid', action='store_true',
+                help='A31: hair above the tail root is rigid on the head (default: it fades out over one bone length)')
 ap.add_argument('--clumps', type=int, default=0, help='A15: rebuild each tail below the root as this many clumps')
 ap.add_argument('--clump-rmax', type=float, default=0.06, help='clumps start where the tail ring gets this wide')
 ap.add_argument('--clump-overlap', type=float, default=0.03, help='geodesic overlap with the kept root hair')
@@ -288,6 +292,12 @@ skin['inverseBindMatrices'] = add(ibm.transpose(0, 2, 1).reshape(-1, 16).astype(
 
 
 def hat_weights(sv, ch):
+    if args.root_rigid:  # head 1 at and above the root, smoothly 0 half a bone below it
+        t = min(max(sv / 0.5, 0.0), 1.0)
+        h = 1 - t * t * (3 - 2 * t)
+        ws = {} if sv >= 0.5 else {hj: h, ch['bones'][0]: 1 - h}
+        if ws:
+            return [(j, w) for w, j in sorted(((w, j) for j, w in ws.items() if w > 1e-4), reverse=True)]
     ws = {hj: max(0.0, 1 - abs(sv + 0.5))}
     for k in range(ch['n']):
         w = 1.0 if (k == ch['n'] - 1 and sv > ch['n'] - 0.5) else max(0.0, 1 - abs(sv - (k + 0.5)))
