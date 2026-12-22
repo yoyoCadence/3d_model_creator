@@ -55,6 +55,7 @@
 | `dangle_skirt.json`／`spring_swing.json` | A42：裙子的骨鏈，`dangle.py --spec dangle_skirt.json`（`comment` 說明 `hoops` 與 `limbs`）。`spring_swing.json` 是走、跑、急轉、跳共 20 個時刻；跑與跳的動作寫在 `springs.js`（GLB 沒有），步進多了 `vy`（起跳速度） |
 | `swingcheck.py` | A42：每個時刻裙襬升高多少、有多少腿部頂點跑到裙子外面 |
 | `petticoat.py`／`dangle_petticoat.json`／`spring_under.json` | A43：裙底的短褲、斜蓋子與襯裡，換掉 A39 的平面蓋子；在 `dangle.py` 之前跑。`spring_under.json` 是跑、跳時的裙底近景 |
+| `headdress.py`／`headdress.json`／`spring_headdress.json` | A44：頭飾的三條布帶（線的座標在 JSON），移除生成的頭飾並把後腦頂部收成圓頂；輸入是有彈簧骨的成品。`spring_headdress.json` 是頭部 9 個角度，含俯視（`up`） |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
 | `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |

@@ -1207,3 +1207,23 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A43-Under.jpg" grid "跳躍與跑�
   "隱藏頭髮，遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
   "idle=站立,run=跑步,runb=跑步 背面,top=上升,fall=下降,fall90=下降 側面,fall180=下降 背面,land=著地" \
   A42="$WORK/under_A42-Swing" A43="$WORK/under_A43-Petticoat"
+# 42. A44: the headdress. In the generated hair it is one lumpy sheet that only reads from straight ahead. headdress.py builds
+#     the front ruffle, the laced band and the rear ruffle between lines that are read off the three views, and takes the
+#     flat top of the generated back of the head down to a dome. springs.js can look down from above ("up").
+$PY $HERE/headdress.py "$REF" "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/Kurumi-A44-Headdress.glb"
+a32 A44-Headdress
+for m in A43-Petticoat A44-Headdress; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/head_$m" "$SB" $HERE/spring_headdress.json &
+done; wait
+HB=(--box head:full=158,12,258,68 --box head:rear=162,12,256,68 --box head:profilebody=180,12,256,68 --box head:mprofile=180,12,256,68)
+eval34 "$WORK/eval_a44.json" "${HB[@]}" A38="$WORK/mirror_A38-Cuffs" A43="$WORK/mirror_A43-Petticoat" A44="$WORK/mirror_A44-Headdress" --camera
+node $HERE/springcheck.cjs "$WORK/Kurumi-A44-Headdress.glb" "$WORK/dangle_A44-Headdress" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A44-Headdress.glb" "$WORK/turn_A44-Headdress" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A44-Headdress.glb" A44="$WORK/dangle_A44-Headdress" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A44="$WORK/turn_A44-Headdress" --max 50
+grid44() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A44-$1.jpg" grid "$2" "A43＝生成的頭飾；A44＝三條布帶" "$3" \
+    A43="$WORK/head_A43-Petticoat" A44="$WORK/head_A44-Headdress"
+}
+grid44 Front "頭飾：正面與側面" "h0=正面,h45=左前 45°,h315=右前 45°,h90=左側,up20=從上方"
+grid44 Back "頭飾：背面" "h135=左後 45°,h180=背面,h225=右後 45°,up160=背面 從上方"

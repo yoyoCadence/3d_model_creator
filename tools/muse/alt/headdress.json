@@ -1,0 +1,18 @@
+{
+ "comment": "A44: the headdress. Every line runs from ear to ear over the top. turn = degrees from the top (both sides alike), r = distance in px of the turnaround from the point `centre` (row; on the middle line) in the front and back views, col = column of the side view. inner and outer: the two lines of a strip; the free edge of a ruffle is then cut where the drawing has it. front: middle of the headdress in the front view at a column of the side view: the head is drawn a little turned (about 4 degrees). back: its middle in the back view. at: its middle in the model, as a column of the front view, between the two.",
+ "centre": 68,
+ "front": [[885, 349.6], [970, 343.7]],
+ "back": 1572.3,
+ "at": 349,
+ "end": 94,
+ "dome": {"back": 996, "power": 2.4, "over": 2.5, "skin": [105, 962], "tails": 940, "clear": 62, "fade": [70, 112]},
+ "lines": {
+  "front edge": [[0, 30, 885], [30, 32.5, 889], [52, 35.6, 898], [74, 41.5, 913], [90, 48, 931], [94, 50, 942]],
+  "front fold": [[0, 39.5, 896], [30, 41, 900], [52, 42, 908], [68, 43, 917], [79, 47.5, 927], [94, 51, 945.5]],
+  "front root": [[0, 41, 917], [52, 45.6, 922], [64, 47.8, 927], [77, 50.2, 935], [88, 53, 944], [94, 52, 949]],
+  "band": [[0, 49.2, 911], [25, 50, 913], [45, 50.8, 922], [62, 51, 940], [77, 52.5, 946], [94, 52, 951.5]],
+  "rear root": [[0, 48.5, 938], [40, 52.5, 946], [59, 54, 952.5], [71, 54.5, 956], [82, 55, 957], [94, 52, 954]],
+  "rear foot": [[0, 45, 941], [40, 45, 949], [60, 45, 955], [75, 46, 959], [85, 48, 959.5], [94, 50, 956]],
+  "rear edge": [[0, 62, 946], [32, 64, 954], [50, 64, 965], [61, 62.5, 969], [74, 59, 971.5], [85, 56, 972.5], [94, 51, 966]]
+ }
+}
