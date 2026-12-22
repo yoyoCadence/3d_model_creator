@@ -776,8 +776,8 @@
       "models": {
         "mobai": {
           "glb": "assets/models/ink/mobai.glb",
-          "seconds": 45.8,
-          "triangles": 47712,
+          "seconds": 47.0,
+          "triangles": 59188,
           "texture": "2048 BaseColor/ORM/Emissive（水墨色票）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
           "shading": "ink",
@@ -791,9 +791,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/mobai_lod1.glb",
-              "triangles": 14942,
+              "triangles": 14937,
               "texture": 1024,
-              "bytes": 2097120,
+              "bytes": 2245212,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -805,9 +805,9 @@
             },
             {
               "glb": "assets/models/ink/mobai_lod2.glb",
-              "triangles": 5942,
+              "triangles": 5945,
               "texture": 512,
-              "bytes": 1439228,
+              "bytes": 1552144,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

@@ -117,6 +117,22 @@ def wide_sleeve(name, sh, wr, mat, rim, r1=0.065, r2=0.17, droop=0.16):
     return obj
 
 
+def comb_from_parting(hc, hr, sx, n=6, width=0.013, start=56.0, low=24.0):
+    """Hair combed from the centre parting round the temple to behind the ear, lying on the head: n strands a side."""
+    out = []
+    for k in range(n):
+        path = []
+        for t in range(9):
+            u = t / 8
+            az = math.radians(3 + 99 * u ** 0.9) * sx                        # from the front towards the side
+            el = math.radians(start + 5.5 * k - (start + low - 8 * k) * u ** 1.7)         # and down
+            s = 1.10 + 0.012 * math.sin(math.pi * u)
+            p = hc + Vector((hr[0] * s * math.sin(az) * math.cos(el), -hr[1] * s * math.cos(az) * math.cos(el), hr[2] * s * math.sin(el)))
+            path.append((*p, width * (1 - 0.6 * u ** 3)))
+        out.append(path)
+    return out
+
+
 def recipe_mobai():
     H = 1.85
     J = mirror_joints({
@@ -181,11 +197,15 @@ def recipe_mobai():
     parts.append((hair_cap(hc, hr, M["ink"], face_open=0.06), "head"))
     top = hc.z + hr[2]
     for sx in (-1, 1):
-        for k in range(3):
-            x0 = 0.015 * sx + 0.025 * k * sx
-            parts.append((strand(f"part{sx}{k}", [(x0 * 0.5, -0.04, top + 0.005, 0.02), (x0 * 1.6, -hr[1] * 1.03, hc.z + 0.085, 0.017),
-                                                  (x0 * 2.4 + 0.02 * sx, -hr[1] * 0.95, hc.z + 0.04, 0.0)], M["ink"]), "head"))
-        parts.append((strand(f"lock{sx}", [(0.07 * sx, -0.07, hc.z + 0.07, 0.016), (0.1 * sx, -0.085, hc.z - 0.03, 0.013),
+        for k, path in enumerate(comb_from_parting(hc, hr, sx, width=0.0145)):
+            parts.append((strand(f"part{sx}{k}", path, M["ink"]), "head"))
+        wisps = [((0.010, 0.106, 0.004), (0.034, 0.088, 0.008), (0.060, 0.050, 0.008), (0.073, 0.005, 0.006), (0.078, -0.035, 0.0))]
+        if sx > 0:                                       # loose strands by the temples, one more on his left
+            wisps.append(((0.006, 0.107, 0.004), (0.022, 0.090, 0.007), (0.041, 0.058, 0.006), (0.050, 0.030, 0.0)))
+        for k, pts in enumerate(wisps):
+            parts.append((strand(f"wisp{sx}{k}", [(px * sx, face_y(hc, hr, px, pz) - 0.012, hc.z + pz, pr) for px, pz, pr in pts], M["ink"]), "head"))
+        parts.append((strand(f"lock{sx}", [(0.034 * sx, -0.076, hc.z + 0.107, 0.004), (0.066 * sx, -0.086, hc.z + 0.074, 0.012),
+                                           (0.09 * sx, -0.083, hc.z + 0.02, 0.014), (0.1 * sx, -0.085, hc.z - 0.05, 0.013),
                                            (0.095 * sx, -0.08, hc.z - 0.15, 0.01), (0.11 * sx, -0.07, hc.z - 0.26, 0.0)], M["ink"]), "head"))
     knot = hc + Vector((0, 0.03, hr[2] + 0.02))
     parts += [
@@ -194,15 +214,16 @@ def recipe_mobai():
         (cyl_between("hairpin", knot + Vector((-0.09, 0.0, 0.01)), knot + Vector((0.09, 0.0, 0.025)), 0.0045, 0.0035, M["jade"], 8), "head"),
         (ellipsoid("hairpin_bead", knot + Vector((-0.095, 0.0, 0.008)), (0.01, 0.01, 0.01), M["jade"], 10, 8), "head"),
     ]
-    tail = [(knot.x, knot.y + 0.03, knot.z - 0.02, 0.038), (0.0, knot.y + 0.1, knot.z - 0.08, 0.042), (0.02, 0.16, hc.z - 0.05, 0.04),
-            (0.04, 0.17, hc.z - 0.3, 0.032), (0.03, 0.15, hc.z - 0.55, 0.02), (0.05, 0.13, hc.z - 0.72, 0.0)]
+    # (over the hat slung on his back, not through it: see the collider with the hat)
+    tail = [(knot.x, knot.y + 0.03, knot.z - 0.02, 0.038), (0.0, knot.y + 0.1, knot.z - 0.05, 0.042), (0.01, 0.215, 1.54, 0.04),
+            (0.025, 0.315, 1.34, 0.036), (0.035, 0.37, 1.16, 0.03), (0.03, 0.37, 0.98, 0.02), (0.045, 0.35, 0.84, 0.0)]
     pony = bc.spring("hairTail", tail[1:], "head")
     parts.append((strand("ponytail", tail, M["ink"], res=3), pony))
     for sx in (-1, 1):
         p0 = knot + Vector((0.02 * sx, 0.04, -0.02))
-        rp = [p0, p0 + Vector((0.05 * sx, 0.06, -0.15)), p0 + Vector((0.09 * sx, 0.1, -0.35)), p0 + Vector((0.08 * sx, 0.13, -0.55))]
-        parts.append((ribbon(f"hair_ribbon{sx}", rp, [0.025, 0.024, 0.022, 0.018], (sx * 0.3, 1, 0), M["white"], thickness=0.003),
-                      bc.spring(f"clothRibbon{'LR'[sx > 0]}", rp, "head")))
+        rp = [p0, (0.07 * sx, 0.15, 1.58), (0.1 * sx, 0.265, 1.36), (0.105 * sx, 0.315, 1.18), (0.1 * sx, 0.3, 1.03)]
+        parts.append((ribbon(f"hair_ribbon{sx}", smooth_path(rp, 14), [0.026] * 15, (sx * 0.3, 1, 0), M["white"], thickness=0.003, rim=M["dark"]),
+                      bc.spring(f"robeRibbon{'LR'[sx > 0]}", smooth_path(rp, 6), "head")))
 
     # --- robes
     parts += [
@@ -214,19 +235,20 @@ def recipe_mobai():
                              [0.035, 0.035, 0.03], (0, -1, 0.2), M["dark"], thickness=0.004), "chest"))
     parts += [
         (torus("sash", (0, 0, 1.02), 0.13, 0.035, M["ink"], scale=(1, 0.82, 1.4)), "hips"),
-        (ellipsoid("sash_knot", (0.06, -0.11, 1.02), (0.03, 0.02, 0.03), M["ink"], 12, 8), "hips"),
+        (ellipsoid("sash_knot", (0.06, -0.132, 1.02), (0.028, 0.02, 0.032), M["ink"], 12, 8), "hips"),
         (rounded_box("seal", (-0.07, -0.118, 1.02), (0.016, 0.004, 0.016), M["red"], 0.003, 2), "hips"),
     ]
-    for k, (dx, ln) in enumerate(((0.05, 0.45), (0.075, 0.38))):
-        p0 = Vector((dx, -0.115, 1.0))
-        sp = [p0, p0 + Vector((0.01, -0.03, -ln * 0.5)), p0 + Vector((0.025, -0.04, -ln))]
-        parts.append((ribbon(f"sash_tail{k}", sp, [0.035, 0.033, 0.03], (0, -1, 0), M["ink"], thickness=0.004),
-                      bc.spring(f"clothSash{k}", sp, "hips")))
     # the legs stay inside the robe at a run: denser chains, leg and foot capsules that never let the cloth past them,
     # and the inner robe is a lining just under the outer one (with a narrower cone the legs were always outside it)
     bc.COLLIDER.update(scale=1.5, inside=True, foot=0.1, shin=0.092)     # (2-3 cm to spare: the cloth cuts corners between joints)
     robe = bc.radial_springs("robe", 0.9, 0.12, 0.165, 0.3, n=16, segs=5, parent="hips", yscale=0.85)
-    parts.append((robe_cone("robe_lower", 1.04, 0.12, 0.145, 0.32, M["grey"], M["dark"], slit_deg=9.0), robe))
+    over = (1.04, 0.12, 0.145, 0.32)
+    parts.append((robe_cone("robe_lower", *over, M["grey"], M["dark"], slit_deg=9.0), robe))
+    for k, (deg, fan, ln) in enumerate(((17, 1.5, 0.56), (23, 4.5, 0.46))):  # sash tails lie on the robe and move with its cloth
+        path = [Vector((0.056 + 0.012 * k, -0.146, 1.0))]
+        path += [cone_point(math.radians(-90 + deg + fan * u), 0.95 - (ln - 0.05) * u, *over, off=0.012 + 0.006 * u) for u in (i / 12 for i in range(13))]
+        a = math.radians(-90 + deg)
+        parts.append((ribbon(f"sash_tail{k}", path, [0.024] + [0.036] * 13, (math.cos(a), math.sin(a), 0), M["ink"], thickness=0.004), robe))
     parts.append((robe_cone("robe_inner", 1.0, 0.105, 0.128, 0.3, M["white"], M["wash"]), robe))
     for s, sx in (("L", 1), ("R", -1)):
         sh, el, wr = Vector(J[f"shoulder.{s}"]), Vector(J[f"elbow.{s}"]), Vector(J[f"wrist.{s}"])
@@ -242,9 +264,13 @@ def recipe_mobai():
                          0.028, 3), f"foot.{s}"),
         ]
     # long flowing scarf (飄帶) from the shoulders
-    sp = [(-0.14, 0.06, 1.44), (-0.18, 0.16, 1.3), (-0.26, 0.24, 1.05), (-0.3, 0.3, 0.75), (-0.27, 0.36, 0.42), (-0.32, 0.42, 0.15)]
-    parts.append((ribbon("scarf", sp, [0.05, 0.07, 0.08, 0.08, 0.07, 0.06], (-0.7, 0.7, 0), M["white"], thickness=0.003, rim=M["wash"]),
-                  bc.spring("clothScarf", sp, "chest")))
+    sp = [(-0.13, 0.05, 1.45), (-0.16, 0.135, 1.32), (-0.18, 0.165, 1.1), (-0.2, 0.235, 0.85), (-0.215, 0.3, 0.55), (-0.23, 0.345, 0.24)]
+    parts.append((ribbon("scarf", smooth_path(sp, 20), [0.05 + 0.04 * min(1.0, i / 7) for i in range(21)], (-0.45, 1, 0.15), M["white"],
+                         thickness=0.003, rim=M["dark"]), bc.spring("robeScarf", smooth_path(sp, 7), "chest")))
+    bc.COLLIDER["extra"].append(("softRobe_onlyrobeScarf", "hips", (0, 0, 0.95), (0, 0.02, 0.35), 0.27))
+    for s in ("L", "R"):                                 # the robe over that leg, as the scarf feels it
+        hip, kn, an = (J[f"{j}.{s}"] for j in ("hip", "knee", "ankle"))
+        bc.COLLIDER["extra"] += [(f"softRobeUp{s}_onlyrobeScarf", f"thigh.{s}", hip, kn, 0.18), (f"softRobeLow{s}_onlyrobeScarf", f"shin.{s}", kn, an, 0.2)]
     # bamboo hat slung on the back + cords
     hat_c = Vector((0.0, 0.19, 1.18))
     hat = cyl_between("douli", hat_c + Vector((0, -0.01, 0)), hat_c + Vector((0, 0.1, 0)), 0.26, 0.012, M["straw"], 48)
@@ -252,6 +278,8 @@ def recipe_mobai():
         rr = math.hypot(v.co.x - hat_c.x, v.co.z - hat_c.z)
         v.co.y += 0.004 * math.sin(rr * 90)
     shade(hat, True, 180)
+    dome = hat_c + Vector((0, 0.1 - 0.39, 0))              # the hat as a dome, for the hair and ribbons hanging over it
+    bc.COLLIDER["extra"].append(("softHat_onlyhairTail_onlyrobeRibbon", "chest", dome - Vector((0.01, 0, 0)), dome + Vector((0.01, 0, 0)), 0.455))
     parts.append((hat, "chest"))
     parts.append((torus("douli_rim", hat_c + Vector((0, -0.008, 0)), 0.26, 0.008, M["wash"], rot=(math.pi / 2, 0, 0), seg=48), "chest"))
     for sx in (-1, 1):
@@ -458,15 +486,7 @@ def recipe_qinglian():
     parts.append((hair_cap(hc, hr, M["ink"], face_open=0.06), "head"))
     top = hc.z + hr[2]
     for sx in (-1, 1):
-        for k in range(6):  # combed from the centre parting round the temple to behind the ear, lying on the head
-            path = []
-            for t in range(9):
-                u = t / 8
-                az = math.radians(3 + 99 * u ** 0.9) * sx                        # from the front towards the side
-                el = math.radians(56 + 5.5 * k - (80 - 8 * k) * u ** 1.7)         # and down
-                s = 1.10 + 0.012 * math.sin(math.pi * u)
-                p = hc + Vector((hr[0] * s * math.sin(az) * math.cos(el), -hr[1] * s * math.cos(az) * math.cos(el), hr[2] * s * math.sin(el)))
-                path.append((*p, 0.013 * (1 - 0.6 * u ** 3)))
+        for k, path in enumerate(comb_from_parting(hc, hr, sx)):
             parts.append((strand(f"part{sx}{k}", path, M["ink"]), "head"))
         parts.append((strand(f"lock{sx}", [(0.03 * sx, -0.07, hc.z + 0.098, 0.004), (0.058 * sx, -0.079, hc.z + 0.07, 0.011),
                                            (0.081 * sx, -0.074, hc.z + 0.02, 0.013), (0.09 * sx, -0.074, hc.z - 0.05, 0.012),
