@@ -233,7 +233,7 @@ def by_camera(a, k, views, y0=0.5, h=0.55):
     fx = refviews.feet_x(views, side, np.zeros((1, 3)))
     # two points of the model, in the render and in the drawing
     P = np.array([[0, 0.0, 0], [0.1, 1.0, -0.1]])
-    px, py, _ = refviews.to_px(views, side, P, fx)
+    px, py, _ = refviews.to_px(refviews.edges(views), side, P, fx)
     u = {'front': P[:, 0], 'back': -P[:, 0], 'side': -P[:, 2]}[side] * m + a.width / 2
     v = a.height / 2 - (P[:, 1] - y0) * m
     X, Y = (px - x + 290) * s - cx, py * s - cy
