@@ -751,8 +751,8 @@
       "pipeline": [
         "水墨色票建模（宣紙白／淡墨／濃墨＋一點朱紅）",
         "墨白：交領長袍、垂墜廣袖、高馬尾＋白髮帶、斗笠、劍＋紅穗",
-        "青蓮：齊胸襦裙（雙層）、紅腰帶長垂帶、披帛、高髻＋玉簪＋蓮花步搖、花鈿",
-        "油紙傘：交替傘面、16 傘骨＋撐骨、紅傘緣；手持紅蓮（兩層花瓣）",
+        "青蓮：距離場一體成形的頭頸與上衣廣袖、有手指的手；雙層褶裙（染墨下擺＋墨荷）、紅腰帶、披帛、半束髮＋玉簪＋蓮花步搖、花鈿",
+        "油紙傘：傘面用程式畫的紅梅、16 傘骨＋撐骨、紅傘緣；手持紅蓮（兩層花瓣）",
         "即時水墨 shader：亮度→三階墨色、保留朱紅、宣紙紋理",
         "粗墨線描邊 + 宣紙背景",
         "19 骨 + 共用動作庫 + Slash／Dance（旋身）+ Blink",
@@ -766,12 +766,12 @@
       },
       "pros": [
         "獨特的非寫實（NPR）水墨風：同一模型切 PBR／水墨都成立",
-        "廣袖、襦裙褶皺、披帛、油紙傘等全部程序化（墨白 68／青蓮 143 零件）",
+        "廣袖、襦裙褶皺、披帛、油紙傘等全部程序化（墨白 68／青蓮 186 零件）",
         "只用朱紅（腰帶、蓮花、傘緣、花鈿）當視覺焦點，符合水墨構圖"
       ],
       "cons": [
         "水墨效果靠 shader；進遊戲需在引擎重寫同等 shader",
-        "布料是靜態形狀，沒有布料模擬"
+        "布料是骨鏈模擬，不是完整的布料解算"
       ],
       "models": {
         "mobai": {
@@ -828,9 +828,9 @@
         },
         "qinglian": {
           "glb": "assets/models/ink/qinglian.glb",
-          "seconds": 46.9,
-          "triangles": 60328,
-          "texture": "2048 BaseColor/ORM（平塗）",
+          "seconds": 117.5,
+          "triangles": 87404,
+          "texture": "2048 BaseColor/ORM（平塗＋墨荷、紅梅）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Dance + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/ink/qinglian_studio_three_quarter.png",
@@ -842,9 +842,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/qinglian_lod1.glb",
-              "triangles": 14916,
+              "triangles": 20481,
               "texture": 1024,
-              "bytes": 2336096,
+              "bytes": 3085800,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -856,9 +856,9 @@
             },
             {
               "glb": "assets/models/ink/qinglian_lod2.glb",
-              "triangles": 5897,
+              "triangles": 12893,
               "texture": 512,
-              "bytes": 1574172,
+              "bytes": 2432864,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

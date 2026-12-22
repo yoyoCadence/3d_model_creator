@@ -1,9 +1,9 @@
 {
   "character": "qinglian",
-  "vertices": 30894,
-  "triangles": 60328,
+  "vertices": 44594,
+  "triangles": 87404,
   "bones": 19,
-  "spring_chains": 21,
+  "spring_chains": 29,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Dance"
   ],
-  "height_m": 1.696,
-  "build_seconds": 46.9,
+  "height_m": 2.068,
+  "build_seconds": 117.5,
   "hits": {
     "Dance": {
       "hit": 0.875
     }
   },
-  "glb_bytes": 6061560
+  "glb_bytes": 7610180
 }

@@ -27,7 +27,7 @@ export const ROSTER = [
   { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/models/voxel/cuberanger.glb', shading: 'pbr' },
   { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/models/voxel/witch.glb', shading: 'pbr' },
   { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/models/ink/mobai.glb', lod: 'assets/models/ink/mobai_lod1.glb', shading: 'ink' },
-  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink' },
+  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink', stands: 1.7 },
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from
   // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
