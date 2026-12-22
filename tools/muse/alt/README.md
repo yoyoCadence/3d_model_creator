@@ -81,6 +81,8 @@
 | `dangle_legbows.json`／`legbowcheck.py`／`spring_legbows.json` | A58：襪口與靴子緞帶尾的彈簧骨，`dangle.py --spec dangle_legbows.json`。`holder` 是在腿骨與緞帶之間多隔一節骨頭，否則 viewer 會把緞帶當成裙子推開。`legbowcheck.py` 比對沒有彈簧骨的版本，量擺幅與陷入深度 |
 | `backpaint.py`／`backpaint.json`／`spring_crown.json` | A58：後腦的貼圖直接畫在攤平的曲面上（形狀仍是 `backhair.py` 的）。`cords` 是紅繩、`ties` 是髮束從中線到髮圈的走向、`tufts` 是頸後短髮；單位是背面圖的 px。`--atlas` 輸出貼圖 |
 | `sidebow.py`／`sidebow.json`／`spring_sidebow.json` | A59：頭側蝴蝶結。`loops` 是布圈的控制點網（側面圖的欄、列，加上往外的 px），`tails` 是緞帶尾，`hair` 把馬尾推到界線後面。緞帶尾沿用舊緞帶的彈簧骨權重。`danglecheck.py` 可直接讀 `spring_sidebow.json` 的輸出 |
+| `handshape.py`／`handshape.json` | A60：雙手。關節座標是［正面圖的欄、列、側面圖的欄、半徑］，用距離場融成一體。`--right grip` 輸出握槍的右手（`grip`，座標是［沿手、朝掌心、朝小指、半徑］，從手腕關節算起）。`read` 是配膚色公式時讀參考圖的範圍 |
+| `flintlock.py`／`flintlock.json`／`game_hand.json` | A60：遊戲版的燧發槍，座標系和 `grip` 相同，改握法時兩邊要一起調；`gamebuild.py --gun flintlock.json` 使用。`game_hand.json` 給 `gameshot.mjs`，`at` 讓鏡頭對準骨頭 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |

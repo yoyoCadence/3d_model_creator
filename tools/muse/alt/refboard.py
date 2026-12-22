@@ -1,7 +1,7 @@
 """A close-up of the reference above the same close-up of the models, in the frame of springcheck.cjs shots.
 
 Usage: python refboard.py turnaround.png out.jpg scenario.json title subtitle shot=view[:flip],... name=shots_dir ...
-view: front, side or back; the frame (y, h) comes from the shot in the scenario. flip: a shot of her right side, turned
+view: front, side or back; the frame (y, h; A60: x, z too) comes from the shot in the scenario. flip: a shot of her right side, turned
 round to be compared with the drawn left side.
 """
 import json
@@ -33,7 +33,8 @@ for i, (shot, view, flip) in enumerate(columns):
     size = v['bot'] - v['top']
     half = a['h'] * size
     top, wide = v['bot'] - a['y'] * size - half, half * w / h
-    crop = picture.transform((w, h), Image.Transform.EXTENT, (v['cx'] - wide, top, v['cx'] + wide, top + 2 * half), Image.Resampling.BICUBIC)
+    mid = v['cx'] + size * dict(front=a.get('x', 0), back=-a.get('x', 0), side=-a.get('z', 0))[view]
+    crop = picture.transform((w, h), Image.Transform.EXTENT, (mid - wide, top, mid + wide, top + 2 * half), Image.Resampling.BICUBIC)
     if top < 0:  # above the picture
         crop.paste(crop.getpixel((w // 2, int(-top / (2 * half) * h) + 6)), (0, 0, w, int(-top / (2 * half) * h) + 1))
     board.paste(crop, (x, 140))

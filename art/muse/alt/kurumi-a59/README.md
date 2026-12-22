@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.57](../../../../docs/muse-base/audit/kurumi-method-review.md#457-實驗-a59頭側蝴蝶結重做)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A60](../kurumi-a60/) 的 `Kurumi-A60-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A59-Bows.glb` | 完整模型。`A59 side bows` 取代 A58 的 `A30 bow` 與 `A28 face locks`，雙馬尾靠近蝴蝶結的部分往後移 |
@@ -68,7 +70,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 ## 還沒解決
 
 - 參考圖正面的布圈可以看到更多開口與內側，這一版的開口較窄。
-- 手比參考圖小一點，燧發槍的槍柄從手背穿出來（下一步）。
+- 手比參考圖小一點，燧發槍的槍柄從手背穿出來（[A60](../kurumi-a60/) 已重做）。
 - 左後、右後 45° 的黑色上層有一段下擺偏低。
 
 ## 重建方式

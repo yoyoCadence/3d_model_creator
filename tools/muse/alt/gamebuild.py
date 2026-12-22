@@ -1,7 +1,7 @@
 """A56: what the game's own packer (tools/pack/pack_game.mjs) needs from an A-series model, as one GLB.
 
 Usage: python gamebuild.py in.glb kurumi-game.glb out.glb [--clips Run,Jump,Hit,Pistol] [--root 0,0,0] [--atlas 4096,2048]
-       [--tone 1.0,0.85] [--apart 0.0004]
+       [--tone 1.0,0.85] [--apart 0.0004] [--gun flintlock.json]
 
 1. Clips and flintlock. kurumi-game.glb (blender/muse_game.py) has the same rig, bone for bone, so its clips are copied
    as they are, without a trip through Blender. Two things differ. The arms of the A-series hang a little further back
@@ -9,6 +9,8 @@ Usage: python gamebuild.py in.glb kurumi-game.glb out.glb [--clips Run,Jump,Hit,
    pistol is still aimed straight. And the whole rig stands 4.4 cm back, where the drawing had it; --root puts it back
    over the feet, since the game turns and collides a body about its origin. Tracks that never leave the rest pose are
    left out. Clips that in.glb has stay.
+   --gun flintlock.json (A60): the flintlock of flintlock.py takes the place of the old one, with its materials, in the
+   closed right hand of handshape.py.
 2. One texture. The hair and clothes have a texture each, thus a draw call each. They go into one atlas (face and eyes
    keep theirs); each piece is framed by its own edge, wrapped where it goes round the body.
 3. Colours. The materials are unlit, but the game still puts every pixel through its ACES tone curve, which turns the skin
@@ -27,12 +29,14 @@ import io
 import numpy as np
 from PIL import Image
 
+import flintlock
 from glbedit import Glb, linear
 
 ap = argparse.ArgumentParser()
 ap.add_argument('src')
 ap.add_argument('game')
 ap.add_argument('out')
+ap.add_argument('--gun', help='flintlock.json: this flintlock instead of the one of the game file')
 ap.add_argument('--clips', default='Run,Jump,Hit,Pistol')
 ap.add_argument('--root', default='0,0,0')
 ap.add_argument('--atlas', default='4096,2048')
@@ -92,11 +96,19 @@ for name in args.clips.split(','):
 gun = next(n for n in h.d['nodes'] if n['name'] == 'Flintlock')
 hand = next(n for n in h.d['nodes'] if h.d['nodes'].index(gun) in n.get('children', []))
 mesh = dict(name='Flintlock', primitives=[])
+new = flintlock.parts(args.gun) if args.gun else {}
 for p in h.mesh('Flintlock')['primitives']:
     g.d['materials'].append(copy.deepcopy(h.d['materials'][p['material']]))
+    at_, F = {k: np.array(h.view(i)) for k, i in p['attributes'].items()}, np.array(h.view(p['indices'])).ravel()
+    if args.gun:  # px along the hand, to the palm, down the grip -> the bone's y, x, z
+        P, N, F = new[g.d['materials'][-1]['name'].split()[-1]]
+        at_ = dict(POSITION=(P[:, [1, 0, 2]] / 801).astype('<f4'), NORMAL=N[:, [1, 0, 2]].astype('<f4'))
+        F = F[:, ::-1].ravel()
     mesh['primitives'].append(dict(
-        attributes={k: g.add(np.array(h.view(i)), 34962, k == 'POSITION') for k, i in p['attributes'].items()},
-        indices=g.add(np.array(h.view(p['indices'])).ravel().astype('<u4'), 34963), material=len(g.d['materials']) - 1))
+        attributes={k: g.add(np.ascontiguousarray(v), 34962, k == 'POSITION') for k, v in at_.items()},
+        indices=g.add(F.astype('<u4'), 34963), material=len(g.d['materials']) - 1))
+if args.gun:
+    gun = {k: v for k, v in gun.items() if k not in ('translation', 'rotation', 'scale')}
 g.d['meshes'].append(mesh)
 g.d['nodes'].append(dict(gun, mesh=len(g.d['meshes']) - 1))
 g.d['nodes'][at[hand['name']]].setdefault('children', []).append(len(g.d['nodes']) - 1)

@@ -1,0 +1,4 @@
+[{"shot":"idle","hold":{"sec":0.8},"yaw":-60,"at":"handR","h":0.1},{"shot":"idle_f","yaw":20,"at":"handR","h":0.1},{"shot":"idle_l","yaw":60,"at":"handL","h":0.1},{"shot":"idle_b","yaw":-150,"at":"handR","h":0.1},
+{"shot":"run","hold":{"sec":0.7,"y":1},"yaw":-60,"at":"handR","h":0.12},{"shot":"run_l","hold":{"sec":0.2,"y":1},"yaw":60,"at":"handL","h":0.12},
+{"shot":"stand","hold":{"sec":1.2},"yaw":0},{"shot":"fire","hold":{"sec":0.42,"attack":true},"yaw":-150,"at":"handR","h":0.12},{"shot":"fire_l","yaw":30,"at":"handR","h":0.12},{"shot":"fire_f","yaw":-60,"at":"handR","h":0.12},
+{"shot":"fire_all","yaw":30,"y":0.7,"h":0.32}]
