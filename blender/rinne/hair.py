@@ -423,7 +423,7 @@ def drape(zs, rads, slope=0.7):
 
 
 def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=26, cols=97, tip_depth=0.045,
-                swing_to=180.0, swing=0.32, atlas=None):
+                swing_to=180.0, swing=0.32, atlas=None, clear_tips=0.0):
     """An outer layer of the back hair: from the crown, hanging over the shell's curtain, its hem cut
     into pointed clumps (the stepped, layered look of anime back hair)."""
     verts, uv, data, grid = [], [], [], []
@@ -461,7 +461,7 @@ def layer_sheet(body, name, a_min, a_max, el_top, hem, clumps, lift, idx0, rows=
                             for j in range(1, rows - 1)] + [rr[-1]]
         for j, (sv, z, r, axis, rad) in enumerate(rowdat):
             bulge = (0.0042 + 0.002 * (k % 2)) * (1 - tc * tc) * smooth(sv / 0.25)   # continuous at clump edges
-            hang = axis + r * (rr[j] + bulge)
+            hang = axis + r * (rr[j] + bulge + clear_tips * smooth((0.830 - z) / 0.05))
             p = top.lerp(hang, smooth(sv / 0.2))
             col.append(len(verts))
             verts.append(p)
@@ -615,10 +615,10 @@ def side_locks(body, rnd):
     point of the figure (so they drape over the shoulders and bust instead of crumpling), swinging toward
     the front as they fall, the hem cut into three pointed tips. Her right reaches the chest; her left
     stops at the collarbone so the braid reads clearly."""
-    right = layer_sheet(body, "Side locks R", 262, 298, 44, lambda rel: 0.745, 3, 0.0055, 210, rows=34, cols=37,
-                        tip_depth=0.035, swing_to=335, swing=0.35, atlas=FRONT["right"])
+    right = layer_sheet(body, "Side locks R", 262, 298, 44, lambda rel: 0.745 + 0.026 * smooth((rel - 98) / 16), 3, 0.0055, 210, rows=34, cols=37,
+                        tip_depth=0.035, swing_to=335, swing=0.35, atlas=FRONT["right"], clear_tips=0.011)
     left = layer_sheet(body, "Side locks L", 62, 98, 44, lambda rel: 0.805, 3, 0.0055, 220, rows=28, cols=37,
-                       tip_depth=0.025, swing_to=25, swing=0.35, atlas=FRONT["left"])
+                       tip_depth=0.025, swing_to=25, swing=0.35, atlas=FRONT["left"], clear_tips=0.007)
     return [right, left]
 
 
@@ -683,6 +683,16 @@ def braid(body, sheet, ribbon_sheet):
             centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, len(centre) - 1)] + [centre[-1]]
         centre = [body.push_out(p, 0.0135, axis=True, shell=False) for p in centre]
     centre = resample(drape_rope(body, centre), 90)
+    # R21: the stretch over the shoulder was left with a hump and a sideways loop by the pushes (the capelet's
+    # folds made it worse): relax it, keeping a slightly smaller distance from the cloth
+    over = min(range(90), key=lambda i: (centre[i] - BRAID_FREE_FROM).length) + 8
+    for _ in range(6):
+        for _ in range(14):
+            centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 if i < over else centre[i] for i in range(1, 89)] + [centre[-1]]
+        centre = [body.push_out(p, 0.0112, axis=True, shell=False) if i < over else p for i, p in enumerate(centre)]
+    for _ in range(4):
+        centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 if i < over + 4 else centre[i] for i in range(1, 89)] + [centre[-1]]
+    centre = resample(centre, 90)
     global BRAID_PATH
     BRAID_PATH = [p.copy() for p in centre]           # the braid's centre line (springs.py)
     import os
