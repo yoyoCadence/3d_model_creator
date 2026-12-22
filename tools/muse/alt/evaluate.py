@@ -34,6 +34,10 @@ so geometry added where the drawing has it raises them whenever its colour is no
 missing and extra figure as well.
 --box NAME:VIEW=x0,y0,x1,y1 (A29, with --align, repeatable) adds NAME to that view's aligned scores: the union dE and
 the figure IoU inside a box of the 424 x 668 crop (as in springboard.py zoom), for changes too small for the rest.
+--camera (A41) adds "camera": the same scores with the render placed by its known camera (spring_mirror.json: 640 x 720,
+y 0.5, h 0.55) and by refviews.to_px, the way every part was measured, instead of by the outline of its mask. The mask
+of the render lands 0.5 to 1 px lower than the drawing in "aligned" and moves sideways with the outline of the boots, which
+costs parts with sharp colours most. Needs REFVIEWS_FEET.
 """
 import json
 import os
@@ -214,6 +218,30 @@ def aligned(ref, a, rx=6, ry=0):
     return best[3], [best[1], best[2]]
 
 
+def by_camera(a, k, views, y0=0.5, h=0.55):
+    """the 424 x 668 crop of a render as the reference crop shows the same place of the model: no search, no mask"""
+    import refviews
+    side = dict(full='front', rear='back').get(k, 'side')
+    x = dict(full=350, profilebody=935, rear=1570, mprofile=935)[k]
+    crop = Image.open(REF).convert('RGB').crop((x - 290, 0, x + 290, 819))
+    ys = np.where(mask(crop))[0]  # register() of the reference: crop px = drawing px * s - c
+    s = 652 / (ys.max() - ys.min())
+    small = crop.resize((round(crop.width * s), round(crop.height * s)), Image.Resampling.LANCZOS)
+    cy = round(ys.min() * s) - 7
+    cx = round(center(mask(small.crop((0, cy, small.width, cy + 668))))) - 212
+    m = a.height / (2 * h)  # render px per unit
+    fx = refviews.feet_x(views, side, np.zeros((1, 3)))
+    # two points of the model, in the render and in the drawing
+    P = np.array([[0, 0.0, 0], [0.1, 1.0, -0.1]])
+    px, py, _ = refviews.to_px(views, side, P, fx)
+    u = {'front': P[:, 0], 'back': -P[:, 0], 'side': -P[:, 2]}[side] * m + a.width / 2
+    v = a.height / 2 - (P[:, 1] - y0) * m
+    X, Y = (px - x + 290) * s - cx, py * s - cy
+    kx, ky = np.diff(u)[0] / np.diff(X)[0], np.diff(v)[0] / np.diff(Y)[0]
+    return np.array(a.transform((424, 668), Image.Transform.AFFINE, (kx, 0, u[0] - kx * X[0], 0, ky, v[0] - ky * Y[0]),
+                                Image.Resampling.BICUBIC, fillcolor=(215, 206, 208)))
+
+
 if __name__ == '__main__':
     ALIGN = '--align' in sys.argv
     HANDS = '--hands' in sys.argv
@@ -247,8 +275,12 @@ if __name__ == '__main__':
         key, xy = args[i + 1].split('=')
         BOXES.append((*key.split(':'), [int(t) for t in xy.split(',')]))
         del args[i:i + 2]
+    CAMERA = '--camera' in args
+    if CAMERA:
+        import refviews
+        VIEWS = refviews.load(REF)[1]
     result = {}
-    for arg in [a for a in args if a not in ('--align', '--hands')]:
+    for arg in [a for a in args if a not in ('--align', '--hands', '--camera')]:
         name, folder = arg.split('=')
         result[name] = {}
         for k in ('full', 'rear', 'profilebody') + (('mprofile',) if HAIR is not None else ()):
@@ -265,6 +297,12 @@ if __name__ == '__main__':
                         result[name][k]['aligned'][bname] = box(ref, im, xy)
                 if k in FACE:
                     result[name][k]['aligned']['face'] = face(ref, im, FACE[k])
+            if CAMERA:
+                im = by_camera(render(folder, k), k, VIEWS)
+                result[name][k]['camera'] = scores(ref, im)
+                for bname, view, xy in BOXES:
+                    if view == k:
+                        result[name][k]['camera'][bname] = box(ref, im, xy)
             if k == 'mprofile' and os.path.exists(f'{folder}/mprofile_nohair.png'):
                 # the hair-hidden shot, cropped with the full shot's registration (and alignment shift)
                 full, nohair = render(folder, k), render(folder, k, '_nohair')

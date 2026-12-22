@@ -42,8 +42,11 @@ def patches_for(good, size, ends):
 
 
 def seam(cost, a_ok, b_ok, lo, hi):
-    """for every row the texel between lo and hi where view a ends and b begins: shortest path over the difference"""
-    c = cost[:, lo:hi].copy()
+    """for every row the texel between lo and hi (one pair, or one per row) where view a ends and b begins: shortest path
+    over the difference"""
+    los, his, j = np.broadcast_to(lo, len(cost)), np.broadcast_to(hi, len(cost)), np.arange(cost.shape[1])
+    lo, hi = int(los.min()), int(his.max())
+    c = cost[:, lo:hi] + 100.0 * ((j < los[:, None]) | (j >= his[:, None]))[:, lo:hi]
     bad = np.cumsum((~a_ok & b_ok)[:, lo:hi], 1) + np.cumsum((~b_ok & a_ok)[:, lo:hi][:, ::-1], 1)[:, ::-1]
     c = c + 0.15 * bad
     acc = c.copy()
@@ -82,18 +85,20 @@ def fill(img, known, few=0.4):
     return out
 
 
-def blend(col, ok):
+def blend(col, ok, window=((26, 64),) * 4):
     """four pictures of the whole strip (lists: seen from 0, 90, 180 and 270 degrees) and where they hold -> picture, known.
-    The pictures are levelled in place"""
+    The pictures are levelled in place. window: where each seam may run, in degrees after the middle of its first picture
+    (4 x 2, or rows x 4 x 2)"""
     h, UW = ok[0].shape
     out, known = np.zeros((h, UW, 3)), np.zeros((h, UW), bool)
     cuts, share = [], []
+    window = (UW * np.asarray(window, float) / 360).astype(int)
     for n in range(4):
         b = (n + 1) % 4
         diff = ndi.gaussian_filter(np.abs(col[n] - col[b]).sum(-1), 1)
         shift = n * UW // 4
         roll = [np.roll(x, -shift, 1) for x in (diff, ok[n], ok[b])]
-        cut_ = seam(*roll, int(UW * 26 / 360), int(UW * 64 / 360)) + shift
+        cut_ = seam(*roll, window[..., n, 0], window[..., n, 1]) + shift
         cuts.append(cut_)
         # level the two sides: what is left of a difference in tone runs out over 14 degrees on either side
         near = (cut_[:, None] + np.arange(-6, 7)) % UW
