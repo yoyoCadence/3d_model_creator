@@ -1,0 +1,34 @@
+{
+ "comment": "Chains: mesh + loose pieces (index in the order of the first vertex), rig bone they hang on, viewer.js preset, bones, optional root (height where the chain starts; default the top of the piece). Model frame of the rig: x to the character's left, y up, z to the front, height 1. Colliders: capsules a-b on a rig bone for the named chains (prefix of preset+name); the radius follows from the distance of the chain to the axis and to the listed surfaces. hit: the preset's margin in viewer.js (mm); skin: how close a joint may come to the surface (mm); merge: chains whose radii differ by this much share a capsule (mm).",
+ "chains": [
+  {"name": "LockLB", "preset": "lock", "mesh": "A28 face locks", "pieces": [0], "parent": "head", "bones": 2, "root": 0.89},
+  {"name": "LockRB", "preset": "lock", "mesh": "A28 face locks", "pieces": [1], "parent": "head", "bones": 2, "root": 0.89},
+  {"name": "LockLF", "preset": "lock", "mesh": "A28 face locks", "pieces": [2], "parent": "head", "bones": 2, "root": 0.89},
+  {"name": "LockRF", "preset": "lock", "mesh": "A28 face locks", "pieces": [3], "parent": "head", "bones": 2, "root": 0.89},
+  {"name": "BowLF", "preset": "hair", "mesh": "A28 face locks", "pieces": [4], "parent": "head", "bones": 2},
+  {"name": "BowRF", "preset": "hair", "mesh": "A28 face locks", "pieces": [5], "parent": "head", "bones": 2},
+  {"name": "BowLB", "preset": "hair", "mesh": "A28 face locks", "pieces": [6], "parent": "head", "bones": 2},
+  {"name": "BowRB", "preset": "hair", "mesh": "A28 face locks", "pieces": [7], "parent": "head", "bones": 2},
+  {"name": "TieL", "preset": "hair", "mesh": "A29 choker ribbon", "pieces": [0], "parent": "chest", "bones": 1},
+  {"name": "TieR", "preset": "hair", "mesh": "A29 choker ribbon", "pieces": [1], "parent": "chest", "bones": 1},
+  {"name": "ArmLF", "preset": "hair", "mesh": "A36 sleeve bows", "pieces": [2], "parent": "upper_arm.L", "bones": 2},
+  {"name": "ArmLB", "preset": "hair", "mesh": "A36 sleeve bows", "pieces": [3], "parent": "upper_arm.L", "bones": 2},
+  {"name": "ArmRF", "preset": "hair", "mesh": "A36 sleeve bows", "pieces": [7], "parent": "upper_arm.R", "bones": 2},
+  {"name": "ArmRB", "preset": "hair", "mesh": "A36 sleeve bows", "pieces": [8], "parent": "upper_arm.R", "bones": 2}
+ ],
+ "hit": 15,
+ "skin": 4,
+ "merge": 2,
+ "colliders": [
+  {"name": "Head", "bone": "head", "a": [0.002, 0.8, 0.01], "b": [0.002, 0.91, 0.008], "only": ["lock", "hairBow"],
+   "surface": ["Sculpted skull and jaw", "A33 choker"]},
+  {"name": "Chest", "bone": "chest", "a": [-0.045, 0.74, 0.035], "b": [0.045, 0.74, 0.035], "only": ["lock", "hairTie"],
+   "surface": ["A1 projected body", "A32 shoulder straps", "A34 bust lace"]},
+  {"name": "Shoulder", "bone": "chest", "a": [-0.07, 0.77, 0.014], "b": [0.074, 0.77, 0.014], "only": ["lock", "hairBow"],
+   "surface": ["A1 projected body", "A32 shoulder straps"]},
+  {"name": "ArmL", "bone": "upper_arm.L", "a": [0.082, 0.766, 0.016], "b": [0.134, 0.656, 0.016], "only": ["lockLockL", "hairBowL", "hairArmL"],
+   "surface": ["A1 projected body", "A32 shoulder straps"]},
+  {"name": "ArmR", "bone": "upper_arm.R", "a": [-0.07, 0.766, 0.016], "b": [-0.122, 0.656, 0.016], "only": ["lockLockR", "hairBowR", "hairArmR"],
+   "surface": ["A1 projected body", "A32 shoulder straps"]}
+ ]
+}
