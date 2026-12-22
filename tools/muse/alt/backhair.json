@@ -1,0 +1,15 @@
+{
+ "comment": "A46: the hair on the back of the head, one smooth sheet seen from behind. All numbers are pixels of the turnaround. centre = row of the middle; at = its column in the front view (the middle of the model there); back = its column in the back view. rim: outline in the back view [half width, row], from the arch of the headdress down to the nape. depth: [degrees from the top, column of the rim in the side view, power of the curve from there to the middle]; middle = column of the furthest point. on: [degrees, distance from the centre, column] where the sheet ends beyond the rim: under the ruffle, over the ear, on the neck. side: the part of this hair that the side view shows. scalp: how far the scalp lies below. nape: beyond this angle and behind this column nothing of the scalp shows below the hairline. spread: see backhair.py. shade: the skin below the hairline goes from the colour it has to the one that is drawn, over these columns and rows.",
+ "centre": 68,
+ "at": 349,
+ "back": 1573.4,
+ "middle": 1004,
+ "rim": [[0, 24], [23.5, 30], [35.5, 40], [41, 50], [43, 60], [44, 70], [44.5, 80], [44, 90], [42, 100], [39, 110], [36, 115], [31.5, 119], [24, 124], [16.5, 128], [8, 130], [0, 130.5]],
+ "depth": [[0, 947, 2.0], [40, 953, 2.0], [60, 958, 2.1], [75, 961, 2.2], [94, 960, 2.3], [120, 958, 2.5], [150, 960, 2.8], [180, 962, 2.8]],
+ "on": [[0, 46.5, 940], [40, 46.5, 947], [60, 46.5, 953], [75, 47, 957], [94, 47, 945], [116, 50, 942], [135, 55, 943], [150, 57, 950], [165, 59, 957], [180, 59, 959]],
+ "side": [[973, 62], [979, 70], [984, 82], [990, 96], [994, 108], [993, 113], [987, 118], [978, 124], [971, 127], [952, 128], [950, 98], [966, 96]],
+ "scalp": 2.5,
+ "nape": [112, 922],
+ "spread": 0.35,
+ "shade": {"col": [918, 938], "row": [96, 108], "was": [224, 165, 145], "to": [182, 148, 138]}
+}
