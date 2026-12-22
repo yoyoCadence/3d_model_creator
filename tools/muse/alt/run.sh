@@ -843,7 +843,7 @@ $PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" "$WORK/Kurumi-A32-Paint.
 $PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-OnBody.glb" --max-tuck 0
 a32() {  # a32 MODEL: renders for the scores and the boards
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
-    "A1 hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
+    "A1 hair,A46 back hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands,A45 tails"
   local J=()  # four small browsers side by side
   node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
@@ -1251,3 +1251,20 @@ grid45 Still "雙馬尾" "A44＝擬合剪影的髮束加生成的根部；A45＝
   "s0=正面,s45=左前 45°,s90=左側,s135=左後 45°,s180=背面,s225=右後 45°,s315=右前 45°"
 grid45 Motion "雙馬尾的動作" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
   "walk=走路,run_s=跑步 側面,run_f=跑步 斜前,halt=急停,turn=急轉,fall=下降"
+# 44. A46: the hair on the back of the head as one smooth sheet (backhair.py) in place of the last piece of the generated
+#     hair; the scalp that it covers goes, and below the hairline there is skin.
+$PY $HERE/backhair.py "$REF" "$WORK/Kurumi-A45-Tails.glb" "$WORK/Kurumi-A46-Back.glb"
+a32 A46-Back
+eval34 "$WORK/eval_a46.json" A38="$WORK/mirror_A38-Cuffs" A45="$WORK/mirror_A45-Tails" A46="$WORK/mirror_A46-Back" --camera \
+  --box head:rear=150,14,270,125 --box headR:profilebody=220,14,300,125
+for m in A45-Tails A46-Back; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/back_$m" "$SB" $HERE/spring_back.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A46-Back.glb" "$WORK/dangle_A46-Back" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A46-Back.glb" "$WORK/turn_A46-Back" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A46-Back.glb" A46="$WORK/dangle_A46-Back" --ref "$WORK/dangle_A36-Sleeves"
+# the skin below the hairline is meant to show now: only down to row 500 of the shots
+$PY $HERE/skincheck.py A46="$WORK/turn_A46-Back" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A46-Back.jpg" grid "後腦" "A45＝生成網格剩下的部分；A46＝一整片平順的曲面" \
+  "b110=左後 20°,b145=左後 55°,b180=背面,b215=右後 55°,b250=右後 20°,up=後上方,low=後下方" \
+  A45="$WORK/back_A45-Tails" A46="$WORK/back_A46-Back"

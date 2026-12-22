@@ -57,6 +57,7 @@
 | `petticoat.py`／`dangle_petticoat.json`／`spring_under.json` | A43：裙底的短褲、斜蓋子與襯裡，換掉 A39 的平面蓋子；在 `dangle.py` 之前跑。`spring_under.json` 是跑、跳時的裙底近景 |
 | `headdress.py`／`headdress.json`／`spring_headdress.json` | A44：頭飾的三條布帶（線的座標在 JSON），移除生成的頭飾並把後腦頂部收成圓頂；輸入是有彈簧骨的成品。`spring_headdress.json` 是頭部 9 個角度，含俯視（`up`） |
 | `tails.py`／`tails.json`／`spring_tails.json` | A45：兩條馬尾從髮圈到尾端，逐束描線建成收尖的扁管（描點在 JSON，座標是三視圖像素）；取代 `strands.py` 的成品與生成的根部，彈簧骨沿用、權重重算。`--fit out.json` 把描點微調到三視圖的輪廓（約 2 分鐘），平常重建不必跑。`spring_tails.json` 是 7 個靜止角度與 6 個動作 |
+| `backhair.py`／`backhair.json`／`spring_back.json` | A46：後腦的一整片曲面（外框照背面圖、深度照側面圖），取代生成頭髮的最後一塊；刪掉蓋住的頭皮與頭骨面，髮際線以下露出皮膚。`spread` 是綁帶圖案沿表面攤開的比例。`spring_back.json` 是後方 7 個角度，含上方與下方 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
 | `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |
