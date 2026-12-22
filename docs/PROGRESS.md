@@ -868,9 +868,14 @@ Artifact 發布狀態（2026-12-02）：
     - `blender/rinne/game.py`：對手版的髮絲貼圖縮半
     - 對照 `art/original/rinne/r20/Rinne-r20-FrontHair.jpg`；遊戲版、對手版、卡片已更新，`game_check.mjs`、glTF 驗證通過
     - 下一步候選：布料（斗篷／裙子／襯衫）的皺褶與質感、髮飾正面角度、鬢髮頂端接合
+65. [x] 段落 95：**璃音 R21：布料皺褶、束腰與斗篷收尾**（使用者再次提到斗篷物理，順著把 R18 留下的小問題收掉）
+    - `blender/rinne/outfit.py`：斗篷不規則直褶 `cape_fold()`、裙褶明暗 `shade_pleats()`、束腰只量軀幹 `torso_radius()`（以前腋下伸出一片硬板）
+    - `blender/rinne/build_rinne.py`：`bake_cel(back=)` 布料背光；`blender/rinne/hair.py`：鬢髮下段離斗篷更遠、辮子過肩段放鬆
+    - 鬢髮沉進斗篷：跑 3.5% → 0.2%、走 2.6% → 0.5%。對照 `art/original/rinne/r21/Rinne-r21-Cloth.jpg`；遊戲版、對手版、卡片已更新，驗證通過
+    - 下一步候選：裙襬蕾絲缺口、髮飾正面角度、襯衫袖子皺褶、對手版斗篷銀線（減面時保留下擺）
 
 待辦（下一步建議）：
-- 原創女角璃音：布料皺褶與質感、髮飾角度、鬢髮頂端接合，見 art/original/rinne/README.md
+- 原創女角璃音：裙襬蕾絲、髮飾角度、袖子皺褶、對手版斗篷銀線，見 art/original/rinne/README.md
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
