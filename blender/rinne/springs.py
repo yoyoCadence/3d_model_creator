@@ -323,6 +323,10 @@ def build(objs, arm, hair_mod):
         a = ua.head.lerp(ua.tail, 0.25) + Vector((-0.006 * sx, -0.0016, -0.0034))   # the sleeve's own axis
         # (R23: for the capelet and the side locks, not the braid)
         add_capsule(eb, f"softArm{s}_onlycapelet_onlylock", a, ua.tail.copy(), 0.040, f"upper_arm.{s}")
+        # the back hair lies on the capelet over the shoulder: an arm brought back (the staff arm at a run) lifted
+        # the cape up through the locks, and the two cut each other into teeth
+        add_capsule(eb, f"softShoulder{s}_onlyhairBack", ua.head + Vector((-0.002 * sx, 0.007, -0.008)),
+                    ua.head.lerp(ua.tail, 0.78), 0.052, f"upper_arm.{s}")
     half = body_depth(form, 0.722, Vector((1, 0, 0)))       # rib cage under the arms
     r = 0.050
     print(f"RINNE rib cage half width {half:.4f}, back {body_depth(form, 0.722, back):.4f}")
