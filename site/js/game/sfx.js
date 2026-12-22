@@ -153,6 +153,33 @@ export class Sfx {
         this._tone(t, { dur: 0.9, f0: 70, f1: 22, vol: 0.9 * v });
         this._noise(t, { dur: 0.7, type: 'lowpass', f0: 1800, f1: 90, vol: 0.6 * v, attack: 0.005 });
         break;
+      case 'laser':  // the cutting beam: a harsh hum with a fizz on top, for about a second
+        this._tone(t, { dur: 1.15, type: 'sawtooth', f0: 210, f1: 165, vol: 0.2 * v, attack: 0.03, lp: 1500 });
+        this._tone(t, { dur: 1.15, type: 'square', f0: 318, f1: 262, vol: 0.08 * v, attack: 0.03, lp: 2200 });
+        this._noise(t, { dur: 1.1, f0: 3200, f1: 2200, q: 1.2, vol: 0.2 * v, attack: 0.02 });
+        break;
+      case 'rush':  // thrusters: a roar that tears past
+        this._noise(t, { dur: 0.75, type: 'lowpass', f0: 500, f1: 2600, vol: 0.55 * v, attack: 0.04 });
+        this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 70, f1: 150, vol: 0.22 * v, attack: 0.05, lp: 700 });
+        break;
+      case 'crash':  // armour into stone: a deep crunch, then the plates ringing
+        this._tone(t, { dur: 0.6, f0: 85, f1: 26, vol: 0.8 * v });
+        this._noise(t, { dur: 0.45, type: 'lowpass', f0: 2400, f1: 160, vol: 0.6 * v });
+        [410, 655, 990].forEach((f, i) => this._tone(t + 0.03 * i, { dur: 0.7, type: 'triangle', f0: f, f1: f * 0.98, vol: 0.12 * v }));
+        break;
+      case 'rune':  // the star being drawn: thin glassy notes climbing
+        [523, 622, 784, 932].forEach((f, i) => this._tone(t + i * 0.16, { dur: 0.5, type: 'sine', f0: f, f1: f * 1.02, vol: 0.09 * v, attack: 0.03 }));
+        this._noise(t, { dur: 0.9, f0: 1500, f1: 5000, q: 2, vol: 0.07 * v, attack: 0.4 });
+        break;
+      case 'starburst':  // ...and going up: a bright shatter over a low thud
+        this._noise(t, { dur: 0.4, type: 'highpass', f0: 1400, f1: 3600, vol: 0.34 * v });
+        [1047, 1245, 1568].forEach((f) => this._tone(t, { dur: 0.6, type: 'triangle', f0: f, f1: f * 0.99, vol: 0.1 * v }));
+        this._tone(t, { dur: 0.35, f0: 120, f1: 45, vol: 0.5 * v });
+        break;
+      case 'pop':  // a hunting orb struck down
+        this._tone(t, { dur: 0.14, type: 'sine', f0: 900, f1: 240, vol: 0.22 * v });
+        this._noise(t, { dur: 0.1, type: 'highpass', f0: 2600, vol: 0.2 * v });
+        break;
       case 'barrage':  // the volley going up: a quick run of launch thumps under a rising hiss
         for (let k = 0; k < 6; k++) this._tone(t + k * 0.07, { dur: 0.09, type: 'square', f0: 210, f1: 70, vol: 0.16 * v, lp: 900 });
         this._noise(t, { dur: 0.6, f0: 500, f1: 4000, q: 0.7, vol: 0.3 * v, attack: 0.05 });

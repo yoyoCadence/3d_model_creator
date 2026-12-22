@@ -59,6 +59,7 @@ export class Player {
     this.lead = 0.42;     // press -> blow lands (opponents telegraph theirs longer)
     this.speedScale = 1;
     this.tilt = 0;        // knock-down: fall backwards about the body's x axis
+    this.lean = 0;        // forwards into a charge (the mecha boss, boss.js)
     this.gone = false;    // fully faded after a knock-down
     this.dodgeCd = 0;     // seconds until the next dodge
     this.buf = null;      // a press made a little too early: { k, t }
@@ -110,7 +111,7 @@ export class Player {
     this.sinceDodge = 9;
     this.skillVel = null;
     this.skillMobile = 0;
-    this.tilt = 0;
+    this.tilt = this.lean = 0;
     this.gone = false;
     this._set('move');
     this.a.anim.loco(0);
@@ -301,7 +302,7 @@ export class Player {
     } else {
       this.sink = 0;
       // dodge: lean into the dash (or back from a hop back), about the feet
-      this.tilt = this.state === 'dodge' ? (this.dodge.back ? 0.12 : -0.3) * Math.sin(Math.PI * Math.min(1, this.stateT / DODGE.time)) : 0;
+      this.tilt = this.state === 'dodge' ? (this.dodge.back ? 0.12 : -0.3) * Math.sin(Math.PI * Math.min(1, this.stateT / DODGE.time)) : -this.lean;
     }
     this.a.root.position.set(this.pos.x, this.visY - (this.sink || 0), this.pos.z);
     this.a.root.rotation.set(-this.tilt, this.yaw, 0);

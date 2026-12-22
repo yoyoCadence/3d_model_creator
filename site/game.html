@@ -458,7 +458,7 @@ function edges(game) {
     n++;
     const rx0 = f.pos.x - P.x, rz0 = f.pos.z - P.z, d = Math.hypot(rx0, rz0);
     const ang = Math.atan2(-rx0 * fz + rz0 * fx, rx0 * fx + rz0 * fz);
-    const cls = `edge${f.boss ? ' big' : ''}${['attack', 'charge', 'channel'].includes(f.state) ? ' warn' : ''}`;
+    const cls = `edge${f.boss ? ' big' : ''}${['attack', 'charge', 'channel', 'skill'].includes(f.state) ? ' warn' : ''}`;
     if (el.className !== cls) el.className = cls;
     el.hidden = false;
     el.style.transform = `translate(${W / 2 + rx * Math.sin(ang)}px, ${H / 2 - ry * Math.cos(ang)}px) rotate(${ang}rad)`;
@@ -520,6 +520,10 @@ const hud = (game) => {
       sfx.play('wave');
     }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
+    else if (e.type === 'cast') floatNumber(game, e.at, e.name, 'ouch');  // a boss special's name
+    else if (e.type === 'crash') { floatNumber(game, e.at, '撞暈！', 'big'); hear(game, 'crash', e.at, '', 1.2); }
+    else if (e.type === 'pop') { floatNumber(game, e.at, '擊落', 'evade'); hear(game, 'pop', e.at); }
+    else if (['laser', 'rush', 'rune', 'starburst'].includes(e.type)) hear(game, e.type, e.at);
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
