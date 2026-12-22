@@ -964,9 +964,27 @@ Artifact 發布狀態（2026-12-02）：
     - 截圖 `assets/renders/game/magma.jpg`
     - 可再改進：石碑符文目前由直線拼成，有幾個看起來像拉丁字母 H、T
 
+75. [x] 段落 105：**璃音：跑步時肩後的齒狀缺口（R27）**
+    - 手臂往後擺時斗篷被頂起、穿過後髮。`blender/rinne/springs.py` 在上臂加了只對後髮有效的膠囊碰撞體，頭髮改披在斗篷外；最差的一格從 6.2 % 降到 0.7 % 以下
+    - 對照圖 `art/original/rinne/r27/Rinne-r27-before-after.jpg`；glTF 0 錯誤、`game_check.mjs rinne`、`check_staff.py` 通過
+
+76. [x] 段落 106：**青蓮：整個人重做**（使用者：「修青蓮和璃音小瑕疵」；小瑕疵都來自「用球和管子拼」的舊做法，所以重建）
+    - 新工具（之後的角色都能用）：
+      - `blender/sdf.py`：距離場建模（numpy），`blend()` 把頭、下巴、脖子、胸口融成一張皮，`mesh()` 轉成均勻網格；開口邊緣自動撫平
+      - `blender/ink_parts.py`：`Head`（頭＋五官貼片）、`Jacket`（一整件上衣＋廣袖，任何手臂姿勢都行）、`fist`（有手指、握住東西的手）、`clump`（髮束）、`Skirt`（褶裙）、`band`／`strip`（衣領、腰帶、披帛）、`wash`／`dip`（下擺染墨）、`painted`（把畫貼到布上）
+      - `blender/ink_brush.py`：用程式畫的水墨畫：裙上墨荷、傘面紅梅（`python3 blender/ink_brush.py /tmp/x.png` 可單獨看）
+    - 青蓮：新的臉（丹鳳眼、花鈿、眼尾胭脂）、半束長髮＋紅髮帶、連身的上衣與廣袖、交領、有手指的手、雙層褶裙（下擺染墨＋墨荷）、一條完整的披帛；右手靜止姿勢就是撐傘
+    - 動作：跳躍時左手像翅膀打開（舉過頭時袖子會蓋住臉）；走、跑、揮手、受擊、舞傘都改成配合撐傘
+    - 布料（`viewer.js`，所有角色共用）：身體在原地轉（舞傘）或跳起時，布跟著身體走。以前轉身會把裙子扭碎；現在會甩開成圓。新的彈簧種類 `sleeve`、`scarf`
+    - 貼圖：`build_character.py` 自己排 UV（`pack()`），利用率 13 % → 41 %，同樣 2048 清楚約一倍；零件可用 `obj["texel"] = 1.5` 要更多解析度。過小的 UV 島不再烤出黑點（`tidy_uv()`）。**目前只有青蓮用到**：配方裡任何零件設了 `texel` 就會啟用
+    - LOD 改為直接用較粗的參數重建：`build_ink.py -- --char qinglian --out …_lod1.glb --tex 1024 --detail 0.45 --tris 20000`（LOD2：`--tex 512 --detail 0.22 --tris 9000`）。事後減面會讓薄布內外兩層穿出黑縫。`mobai` 與其他角色仍用 `make_lod.py`
+    - 數字：87,404 面、7.6 MB；LOD1 20,481 面、LOD2 12,893 面。`robe_check`：腿穿出裙子 跑 0.1 %、走／站／跳／揮手 0 %；披帛被裙子蓋住 0 %（舊版揮手 14 %）。glTF 0 錯誤、`game_check.mjs` 通過（青蓮、璃音、墨白、狂三、魔女、翠羽）
+    - 遊戲：`stands: 1.7`（main.js 的角色表）＝身高只算到頭，舉高的傘不算被打中的範圍
+    - 對照圖 `assets/renders/ink/qinglian_rebuild_before_after.jpg`
+
 待辦（下一步建議）：
-- 原創女角璃音：跑步時肩後頭髮與斗篷交界的小齒狀缺口，見 art/original/rinne/README.md 的 R26
-- 青蓮揮手（Wave）時左手披帛約 14 % 在裙面內
+- 墨白用同一套工具重做（`recipe_mobai` 還是舊做法）；跳躍落地時腰帶會短暫被摺進袍子
+- 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 更多首領招式；第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
