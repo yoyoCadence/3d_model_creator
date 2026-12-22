@@ -991,3 +991,34 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A35-Lace.jpg" grid "胸前（頭�
   "l0=正面,l45=左前 45°,l90=左側,lm45=右前 45°,lm90=右側,l180=背面" A34="$WORK/lace_A34-Lace" A35="$WORK/lace_A35-Bust"
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A35-Bodice.jpg" grid "上身（頭髮隱藏）" "SpringBones 跑 5 秒後" \
   "b0=正面,b45=左前 45°,b90=左側,b135=左後 45°,b180=背面,bm45=右前 45°" A34="$WORK/bodice_A34-Lace" A35="$WORK/bodice_A35-Bust"
+# 34. A36: the sleeves. The generated mesh fuses ruffle, red band and bow of each upper arm into one torn lump. sleeve.py
+#     --tube replaces that stretch of the arm by a plain loft, --mask keeps the pixels of the parts out of the bake, and the
+#     last call adds two ruffles, a band and a bow with open loops per arm, each from its outlines in two views. bake.py:
+#     --fill-box fills the arms too, --fill-line keeps skin above the band and cloth below it, --fill-cloth keeps skin off
+#     the side of the bodice under the lace.
+#     REFVIEWS_FEET: from here on the feet of the fitted mesh register the views, not those of each decimated body.
+export REFVIEWS_FEET="$WORK/a35_fit.glb"
+$PY $HERE/sleeve.py "$REF" "$WORK/a35_fit.glb" "$WORK/a36_fit.glb" --tube
+$PY $HERE/sleeve.py "$REF" --mask "$WORK/a36_mask.png" --mask-add "$WORK/a34_mask.png"
+bodychain "$WORK/a36" "$WORK/a36_mask.png" "$WORK/a36_fit.glb" --nearest-fill 0.715 0.80 0.066 --fill-blend 0.002 \
+  --fill-box 0.664 0.76 0.066 0.16 --fill-line 0.0961 0.7189 0.61 -0.79 --fill-cloth 0.728 0.0605
+$PY $HERE/lace.py "$REF" "$WORK/a36_nb.glb" "$WORK/a36_lace.glb" --hem 0.001 --turn 904 914 --overlap 0.002
+$PY $HERE/straps.py "$REF" "$WORK/a36_lace.glb" "$WORK/a36_straps.glb" --passes 3 --sink 6
+$PY $HERE/sleeve.py "$REF" "$WORK/a36_straps.glb" "$WORK/Kurumi-A36-Sleeves.glb" --report "$WORK/a36_sleeve.json"
+a32 A36-Sleeves
+for m in A35-Bust A36-Sleeves; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/sleeve_$m" "$SB" $HERE/spring_sleeve.json
+done
+eval34 "$WORK/eval_a36.json" A34="$WORK/mirror_A34-Lace" A35="$WORK/mirror_A35-Bust" A36="$WORK/mirror_A36-Sleeves" \
+  --box armL:full=256,170,311,223 --box armR:full=117,170,171,223 --box armL:rear=117,170,175,223 \
+  --box armR:rear=256,170,311,223 --box armL:profilebody=198,170,244,223 --box armR:mprofile=198,170,244,223
+node $HERE/springcheck.cjs "$WORK/Kurumi-A36-Sleeves.glb" "$WORK/turn_A36-Sleeves" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A36="$WORK/turn_A36-Sleeves" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A36-Sleeves.jpg" grid "上身與袖口（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "a0=正面,a45=左前 45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°" \
+  A35="$WORK/sleeve_A35-Bust" A36="$WORK/sleeve_A36-Sleeves"
+zoom36() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A36-$1.jpg" zoom "袖口：$3" "左＝參考圖；A35、A36＝對位後" $2 $4 \
+    A35="$WORK/mirror_A35-Bust" A36="$WORK/mirror_A36-Sleeves"
+}
+zoom36 Side profilebody 左側 160,160,284,245; zoom36 Front full 正面左臂 220,160,344,245; zoom36 Back rear 背面 84,160,208,245
