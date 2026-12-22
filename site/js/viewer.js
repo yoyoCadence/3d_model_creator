@@ -182,12 +182,14 @@ export const VIEWS = {
 // col_<bone>_<radius in mm>, capsules are cap_<name>_<radius in mm> with a cap_<name>_end child; cloth tails
 // are pushed out of them (legs through skirts, back through capes).
 // ---------------------------------------------------------------------------------------------
+// wind: how far the character's own travel may trail a bone behind its rest direction (tangent of the
+// angle at a full run, per bone, whatever the bone's length; see SpringBones._carry)
 const SPRING_PRESETS = {
-  hair: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015 },
-  cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02 },
-  skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03 },
+  hair: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30 },
+  cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02, wind: 0.60 },
+  skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03, wind: 0.20 },
   // thick, stiff felt (voxel witch): settles ~14 deg off vertical where `cloth` would sag to ~7 deg and lose the A-line flare
-  cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025 },
+  cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025, wind: 0.48 },
 };
 const STEP = 1 / 60;
 
@@ -211,6 +213,7 @@ export class SpringBones {
     });
     this.acc = 0;
     this.needsReset = true;
+    this.seen = new THREE.Matrix4();   // the root's placement at the last simulated step
   }
 
   get active() { return this.joints.length > 0; }
@@ -223,9 +226,30 @@ export class SpringBones {
       j.q.copy(j.rest);
       j.bone.updateMatrixWorld(true);
       j.child.getWorldPosition(j.cur);
+      j.len = j.cur.distanceTo(j.bone.getWorldPosition(j.prev));
       j.prev.copy(j.cur);
     }
+    this.seen.copy(this.root.matrixWorld);
     this.needsReset = false;
+  }
+
+  // The character's own travel (walking, turning, dashes, teleports) carries the tails along with it. Left
+  // in world space a tail feels the full speed as wind: at a 1.4 m/s walk that already outweighs stiffness
+  // ten to one on chains a few cm long, and skirts and braids streamed out level. Only a part of the
+  // velocity is left in (a third of preset.wind at a walk, most of it at a run, never more), so a run trails more
+  // than a walk, and starting, stopping and turning still swing.
+  _carry(time) {
+    const now = this.root.matrixWorld;
+    if (now.equals(this.seen)) return;
+    const delta = now.clone().multiply(this.seen.invert()), move = new THREE.Vector3();
+    for (const j of this.joints) {
+      move.copy(j.cur).applyMatrix4(delta).sub(j.cur);
+      const v = move.length() / time, w = j.preset.wind * j.preset.stiffness * j.len / j.preset.drag;
+      if (v > 1e-6) move.multiplyScalar(1 - (w * Math.tanh(v / 4)) / v);
+      j.cur.add(move);
+      j.prev.add(move);
+    }
+    this.seen.copy(now);
   }
 
   update(dt) {
@@ -236,21 +260,26 @@ export class SpringBones {
       for (const j of this.joints) j.bone.quaternion.copy(j.q);
       return;
     }
-    while (this.acc >= STEP) { this.acc -= STEP; this._step(STEP); }
+    this.root.updateMatrixWorld(true);
+    const n = Math.floor(this.acc / STEP + 1e-6);
+    this._carry(n * STEP);
+    for (let k = 0; k < n; k++) this._step(STEP);
+    this.acc = Math.max(0, this.acc - n * STEP);
   }
 
   _step(dt) {
     const head = new THREE.Vector3(), tail = new THREE.Vector3(), dir = new THREE.Vector3();
     const pq = new THREE.Quaternion(), frame = new THREE.Quaternion(), turn = new THREE.Quaternion();
     this.root.updateMatrixWorld(true);
-    for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); }
+    // radii are in model units: a model built 1 m tall and shown at 1.66 has colliders 1.66 times as big
+    for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); c.k = c.bone.getWorldScale(tail).x; }
     const seg = new THREE.Line3(), near = new THREE.Vector3();
     for (const j of this.joints) {
       const { bone, preset } = j;
       bone.quaternion.copy(j.rest);
       bone.updateMatrixWorld(true);
       bone.getWorldPosition(head);
-      const len = j.child.getWorldPosition(tail).distanceTo(head);
+      const len = j.len = j.child.getWorldPosition(tail).distanceTo(head);
       bone.parent.getWorldQuaternion(pq);
       frame.copy(pq).multiply(j.rest);
       dir.copy(j.axis).applyQuaternion(frame);  // where the bone points without physics
@@ -263,7 +292,7 @@ export class SpringBones {
         if (c.end) seg.set(c.p, c.q).closestPointToPoint(next, true, near);
         else near.copy(c.p);
         const d = next.clone().sub(near);
-        const r = c.r + preset.hit;
+        const r = c.r * c.k + preset.hit;
         if (d.lengthSq() < r * r) next.copy(near).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
       }
       j.prev.copy(j.cur);
