@@ -12,6 +12,8 @@ The bows, the corset, the belt and the petticoat of A43 stay. Weights are those 
 A57 (--spec skirthem.json) puts new tiers in the place of those of A51. Two turns per fold were not enough: the drawing has
 wide lobes with narrow creases, and lobes that lie over their neighbour. A tier with "trace" follows the drawn hem point by
 point, also where it goes back under itself.
+
+A61 (--spec skirtover.json) is a spec "from" another one with some values changed, and one tier with a new hem.
 """
 import argparse
 import io
@@ -37,6 +39,10 @@ ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
+if 'from' in spec:  # another spec with other values; "change" = by the name of the tier
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    whole['tiers'] = [{**t, **spec['change'].get(t['name'], {})} for t in whole['tiers']]
+    spec = {**whole, **spec}
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv = views['front'], views['side']
@@ -117,6 +123,9 @@ def traced(t, pr, row, wide):
     order of the angle; the side view also stands for her right side. Without the third number: the higher, the further out"""
     pts = {}
     for view, q in t['trace'].items():
+        if view == 'turn':  # in place of the side view: angle, row, px outwards
+            pts['side'] = np.array(q, float)[:, [0, 2, 1]]
+            continue
         q = np.array([(*p, t['swing'] * (t['level'][view] - p[1]))[:3] for p in q], float)
         r = pr[-1, 1] + q[:, 2]
         if view == 'side':
@@ -136,6 +145,10 @@ def traced(t, pr, row, wide):
 
     def at(u, v):
         d, out, low = np.moveaxis(hem(u), -1, 0)
+        if 'pleats' in t:  # small folds of the frill, where the hem hangs low: number round the skirt, px, from v, row
+            count, px, start, row0 = t['pleats']
+            wave = np.sin(2 * np.pi * count * u + 0.9 * np.sin(2 * np.pi * 7 * u)) * np.clip((low - row0) / 6, 0, 1)
+            out, low = out + px * wave * np.clip((v - start) / (1 - start), 0, 1), low - 0.6 * px * wave
         top, w = np.interp(u, grid, root, period=1), v ** t['gather']
         deg = top + (d - top) * v ** t.get('spread', 1.0) + 360 * u
         return np.stack([deg, wide(v) + out * w, row(v) + (low - pr[-1, 0]) * v ** 1.5
@@ -243,6 +256,7 @@ def belt(img, s, whole, y, high):
     return img
 
 
+AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
 COLOURS = {k: [(s[0], s[1:]) for s in v] for k, v in spec['colours'].items()}
 rng = np.random.default_rng(51)
 
@@ -254,9 +268,20 @@ def paint(t, at, h):
     crease = np.fft.irfft(np.fft.rfft(rng.normal(size=UW)) * (f > low) * np.exp(-(f / high) ** 2), UW)
     s = s + t.get('crease', 0.07) * crease / crease.std() * (1 - v) ** 0.7
     s = s - t.get('under', 0.3) * np.exp(-v / t.get('under_v', 0.12))  # shade of the tier above
+    if 'beside' in t:  # shade beside and under a lobe that stands further out: how much, reach in degrees, px that count full
+        much, reach, full = t['beside']
+        q = at(u, v)[0]
+        i = np.clip(np.round((q[..., 2] - R0) * 2).astype(int), 0, 2 * RN - 1), np.round(q[..., 0] * 2).astype(int) % AN
+        far = np.zeros((2 * RN, AN))
+        np.maximum.at(far, i, q[..., 1])
+        far = ndi.grey_closing(far, (5, 3), mode=('nearest', 'wrap'))
+        far = ndi.gaussian_filter(np.maximum(ndi.maximum_filter1d(far, int(reach * 4) | 1, axis=1, mode='wrap'), far), (2, reach), mode=('nearest', 'wrap'))
+        s = s - much * ndi.gaussian_filter(np.clip((far[i] - q[..., 1] - 1) / full, 0, 1), (1, 4), mode=('nearest', 'wrap'))
     img = ramp(rank(s, t.get('hidden', 0)) ** t.get('dark', 1) * t.get('most', 1), COLOURS[t['colour']])
     along, whole, up = cloth_px(at, h, t.get('at', 0.8))
-    for px, wide, colour, much in t.get('lines', []):
+    low = at(np.arange(UW) / UW + 0.5 / UW, np.ones(UW))[0][:, 2]
+    for px, wide, colour, much, *more in t.get('lines', []):  # more: row, share: where the hem hangs lower, the line stays up
+        px = px + more[1] * np.maximum(low - more[0], 0) if more else px
         img = over(img, colour, much * (1.5 - np.abs(up - px) / wide))
     if t.get('belt'):
         img = belt(img, along[None], whole, up, up[0] + 0.5)
@@ -270,7 +295,6 @@ def paint(t, at, h):
 prim = g.mesh(MESH)['primitives'][0]
 piece = g.pieces(MESH)
 old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
-AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
 cover = np.full((RN, AN), 999.0)
 CONE = -spec['slope'] * np.hypot(*np.mgrid[-1:2, -1:2] * np.array([1, 1.25])[:, None, None])
 
