@@ -16,6 +16,11 @@ Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000
   --fallback-hair  (A25, hair bakes) source colours that are not hair, yellowish (b* > 15 and above a*) or pale and
                not red (L* > 55, a* < 25), are refilled along the mesh from their neighbours before they serve as the
                unseen-texel colour: the A1 projection gave some hair vertices the eye, skin or backdrop colour
+  --nearest-fill Y0 Y1 X  (A34) between these heights and within X of the middle (the torso) texels that --exclude takes from their view get the colour of the
+               nearest well-seen texels in 3D: vertex colours run along the large A1 triangles, so next to an excluded
+               dark part they leave dark fingers on the skin. Skin wins unless other texels are --fill-skin
+               times nearer: what is excluded there (straps, lace) stands on skin. Texels no view sees then take
+               the nearest of all these
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -33,6 +38,7 @@ import xatlas
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
+from skimage.color import rgb2lab
 
 import refviews
 import texsel
@@ -64,6 +70,8 @@ ap.add_argument('--fallback-max-l', type=float, default=None,
                 help='--fallback-hair: anything lighter is not hair (A30: hair mixed with the backdrop)')
 ap.add_argument('--fallback-red-below', type=float, default=None,
                 help='--fallback-hair: below this height red (a* > 14) is not hair either (A30: ribbon tails)')
+ap.add_argument('--nearest-fill', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'X'))
+ap.add_argument('--fill-skin', type=float, default=4)
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref, exclude=args.exclude,
@@ -84,7 +92,6 @@ if args.cut is not None:
 
 if args.fallback_hair:
     import scipy.sparse as sp
-    from skimage.color import rgb2lab
     clab = rgb2lab(col[None])[0]
     known = ~(((clab[:, 2] > 15) & (clab[:, 1] < clab[:, 2])) | ((clab[:, 0] > 55) & (clab[:, 1] < 25)))
     if args.fallback_max_l is not None:
@@ -168,7 +175,32 @@ csum = sum(c * w[:, None] for c, w in pv.values())
 wsum = sum(w for c, w in pv.values())
 info = dict(seen={k: int((w > 0).sum()) for k, (c, w) in pv.items()}, any=round(float((wsum > 1e-4).mean()), 4))
 print('texels seen per view', info['seen'], 'any view %.3f' % info['any'])
-texel = (csum + fallback * args.blend) / (wsum + args.blend)[:, None]
+blend = np.full(len(P), args.blend)
+if args.nearest_fill:
+    r2, v2_ = refviews.load(args.ref, mirror=(args.mirror or True) if 'mside' in views else None, mirror_gain=args.mirror_gain)
+    full = texsel.gather_views(r2, {k: v2_[k] for k in views}, P, N, [occ], occ.vertices, args.power, tol=args.tol,
+                               guard=args.guard, gdepth=args.gdepth)
+    full = sum(w for c, w in full.values())
+    band = (P[:, 1] > args.nearest_fill[0]) & (P[:, 1] < args.nearest_fill[1]) & (np.abs(P[:, 0]) < args.nearest_fill[2])
+    lost = band & (wsum < 0.5 * full)
+    good = np.nonzero(band & (wsum > 0.25))[0]
+    src_c = csum[good] / wsum[good, None]
+    sl = rgb2lab(np.clip(src_c, 0, 1))
+    pick = []
+    for part in ((sl[:, 0] > 62) & (sl[:, 1] < 20), (sl[:, 0] <= 62) | (sl[:, 1] >= 20)):  # skin, cloth
+        dist, j = cKDTree(P[good[part]]).query(P[lost], 24)
+        gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
+        pick.append((dist[:, 0], (src_c[part][j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]))
+    fallback[lost] = np.where((pick[0][0] < args.fill_skin * pick[1][0])[:, None], pick[0][1], pick[1][1])
+    blend[lost] = 1e3
+    dark = band & (full < 1e-4)
+    done = np.r_[good, np.nonzero(lost)[0]]
+    done_c = np.vstack([src_c, fallback[lost]])
+    dist, j = cKDTree(P[done]).query(P[dark], 24)
+    gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
+    fallback[dark] = (done_c[j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]
+    print('nearest-fill: %d excluded, %d unseen texels' % (lost.sum(), dark.sum()))
+texel = (csum + fallback * blend[:, None]) / (wsum + blend)[:, None]
 if args.select == 'mrf':
     Fw = vmap[Fuv]  # faces on the welded vertices: the atlas splits vertices on chart seams
     lab, keys, info['select'] = texsel.select(face, Fw, V, pv, args.blend, args.lam)
