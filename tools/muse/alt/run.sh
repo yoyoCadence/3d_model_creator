@@ -1044,7 +1044,7 @@ $PY $HERE/skincheck.py A37="$WORK/turn_A37-Ribbons" --max 50
 #     red bow of the waist on it), the cuff is torn and slivers of the generated wrist show. cuff.py --tube lofts the sleeve
 #     down to the wrist from its outline in the front and the side view (on top of A36's tube) and drops the generated hand,
 #     --mask adds the lacing and the cuff to the pixels kept out of the bake, and the last call adds the wrist band, the
-#     dark and the red ruffle, seven cords per arm that lie on the sleeve, and the wrist inside the cuff.
+#     dark and the red ruffle, eight cords per arm that lie on the sleeve, and the wrist inside the cuff.
 $PY $HERE/cuff.py "$REF" "$WORK/a36_fit.glb" "$WORK/a38_fit.glb" --tube
 $PY $HERE/cuff.py "$REF" --mask "$WORK/a38_mask.png" --mask-add "$WORK/a36_mask.png"
 bodychain "$WORK/a38" "$WORK/a38_mask.png" "$WORK/a38_fit.glb" --nearest-fill 0.715 0.80 0.066 --fill-blend 0.002 \
@@ -1073,3 +1073,32 @@ zoom38() {
     A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs"
 }
 zoom38 Side profilebody 左側 160,190,284,306; zoom38 Front full 正面左臂 250,190,374,306; zoom38 Back rear 背面左臂 50,190,174,306
+
+# 37. A39: waist and skirt. The generated skirt is one torn sheet: the projected picture hides that from the front, the side
+#     and the back, but from 45 degrees it is a heap of shards. skirt.py removes it from the finished GLB (no new bake) and
+#     builds eight ring tiers, the two bows and the thighs from skirt.json. Hems that differ in colour are traced in the
+#     three views, each tier gets its own strip of texture from the reference, seams run where two views agree best.
+$PY $HERE/skirt.py "$REF" "$WORK/Kurumi-A38-Cuffs.glb" "$WORK/Kurumi-A39-Skirt.glb" --report "$WORK/a39_skirt.json"
+a32 A39-Skirt
+eval34 "$WORK/eval_a39.json" A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt" \
+  --box skirt:full=90,217,334,394 --box skirt:rear=90,217,334,394 --box skirt:profilebody=112,217,326,394 \
+  --box skirt:mprofile=112,217,326,394 --box waist:full=140,217,284,268 --box waist:rear=140,217,284,268 \
+  --box waist:profilebody=140,217,276,268 --box waist:mprofile=140,217,276,268
+for m in A38-Cuffs A39-Skirt; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/skirt_$m" "$SB" $HERE/spring_skirt.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A39-Skirt.glb" "$WORK/dangle_A39-Skirt" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A39-Skirt.glb" "$WORK/turn_A39-Skirt" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A39-Skirt.glb" A39="$WORK/dangle_A39-Skirt" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A39="$WORK/turn_A39-Skirt" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-Skirt.jpg" grid "腰與裙子" "隱藏頭髮，SpringBones 跑 5 秒後" \
+  "a0=正面,a45=45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°" \
+  A38="$WORK/skirt_A38-Cuffs" A39="$WORK/skirt_A39-Skirt"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-Walk.jpg" grid "走路時的裙子" "隱藏頭髮，Walk 每隔 0.25 秒" \
+  "w1=正面,w2=45°,w3=左側,w4=背面,w5=正面,w6=右前 45°,w7=右側,w8=左後 45°" \
+  A38="$WORK/skirt_A38-Cuffs" A39="$WORK/skirt_A39-Skirt"
+zoom39() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A39-$1.jpg" zoom "裙子：$3" "左＝參考圖；A38、A39＝對位後" $2 $4 \
+    A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt"
+}
+zoom39 Side profilebody 左側 100,205,340,405; zoom39 Front full 正面 82,205,342,405; zoom39 Back rear 背面 82,205,342,405
