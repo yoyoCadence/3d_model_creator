@@ -1,9 +1,9 @@
 {
   "character": "kai",
-  "vertices": 14122,
-  "triangles": 27196,
-  "bones": 19,
-  "spring_chains": 8,
+  "vertices": 53108,
+  "triangles": 103138,
+  "bones": 20,
+  "spring_chains": 14,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Thrust"
   ],
-  "height_m": 2.13,
-  "build_seconds": 68.4,
+  "height_m": 2.164,
+  "build_seconds": 159.1,
   "hits": {
     "Thrust": {
       "hit": 0.625
     }
   },
-  "glb_bytes": 3017740
+  "glb_bytes": 11311220
 }
