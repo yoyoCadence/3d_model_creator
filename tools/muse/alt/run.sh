@@ -814,3 +814,58 @@ $PY $HERE/skincheck.py A30="$WORK/turn_A30-Bow"
 $PY $HERE/skincheck.py A31="$WORK/turn_A31-Rigid" --max 50
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A31-Turn.jpg" grid "轉身與起跑時的後腦" "Walk 動作＋彈簧骨" \
   "t0=走路,t2=轉身 0.2 秒,t3=反向轉身,t5=起跑 0.4 秒,t6=停下" A30="$WORK/turn_A30-Bow" A31="$WORK/turn_A31-Rigid"
+# 30. A32: the shoulder straps. They are drawn as a narrow band with a standing lace ruffle; in A1 they are fused with the
+#     shoulder: flat paint with torn edges, invisible from the side. (a) straps.py --mask: the drawn strap pixels (and
+#     hair strands on the chest) stay out of the body bake, which paints skin there. The chain after the bake is that of
+#     steps 28 and 29. (b) straps.py builds band and ruffle as their own closed mesh: both edges are 3-D curves from the
+#     drawing (x from the front and back rows, z from the side view), and the body gives way below it. Variants: the old
+#     paint kept (Paint); the strap laid on the A1 surface instead of the body giving way (OnBody).
+$PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" --mask "$WORK/a32_mask.png" --mask-add "$WORK/a29_mask.png"
+P="$WORK/a32"; EX=(--exclude "$WORK/a32_mask.png" --mirror "$WORK/a22_mirrormask.png")
+$PY $HERE/reproject.py "$REF" "$WORK/a29_fit.glb" "$WORK/a18_v30.glb" "${P}_body.ply" "${M4[@]}" "${EX[@]}"
+$PY $HERE/bake.py "$REF" "$WORK/a29_fit.glb" "${P}_body.ply" "${P}_body40k.glb" --cut 0.80 --faces 40000 "${M4[@]}" "${EX[@]}"
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "${P}_body40k.glb" "${P}_pre.glb" --skin --hair "$WORK/a30_hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002 --head-dz -0.009 --hair-clearance-deg 5
+$PY $HERE/headcolor.py "$REF" "${P}_pre.glb" "${P}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png" \
+  --hair-max-a 14 --hair-max-b 10
+$PY $HERE/neck.py "$REF" "${P}_a8.glb" "${P}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+$PY $HERE/springs.py "${P}_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex --root-rigid
+$PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+$PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json
+$PY $HERE/bow.py "$REF" "${P}_t.glb" "${P}_b.glb"
+$PY $HERE/locks.py "$REF" "${P}_b.glb" "${P}_l.glb" --spec $HERE/locks_a30.json > /dev/null
+$PY $HERE/locks.py "$REF" "${P}_l.glb" "${P}_c.glb" "${CH[@]}" > /dev/null
+$PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-Straps.glb" --report "${P}_straps.json"
+$PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" "$WORK/Kurumi-A32-Paint.glb"
+$PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-OnBody.glb" --max-tuck 0
+a32() {  # a32 MODEL: renders for the scores and the boards
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
+    "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/mirror_nohair_$1" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$1.glb" "$WORK/mirror_notail_$1" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$1/mprofile.png" "$WORK/mirror_$1/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$1/mprofile.png" "$WORK/mirror_$1/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/straps_$1" "$SB" $HERE/spring_straps.json
+}
+a32 A31-Rigid & J1=$!; a32 A32-Straps & J2=$!; wait $J1; wait $J2
+a32 A32-Paint & J1=$!; a32 A32-OnBody & J2=$!; wait $J1; wait $J2
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a32.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" --box strap:full=170,128,254,164 \
+  --box strap:rear=168,132,250,182 --box strap:profilebody=200,134,258,180 --box strap:mprofile=200,134,258,180 \
+  A31="$WORK/mirror_A31-Rigid" A32="$WORK/mirror_A32-Straps" paint="$WORK/mirror_A32-Paint" onbody="$WORK/mirror_A32-OnBody"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A32-Straps.glb" "$WORK/turn_A32-Straps" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A32="$WORK/turn_A32-Straps" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A32-Straps.jpg" grid "肩帶的荷葉邊（頭髮隱藏）" \
+  "SpringBones 跑 5 秒後　·　舊貼圖＝加了肩帶，但身體烘焙沒有排除肩帶像素　·　貼面＝肩帶疊在身體表面上，身體不讓開" \
+  "s0=正面,s45=左前 45°,s90=左側,s135=左後 45°,s180=背面,sm45=右前 45°" A31="$WORK/straps_A31-Rigid" \
+  A32="$WORK/straps_A32-Straps" 舊貼圖="$WORK/straps_A32-Paint" 貼面="$WORK/straps_A32-OnBody"
+zoom32() {  # zoom32 NAME VIEW TITLE BOX
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A32-$1.jpg" zoom "肩帶：$3" "左＝參考圖；A31、A32＝對位後" $2 $4 \
+    A31="$WORK/mirror_A31-Rigid" A32="$WORK/mirror_A32-Straps"
+}
+zoom32 Front full 正面 150,105,274,190; zoom32 Side profilebody 左側 160,105,284,190; zoom32 Back rear 背面 150,105,274,190

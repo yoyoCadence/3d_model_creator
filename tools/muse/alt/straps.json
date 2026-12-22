@@ -1,0 +1,10 @@
+{
+ "name": "A32 shoulder straps",
+ "comment": "turnaround.png pixels. R/L = the character's right/left. front/back: rows = first and last row between the shoulder crest and the bust lace / corset lace; R, L = a pixel column inside the strap at the first row and its slope per row (the outer edge is searched from it); *_inner = column of the straight inner edge at the first and last row. side_front, side_back: row, column of the inner edge, column of the outer edge in the side view (rows 166-172 are hidden there and estimated). crest: row of the inner and outer edge on top of the shoulder (front view). boxes: more pixels that are not skin and must stay out of the body bake (side view: the straps, the collar ruffle above the arm; front view: thin hair strands on the chest).",
+ "front": {"rows": [166, 197], "R": [315, 0.0], "L": [386, 0.0], "R_inner": [320.0, 320.0], "L_inner": [381.0, 382.0]},
+ "back": {"rows": [167, 221], "R": [1609, -0.13], "L": [1541, 0.15], "R_inner": [1606.0, 1597.5], "L_inner": [1544.0, 1552.0]},
+ "side_front": [[166, 933, 941], [170, 930, 938], [174, 927, 935], [178, 925, 932], [182, 921, 929], [186, 919, 927], [190, 916, 925], [194, 912, 922], [197, 909, 920]],
+ "side_back": [[166, 959, 954], [170, 965, 959], [174, 968, 962], [178, 970, 963], [186, 971, 965], [194, 971, 966], [200, 970, 965], [206, 968, 964], [212, 966, 962], [218, 964, 960], [221, 963, 959]],
+ "crest": [165.5, 163.5],
+ "boxes": [[912, 168, 934, 191], [958, 170, 975, 218], [922, 159, 976, 175], [320, 172, 331, 189], [369, 172, 381, 189]]
+}
