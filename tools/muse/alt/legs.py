@@ -43,7 +43,8 @@ ap.add_argument('--atlas', default=None, help='also write the texture here')
 args = ap.parse_args()
 
 spec = json.load(open(args.spec))
-ref, views = refviews.load(args.ref, mirror=True)
+ref, loaded = refviews.load(args.ref, mirror=True)
+views = refviews.edges(loaded)  # all columns and rows here count from the edge of the picture
 soft = np.stack([ndi.gaussian_filter(ref[..., k], 0.6) for k in range(3)], -1)
 lab = rgb2lab(np.clip(soft, 0, 1))
 L, a_ = lab[..., 0], lab[..., 1]
@@ -60,7 +61,7 @@ attrs = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 BP = attrs['POSITION'].astype(float) + off
 BF = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(np.int64)
 names = [g.d['nodes'][j]['name'] for j in g.d['skins'][0]['joints']]
-fx = {k: refviews.feet_x(views, k, BP) for k in views}
+fx = {k: refviews.feet_x(loaded, k, BP) for k in views}
 
 
 def place(front, row, side, left, mirror=spec['mirror']):

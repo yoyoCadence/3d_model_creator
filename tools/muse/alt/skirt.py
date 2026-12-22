@@ -54,7 +54,8 @@ ap.add_argument('--atlas', default=None, help='also write the texture here')
 args = ap.parse_args()
 
 spec = json.load(open(args.spec))
-ref, views = refviews.load(args.ref, mirror=True)
+ref, loaded = refviews.load(args.ref, mirror=True)
+views = refviews.edges(loaded)  # all columns and rows here count from the edge of the picture
 soft = np.stack([ndi.gaussian_filter(ref[..., k], 0.6) for k in range(3)], -1)
 lab = rgb2lab(np.clip(soft, 0, 1))
 fv, sv = views['front'], views['side']
@@ -72,7 +73,7 @@ BP = np.array(g.view(prim['attributes']['POSITION']), float) + off
 BF = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(np.int64)
 BJ, BW = np.array(g.view(prim['attributes']['JOINTS_0'])).astype(int), np.array(g.view(prim['attributes']['WEIGHTS_0']), float)
 names = [g.d['nodes'][j]['name'] for j in g.d['skins'][0]['joints']]
-fx = {k: refviews.feet_x(views, k, BP) for k in views}
+fx = {k: refviews.feet_x(loaded, k, BP) for k in views}
 mid = spec['mirror'] / 2
 x0 = (mid - fv['cx']) / S + fx['front']
 
@@ -510,7 +511,7 @@ for sign in (1, -1):
 TV, TF = np.vstack(TV), np.vstack(TF)
 tm = trimesh.Trimesh(TV, TF, process=False)
 yy = np.arange(H)[:, None]
-vv = {k: dict(views[k], sample=views[k]['sample'] & ~isred & (yy > np.nan_to_num(lowest[k], nan=cut['bottom']) + 1)) for k in views}
+vv = {k: dict(loaded[k], sample=views[k]['sample'] & ~isred & (yy > np.nan_to_num(lowest[k], nan=cut['bottom']) + 1)) for k in views}
 c, w = refviews.gather(ref, vv, TV, np.asarray(tm.vertex_normals), occl + [tm], BP, 3, graze=0.15)
 c = c / np.maximum(w, 1e-9)[:, None]
 row_t = fv['bot'] - TV[:, 1] * S

@@ -54,4 +54,6 @@
 
 ## 重建方式
 
+> A41 之後的程式修正了半個像素的偏移（見 [A41](../kurumi-a41/README.md)），重跑的檔案會和本目錄的成品差半個像素。
+
 `tools/muse/alt/run.sh` 第 38 步，輸入是第 37 步的 `Kurumi-A39-Skirt.glb`，並設定 `REFVIEWS_FEET`。尺寸都在 `tools/muse/alt/legs.json`，改完重跑 `legs.py` 約 5 秒。
