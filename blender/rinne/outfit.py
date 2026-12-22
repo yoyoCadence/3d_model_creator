@@ -120,51 +120,64 @@ def bone_points(arm, side):
             mw @ b[f"hand.{side}"].head_local]
 
 
+SLEEVE_SEG = 48
+CUFF = (0.900, 0.914, 0.986, 1.0)          # forearm parameter: silver edge, navy band, silver edge
+
+
 def sleeve(arm, side):
+    """R22: a bishop sleeve with irregular gathers into a navy cuff, creases in the bend of the elbow and a
+    fluted frill. Returns (object, joints, per-vertex shade 0..1 = how deep in a fold, the cuff's first row)."""
     sh, el, wr = bone_points(arm, side)
     start = sh + (sh - el).normalized() * 0.030 + Vector((-0.020 if side == "L" else 0.020, 0, 0.008))   # cap over the shoulder
-    path = []
-    n_up, n_lo = 22, 30
-    for i in range(n_up):
-        path.append(start.lerp(el, i / n_up))
-    for i in range(n_lo + 1):
-        path.append(el.lerp(wr, i / n_lo))
-    seg = 20
-    rings = []
-    total = len(path)
+    n_up = 22
+    ups = [i / n_up for i in range(n_up)]
+    los = [CUFF[0] * i / 27 for i in range(27)] + list(CUFF)
+    path = [start.lerp(el, u) for u in ups] + [el.lerp(wr, lo) for lo in los]
+    seg, total = SLEEVE_SEG, len(path)
+    phase = 0.7 if side == "L" else 2.1
+    len_up, len_lo = (el - start).length, (wr - el).length
+    rings, shade = [], []
+
+    def frame(tan):
+        u = tan.cross(Vector((0, -1, 0))).normalized()
+        return u, u.cross(tan).normalized()
     for j, c in enumerate(path):
-        s = j / (total - 1)
         tan = (path[min(total - 1, j + 1)] - path[max(0, j - 1)]).normalized()
-        ref = Vector((0, -1, 0))
-        u = tan.cross(ref).normalized()
-        v = u.cross(tan).normalized()
+        u, v = frame(tan)
+        up, lo = (ups[j], 0.0) if j < n_up else (1.0, los[j - n_up])
         # radius profile: shoulder cap, fitted upper arm, puff over the forearm, gathered at the wrist
-        up = s * total / n_up if j < n_up else 1.0
-        lo = 0.0 if j < n_up else (j - n_up) / n_lo
         r = 0.031 - 0.006 * smooth(up) if j < n_up else 0.025 + 0.012 * math.sin(math.pi * min(1.0, lo / 0.9)) ** 1.4
-        if lo > 0.9:
-            r = 0.019 + 0.003 * (1 - (lo - 0.9) / 0.1)          # cuff band
-        gather = 0.0 if lo < 0.45 else 0.0022 * smooth((lo - 0.45) / 0.35) * (1 - smooth((lo - 0.9) / 0.05))
-        ring = []
+        if lo >= CUFF[0]:
+            r = 0.0212 - 0.0014 * (lo - 0.9) / 0.1
+        gather = smooth((lo - 0.30) / 0.42) if lo < CUFF[0] - 0.001 else 0.0
+        bend = (lo * len_lo if j >= n_up else (up - 1) * len_up)               # distance along the arm from the elbow
+        crease = math.exp(-(bend / 0.020) ** 2)
+        for_ring, for_shade = [], []
         for k in range(seg):
             a = 2 * math.pi * k / seg
-            fold = gather * math.sin(a * 7) + 0.0008 * math.sin(a * 3 + s * 6)
-            ring.append(c + (u * math.cos(a) + v * math.sin(a)) * (r + fold))
-        rings.append(ring)
-    # a short frill out of the cuff over the back of the hand
+            wave = 0.66 * math.cos(9 * a + phase + 0.9 * math.sin(2 * a + phase)) + 0.34 * math.cos(5 * a - 1.3 * phase + 3 * lo)
+            inner = smooth((math.sin(a) + 0.15) / 0.8)                         # the bend opens to the front (v = front)
+            rib = math.cos(bend / 0.0021 + 1.6 * math.cos(a) + phase)
+            fold = 0.0026 * gather * wave + 0.0011 * crease * inner * rib
+            for_ring.append(c + (u * math.cos(a) + v * math.sin(a)) * (r + fold))
+            for_shade.append(min(1.0, gather * smooth((0.35 - wave) / 0.8) + 0.9 * crease * inner * smooth((0.3 - rib) / 0.7)))
+        rings.append(for_ring)
+        shade += for_shade
+    # a short fluted frill out of the cuff over the back of the hand
     c = path[-1]
     tan = (path[-1] - path[-2]).normalized()
-    u = tan.cross(Vector((0, -1, 0))).normalized()
-    v = u.cross(tan).normalized()
-    for t in (0.35, 0.7, 1.0):
-        ring = []
+    u, v = frame(tan)
+    for t in (0.3, 0.65, 1.0):
+        for_ring = []
         for k in range(seg):
             a = 2 * math.pi * k / seg
-            r = 0.020 + 0.012 * t + 0.003 * math.sin(a * 9) * t
-            ring.append(c + tan * (0.010 * t) + (u * math.cos(a) + v * math.sin(a)) * r)
-        rings.append(ring)
+            flute = math.cos(12 * a)
+            r = 0.0195 + 0.0125 * t + 0.0026 * flute * t
+            for_ring.append(c + tan * (0.011 * t + 0.0012 * flute * t) + (u * math.cos(a) + v * math.sin(a)) * r)
+            shade.append(0.85 * t * smooth((0.2 - flute) / 0.9) + 0.25 * (1 - t))
+        rings.append(for_ring)
     ob = ring_mesh(f"Sleeve {side}", rings)
-    return ob, (sh, el, wr)
+    return ob, (sh, el, wr), shade, n_up + 27
 
 
 def skin_chain(ob, arm, side, joints):
@@ -286,8 +299,11 @@ def body_ring(fig, z, seg, lift):
     return out
 
 
+CORSET_SEG, CORSET_PANELS = 96, 12
+
+
 def corset(fig):
-    seg = 64
+    seg = CORSET_SEG
     zs = [0.598 + i * 0.004 for i in range(26)]                  # hip line to just under the bust
     rings = []
     for z in zs:
@@ -329,29 +345,145 @@ def lacing(fig, zs):
     return ob
 
 
-def skirt(fig, name, z_top, z_hem, flare, pleats, pleat_depth, lift, seg=192, rows=26, scallop=0.0):
+PLEAT_COLS = 8
+SKIRT_TRIM = (0.0085, 0.0070, 0.0045)      # heights above the hem: a fine silver line, navy, a silver band
+LACE_LOBES, LACE_BAND = 48, 0.030          # scallops round the petticoat, height of the lace texture
+
+
+def skirt(fig, name, z_top, z_hem, flare, pleats, pleat_depth, lift, rows=26, scallop=0.0, trim=()):
     """A pleated skirt: hugs the figure at the waist, drapes over the hips (never moving back in),
-    flares toward the hem; knife pleats grow deeper toward the hem; optional scalloped (lace) hem."""
+    flares toward the hem; knife pleats grow deeper toward the hem; optional scalloped (lace) hem.
+    R22: whole columns per pleat with a steep fold edge (they fell between columns and the edges wandered),
+    and rows on the trim's own edges."""
+    where = (0.0, 0.16, 0.32, 0.48, 0.64, 0.79, 0.91, 0.975) if not scallop else [i / PLEAT_COLS for i in range(PLEAT_COLS)]
+    low = z_hem + (trim[0] if trim else 0.0)
+    main = rows - len(trim)
+    zs = [z_top + (low - z_top) * j / (main - 1) for j in range(main)] + [z_hem + t for t in trim[1:]] + ([z_hem] if trim else [])
     cols = []
-    for k in range(seg):
-        a = 2 * math.pi * k / seg
+    for k in range(pleats * PLEAT_COLS):
+        saw = where[k % PLEAT_COLS]
+        a = 2 * math.pi * (k // PLEAT_COLS + saw) / pleats
         r = Vector((math.sin(a), -math.cos(a), 0))
-        zs = [z_top + (z_hem - z_top) * j / (rows - 1) for j in range(rows)]
         rads = [fig.radius(Vector((0.0, -0.022, z)), r) for z in zs]
         env = drape(zs, rads, slope=1.2)
         col = []
         for j, z in enumerate(zs):
-            t = j / (rows - 1)
-            saw = (a * pleats / (2 * math.pi)) % 1.0                     # knife pleat profile
-            pleat = pleat_depth * (0.25 + 0.75 * smooth(t / 0.6)) * (saw - 0.5)
-            hem_z = z
-            if scallop and j == rows - 1:
-                hem_z = z + scallop * (1 - abs(math.sin(a * pleats)) ** 0.6)
-            p = Vector((0.0, -0.022, hem_z)) + r * (env[j] + lift + flare * smooth(t) ** 1.2 + pleat)
-            col.append(p)
+            t = (z_top - z) / (z_top - z_hem)
+            deep = 0.25 + 0.75 * smooth(t / 0.6)
+            if scallop:                                                      # soft ruffles, two scallops to a wave
+                pleat = pleat_depth * deep * math.cos(a * pleats / 2)
+                z += scallop * lace_edge(saw) * smooth((t - 0.8) / 0.2)
+            else:
+                pleat = pleat_depth * deep * (saw - 0.5)
+            col.append(Vector((0.0, -0.022, z)) + r * (env[j] + lift + flare * smooth(t) ** 1.2 + pleat))
         cols.append(col)
-    rings = [[cols[k][j] for k in range(seg)] for j in range(rows)]
-    return ring_mesh(name, rings)
+    return ring_mesh(name, [[c[j] for c in cols] for j in range(len(zs))])
+
+
+def lace_edge(x):
+    """Height (0..1) of the scalloped edge across one scallop, x = 0..1: round lobes meeting in points."""
+    return 1 - math.sin(math.pi * x) ** 0.55
+
+
+def cells(ob, seg):
+    """(face, row, column, [(loop, row of the corner, column of the corner)]) of a closed ring mesh; the
+    columns run on past the seam."""
+    me = ob.data
+    for poly in me.polygons:
+        at = [divmod(me.loops[li].vertex_index, seg) for li in poly.loop_indices]
+        if max(k for _, k in at) - min(k for _, k in at) > seg / 2:
+            at = [(j, k + seg if k < seg / 2 else k) for j, k in at]
+        yield poly, min(j for j, _ in at), min(k for _, k in at), [(li, j, k) for li, (j, k) in zip(poly.loop_indices, at)]
+
+
+def scale_corner(col, li, f):
+    c = col.data[li].color
+    f = f if isinstance(f, (tuple, list)) else (f, f, f)
+    col.data[li].color = tuple(min(1.0, c[i] * f[i]) for i in range(3)) + (c[3],)
+
+
+def paint_faces(ob, seg, base_hex, pick):
+    """Whole faces in another cloth colour (crisp edges), keeping the baked light. pick(row, column) -> hex."""
+    col = ob.data.color_attributes["Col"]
+    base = [srgb_to_lin(int(base_hex[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+    for _, row, k, corners in cells(ob, seg):
+        new = pick(row, k)
+        if new:
+            to = [srgb_to_lin(int(new[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+            for li, _, _ in corners:
+                light = sum(col.data[li].color[:3]) / sum(base)
+                col.data[li].color = tuple(min(1.0, t * light) for t in to) + (1.0,)
+
+
+def shade_corset(ob):
+    """Boned panels: a raised, lit channel at every seam, each panel rounding away from its middle."""
+    col = ob.data.color_attributes["Col"]
+    n = CORSET_SEG // CORSET_PANELS
+    for _, row, k, corners in cells(ob, CORSET_SEG):
+        at = k % n
+        for li, j, kk in corners:
+            if at in (0, n - 1):
+                f = 2.1 if at == n - 1 else 1.55                             # channel: lit side, shaded side
+            else:
+                x = (kk - (k - at) - 1) / (n - 2)
+                f = 0.95 + 0.65 * math.sin(math.pi * x)
+            scale_corner(col, li, f * 1.12)
+
+
+def shade_folds(ob, shade, deep=(0.56, 0.62, 0.84)):
+    """White cloth: folds sink into a cool shade."""
+    me = ob.data
+    col = me.color_attributes["Col"]
+    for loop in me.loops:
+        w = shade[loop.vertex_index]
+        if w > 0:
+            scale_corner(col, loop.index, [1 + (d - 1) * w for d in deep])
+
+
+def petticoat_lace(ob, seg, z_hem, scallop):
+    """The petticoat's lace edge as a texture, one scallop repeated round the hem: a corded border, a row of
+    eyelets following it, a snow crystal of holes in each scallop and a ribbon run through the top."""
+    import numpy as np
+    me = ob.data
+    uv = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    for _, row, k, corners in cells(ob, seg):
+        for li, j, kk in corners:
+            z = me.vertices[me.loops[li].vertex_index].co.z
+            uv.data[li].uv = (kk / PLEAT_COLS, 0.01 + 0.98 * min(1.0, max(0.0, (z - z_hem) / LACE_BAND)))
+    W, H = 256, 384
+    wide = 2 * math.pi * 0.172 / LACE_LOBES                                  # one scallop in model units
+    X, Y = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H * LACE_BAND)
+    px = LACE_BAND / H * 1.4
+
+    def on(d):                                                               # antialiased: 1 where d < 0
+        t = np.clip(0.5 - d / px, 0, 1)
+        return t * t * (3 - 2 * t)
+    lift = Y - scallop * (1 - np.sin(np.pi * X) ** 0.55)                     # height above the scalloped edge
+    cx = (X - 0.5) * wide
+    hole = np.zeros_like(X)
+    for i in range(7):                                                       # eyelets along the border
+        t = (i + 0.5) / 7
+        ex, ey = (t - 0.5) * wide, 0.0036 + scallop * (1 - math.sin(math.pi * t) ** 0.55) * 0.86
+        hole = np.maximum(hole, on(np.hypot(cx - ex, Y - ey) - 0.00062))
+    r, ang = np.hypot(cx, Y - 0.0098), np.arctan2(Y - 0.0098, cx)
+    for i in range(6):                                                       # six petals round a stitched hub
+        t = math.pi / 6 + i * math.pi / 3
+        px_, py_ = cx - 0.0026 * math.cos(t), Y - 0.0098 - 0.0026 * math.sin(t)
+        al, ac = px_ * math.cos(t) + py_ * math.sin(t), -px_ * math.sin(t) + py_ * math.cos(t)
+        hole = np.maximum(hole, on((np.hypot(al / 1.7, ac) - 0.00072)))
+    for sx in (-0.5, 0.5):                                                   # a diamond where two scallops meet
+        hole = np.maximum(hole, on((np.abs(cx - sx * wide) / 0.8 + np.abs(Y - 0.0125) / 1.4 - 0.0011) * 0.8))
+    cord = on(np.abs(lift - 0.0011) - 0.00035) + on(np.abs(Y - 0.0158) - 0.00030)
+    ribbon = on(np.abs(Y - 0.0182) - 0.0015)
+    slot = ribbon * on(np.abs(np.abs(X - 0.5) - 0.25) * wide - 0.0011)       # the ribbon dives under the lace
+    rgb = np.ones((H, W, 3))
+    for mask, tone in ((cord, (0.80, 0.84, 0.93)), (hole, (0.47, 0.52, 0.70)), (ribbon, (0.44, 0.68, 0.92)), (slot, (1.0, 1.0, 1.0))):
+        m = np.clip(mask, 0, 1)[..., None]
+        rgb = rgb * (1 - m) + np.array(tone) * m
+    im = bpy.data.images.new("Petticoat lace", W, H, alpha=False)
+    im.pixels.foreach_set(np.concatenate([rgb, np.ones((H, W, 1))], axis=-1).astype(np.float32).ravel())
+    im.pack()
+    textured_unlit(ob.data.materials[0], im)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -600,23 +732,16 @@ def lin_to_srgb(c):
     return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
-def shade_pleats(ob, seg, pleats, low, high, rows=26):
+def shade_pleats(ob, low, high, rows):
     """R21: knife pleats painted into the baked light: each pleat dark where it tucks under its neighbour and
-    lit toward its folded edge, stronger toward the hem."""
-    me = ob.data
-    col = me.color_attributes["Col"]
-    for poly in me.polygons:
-        ks = [me.loops[li].vertex_index % seg for li in poly.loop_indices]
-        wrap = max(ks) - min(ks) > seg / 2
-        ks = [k + seg if wrap and k < seg / 2 else k for k in ks]
-        n = math.floor(sum(ks) / len(ks) * pleats / seg)         # the pleat this face belongs to
-        for li, k in zip(poly.loop_indices, ks):
-            j = me.loops[li].vertex_index // seg
-            x = min(1.0, max(0.0, k * pleats / seg - n))
+    lit toward its folded edge, stronger toward the hem. The riser between two pleats is in shade."""
+    col = ob.data.color_attributes["Col"]
+    for _, row, k, corners in cells(ob, 28 * PLEAT_COLS):
+        riser = k % PLEAT_COLS == PLEAT_COLS - 1
+        for li, j, kk in corners:
+            x = 0.0 if riser else (kk - k + k % PLEAT_COLS) / (PLEAT_COLS - 1)
             f = low + (high - low) * x ** 1.3
-            w = 0.35 + 0.65 * smooth(j / (rows - 1) / 0.5)
-            c = col.data[li].color
-            col.data[li].color = tuple(min(1.0, v * (1 + (f - 1) * w)) for v in c[:3]) + (c[3],)
+            scale_corner(col, li, 1 + (f - 1) * (0.35 + 0.65 * smooth(j / (rows - 1) / 0.5)))
 
 
 def textured_unlit(m, im):
@@ -707,16 +832,17 @@ def build(objs, arm, kit):
     fig_c = Figure({**objs, "Corset": cor}, ("Blouse", "Corset", "Shoulders"))
     lace = lacing(fig, zs)
     out["Corset lacing"] = lace
-    under = skirt(fig_c, "Petticoat", 0.612, 0.430, 0.050, 36, 0.003, 0.004, scallop=0.006)
-    over = skirt(fig_c, "Skirt", 0.618, 0.448, 0.046, 28, 0.0075, 0.0085)
+    # (the petticoat stays inside the skirt's deepest folds: it used to spike through at every pleat)
+    under = skirt(fig_c, "Petticoat", 0.560, 0.4265, 0.0425, LACE_LOBES, 0.0016, 0.0035, rows=12, scallop=0.0055)
+    over = skirt(fig_c, "Skirt", 0.618, 0.448, 0.046, 28, 0.0075, 0.0085, rows=27, trim=SKIRT_TRIM)
     out["Petticoat"], out["Skirt"] = under, over
     col = collar(fig)
     placket, buttons = placket_and_buttons(fig)
     out["Collar"], out["Placket"], out["Buttons"] = col, placket, buttons
     sleeves = {}
     for side in ("L", "R"):
-        sl, joints = sleeve(arm, side)
-        sleeves[side] = (sl, joints)
+        sl, joints, shade, cuff_row = sleeve(arm, side)
+        sleeves[side] = (sl, joints, shade, cuff_row)
         out[sl.name] = sl
     # the capelet drapes over blouse, collar and sleeves
     fig_cape = Figure({**objs, **out}, ("Blouse", "Collar", "Sleeve L", "Sleeve R"))
@@ -741,11 +867,14 @@ def build(objs, arm, kit):
                "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
                "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",
                "Corset piping": "Silver piping", "Corset piping low": "Silver piping"}.get(name, "Snow sleeve"), ob)
-    shade_pleats(out["Skirt"], 192, 28, 0.62, 1.75)
-    shade_pleats(out["Petticoat"], 192, 36, 0.86, 1.04)
-    # silver trims painted over the bake: skirt hem line, capelet border embroidery and front edges
-    hem_z = min(v.co.z for v in out["Skirt"].data.vertices)
-    paint_trim(out["Skirt"], NAVY, SILVER, lambda co: 1.0 if co.z < hem_z + 0.0045 else 0.0)
+    shade_pleats(out["Skirt"], 0.62, 1.75, 27)
+    shade_corset(out["Corset"])
+    petticoat_lace(out["Petticoat"], LACE_LOBES * PLEAT_COLS, 0.4265, 0.0055)
+    # trims painted over the bake, face by face: the skirt's silver band and line, the sleeve cuffs
+    paint_faces(out["Skirt"], 28 * PLEAT_COLS, NAVY, lambda row, k: SILVER if row in (25, 23) else None)
+    for side, (sl, _, shade, cuff_row) in sleeves.items():
+        shade_folds(sl, shade)
+        paint_faces(sl, SLEEVE_SEG, SNOW, lambda row, k: {cuff_row: SILVER, cuff_row + 1: NAVY, cuff_row + 2: SILVER}.get(row))
     cape_embroidery(out["Capelet"])
     for name, ob in out.items():
         if name.startswith("Sleeve"):
