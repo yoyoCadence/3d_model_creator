@@ -21,6 +21,10 @@ Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000
                dark part they leave dark fingers on the skin. Skin wins unless other texels are --fill-skin
                times nearer: what is excluded there (straps, lace) stands on skin. Texels no view sees then take
                the nearest of all these
+  --fill-box Y0 Y1 X0 X1  (A36, repeatable) the same between two distances from the middle: the arms
+  --fill-line X Y NX NY  (A36) in the boxes: a line across the arm in the front plane (|x|, y). Texels on the side of
+               (NX, NY) take dark cloth only, the others skin only: the sleeve ends there
+  --fill-cloth Y X  (A36) below this height and within X of the middle the --nearest-fill band takes dark cloth only (the side of the bodice under the lace)
   --fill-blend B  (A35) share of the vertex colour in that band where a view sees the texel (elsewhere --blend). On a slope
                the views weigh little (facing**4), and the vertex colours carry the lace over large triangles
 
@@ -73,6 +77,9 @@ ap.add_argument('--fallback-max-l', type=float, default=None,
 ap.add_argument('--fallback-red-below', type=float, default=None,
                 help='--fallback-hair: below this height red (a* > 14) is not hair either (A30: ribbon tails)')
 ap.add_argument('--nearest-fill', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'X'))
+ap.add_argument('--fill-box', type=float, nargs=4, action='append', default=[], metavar=('Y0', 'Y1', 'X0', 'X1'))
+ap.add_argument('--fill-line', type=float, nargs=4, default=None, metavar=('X', 'Y', 'NX', 'NY'))
+ap.add_argument('--fill-cloth', type=float, nargs=2, default=None, metavar=('Y', 'X'))
 ap.add_argument('--fill-skin', type=float, default=4)
 ap.add_argument('--fill-blend', type=float, default=None, help='--blend for the seen texels of the --nearest-fill band')
 args = ap.parse_args()
@@ -185,6 +192,8 @@ if args.nearest_fill:
                                guard=args.guard, gdepth=args.gdepth)
     full = sum(w for c, w in full.values())
     band = (P[:, 1] > args.nearest_fill[0]) & (P[:, 1] < args.nearest_fill[1]) & (np.abs(P[:, 0]) < args.nearest_fill[2])
+    for y0, y1, x0, x1 in args.fill_box:
+        band |= (P[:, 1] > y0) & (P[:, 1] < y1) & (np.abs(P[:, 0]) > x0) & (np.abs(P[:, 0]) < x1)
     lost = band & (wsum < 0.5 * full)
     good = np.nonzero(band & (wsum > 0.25))[0]
     src_c = csum[good] / wsum[good, None]
@@ -195,6 +204,25 @@ if args.nearest_fill:
         gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
         pick.append((dist[:, 0], (src_c[part][j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]))
     fallback[lost] = np.where((pick[0][0] < args.fill_skin * pick[1][0])[:, None], pick[0][1], pick[1][1])
+    want = np.zeros(len(P), int)  # 1: cloth only, 2: skin only
+    if args.fill_cloth:
+        want[band & (P[:, 1] < args.fill_cloth[0]) & (np.abs(P[:, 0]) < args.fill_cloth[1])] = 1
+    if args.fill_line:
+        x, y, nx, ny = args.fill_line
+        for y0, y1, x0, x1 in args.fill_box:
+            arm = (P[:, 1] > y0) & (P[:, 1] < y1) & (np.abs(P[:, 0]) > x0) & (np.abs(P[:, 0]) < x1)
+            want[arm] = np.where((np.abs(P[arm, 0]) - x) * nx + (P[arm, 1] - y) * ny > 0, 1, 2)
+    kinds = {1: (sl[:, 0] <= 62) & (sl[:, 1] < 12), 2: (sl[:, 0] > 62) & (sl[:, 1] < 20)}
+
+    def near(to, k):  # colours of the nearest seen texels of that kind and place
+        part = kinds[k] & (want[good] == k)
+        dist, j = cKDTree(P[good[part]]).query(P[to], 24)
+        gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
+        return (src_c[part][j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]
+
+    for k in (1, 2):
+        if (lost & (want == k)).any():
+            fallback[lost & (want == k)] = near(lost & (want == k), k)
     if args.fill_blend is not None:
         blend[band] = args.fill_blend
     blend[lost] = 1e3
@@ -204,6 +232,9 @@ if args.nearest_fill:
     dist, j = cKDTree(P[done]).query(P[dark], 24)
     gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
     fallback[dark] = (done_c[j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]
+    for k in (1, 2):
+        if (dark & (want == k)).any():
+            fallback[dark & (want == k)] = near(dark & (want == k), k)
     print('nearest-fill: %d excluded, %d unseen texels' % (lost.sum(), dark.sum()))
 texel = (csum + fallback * blend[:, None]) / (wsum + blend)[:, None]
 if args.select == 'mrf':

@@ -7,6 +7,9 @@ A22: load(mirror=...) adds a virtual view 'mside' at yaw -90 (the character's ri
 the side segment flipped left-right and appended to the right of the canvas. The costume is close to mirror-symmetric,
 the twin tails are not (A11), so mirror= takes a mask (mirrormask.py) of side-view pixels that mside must not sample.
 """
+import functools
+import os
+
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
@@ -78,8 +81,21 @@ def toward(k):
     return np.array([np.sin(a), 0, np.cos(a)])
 
 
+@functools.lru_cache
+def _feet(path):
+    import trimesh
+    return np.array(trimesh.load(path, force='mesh', process=False).vertices)
+
+
 def feet_x(views, k, P):
-    """Horizontal registration: centre of the feet (rows 30..90 px above the sole) goes on the boots centre."""
+    """Horizontal registration: centre of the feet (rows 30..90 px above the sole) goes on the boots centre.
+
+    A36: with the environment variable REFVIEWS_FEET (a mesh in the model frame, the fitted mesh before decimation) the
+    feet of that mesh count, not those of P. The extent of a decimated foot depends on one vertex: a change to the arms
+    moved it by 0.6 px, and every part that is placed by the drawing moved with it.
+    """
+    if os.environ.get('REFVIEWS_FEET'):
+        P = _feet(os.environ['REFVIEWS_FEET'])
     v = views[k]
     x, y, _ = project(P, k)
     py = v['bot'] - y * (v['bot'] - v['top'])
