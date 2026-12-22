@@ -83,68 +83,6 @@ def load():
 # ---------------------------------------------------------------------------------------------------
 # 2. eyes, brows and lashes: her own colours; the clock dial of the study's left eye is removed
 # ---------------------------------------------------------------------------------------------------
-IRIS_HUE = 0.565          # ice blue (about 203 degrees)
-EYE_LINE_Z = 0.8755       # below this, ink faces in an iris disc are the lower lid line, not iris (pre-scale)
-
-
-def iris_color(r, g, b):
-    """Recolour a saturated iris sample (red or gold in the study) to her ice blue, keeping its value
-    structure (dark rim, bright lower glow) so the etching and highlights still read."""
-    h, s, v = colorsys.rgb_to_hsv(r, g, b)
-    v2 = 0.18 + 0.82 * v ** 0.9
-    s2 = min(0.9, 0.42 + 0.45 * (1 - v) + 0.2 * s)
-    h2 = IRIS_HUE + 0.035 * (1 - v)          # deeper, slightly more violet blue in the shadowed top
-    return colorsys.hsv_to_rgb(h2, s2, v2)
-
-
-def iris_discs(me, col, brow_z):
-    """Centre and radius (front projection, x/z) of each eye's coloured iris, from the saturated samples."""
-    pts = {1: [], -1: []}
-    for poly in me.polygons:
-        for li in poly.loop_indices:
-            co = me.vertices[me.loops[li].vertex_index].co
-            if co.z > brow_z:
-                continue
-            r, g, b = (lin_to_srgb(x) for x in col.data[li].color[:3])
-            if colorsys.rgb_to_hsv(r, g, b)[1] > 0.35:
-                pts[1 if co.x > 0 else -1].append((co.x, co.z))
-    discs = {}
-    for side, p in pts.items():
-        cx = sum(q[0] for q in p) / len(p)
-        cz = sum(q[1] for q in p) / len(p)
-        d = sorted(math.hypot(q[0] - cx, q[1] - cz) for q in p)
-        discs[side] = (cx, cz, d[int(len(d) * 0.97)])
-    return discs
-
-
-def in_disc(discs, x, z, grow=1.0):
-    cx, cz, r = discs[1 if x > 0 else -1]
-    return math.hypot(x - cx, z - cz) <= r * grow
-
-
-def mirror_iris(eyes, discs, brow_z):
-    """One iris design for both eyes: the study's eyes differ (heterochromia, a dial on one side), so the
-    +x iris takes the colours of the -x iris at the same relative spot, sample by sample (nearest corner, KD-tree)."""
-    from mathutils.kdtree import KDTree
-    me, col = corner_colors(eyes)
-    src = [(li, me.vertices[me.loops[li].vertex_index].co.copy()) for p in me.polygons for li in p.loop_indices
-           if me.vertices[me.loops[li].vertex_index].co.x < 0]
-    kd = KDTree(len(src))
-    for i, (li, co) in enumerate(src):
-        kd.insert(co, i)
-    kd.balance()
-    (lx, lz, lr), (rx, rz, rr) = discs[1], discs[-1]
-    for poly in me.polygons:
-        for li in poly.loop_indices:
-            co = me.vertices[me.loops[li].vertex_index].co
-            if co.x <= 0 or co.z > brow_z or not in_disc(discs, co.x, co.z, 1.02):
-                continue
-            # same spot relative to the other iris (the two eyes are not exact mirror images)
-            q = Vector((rx + (co.x - lx) * rr / lr, co.y, rz + (co.z - lz) * rr / lr))  # translated, not mirrored: highlights on the same side
-            _, i, _ = kd.find(q)
-            col.data[li].color = col.data[src[i][0]].color[:]
-
-
 def soften_lips(head):
     """Her mouth: a soft rose instead of the study's deep red."""
     me, col = corner_colors(head)
@@ -166,161 +104,12 @@ def soften_lips(head):
                 col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
 
 
-def restyle_eyes(eyes, lids):
-    brow_z = 0.8935                       # brows sit above the eye openings
-    me, col = corner_colors(eyes)
-    discs = iris_discs(me, col, brow_z)
-    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith("Fine clock dial ink"))
-    # the clock dial: ink faces inside the study's left (+x) iris only (the brow shares the material)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    dial = []
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if f.material_index == ink and c.x > 0.004 and c.z < brow_z and in_disc(discs, c.x, c.z, 1.03):
-            dial.append(f)
-    bmesh.ops.delete(bm, geom=dial, context="FACES")
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    me, col = corner_colors(eyes)
-    for poly in me.polygons:
-        z = sum(me.vertices[v].co.z for v in poly.vertices) / len(poly.vertices)
-        for li in poly.loop_indices:
-            co = me.vertices[me.loops[li].vertex_index].co
-            c = col.data[li].color
-            r, g, b = (lin_to_srgb(x) for x in c[:3])
-            h, s, v = colorsys.rgb_to_hsv(r, g, b)
-            if z > brow_z and v < 0.45:              # brows: soft silver-grey with a cool cast
-                nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.20, 0.40 + 0.25 * v)
-            elif s > 0.18 and in_disc(discs, co.x, co.z) and poly.material_index == ink and z < EYE_LINE_Z:
-                nr, ng, nb = colorsys.hsv_to_rgb(0.99, 0.38, 0.42 + 0.3 * v)   # the study's red under-lid accent
-            elif s > 0.18 and in_disc(discs, co.x, co.z):   # iris (red / gold in the study)
-                nr, ng, nb = iris_color(r, g, b)
-            else:
-                continue
-            col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
-    mirror_iris(eyes, discs, brow_z)
-    outlines = {side: eye_outline(eyes.data, side) for side in (1, -1)}
-    redraw_creases(eyes, outlines, brow_z)
-    paint_eyes(eyes, discs, outlines)
-    # lashes: deep slate instead of plum (silver hair, still a dark lash line for a clear eye shape)
-    me, col = corner_colors(lids)
-    lash = next(i for i, m in enumerate(me.materials) if "lashes" in m.name)
-    for poly in me.polygons:
-        if poly.material_index != lash:
-            continue
-        for li in poly.loop_indices:
-            c = col.data[li].color
-            r, g, b = (lin_to_srgb(x) for x in c[:3])
-            h, s, v = colorsys.rgb_to_hsv(r, g, b)
-            nr, ng, nb = colorsys.hsv_to_rgb(0.62, 0.32, 0.12 + 0.9 * v)
-            col.data[li].color = (srgb_to_lin(nr), srgb_to_lin(ng), srgb_to_lin(nb), c[3])
-    for m in me.materials:
-        if "lashes" in m.name:
-            m.name = "Slate lashes"
-    for m in eyes.data.materials:
-        if m.name.startswith("Fine clock"):
-            m.name = "Iris ink"
-        elif m.name.startswith("Authored ocular"):
-            m.name = "Ice ocular pigments"
-
-
 # R9: the eye opening painted from a texture instead of per-corner colours. The study's eye white and iris
 # are a ~45 x 40 vertex grid, so highlights and the iris rim read as blocks in a close-up; a painted atlas
 # (one square per eye, planar UVs about each iris centre, set before the face warp so it follows the eye)
 # gives a clean round iris, a crescent glow, a snow-crystal glint and a crisp lid shadow at any distance.
 EYE_TEX = 768          # texels per eye; the atlas holds both eyes side by side
 EYE_SPAN = 0.017       # half size of each eye's square in model units (the opening is about 0.029 wide)
-
-
-def eye_outline(me, side):
-    """Upper and lower edges of the eye opening (the white's boundary) as z(x) samples, and its corners."""
-    import numpy as np
-    ocular = next(i for i, m in enumerate(me.materials) if "ocular" in m.name)
-    count = {}
-    for p in me.polygons:
-        if p.material_index == ocular and (p.center.x > 0) == (side > 0):
-            for ek in p.edge_keys:
-                count[ek] = count.get(ek, 0) + 1
-    vs = {i for ek, n in count.items() if n == 1 for i in ek}
-    pts = np.array([(me.vertices[i].co.x, me.vertices[i].co.z) for i in vs])
-    xa, xb = pts[:, 0].min(), pts[:, 0].max()
-    bins = np.linspace(xa, xb, 41)
-    xs, top, bot = [], [], []
-    for a, b in zip(bins[:-1], bins[1:]):
-        sel = pts[(pts[:, 0] >= a) & (pts[:, 0] <= b)]
-        if len(sel):
-            xs.append((a + b) / 2)
-            top.append(sel[:, 1].max())
-            bot.append(sel[:, 1].min())
-    ca = pts[pts[:, 0].argmin()]
-    cb = pts[pts[:, 0].argmax()]
-    xs = [ca[0]] + xs + [cb[0]]
-    return dict(x=np.array(xs), top=np.array([ca[1]] + top + [cb[1]]), bot=np.array([ca[1]] + bot + [cb[1]]),
-                ocular=ocular)
-
-
-def redraw_creases(eyes, outlines, brow_z):
-    """The study's double-lid crease is a few overlapping strokes that step where they meet; replace it per
-    eye with one clean stroke along a smooth curve fitted to the old one, thickest over the iris and tapering
-    to both ends. It gets its own material so the brow pass never mistakes it for a brow."""
-    import numpy as np
-    me = eyes.data
-    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith(("Iris ink", "Fine clock")))
-    crease_mat = me.materials[ink].copy()
-    crease_mat.name = "Eyelid crease ink"
-    me.materials.append(crease_mat)
-    cidx = len(me.materials) - 1
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    col = bm.loops.layers.float_color.get("Col") or bm.loops.layers.color.get("Col")
-    shapes = list(bm.verts.layers.shape.values())
-    for side in (1, -1):
-        o = outlines[side]
-        old = []
-        for f in bm.faces:
-            c = f.calc_center_median()
-            if (f.material_index != ink or (c.x > 0) != (side > 0) or c.z >= brow_z
-                    or not (o["x"][0] - 0.001 < c.x < o["x"][-1] + 0.001)):
-                continue
-            if c.z > np.interp(c.x, o["x"], o["top"]) + 0.0002:
-                old.append(f)
-        verts = {v for f in old for v in f.verts}
-        P = np.array([(v.co.x, v.co.y, v.co.z) for v in verts])
-        rgb = np.mean([list(l[col])[:3] for f in old for l in f.loops], axis=0)
-        fz = np.polyfit(P[:, 0], P[:, 2], 4)
-        fy = np.polyfit(P[:, 0], P[:, 1], 3)
-        x0, x1 = P[:, 0].min(), P[:, 0].max()
-        inner = x0 if side > 0 else x1           # the end nearer the nose
-        bmesh.ops.delete(bm, geom=old, context="FACES")
-        n = 48
-        rows = []
-        for k in range(n + 1):
-            t = k / n
-            x = x0 + (x1 - x0) * t
-            z = float(np.polyval(fz, x))
-            y = float(np.polyval(fy, x)) - 0.00012
-            dz = float(np.polyval(np.polyder(fz), x))
-            nx, nz = -dz, 1.0
-            ln = math.hypot(nx, nz)
-            u = abs(x - inner) / (x1 - x0)          # 0 at the inner end, 1 at the outer corner
-            w = 0.00034 * math.sin(math.pi * min(1.0, 0.04 + 0.96 * u)) ** 0.6 * (0.55 + 0.45 * u)
-            row = []
-            for s in (-0.5, 0.5):
-                v = bm.verts.new((x + nx / ln * w * s, y, z + nz / ln * w * s))
-                for sh in shapes:
-                    v[sh] = v.co
-                row.append(v)
-            rows.append(row)
-        for a, b in zip(rows[:-1], rows[1:]):
-            f = bm.faces.new((a[0], b[0], b[1], a[1]))
-            f.material_index = cidx
-            for l in f.loops:
-                l[col] = (*rgb, 1.0)
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
 
 
 def paint_eye(n, cx, cz, r, o):
@@ -393,55 +182,6 @@ def paint_eye(n, cx, cz, r, o):
     hi = np.maximum(hi, 1 - sst((gr - star) / aa + 0.5))
     img = mix(img, (1.0, 1.0, 1.0), hi * 0.97)
     return np.clip(img, 0, 1)
-
-
-def paint_eyes(eyes, discs, outlines):
-    import numpy as np
-    me = eyes.data
-    n = EYE_TEX
-    atlas = np.ones((n, 2 * n, 4))
-    for side in (1, -1):
-        cx, cz, r = discs[side]
-        atlas[:, (n if side > 0 else 0):(2 * n if side > 0 else n), :3] = paint_eye(n, cx, cz, r, outlines[side])
-    im = bpy.data.images.new("Ice eyes", 2 * n, n, alpha=False)
-    im.pixels.foreach_set(atlas.astype(np.float32).ravel())
-    im.pack()
-    ocular = outlines[1]["ocular"]
-    uv = me.uv_layers[0].data
-    _, col = corner_colors(eyes)
-    for p in me.polygons:
-        if p.material_index != ocular:
-            continue
-        side = 1 if p.center.x > 0 else -1
-        cx, cz, _ = discs[side]
-        for li in p.loop_indices:
-            co = me.vertices[me.loops[li].vertex_index].co
-            u = 0.5 + (co.x - cx) / (2 * EYE_SPAN)
-            uv[li].uv = ((u + (1 if side > 0 else 0)) / 2, 0.5 + (co.z - cz) / (2 * EYE_SPAN))
-            col.data[li].color = (1.0, 1.0, 1.0, 1.0)
-    m = me.materials[ocular]
-    nt = m.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    vcol = nt.nodes.new("ShaderNodeVertexColor")
-    vcol.layer_name = "Col"
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = im
-    mx = nt.nodes.new("ShaderNodeMix")
-    mx.data_type = "RGBA"
-    mx.blend_type = "MULTIPLY"
-    mx.inputs["Factor"].default_value = 1.0
-    emit = nt.nodes.new("ShaderNodeEmission")
-    lp = nt.nodes.new("ShaderNodeLightPath")
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    ms = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(tex.outputs["Color"], mx.inputs["A"])
-    nt.links.new(vcol.outputs["Color"], mx.inputs["B"])
-    nt.links.new(mx.outputs["Result"], emit.inputs["Color"])
-    nt.links.new(lp.outputs["Is Camera Ray"], ms.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], ms.inputs[1])
-    nt.links.new(emit.outputs["Emission"], ms.inputs[2])
-    nt.links.new(ms.outputs["Shader"], out.inputs["Surface"])
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -549,35 +289,6 @@ def face_warp(p):
 def smoothstep(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
-
-
-def thicken_brows(eyes):
-    """The brows are thin strips on the eye mesh (the 'Iris ink' faces above the eyes): thicken each about
-    its own centre line, most at the inner end, tapering to the tail; the brow shape keys keep their motion
-    (each key = transformed basis + its own offset)."""
-    me = eyes.data
-    ink = next(i for i, m in enumerate(me.materials) if m.name.startswith(("Iris ink", "Fine clock")))
-    brow = {v for p in me.polygons if p.material_index == ink and p.center.z > EYE_C[2] + 0.0085 for v in p.vertices}
-    import numpy as np
-    fits = {}
-    for side in (1, -1):                       # a smooth centre line per brow: a cubic z(x) fitted to all its verts
-        pts = np.array([(me.vertices[i].co.x, me.vertices[i].co.z) for i in brow if me.vertices[i].co.x * side > 0])
-        fits[side] = np.polyfit(pts[:, 0], pts[:, 1], 3)
-
-    def thick(co):
-        c = float(np.polyval(fits[1 if co.x > 0 else -1], co.x))
-        k = 1.05 + 0.45 * (1 - smoothstep((abs(co.x) - 0.010) / 0.026))
-        calm = 0.0016 * (1 - smoothstep((abs(co.x) - 0.008) / 0.014))   # inner ends up: gentle, not a frown
-        return Vector((co.x, co.y, c + (co.z - c) * k + calm))
-    basis = {i: me.vertices[i].co.copy() for i in brow}
-    if me.shape_keys:
-        for kb in me.shape_keys.key_blocks:
-            for i in brow:
-                kb.data[i].co = thick(basis[i]) + (kb.data[i].co - basis[i])
-    for i in brow:
-        me.vertices[i].co = thick(basis[i])
-    me.update()
-    print("RINNE brows thickened:", len(brow), "verts")
 
 
 # R11: the jawline. In profile (photograph and plate) the jaw's lower border runs as one straight line from
@@ -964,70 +675,6 @@ def densify_face(head, cuts=2):
     me.update()
 
 
-def shade_face(objs, hair):
-    """Commercial anime face light on top of the base's colour: the hair's shadow on the forehead and
-    temples, the jaw's shadow on the neck, occlusion in the creases (warm shadow tint); and the scalp above
-    the hairline painted the hair's shade, so no skin can ever show between the locks."""
-    from mathutils.bvhtree import BVHTree
-    dg = bpy.context.evaluated_depsgraph_get()
-    hair_names = [n for n in objs if n.startswith(("Bangs", "Side locks", "Back hair", "Hair mass", "Braid"))]
-    trees = [BVHTree.FromObject(objs[n], dg) for n in hair_names] + [BVHTree.FromObject(objs["Head"], dg)]
-    centre = Vector((0.001, -0.012, max(v.co.z for v in objs["Head"].data.vertices) - 0.058))
-    shade = [0.80, 0.60, 0.67]                                     # warm rose shadow (anime skin shade)
-    bang_tree = BVHTree.FromObject(objs["Bangs"], dg) if "Bangs" in objs else None
-    scalp = hexrgb("#7c85a7")
-    for name in ("Head", "Ears"):
-        me = objs[name].data
-        col = me.color_attributes["Col"]
-        fac = {}
-        for v in me.vertices:
-            n, p = v.normal, v.co + v.normal * 0.0008
-            d = p - centre
-            az = math.degrees(math.atan2(d.x, -d.y))
-            el = math.degrees(math.asin(max(-1.0, min(1.0, d.z / max(d.length, 1e-6)))))
-            if name == "Head" and el > hair.HAIRLINE(az) - 2 and d.length > 0.045:
-                fac[v.index] = None                                # under the hair
-                continue
-            if name == "Ears":
-                fac[v.index] = 0.78                                 # ears sit in the hair's shade
-                continue
-            co = v.co
-            f = 1.0
-            # (a) the fringe's shadow: a soft band under the hem (ray up and slightly forward to the bangs)
-            hit = bang_tree.ray_cast(p, Vector((0, -0.45, 0.89)).normalized(), 0.016) if bang_tree else (None,)
-            if hit[0] is not None:
-                f *= 0.56 + 0.44 * smoothstep((hit[3] - 0.002) / 0.014)   # R13: deeper in the fringe's notches
-            # (b) under the jaw: the downward-facing jaw and the neck below it in the head's shadow (by
-            #     normal, not height: the shortened lower face put the visible jawline below the old cut)
-            if co.z < 0.866:
-                # (only under the jaw in front: behind the ramus the head now narrows into the neck)
-                down = smoothstep((-n.z - 0.50) / 0.30) * (1 - smoothstep((co.y + 0.012) / 0.012))
-                neck = (1 - smoothstep((co.z - 0.833) / 0.004)) * smoothstep((co.y + 0.058) / 0.010)
-                f *= 1 - 0.40 * max(down, neck)
-            # (c) gentle form shading on the side of the face away from the light
-            lam = n.dot(FACE_KEY)
-            f *= 0.80 + 0.20 * smoothstep((lam + 0.15) / 0.5)
-            # (d) the nose's shadow on its far side and under the tip
-            if co.y < -0.072:                                       # soft, on the far side and under the tip
-                side_sh = math.exp(-((co.x - 0.0032) / 0.0035) ** 2 - ((co.z - 0.8605) / 0.0055) ** 2)
-                under = math.exp(-(co.x / 0.0045) ** 2 - ((co.z - 0.8550) / 0.0022) ** 2)
-                f *= 1 - 0.18 * max(side_sh, under)
-            # (e) a little depth at the inner corners of the eye sockets
-            for side in (1, -1):
-                d = math.hypot((co.x - 0.010 * side) / 0.006, (co.z - 0.883) / 0.006)
-                f *= 1 - 0.10 * (1 - smoothstep(d))
-            fac[v.index] = f
-        for poly in me.polygons:
-            for li in poly.loop_indices:
-                f = fac[me.loops[li].vertex_index]
-                c = col.data[li].color
-                if f is None:
-                    col.data[li].color = (*scalp, c[3])
-                    continue
-                t = max(0.0, min(1.0, (f - 0.55) / 0.45))                # 0.55 and below: full shadow tone
-                col.data[li].color = tuple(c[i] * (shade[i] + (1 - shade[i]) * t) for i in range(3)) + (c[3],)
-
-
 # R11 (user: the area behind the chin is wrong; study real people). Measured on a profile plate of the head
 # and neck (Gray's Anatomy fig. 1193) and a photograph of a woman's jaw and neck, in head heights H (crown to
 # chin; hers is 0.134): from the chin the under-jaw line runs back about 0.20 H and slightly DOWN to the
@@ -1070,7 +717,7 @@ NECK_NAPE_RISE = 0.026          # R14: back of the neck deepened toward the skul
 NECK_SIDE_FILL = 0.009          # R14: sides behind the jaw filled out toward the ear
 
 
-def build_neck(objs, arm):
+def build_neck(objs, arm, skin_map):
     """R12 (user: the neck joint looks wrong, like parts put together). The base neck was a separate tube
     pushed up into the closed skull: a hard crease where they crossed, and where R11 raised the jaw the
     tube's cut top showed under the head. Rebuilt here as one surface that ends ON the head: every column
@@ -1086,13 +733,6 @@ def build_neck(objs, arm):
         me = ob.data
         return BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
     sh_tree, head_tree = tree(sh), tree(head)
-
-    def colour_at(ob, tr, p):
-        hit = tr.find_nearest(p)
-        me = ob.data
-        col = me.color_attributes["Col"].data
-        poly = me.polygons[hit[2]]
-        return [sum(col[li].color[k] for li in poly.loop_indices) / len(poly.loop_indices) for k in range(3)]
 
     cx, cy = NECK_AXIS
     up = Vector((0, 0, 1))
@@ -1113,7 +753,7 @@ def build_neck(objs, arm):
         hit = head_tree.ray_cast(p, up, 0.2)
         return (hit[0].z, hit[0]) if hit[0] is not None else (NECK_SAMPLE_TOP + 0.03, p + up * 0.084)
 
-    M, K = 64, 24
+    M, K = 80, 44
     columns = []
     for m in range(M):
         th = 2 * math.pi * m / M
@@ -1160,35 +800,28 @@ def build_neck(objs, arm):
             vi = me.loops[li].vertex_index
             uv.data[li].uv = ((vi // n) / M, (vi % n) / (n - 1))
     me.materials.append(sh.data.materials[0])
-    for m_ in me.materials:
-        m_.name = "Neck porcelain"
+    import face
+    face.flat_material(me.materials[0], "Neck porcelain")
     ob = bpy.data.objects.new("Neck", me)
     bpy.context.scene.collection.objects.link(ob)
-    # colours: the face's own lit skin (the base neck's was a pinker porcelain and read as another
-    # material), the jaw's cast shadow from the key light as a cel shape on the throat, the side away from
-    # the light a little darker, and the head's own colour at the seam
-    shade = [0.80, 0.60, 0.67]
-    skin_lit = colour_at(head, head_tree, Vector((0.0, -0.09, 0.838)))          # front of the chin
+    # colours: the face's own (R25: one palette, see face.py), with the jaw's cast shadow as a cel shape on
+    # the throat and the side away from the light a little darker
     scalp = hexrgb("#7c85a7")                                                   # as shade_face paints it
     # the shadow's lower edge follows the seam height smoothed round the neck (no saw-tooth per column)
     Hs = [c[2][0][2] for c in columns]
-    Hs = [sum(Hs[(m + k) % M] for k in range(-3, 4)) / 7 for m in range(M)]
+    Hs = [sum(Hs[(m + k) % M] for k in range(-7, 8)) / 15 for m in range(M)]
     colour = []
     for m, (d, seam, col) in enumerate(columns):
-        top = colour_at(head, head_tree, seam)
         for p, z, H, R in col:
             H_edge = Hs[m]
             nrm = d                                                     # column normal (outward)
             # the anime neck shadow: a band hanging from the jawline, narrow on the throat, wider at the
             # sides and on the side away from the key light (her right is lit), soft-edged by a vertex
             edge = min(H_edge - 0.006, 0.8165 + 0.013 * (1 - max(0.0, -d.y)) - 0.004 * max(0.0, d.x))
-            band = smoothstep((z - edge) / 0.0028)
-            f = 1 - 0.50 * band
-            f *= 0.88 + 0.12 * smoothstep((nrm.dot(FACE_KEY) + 0.15) / 0.5)
-            t = max(0.0, min(1.0, (f - 0.55) / 0.45))
-            shaded = [skin_lit[k] * (shade[k] + (1 - shade[k]) * t) for k in range(3)]
-            blend = smoothstep((z - (H - R - 0.012)) / (R + 0.012))
-            c = [shaded[k] + (top[k] - shaded[k]) * blend for k in range(3)]
+            band = smoothstep((z - edge) / 0.0040)
+            light = smoothstep((nrm.dot(FACE_KEY) + 0.15) / 0.7)
+            seam_in = smoothstep((z - (H - R - 0.004)) / (R + 0.004))           # at the seam: all in the jaw's shadow
+            c = skin_map.neck_colour(light, max(band, seam_in))
             # the nape, under the long hair: hair shade, so a glimpse between locks reads as hair
             nape = smoothstep((d.y - 0.60) / 0.30) * smoothstep((z - 0.826) / 0.012)
             colour.append([c[k] + (scalp[k] - c[k]) * nape for k in range(3)])
@@ -1221,29 +854,35 @@ def rename_rig(arm):
 def main():
     objs, refs, arm = load()
     arm.data.pose_position = "REST"          # build and bake against the rest shape, not frame 0 of a clip
-    restyle_eyes(objs["Eyes"], objs["Eyelids"])
     soften_lips(objs["Head"])
     scale_head(objs)
     reshape_face(objs)
     define_jawline(objs)
     reshape_mouth(objs)
     shape_neck(objs)
-    thicken_brows(objs["Eyes"])
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import face
+    face.level_mouth(objs["Head"], MOUTH["centre"])
+    face.own_expression(objs)
+    face.rebuild_eyes(objs, paint_eye, EYE_TEX, EYE_SPAN)
     blouse = form_mesh("Blouse")
     measure_form(blouse)
     skin(blouse, arm, ["hips", "spine", "chest", "neck", "shoulder.L", "shoulder.R"])
     unlit("Snow blouse", blouse)
     bake_cel(blouse, "#f3f4f8", occluders=[objs["Shoulders"], objs["Head"]])
     objs["Blouse"] = blouse
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     import hair
     import outfit
     fuller_thighs(objs)
     objs.update(outfit.build(objs, arm, {"skin": skin, "bake_cel": bake_cel, "unlit": unlit}))
     objs.update(hair.build(objs, arm, unlit))
     densify_face(objs["Head"], cuts=1)
-    shade_face(objs, hair)
-    build_neck(objs, arm)
+    skin_map = face.Skin(objs, FACE_KEY)
+    skin_map.dress_head(hair.HAIRLINE, hexrgb("#7c85a7"))
+    skin_map.dress_lids(objs["Eyelids"])
+    for c in corner_colors(objs["Ears"])[1].data:                 # the ears sit in the hair's shade
+        c.color = (*hexrgb(face.SHADE), 1.0)
+    build_neck(objs, arm, skin_map)
     hair.clear_nape(objs)
     import springs
     springs.build(objs, arm, hair)
