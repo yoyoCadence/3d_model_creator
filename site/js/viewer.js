@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { Outline } from './outline.js';
 
 // 3-step toon ramp (shadow / mid / lit), nearest filtering -> hard cel-shading bands
 function toonRamp() {
@@ -16,6 +16,11 @@ function toonRamp() {
   return t;
 }
 export const NO_OUTLINE = { visible: false };
+// the drawn line round cel-shaded and ink characters (see outline.js)
+export const LINE = {
+  toon: { thickness: 0.0042, color: [0.12, 0.08, 0.1], width: 0.006 },
+  ink: { thickness: 0.0075, color: [0.05, 0.05, 0.06], width: 0.012 },
+};
 // clips every rig shares (blender/build_character.py BASE_CLIPS); anything else is a character's signature move
 export const BASE_CLIPS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Hit', 'ArmsUp'];
 
@@ -1210,9 +1215,7 @@ export class Viewer {
     this.shading = mode;
     if (mode === 'toon' || mode === 'ink') {
       const ink = mode === 'ink';
-      this.outline = new OutlineEffect(this.renderer, ink
-        ? { defaultThickness: 0.0065, defaultColor: [0.05, 0.05, 0.06] }
-        : { defaultThickness: 0.0035, defaultColor: [0.12, 0.08, 0.1] });
+      this.outline = new Outline(this.renderer, LINE[ink ? 'ink' : 'toon']);
       this.renderer.toneMapping = ink ? THREE.NoToneMapping : THREE.NeutralToneMapping;
     } else {
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
