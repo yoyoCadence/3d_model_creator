@@ -1,0 +1,14 @@
+{
+ "comment": "A42: the skirt. hoops: chains of `bones` side by side round the pieces `shape` at the angles `turns` (degrees from the front, both sides; close together before and behind the thighs, which would come through between two chains), from height[0] to height[1]; every vertex of the mesh below height[0] moves with the two chains and the two bones next to it, so the tiers, the bows on them and the lace keep their distance. reach: half height of the band a joint is averaged over. lining: the innermost tier gets a dark inside of its own, which replaces the flat `panel` between the legs (A39); lid: [piece, radius], the ceiling under the tiers, which follows only at its rim. limbs: capsules inside the skirt along the middle of the leg (its mesh at the heights `rings`; the thigh bone runs behind it), from height[0] to height[1]; radius as measured plus clear, less the margin `hit` that the preset adds (mm).",
+ "chains": [],
+ "hoops": [
+  {"name": "Hem", "preset": "robe", "mesh": "A39 skirt", "parent": "hips", "turns": [0, 14, 30, 58, 90, 122, 150, 166, 180], "bones": 2, "height": [0.6, 0.424], "reach": 0.012,
+   "shape": [4, 5, 6], "panel": [9], "lining": 7, "lid": [8, 0.125]}
+ ],
+ "colliders": [],
+ "middle": 0.0,
+ "limbs": [
+  {"name": "ThighL", "bone": "thigh.L", "mesh": "A40 legs", "side": 1, "rings": [0.45, 0.33], "height": [0.55, 0.31], "clear": 30, "hit": 30, "only": ["robeHem"]},
+  {"name": "ThighR", "bone": "thigh.R", "mesh": "A40 legs", "side": -1, "rings": [0.45, 0.33], "height": [0.55, 0.31], "clear": 30, "hit": 30, "only": ["robeHem"]}
+ ]
+}

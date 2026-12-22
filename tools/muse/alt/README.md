@@ -52,6 +52,8 @@
 | `skirt.py`／`skirt.json`／`spring_skirt.json` | A39：腰與裙子。直接改成品 GLB（不必重烤）：刪掉生成的裙子，加上八層環狀面、前後蝴蝶結與大腿。`skirt.json` 開頭的 `comment` 說明每個欄位；`--atlas` 輸出貼圖、`--report` 輸出下緣追蹤與貼圖覆蓋率。`spring_skirt.json` 是八個方向加八個走路時刻的截圖 |
 | `legs.py`／`legs.json`／`spring_legs.json` | A40：裙襬到靴口的腿。直接改成品 GLB：四層環狀面、吊襪帶、襪口蝴蝶結，權重依骨架直接寫。`legs.json` 開頭的 `comment` 說明欄位。`spring_legs.json` 是八個方向的近景加八個走路時刻 |
 | `boots.json`／`spring_boots.json` | A41：靴子，`legs.py --spec boots.json`。`comment` 說明多出來的欄位。`spring_boots.json` 是靴口與腳各八個方向的近景加八個走路時刻 |
+| `dangle_skirt.json`／`spring_swing.json` | A42：裙子的骨鏈，`dangle.py --spec dangle_skirt.json`（`comment` 說明 `hoops` 與 `limbs`）。`spring_swing.json` 是走、跑、急轉、跳共 20 個時刻；跑與跳的動作寫在 `springs.js`（GLB 沒有），步進多了 `vy`（起跳速度） |
+| `swingcheck.py` | A42：每個時刻裙襬升高多少、有多少腿部頂點跑到裙子外面 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
 | `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |

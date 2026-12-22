@@ -1165,3 +1165,26 @@ zoom41() {
     A40="$WORK/mirror_A40-Legs" A41="$WORK/mirror_A41-Boots"
 }
 zoom41 Side profilebody 左側 140,505,300,665; zoom41 Front full 正面 132,505,292,665; zoom41 Back rear 背面 132,505,292,665
+# 40. A42: spring bones for the skirt, which was one rigid piece on the hips: legs came right through it in a run or a jump.
+#     dangle.py --spec dangle_skirt.json hangs 16 chains of two bones round the hips (viewer.js preset `robe`), with a
+#     capsule in each thigh (cap_in_) that pushes them outward. springs.js now also has the game's Run and Jump.
+#     swingcheck.py counts the leg vertices outside the skirt at 20 moments; the settled shape is that of A41.
+$PY $HERE/dangle.py "$WORK/Kurumi-A41-Boots.glb" "$WORK/Kurumi-A42-Swing.glb" --spec $HERE/dangle_skirt.json --report "$WORK/a42_dangle.json"
+for m in A41-Boots A42-Swing; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/swing_$m" "$SB" $HERE/spring_swing.json &
+done; wait
+a32 A42-Swing
+$PY $HERE/swingcheck.py A41="$WORK/Kurumi-A41-Boots.glb=$WORK/swing_A41-Boots" A42="$WORK/Kurumi-A42-Swing.glb=$WORK/swing_A42-Swing" \
+  --report "$WORK/swing_a42.json" &
+eval34 "$WORK/eval_a42.json" A38="$WORK/mirror_A38-Cuffs" A41="$WORK/mirror_A41-Boots" A42="$WORK/mirror_A42-Swing" --camera; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A42-Swing.glb" "$WORK/dangle_A42-Swing" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A42-Swing.glb" "$WORK/turn_A42-Swing" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A42-Swing.glb" A42="$WORK/dangle_A42-Swing" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A42="$WORK/turn_A42-Swing" --max 50
+grid42() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A42-$1.jpg" grid "$2" "$3" "$4" A41="$WORK/swing_A41-Boots" A42="$WORK/swing_A42-Swing"
+}
+T="遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m"
+grid42 Run "走路、跑步、急轉時的裙子" "$T；走 1.4 m/s、跑 5.2 m/s、轉身 600°/s" \
+  "walk_q=走路,walk_s=走路 側面,walk_b=走路 背面,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_q=急轉,turn_b=急轉 背面"
+grid42 Jump "跳躍時的裙子" "$T" "top_q=上升,fall_q=下降,land_q=著地,crouch_q=蹲下緩衝"
