@@ -1407,3 +1407,28 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A52-Swing.jpg" grid "走路、跑�
   A51="$WORK/swing_A51-Skirt" A52="$WORK/swing_A52-Bows"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A52-Reference.jpg" $HERE/spring_bows.json "腰部的蝴蝶結和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A51="$WORK/bow_A51-Skirt" A52="$WORK/bow_A52-Bows"
+# 51. A53: the corset (corset.py; corset.json): one ring from the neckline to the waist instead of the projected body above
+#     row 272 and a ring of A39 below it: panels, seams and piping as drawn lines on the surface, lacing and bow as cords, the
+#     neckline lace (A34) redone on it. Before that armpit.py parts arm and trunk, which the generated body has as one.
+$PY $HERE/armpit.py "$REF" "$WORK/Kurumi-A52-Bows.glb" "$WORK/a53_armpit.glb"
+$PY $HERE/corset.py "$REF" "$WORK/a53_armpit.glb" "$WORK/Kurumi-A53-Corset.glb"
+a32 A53-Corset
+turned A53-Corset &
+for m in A52-Bows A53-Corset; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/corset_$m" "$SB" $HERE/spring_corset.json &
+done; wait
+for m in A52-Bows A53-Corset; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/corsetmove_$m" "$SB" $HERE/spring_corsetmove.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A53-Corset.glb" "$WORK/turn_A53-Corset" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a53.json" A38="$WORK/mirror_A38-Cuffs" A52="$WORK/turned_A52-Bows" A53="$WORK/turned_A53-Corset" --camera \
+  --box corset:full=147,150,277,236 --box corset:profilebody=147,150,277,236 --box corset:mprofile=147,150,277,236 --box corset:rear=147,150,277,236
+$PY $HERE/skincheck.py A53="$WORK/turn_A53-Corset" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A53-Corset.jpg" grid "馬甲" "A52＝投影貼圖；A53＝一整圈曲面，分片線從圖面讀出，綁繩與蕾絲是立體的" \
+  "q45=左前 45°,q315=右前 45°,pit=腋下,q135=左後 45°,q225=右後 45°,bhigh=後方斜上" \
+  A52="$WORK/corset_A52-Bows" A53="$WORK/corset_A53-Corset"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A53-Motion.jpg" grid "跑步與舉手時的馬甲" "遊戲的 SpringBones 與動作" \
+  "run_f=跑步,run_b=跑步 背面,wave_f=舉手,wave_b=舉手 背面,wave_s=舉手 側面" \
+  A52="$WORK/corsetmove_A52-Bows" A53="$WORK/corsetmove_A53-Corset"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A53-Reference.jpg" $HERE/spring_corset.json "馬甲和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A52="$WORK/corset_A52-Bows" A53="$WORK/corset_A53-Corset"
