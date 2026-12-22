@@ -843,7 +843,7 @@ $PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" "$WORK/Kurumi-A32-Paint.
 $PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-OnBody.glb" --max-tuck 0
 a32() {  # a32 MODEL: renders for the scores and the boards
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
-    "A1 hair,A46 back hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A47 front hair,A28 face locks,A30 bow"
+    "A1 hair,A46 back hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A47 front hair,A28 face locks,A30 bow,A59 side bows"
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands,A45 tails"
   local J=()  # four small browsers side by side
   node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
@@ -1506,4 +1506,103 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
     現役="$WORK/game_moves_old" A56玩家="$WORK/game_moves_new" A56對手="$WORK/game_moves_lod"
   $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A56-Reference.jpg" $HERE/game_ref.json "遊戲畫面和參考圖比較" "同一個取景範圍" \
     front=front,back=back,face=front,bust=front,skirt=back 現役="$WORK/game_ref_old" A56="$WORK/game_ref_new"
+fi
+
+# 55. A57: the skirt once more (skirtfolds.py --spec skirthem.json): the drawn hem followed point by point instead of two turns
+#     per fold, wider waves in the frills of the waist, upright frills behind the belt, lace with holes like petals.
+#     skinwash.py takes the streaks out of the thighs. Then the game version as in step 54.
+$PY $HERE/skirtfolds.py "$REF" "$WORK/Kurumi-A55-Yoke.glb" "$WORK/a57_skirt.glb" --spec $HERE/skirthem.json
+$PY $HERE/skinwash.py "$WORK/a57_skirt.glb" "$WORK/Kurumi-A57-Skirt.glb"
+a32 A57-Skirt
+turned A57-Skirt &
+for m in A55-Yoke A57-Skirt; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/skirt_$m" "$SB" $HERE/spring_skirtfolds.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A55-Yoke.glb" "$WORK/swing_A55-Yoke" "$SB" $HERE/spring_swing.json "A51 skirt tiers,A52 bows" &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A57-Skirt.glb" "$WORK/swing_A57-Skirt" "$SB" $HERE/spring_swing.json "A57 skirt tiers,A52 bows" &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A57-Skirt.glb" "$WORK/turn_A57-Skirt" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a57.json" A38="$WORK/mirror_A38-Cuffs" A55="$WORK/turned_A55-Yoke" A57="$WORK/turned_A57-Skirt" --camera \
+  --box skirt:full=90,210,334,390 --box skirt:profilebody=90,210,334,390 --box skirt:mprofile=90,210,334,390 --box skirt:rear=90,210,334,390
+$PY $HERE/swingcheck.py A55="$WORK/Kurumi-A55-Yoke.glb=$WORK/swing_A55-Yoke" A57="$WORK/Kurumi-A57-Skirt.glb=$WORK/swing_A57-Skirt" \
+  --report "$WORK/swing_a57.json"
+$PY $HERE/skincheck.py A57="$WORK/turn_A57-Skirt" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A57-Skirt.jpg" grid "裙子" "A55＝每褶兩個轉折點；A57＝照參考圖的下襬逐點描線" \
+  "q45=左前 45°,q315=右前 45°,q135=左後 45°,mside=右側,high=斜上方,low=斜下方" \
+  A55="$WORK/skirt_A55-Yoke" A57="$WORK/skirt_A57-Skirt"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A57-Swing.jpg" grid "走路、跑步、跳躍時的裙子" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "walk_q=走路,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_b=急轉 背面,top_q=上升,fall_q=下降,crouch_q=蹲下緩衝" \
+  A55="$WORK/swing_A55-Yoke" A57="$WORK/swing_A57-Skirt"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A57-Reference.jpg" $HERE/spring_skirtfolds.json "裙子和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A55="$WORK/skirt_A55-Yoke" A57="$WORK/skirt_A57-Skirt"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A57-Skirt.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a57_full.glb"
+  bash $HERE/gamepack.sh "$WORK/a57_full.glb" "$WORK/a57"        # game.glb = Kurumi-A57-Game.glb
+  T=$WORK/a57/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a57_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  node $HERE/gameshot.mjs "$T" "$WORK/game_moves_a57" $HERE/game_moves.json
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A57-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線；現役＝Muse v21" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" \
+    現役="$WORK/game_moves_old" A56="$WORK/game_moves_new" A57="$WORK/game_moves_a57"
+fi
+
+# 56. A58: springs for the ribbon tails on stockings and boots (dangle_legbows.json), and the back of the head painted on its
+#     surface (backpaint.py) instead of the projected back view. Then the game version as in step 54.
+$PY $HERE/dangle.py "$WORK/Kurumi-A57-Skirt.glb" "$WORK/a58_legbows.glb" --spec $HERE/dangle_legbows.json
+$PY $HERE/backpaint.py "$REF" "$WORK/a58_legbows.glb" "$WORK/Kurumi-A58-Back.glb"
+a32 A58-Back
+turned A58-Back
+for m in A57-Skirt A58-Back; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/legs_${m%%-*}" "$SB" $HERE/spring_legbows.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/crown_${m%%-*}" "$SB" $HERE/spring_crown.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A58-Back.glb" "$WORK/turn_A58-Back" "$SB" $HERE/spring_turn.json
+eval34 "$WORK/eval_a58.json" A57="$WORK/turned_A57-Skirt" A58="$WORK/turned_A58-Back" --camera \
+  --box backhead:rear=170,28,255,120 --box backhead:profilebody=170,28,300,120
+$PY $HERE/legbowcheck.py "$WORK/Kurumi-A58-Back.glb" "$WORK/legs_A58" "$WORK/legs_A57" --report "$WORK/legbows_a58.json"
+$PY $HERE/skincheck.py A58="$WORK/turn_A58-Back" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A58-Back.jpg" grid "後腦" "A57＝把背面圖投影到曲面；A58＝在曲面上直接畫" \
+  "back=背面,q135=左後 45°,q225=右後 45°,side=左側,mside=右側" A57="$WORK/crown_A57" A58="$WORK/crown_A58"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A58-Ribbons.jpg" grid "襪口與靴子的緞帶尾" \
+  "遊戲的 SpringBones 與走、跑、跳動作，角色高 1.66 m；A57 的緞帶尾固定在腿上" \
+  "idle_q=站立,walk2_q=走路,run4_q=跑步,run4_s=跑步 側面,run7_q=跑步,fall_q=下降" A57="$WORK/legs_A57" A58="$WORK/legs_A58"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A58-Back.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a58_full.glb"
+  bash $HERE/gamepack.sh "$WORK/a58_full.glb" "$WORK/a58"        # game.glb = Kurumi-A58-Game.glb
+  T=$WORK/a58/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a58_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  node $HERE/gameshot.mjs "$T" "$WORK/game_moves_a58" $HERE/game_moves.json
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A58-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A57="$WORK/game_moves_a57" A58="$WORK/game_moves_a58"
+fi
+
+# 57. A59: the bows at the sides of the head as cloth (sidebow.py): loops that go round, a gathered knot, new ribbon tails; the
+#     twin tails make room for the rear loop. Then the game version as in step 54.
+$PY $HERE/sidebow.py "$WORK/Kurumi-A58-Back.glb" "$WORK/Kurumi-A59-Bows.glb"
+a32 A59-Bows
+turned A59-Bows
+for m in A58-Back A59-Bows; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/bow_${m%%-*}" "$SB" $HERE/spring_bow.json &
+  x="A59 side bows,A45 tails"; [ $m = A58-Back ] && x="A28 face locks,A45 tails"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/sidebow_${m%%-*}" "$SB" $HERE/spring_sidebow.json "$x" &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A59-Bows.glb" "$WORK/turn_A59-Bows" "$SB" $HERE/spring_turn.json
+eval34 "$WORK/eval_a59.json" A58="$WORK/turned_A58-Back" A59="$WORK/turned_A59-Bows" --camera \
+  --box bows:full=150,40,275,130 --box bows:rear=150,40,275,130 --box bows:profilebody=170,60,270,130 --box bows:mprofile=170,60,270,130
+for m in A58-Back A59-Bows; do $PY $HERE/danglecheck.py "$WORK/Kurumi-$m.glb" ${m%%-*}="$WORK/sidebow_${m%%-*}" --inside & done; wait
+$PY $HERE/skincheck.py A59="$WORK/turn_A59-Bows" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Bows.jpg" grid "頭側蝴蝶結" "A58＝A30 的氣球形布圈與投影顏色；A59＝布圈、打摺的結、緞帶尾重做" \
+  "h0=正面,h45=左前 45°,h90=左側,hm45=右前 45°,q45=近看" A58="$WORK/bow_A58" A59="$WORK/bow_A59"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Swing.jpg" grid "動作中" "遊戲的 SpringBones 與走、跑、跳動作，角色高 1.66 m" \
+  "idle_q=站立,walk2_q=走路,run4_q=跑步,run4_s=跑步 側面,run4_b=跑步 背面,fall_q=下降" A58="$WORK/sidebow_A58" A59="$WORK/sidebow_A59"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A59-Bows.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a59_full.glb"
+  bash $HERE/gamepack.sh "$WORK/a59_full.glb" "$WORK/a59"        # game.glb = Kurumi-A59-Game.glb
+  T=$WORK/a59/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a59_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  node $HERE/gameshot.mjs "$T" "$WORK/game_moves_a59" $HERE/game_moves.json
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A58="$WORK/game_moves_a58" A59="$WORK/game_moves_a59"
 fi
