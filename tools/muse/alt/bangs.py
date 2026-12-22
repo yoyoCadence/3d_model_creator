@@ -22,6 +22,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 from skimage.color import rgb2lab
 
 import refviews
+from chains import settle
 from glbedit import Glb, linear
 from rings import quads
 
@@ -253,16 +254,6 @@ ibm = np.array(g.view(skin['inverseBindMatrices']), float).reshape(-1, 4, 4).tra
 bind = np.linalg.inv(ibm)
 head = names.index('head')
 turn = bind[head][:3, :3]  # axes of the head bone, which the chains share
-STIFFNESS, GRAVITY = 2.4, 0.5  # the preset `lock` of viewer.js
-
-
-def shortest(a, b):
-    """the smallest rotation from the unit vector a to b"""
-    v = np.cross(a, b)
-    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    return np.eye(3) + K + K @ K / (1 + a @ b)
-
-
 chains = {}
 for name in dict.fromkeys(c['chain'] for c in spec['clumps'] if 'chain' in c):
     mine = [(c, R) for c, R in zip(spec['clumps'], rings) if c.get('chain') == name]
@@ -274,21 +265,11 @@ for name in dict.fromkeys(c['chain'] for c in spec['clumps'] if 'chain' in c):
     bones = [i for i, n in enumerate(names) if n.startswith('spring_lock%s_' % name) and not n.endswith('end')]
     assert len(bones) == 2, name
     tip = next(n for n in nodes if n['name'] == 'spring_lock%s_end' % name)
-    # as in dangle.py: the rest direction is the one from which gravity pulls the bone to where the lock is drawn
-    Q, t = turn, turn.T @ (J[0] - bind[head][:3, 3])
-    for k, i in enumerate(bones):
-        nodes[skin['joints'][i]]['translation'] = t.tolist()
-        u = J[k + 1] - J[k]
-        size = np.linalg.norm(u)
-        u = u / size
-        lam = -GRAVITY * u[1] + np.sqrt(STIFFNESS ** 2 - GRAVITY ** 2 * (1 - u[1] ** 2))
-        rest = (lam * u + [0, GRAVITY, 0]) / STIFFNESS
-        t = Q.T @ rest * size
-        Q = shortest(rest, u) @ Q
-        T = np.eye(4)
-        T[:3, :3], T[:3, 3] = Q, J[k]
-        ibm[i] = np.linalg.inv(T)
-    tip['translation'] = t.tolist()
+    moves, binds = settle(J, turn, bind[head][:3, 3])
+    for i, t, M in zip(bones, moves, binds):
+        nodes[skin['joints'][i]]['translation'] = t
+        ibm[i] = M
+    tip['translation'] = moves[-1]
     chains[name] = bones, rows
     print('chain', name, J.round(4).tolist())
 skin['inverseBindMatrices'] = g.add(ibm.transpose(0, 2, 1).reshape(-1, 16).astype('<f4'), None)

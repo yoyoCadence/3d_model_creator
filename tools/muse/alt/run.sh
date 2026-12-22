@@ -1309,3 +1309,33 @@ $PY $HERE/skincheck.py A48="$WORK/turn_A48-Face" --max 50 --box 0,0,640,500
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A48-Face.jpg" grid "五官" "A47＝v30 的五官；A48＝照參考圖描的眼、眉、嘴與膚色" \
   "f0=正面,half=半眨眼,shut=閉眼,f45=左前 45°,f70=左前 70°,f315=右前 45°,bust=半身" \
   A47="$WORK/face48_A47-Bangs" A48="$WORK/face48_A48-Face"
+
+# 47. A49: the side view is compared with the head turned as in the drawing (headpose.py adds clips that hold the pose), and
+#     what the earlier steps placed by that view as if it were square goes to its true depth (headside.py): twin tails, hair
+#     bows with their ribbons, headdress, back of the head. The chains of the twin tails get a new rest pose (chains.py).
+turned() {  # turned MODEL: renders with the head turned by 20 degrees at the sides -> $WORK/turned_MODEL
+  $PY $HERE/headpose.py "$WORK/Kurumi-$1.glb" "$WORK/turned_$1.glb"
+  mkdir -p "$WORK/turned_$1"
+  cp "$WORK/mirror_$1/"*.png "$WORK/turned_$1/"
+  node $HERE/springcheck.cjs "$WORK/turned_$1.glb" "$WORK/turned_$1" "$SB" $HERE/spring_turned.json
+}
+$PY $HERE/headside.py "$REF" "$WORK/Kurumi-A48-Face.glb" "$WORK/Kurumi-A49-Sides.glb"
+a32 A49-Sides
+turned A48-Face & J1=$!; turned A49-Sides & J2=$!; wait $J1; wait $J2
+for t in mirror turned; do  # the old side view and the one with the turned head
+  eval34 "$WORK/eval_a49_$t.json" A38="$WORK/mirror_A38-Cuffs" A48="$WORK/${t}_A48-Face" A49="$WORK/${t}_A49-Sides" --camera \
+    --box hat:full=130,0,294,80 --box hat:profilebody=120,0,300,80 --box hat:mprofile=120,0,300,80 --box hat:rear=130,0,294,80 &
+done; wait
+for m in A48-Face A49-Sides; do
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/sides_$m" "$SB" $HERE/spring_sideboard.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/dangle_$m" "$SB" $HERE/spring_dangle.json "A47 front hair,A45 tails" &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A49-Sides.glb" "$WORK/turn_A49-Sides" "$SB" $HERE/spring_turn.json &
+for m in A48-Face A49-Sides; do $PY $HERE/danglecheck.py "$WORK/Kurumi-$m.glb" ${m%%-*}="$WORK/dangle_$m" --inside & done; wait
+$PY $HERE/skincheck.py A49="$WORK/turn_A49-Sides" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Sides.jpg" grid "頭部兩側的深度" \
+  "A48＝把參考圖側面當成正側面；A49＝換算 20° 的轉頭　·　前兩欄的頭和參考圖一樣轉 20°" \
+  "turned=左側（轉頭）,turnedr=右側（轉頭）,f45=左前 45°,f135=左後 45°,f180=背面,f225=右後 45°,run=跑步" \
+  A48="$WORK/sides_A48-Face" A49="$WORK/sides_A49-Sides"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Reference.jpg" zoom "和參考圖側面比較（頭轉 20°）" "左＝參考圖；A48、A49＝右側，左右反轉" \
+  mprofile 100,0,424,330 A48="$WORK/turned_A48-Face" A49="$WORK/turned_A49-Sides"

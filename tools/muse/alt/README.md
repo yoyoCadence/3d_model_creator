@@ -61,6 +61,9 @@
 | `bangs.py`／`bangs.json`／`spring_bangs.json` | A47：前髮與臉旁的髮束，在正面圖上描中線與寬度，深度取自繞著額頭的弧面；側面圖以轉 20° 的角度讀取（`turn`、`shift`）。`--trace` 畫出描線，`--rigid` 全部綁在頭上（量擺動用）。A37 的 `LockLB/LF/RB/RF` 鏈移到新髮束 |
 | `headturn.py`／`spring_headturn.json` | A47：模型從 55–100° 看時，臉與髮束和參考圖側面差多少；`--board` 輸出對照圖 |
 | `features.py`／`features.json`／`bangs_a48.json`／`spring_face48.json` | A48：眼、眉、嘴、下巴、虹膜貼圖與膚色照正面圖重做，保留頂點排列與變形目標。`--paint 資料夾` 輸出畫出的貼圖。`bangs_a48.json` 是 `bangs.py --changes` 用的修改（只列要改的髮束） |
+| `headpose.py`／`spring_turned.json` | A49：替模型加兩段定格動畫 `TurnL`、`TurnR`（頭轉 20°），側面照這個姿勢拍才能和參考圖比。只供評分，不放進成品 |
+| `headside.py`／`spring_sideboard.json`／`spring_headside.json` | A49：馬尾、蝴蝶結與緞帶、頭飾、後腦的深度，從轉了頭的側面圖換算回來。骨鏈一起移動。後者是頭部 8 個角度的檢查鏡頭 |
+| `chains.py` | `bangs.py`、`headside.py` 共用：給定垂下後的形狀，算出彈簧骨的靜止姿勢與綁定矩陣 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
 | `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |
