@@ -230,6 +230,7 @@ JUMP = ((-0.236, -0.085, 0.650), (0.05, -0.46, 0.88))        # (the butt swung o
 CAST = ((1, *IDLE), (6, (-0.200, -0.130, 0.775), (-0.20, 0.24, 0.95)), (9, (-0.175, -0.175, 0.775), (-0.05, -0.22, 0.97)),
         (12, (-0.140, -0.218, 0.728), (0.02, -0.66, 0.75)), (15, (-0.142, -0.214, 0.722), (0.02, -0.68, 0.73)),
         (20, (-0.170, -0.165, 0.670), (-0.05, -0.36, 0.93)), (28, *IDLE))
+ELBOW_OUT = Vector((-0.90, 0.30, 0.10))
 SWAY = {"Walk": 0.22, "Run": 0.32}       # share of the free arm's swing the staff arm takes, the other way
 
 
@@ -268,7 +269,10 @@ def carry(arm, name, action, frame):
         U0 = P[sh].matrix @ rest[sh].inverted() @ rest[U]
         S = U0.translation.copy()
         la, lb = (rest[F].translation - rest[U].translation).length, (rest[H].translation - rest[F].translation).length
-        pole = body.to_3x3() @ Vector((-0.45, 0.62, -0.50))
+        # the elbow: down and back; out to the side while the staff is thrust forward, so that the forearm comes
+        # to the shaft from the side and the wrist can stay nearly straight
+        out = smooth((f - 1) / 5) * smooth((28 - f) / 8) if name == "Frost" else 0.0
+        pole = body.to_3x3() @ Vector((-0.45, 0.62, -0.50)).lerp(ELBOW_OUT, out)
         g_h, y_h = frame.col[1].to_3d(), frame.col[2].to_3d()       # the shaft and the fingers in the hand's space
         fore = (grip - S).normalized()
         for _ in range(6):
