@@ -1,7 +1,8 @@
 """A34: model the scalloped lace along the top of the corset as its own mesh.
 
 Usage: python lace.py turnaround.png in.glb out.glb [--spec lace.json] [--seg 480] [--rows 9] [--pleat 0.0008]
-       [--thickness 0.0008] [--clearance 0.003] [--lean 0.003] [--overlap 0.001] [--report r.json]
+       [--thickness 0.0008] [--clearance 0.003] [--lean 0.003] [--overlap 0.001] [--hem H]
+       [--turn A B] [--report r.json]
        python lace.py turnaround.png in.glb --mask mask.png [--mask-add other.png]
 
 The turnaround draws a lace edge that stands up from the corset all around: over the cups, down under the arms, level
@@ -41,6 +42,8 @@ ap.add_argument('--thickness', type=float, default=0.0008)
 ap.add_argument('--clearance', type=float, default=0.003)
 ap.add_argument('--lean', type=float, default=0.003, help='how far the upper edge leans back over the cups')
 ap.add_argument('--overlap', type=float, default=0.001, help='how far the lower edge reaches below the drawn seam')
+ap.add_argument('--hem', type=float, default=None, help='put the lower edge this far inside the body (A35 uses 0.001)')
+ap.add_argument('--turn', type=float, nargs=2, default=None, help='side columns between which the front tables give way to the side')
 ap.add_argument('--colour-power', type=float, default=2)
 ap.add_argument('--mask', default=None)
 ap.add_argument('--mask-add', default=None)
@@ -152,7 +155,7 @@ for _ in range(8):
     x, z = r * sn, zc + r * cs
     cf, cb = views['front']['cx'] + x * s, views['back']['cx'] - x * s
     cz = views['side']['cx'] - (z + fx['side']) * s
-    turn = smooth(cz, *spec['turn'])
+    turn = smooth(cz, *(args.turn or spec['turn']))
     lo = np.interp(cf, *lower['front']) * (1 - turn) + np.interp(cz, *lower['side']) * turn
     up = np.interp(cf, *front_up) * (1 - turn) + np.interp(cz, *side_up) * turn
     behind = smooth(cz, 925, 940)
@@ -173,6 +176,8 @@ over = np.clip(ndi.maximum_filter(surf, (3, 5), mode=('nearest', 'wrap')) - R, 0
 R += ndi.gaussian_filter(ndi.maximum_filter(over, (1, 7), mode=('nearest', 'wrap')), (0, 2), mode=('nearest', 'wrap')) + lift
 wave = 0.6 * np.sin(th * 46 + 1.3 * np.sin(5 * th)) + 0.4 * np.sin(th * 71 + 2)
 R += args.pleat * (v[:, None] ** 1.5) * wave
+if args.hem is not None:
+    R[0] = np.minimum(R[0], surf[0] - args.hem)  # no gap below the lace where the body has a step
 S = np.stack([xc + R * sn, Y, zc + R * cs], -1)
 N = np.stack([np.broadcast_to(sn, Y.shape), np.zeros_like(Y), np.broadcast_to(cs, Y.shape)], -1)
 Q = S - N * args.thickness

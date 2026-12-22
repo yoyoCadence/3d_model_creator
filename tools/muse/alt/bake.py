@@ -21,6 +21,8 @@ Usage: python bake.py turnaround.png a1_full.glb src_mesh out.glb [--faces 40000
                dark part they leave dark fingers on the skin. Skin wins unless other texels are --fill-skin
                times nearer: what is excluded there (straps, lace) stands on skin. Texels no view sees then take
                the nearest of all these
+  --fill-blend B  (A35) share of the vertex colour in that band where a view sees the texel (elsewhere --blend). On a slope
+               the views weigh little (facing**4), and the vertex colours carry the lace over large triangles
 
 Texel colours come straight from the reference at each texel's 3D position (refviews.gather: depth test against the
 full A1, facing weight, hue-aware background test), so detail no longer depends on the vertex count. Texels no view
@@ -72,6 +74,7 @@ ap.add_argument('--fallback-red-below', type=float, default=None,
                 help='--fallback-hair: below this height red (a* > 14) is not hair either (A30: ribbon tails)')
 ap.add_argument('--nearest-fill', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'X'))
 ap.add_argument('--fill-skin', type=float, default=4)
+ap.add_argument('--fill-blend', type=float, default=None, help='--blend for the seen texels of the --nearest-fill band')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref, exclude=args.exclude,
@@ -192,6 +195,8 @@ if args.nearest_fill:
         gw = np.exp(-0.5 * ((dist - dist[:, :1]) / 0.0008) ** 2)
         pick.append((dist[:, 0], (src_c[part][j] * gw[..., None]).sum(1) / gw.sum(1)[:, None]))
     fallback[lost] = np.where((pick[0][0] < args.fill_skin * pick[1][0])[:, None], pick[0][1], pick[1][1])
+    if args.fill_blend is not None:
+        blend[band] = args.fill_blend
     blend[lost] = 1e3
     dark = band & (full < 1e-4)
     done = np.r_[good, np.nonzero(lost)[0]]
