@@ -1,0 +1,582 @@
+{
+ "A32": {
+  "full": {
+   "outerMAE_upper": 3.61,
+   "darkIoU_upper": 0.8574,
+   "darkIoU_full": 0.8939,
+   "figureIoU_full": 0.8867,
+   "deltaE_mean": 7.42,
+   "SSIM": 0.8212,
+   "SSIM_head": 0.7388,
+   "deltaE_head": 10.72,
+   "SSIM_body": 0.846,
+   "deltaE_body": 6.55,
+   "deltaE_union": 10.1,
+   "deltaE_union_head": 15.67,
+   "aligned": {
+    "outerMAE_upper": 3.61,
+    "darkIoU_upper": 0.8574,
+    "darkIoU_full": 0.8939,
+    "figureIoU_full": 0.8867,
+    "deltaE_mean": 7.42,
+    "SSIM": 0.8212,
+    "SSIM_head": 0.7388,
+    "deltaE_head": 10.72,
+    "SSIM_body": 0.846,
+    "deltaE_body": 6.55,
+    "deltaE_union": 10.1,
+    "deltaE_union_head": 15.67,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1955,
+     "deltaE": 8.45
+    },
+    "neck": {
+     "px": 1964,
+     "deltaE_union": 13.08,
+     "figureIoU": 0.8223
+    },
+    "strap": {
+     "px": 2849,
+     "deltaE_union": 9.64,
+     "figureIoU": 0.8133
+    },
+    "face": {
+     "px": 2147,
+     "deltaE": 13.89,
+     "skin_px": 1045,
+     "skin_deltaE": 5.94,
+     "skin_lab": [
+      81.8,
+      8.1,
+      7.4
+     ],
+     "ref_skin_lab": [
+      81.4,
+      8.4,
+      7.5
+     ],
+     "both_px": 941,
+     "both_deltaE": 4.22,
+     "both_lab": [
+      83.4,
+      8.0,
+      6.7
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   }
+  },
+  "rear": {
+   "outerMAE_upper": 3.496,
+   "darkIoU_upper": 0.8614,
+   "darkIoU_full": 0.9003,
+   "figureIoU_full": 0.8946,
+   "deltaE_mean": 7.03,
+   "SSIM": 0.827,
+   "SSIM_head": 0.7762,
+   "deltaE_head": 9.05,
+   "SSIM_body": 0.8427,
+   "deltaE_body": 6.48,
+   "deltaE_union": 9.52,
+   "deltaE_union_head": 13.92,
+   "aligned": {
+    "outerMAE_upper": 3.496,
+    "darkIoU_upper": 0.8614,
+    "darkIoU_full": 0.9003,
+    "figureIoU_full": 0.8946,
+    "deltaE_mean": 7.03,
+    "SSIM": 0.827,
+    "SSIM_head": 0.7762,
+    "deltaE_head": 9.05,
+    "SSIM_body": 0.8427,
+    "deltaE_body": 6.48,
+    "deltaE_union": 9.52,
+    "deltaE_union_head": 13.92,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1574,
+     "deltaE": 7.62
+    },
+    "neck": {
+     "px": 2018,
+     "deltaE_union": 15.66,
+     "figureIoU": 0.8216
+    },
+    "strap": {
+     "px": 4018,
+     "deltaE_union": 8.01,
+     "figureIoU": 0.6891
+    }
+   }
+  },
+  "profilebody": {
+   "outerMAE_upper": 3.659,
+   "darkIoU_upper": 0.8199,
+   "darkIoU_full": 0.8339,
+   "figureIoU_full": 0.8596,
+   "deltaE_mean": 12.06,
+   "SSIM": 0.7943,
+   "SSIM_head": 0.7543,
+   "deltaE_head": 14.33,
+   "SSIM_body": 0.806,
+   "deltaE_body": 11.39,
+   "deltaE_union": 16.1,
+   "deltaE_union_head": 18.81,
+   "aligned": {
+    "outerMAE_upper": 2.274,
+    "darkIoU_upper": 0.8827,
+    "darkIoU_full": 0.8956,
+    "figureIoU_full": 0.9076,
+    "deltaE_mean": 8.3,
+    "SSIM": 0.868,
+    "SSIM_head": 0.8218,
+    "deltaE_head": 10.01,
+    "SSIM_body": 0.8817,
+    "deltaE_body": 7.79,
+    "deltaE_union": 10.82,
+    "deltaE_union_head": 13.81,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1216,
+     "deltaE": 6.62
+    },
+    "neck": {
+     "px": 1722,
+     "deltaE_union": 17.93,
+     "figureIoU": 0.8328
+    },
+    "strap": {
+     "px": 1959,
+     "deltaE_union": 12.13,
+     "figureIoU": 0.8377
+    },
+    "face": {
+     "px": 1135,
+     "deltaE": 18.36,
+     "skin_px": 509,
+     "skin_deltaE": 14.72,
+     "skin_lab": [
+      70.8,
+      8.8,
+      9.8
+     ],
+     "ref_skin_lab": [
+      80.1,
+      8.6,
+      8.1
+     ],
+     "both_px": 389,
+     "both_deltaE": 6.28,
+     "both_lab": [
+      79.2,
+      9.7,
+      8.9
+     ],
+     "ref_both_lab": [
+      81.6,
+      8.3,
+      7.3
+     ]
+    }
+   }
+  },
+  "mprofile": {
+   "outerMAE_upper": 3.696,
+   "darkIoU_upper": 0.8083,
+   "darkIoU_full": 0.8256,
+   "figureIoU_full": 0.8593,
+   "deltaE_mean": 12.69,
+   "SSIM": 0.7927,
+   "SSIM_head": 0.7517,
+   "deltaE_head": 15.4,
+   "SSIM_body": 0.8048,
+   "deltaE_body": 11.89,
+   "deltaE_union": 16.71,
+   "deltaE_union_head": 19.78,
+   "aligned": {
+    "outerMAE_upper": 2.286,
+    "darkIoU_upper": 0.8765,
+    "darkIoU_full": 0.8894,
+    "figureIoU_full": 0.9076,
+    "deltaE_mean": 8.84,
+    "SSIM": 0.8661,
+    "SSIM_head": 0.8091,
+    "deltaE_head": 11.56,
+    "SSIM_body": 0.8829,
+    "deltaE_body": 8.04,
+    "deltaE_union": 11.37,
+    "deltaE_union_head": 15.16,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1033,
+     "deltaE": 5.29
+    },
+    "neck": {
+     "px": 1719,
+     "deltaE_union": 18.86,
+     "figureIoU": 0.8389
+    },
+    "strap": {
+     "px": 1959,
+     "deltaE_union": 11.04,
+     "figureIoU": 0.8591
+    },
+    "face": {
+     "px": 1135,
+     "deltaE": 21.78,
+     "skin_px": 509,
+     "skin_deltaE": 21.61,
+     "skin_lab": [
+      62.0,
+      9.5,
+      6.0
+     ],
+     "ref_skin_lab": [
+      80.1,
+      8.6,
+      8.1
+     ],
+     "both_px": 301,
+     "both_deltaE": 5.76,
+     "both_lab": [
+      80.9,
+      9.3,
+      8.3
+     ],
+     "ref_both_lab": [
+      82.6,
+      7.9,
+      6.7
+     ]
+    },
+    "body": {
+     "px": 41399,
+     "deltaE": 7.71,
+     "SSIM": 0.679
+    },
+    "head": {
+     "px": 9668,
+     "deltaE": 11.86,
+     "SSIM": 0.4468
+    }
+   },
+   "body": {
+    "px": 40437,
+    "deltaE": 11.8,
+    "SSIM": 0.3703
+   },
+   "head": {
+    "px": 9648,
+    "deltaE": 16.98,
+    "SSIM": 0.1728
+   }
+  }
+ },
+ "A33": {
+  "full": {
+   "outerMAE_upper": 3.61,
+   "darkIoU_upper": 0.8589,
+   "darkIoU_full": 0.8948,
+   "figureIoU_full": 0.8861,
+   "deltaE_mean": 7.39,
+   "SSIM": 0.8218,
+   "SSIM_head": 0.7412,
+   "deltaE_head": 10.64,
+   "SSIM_body": 0.846,
+   "deltaE_body": 6.55,
+   "deltaE_union": 10.07,
+   "deltaE_union_head": 15.55,
+   "aligned": {
+    "outerMAE_upper": 3.61,
+    "darkIoU_upper": 0.8589,
+    "darkIoU_full": 0.8948,
+    "figureIoU_full": 0.8861,
+    "deltaE_mean": 7.39,
+    "SSIM": 0.8218,
+    "SSIM_head": 0.7412,
+    "deltaE_head": 10.64,
+    "SSIM_body": 0.846,
+    "deltaE_body": 6.55,
+    "deltaE_union": 10.07,
+    "deltaE_union_head": 15.55,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1955,
+     "deltaE": 8.45
+    },
+    "neck": {
+     "px": 1889,
+     "deltaE_union": 11.66,
+     "figureIoU": 0.7893
+    },
+    "strap": {
+     "px": 2838,
+     "deltaE_union": 8.98,
+     "figureIoU": 0.7932
+    },
+    "face": {
+     "px": 2147,
+     "deltaE": 14.13,
+     "skin_px": 1045,
+     "skin_deltaE": 5.96,
+     "skin_lab": [
+      81.8,
+      8.1,
+      7.4
+     ],
+     "ref_skin_lab": [
+      81.4,
+      8.4,
+      7.5
+     ],
+     "both_px": 938,
+     "both_deltaE": 4.23,
+     "both_lab": [
+      83.4,
+      8.0,
+      6.7
+     ],
+     "ref_both_lab": [
+      82.0,
+      8.3,
+      7.0
+     ]
+    }
+   }
+  },
+  "rear": {
+   "outerMAE_upper": 3.498,
+   "darkIoU_upper": 0.8638,
+   "darkIoU_full": 0.9017,
+   "figureIoU_full": 0.8945,
+   "deltaE_mean": 6.98,
+   "SSIM": 0.8279,
+   "SSIM_head": 0.7798,
+   "deltaE_head": 8.84,
+   "SSIM_body": 0.8427,
+   "deltaE_body": 6.47,
+   "deltaE_union": 9.48,
+   "deltaE_union_head": 13.72,
+   "aligned": {
+    "outerMAE_upper": 3.498,
+    "darkIoU_upper": 0.8638,
+    "darkIoU_full": 0.9017,
+    "figureIoU_full": 0.8945,
+    "deltaE_mean": 6.98,
+    "SSIM": 0.8279,
+    "SSIM_head": 0.7798,
+    "deltaE_head": 8.84,
+    "SSIM_body": 0.8427,
+    "deltaE_body": 6.47,
+    "deltaE_union": 9.48,
+    "deltaE_union_head": 13.72,
+    "shift": [
+     0,
+     0
+    ],
+    "hands": {
+     "px": 1574,
+     "deltaE": 7.62
+    },
+    "neck": {
+     "px": 1968,
+     "deltaE_union": 13.74,
+     "figureIoU": 0.8079
+    },
+    "strap": {
+     "px": 4016,
+     "deltaE_union": 7.28,
+     "figureIoU": 0.693
+    }
+   }
+  },
+  "profilebody": {
+   "outerMAE_upper": 3.668,
+   "darkIoU_upper": 0.8239,
+   "darkIoU_full": 0.8361,
+   "figureIoU_full": 0.8606,
+   "deltaE_mean": 12.0,
+   "SSIM": 0.7949,
+   "SSIM_head": 0.7572,
+   "deltaE_head": 14.06,
+   "SSIM_body": 0.806,
+   "deltaE_body": 11.39,
+   "deltaE_union": 15.98,
+   "deltaE_union_head": 18.29,
+   "aligned": {
+    "outerMAE_upper": 2.29,
+    "darkIoU_upper": 0.8881,
+    "darkIoU_full": 0.8985,
+    "figureIoU_full": 0.9092,
+    "deltaE_mean": 8.24,
+    "SSIM": 0.8689,
+    "SSIM_head": 0.8266,
+    "deltaE_head": 9.73,
+    "SSIM_body": 0.8816,
+    "deltaE_body": 7.81,
+    "deltaE_union": 10.67,
+    "deltaE_union_head": 13.16,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1216,
+     "deltaE": 6.62
+    },
+    "neck": {
+     "px": 1717,
+     "deltaE_union": 12.45,
+     "figureIoU": 0.8917
+    },
+    "strap": {
+     "px": 1964,
+     "deltaE_union": 10.54,
+     "figureIoU": 0.8442
+    },
+    "face": {
+     "px": 1135,
+     "deltaE": 18.53,
+     "skin_px": 509,
+     "skin_deltaE": 14.72,
+     "skin_lab": [
+      70.8,
+      8.8,
+      9.8
+     ],
+     "ref_skin_lab": [
+      80.1,
+      8.6,
+      8.1
+     ],
+     "both_px": 388,
+     "both_deltaE": 6.28,
+     "both_lab": [
+      79.3,
+      9.7,
+      8.9
+     ],
+     "ref_both_lab": [
+      81.7,
+      8.3,
+      7.3
+     ]
+    }
+   }
+  },
+  "mprofile": {
+   "outerMAE_upper": 3.696,
+   "darkIoU_upper": 0.812,
+   "darkIoU_full": 0.8276,
+   "figureIoU_full": 0.8608,
+   "deltaE_mean": 12.61,
+   "SSIM": 0.7936,
+   "SSIM_head": 0.7557,
+   "deltaE_head": 15.01,
+   "SSIM_body": 0.8048,
+   "deltaE_body": 11.9,
+   "deltaE_union": 16.56,
+   "deltaE_union_head": 19.14,
+   "aligned": {
+    "outerMAE_upper": 2.293,
+    "darkIoU_upper": 0.88,
+    "darkIoU_full": 0.8913,
+    "figureIoU_full": 0.9094,
+    "deltaE_mean": 8.75,
+    "SSIM": 0.8674,
+    "SSIM_head": 0.8157,
+    "deltaE_head": 11.12,
+    "SSIM_body": 0.8827,
+    "deltaE_body": 8.05,
+    "deltaE_union": 11.19,
+    "deltaE_union_head": 14.37,
+    "shift": [
+     -3,
+     0
+    ],
+    "hands": {
+     "px": 1033,
+     "deltaE": 5.29
+    },
+    "neck": {
+     "px": 1721,
+     "deltaE_union": 12.06,
+     "figureIoU": 0.9105
+    },
+    "strap": {
+     "px": 1970,
+     "deltaE_union": 9.87,
+     "figureIoU": 0.8751
+    },
+    "face": {
+     "px": 1135,
+     "deltaE": 21.86,
+     "skin_px": 509,
+     "skin_deltaE": 21.64,
+     "skin_lab": [
+      62.1,
+      9.5,
+      6.0
+     ],
+     "ref_skin_lab": [
+      80.1,
+      8.6,
+      8.1
+     ],
+     "both_px": 302,
+     "both_deltaE": 5.82,
+     "both_lab": [
+      81.0,
+      9.3,
+      8.4
+     ],
+     "ref_both_lab": [
+      82.5,
+      7.9,
+      6.7
+     ]
+    },
+    "body": {
+     "px": 41398,
+     "deltaE": 7.73,
+     "SSIM": 0.6784
+    },
+    "head": {
+     "px": 9772,
+     "deltaE": 11.24,
+     "SSIM": 0.4796
+    }
+   },
+   "body": {
+    "px": 40441,
+    "deltaE": 11.8,
+    "SSIM": 0.3702
+   },
+   "head": {
+    "px": 9739,
+    "deltaE": 16.43,
+    "SSIM": 0.1922
+   }
+  }
+ }
+}

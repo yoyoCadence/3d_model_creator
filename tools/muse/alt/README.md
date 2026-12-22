@@ -4,7 +4,7 @@
 
 | 檔案 | 作用 |
 |---|---|
-| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色 → A13 換種子生成，依擬合後 IoU 挑一個走 A8–A9 → A14 雙馬尾加彈簧骨並檢查動作 → A15 雙馬尾依斷面重建成髮束 → A18 換成 v30 的手並依側面參考圖擺臂 → A19 手改成參考圖的膚色 → A20 雙馬尾改成擬合三視圖剪影的細髮束 → A21 髮束貼圖改成夾邊取樣 → A22 右半身用鏡射的側面參考圖上色 → A23 右側的頭髮與頭飾也用鏡射上色、頭髮烘焙排除臉部 → A24 臉部膚色改成參考圖的臉色 → A25 頭髮烘焙的備援色只用頭髮色（另測逐頂點投影臉色）→ A26 v30 的頭往後對準參考圖側臉 → A27 臉色改用逐頂點投影 → A28 臉旁垂下的髮束與緞帶 → A29 領結的緞帶尾、上胸推回側面輪廓後重烤 → A30 臉旁融合塊推回帽簷、側面蝴蝶結放樣 → A31 馬尾根部以上固定在頭骨 → A32 立體肩帶（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
+| `run.sh` | 一鍵流程：切圖 → 生形 → 投影 → 渲染 → 評分 → A2 混合 → A3 貼圖烘焙 → A4 綁骨與動作檢查 → A5 頭部重新上色 → A6 換上 A1 的頭飾與頭髮 → A7 用剪影削切 A1 頭髮 → A8 先把 A1 擬合到剪影再削切 → A9 頸部改成放樣曲面並投影上色 → A13 換種子生成，依擬合後 IoU 挑一個走 A8–A9 → A14 雙馬尾加彈簧骨並檢查動作 → A15 雙馬尾依斷面重建成髮束 → A18 換成 v30 的手並依側面參考圖擺臂 → A19 手改成參考圖的膚色 → A20 雙馬尾改成擬合三視圖剪影的細髮束 → A21 髮束貼圖改成夾邊取樣 → A22 右半身用鏡射的側面參考圖上色 → A23 右側的頭髮與頭飾也用鏡射上色、頭髮烘焙排除臉部 → A24 臉部膚色改成參考圖的臉色 → A25 頭髮烘焙的備援色只用頭髮色（另測逐頂點投影臉色）→ A26 v30 的頭往後對準參考圖側臉 → A27 臉色改用逐頂點投影 → A28 臉旁垂下的髮束與緞帶 → A29 領結的緞帶尾、上胸推回側面輪廓後重烤 → A30 臉旁融合塊推回帽簷、側面蝴蝶結放樣 → A31 馬尾根部以上固定在頭骨 → A32 立體肩帶 → A33 重做脖子與立體項圈（設定 `V30_BUNDLE` 時也渲染並評分混合版） |
 | `mv_inputs.py` | 從三視圖切出 `front`／`left`／`back` RGBA。用背景差分，只補小洞，保留髮與手臂之間的空隙 |
 | `hy_mv_local.py` | Hunyuan3D-2mv turbo，CPU。`diffuse` 和 `decode` 分兩個行程跑，避免 15 GB RAM 不足。`diffuse` 後面可加種子與步數（預設 1234、5 步） |
 | `project.py` | 用剪影 IoU 搜尋上軸、朝向與鏡射，再以 z-buffer 判斷可見性，把三視圖投影成頂點色。`PROJ_POWER`、`PROJ_GRAZE`、`PROJ_ERODE` 控制視角權重 |
@@ -42,7 +42,8 @@
 | `clumps.py` | A15：依馬尾斷面重建髮束。中心線按弧長取斷面，每個斷面取投影的最遠距離當外形，7 束等弧長排列加一根芯，尖端長短不一；顏色取原貼圖每格的中位數，加上髮束陰影與髮絲紋；骨權重沿弧長在骨節之間線性變化（`chain_param`）。外形、顏色場與管狀網格分成 `envelope`、`colour_at`、`Tubes`，`strands.py` 共用 |
 | `strands.py` | A20：由 `springs.py --strands 16,8` 呼叫。沿用 A15 的中心線、骨權重與顏色場，每條馬尾改成 16／8 根收尖的細髮束加一根芯；排列用 torch 在 CPU 上擬合三視圖剪影（馬尾附近、沒被模型其他部分蓋住的像素；交叉熵＋Dice，邊緣寬度由 4 px 漸收到 0.8 px），兩條馬尾一起擬合，固定種子可逐位元組重現，約 10 分鐘。`--strand-cache` 存取擬合結果（留一版本沿用）；`--strand-root`、`--strand-fill`、`--strand-prior`、`--strand-recolour` 是測過不採用的變體 |
 | `skincheck.py`／`spring_turn.json` | A31：轉身與起跑時，數後腦露出的膚色像素；`--max N` 超過就回傳 1，可當回歸檢查 |
-| `straps.py`／`straps.json`／`spring_straps.json` | A32：肩帶與荷葉邊做成獨立網格（邊緣從三視圖量），`--mask` 輸出身體烘焙要排除的像素 |
+| `straps.py`／`straps.json`／`spring_straps.json` | A32：肩帶與荷葉邊做成獨立網格（邊緣從三視圖量），`--mask` 輸出身體烘焙要排除的像素；`--passes 3`（A33）重複量測並讓開，去掉戳出肩帶的碎片 |
+| `collar.py`／`collar.json`／`collar_bow.json`／`choker_a33.json`／`spring_collar.json`／`spring_upper.json` | A33：脖子照三視圖重做，項圈（上下荷葉邊與帶子）做成獨立網格；`--mask` 輸出身體烘焙要排除的像素。`collar_bow.json` 給 `bow.py` 做項圈的蝴蝶結，`choker_a33.json` 給 `locks.py` 做緞帶尾。要在 `straps.py` 之前跑 |
 | `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停；`spring_close.json` 近景、`spring_motion.json` 動作近景、`spring_views.json` 裙子與頭部的 0／45／90／135／180° 近景、`spring_hands.json` 兩隻手的近景、`spring_tie.json` 兩條馬尾根部的近景、`spring_mirror.json` 三視圖加右側 yaw −90°／−45°／−135°、`spring_anim.json` Wave／Walk／Idle），輸出截圖、骨位置與頂點；截圖可用 `x`、`z` 把鏡頭對準偏離中軸的地方（角色座標）；第 5 個參數可多傾印幾個網格（如 `A15 tail clumps`）。`springs.js` 和遊戲一樣做色彩管理（A16 起）：混合模型的 COLOR_0 是線性值，`plain.js` 那種原樣輸出會畫得太暗。`spring_head.json`（A23）是頭部左右 45°／90°／135° 近景，A24 也用它比臉；`spring_face.json`（A25）是臉部近景：正面、左前 60°、左側、右前 60°；`spring_bust.json`、`spring_chest.json`（A29 上胸近景）（A28）是頭到胸口：正面、左前 45°、左側、右前 45° |
 | `springstats.py` | 從 `springcheck.cjs` 的輸出算馬尾尾端位移、網格拉伸、馬尾與身體的最近距離；`--mesh` 可用逗號列出多個頭髮網格，`--min-edge` 略過靜止時過短的邊 |
 | `springboard.py` | A14／A15 比較圖：`settle`（靜止時，各狀態的三視圖）、`motion`（動作影格）、`grid`（每列一個模型、每欄一張截圖）、`zoom`（A18：對位後的評分畫面局部放大，綠線是參考圖的深色遮罩輪廓；畫面 `mprofile` 會先左右翻轉，A22）；`--title=`、`--sub=` 換標題 |

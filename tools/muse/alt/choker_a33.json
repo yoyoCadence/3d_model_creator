@@ -1,0 +1,7 @@
+{"note": "A33: as choker.json, but the tails start below the modelled bow (collar_bow.json). A29: the two red tails of the choker bow, traced by locks.py (python locks.py REF in.glb out.glb --spec choker.json --name 'A29 choker ribbon' --parent neck,chest). Seeds are (row, x) in the native turnaround; L = the character's left (the right tail in the front view). The front tails start below the bow loops (rows 159-164 merge with them); the side view shows both tails as one diagonal band that leaves the bow forward and down, in front of the chest; the band is as wide as the two tails' offset, not one tail's, hence side_scale 0.5.",
+ "locks": [
+  {"name": "choker tail", "class": "red", "section": "strip", "thick": 2, "width_max": 9, "side_scale": 0.5, "root_extend": 2,
+   "root_taper": 0, "taper": 0.02, "slope_width": true,
+   "front": {"L": {"seed": [172, 356], "rows": [165, 184]}, "R": {"seed": [172, 344], "rows": [165, 184]}},
+   "side": {"seed": [175, 919], "rows": [164, 188]}}
+ ]}

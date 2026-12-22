@@ -9,7 +9,7 @@ views: per row, a superellipse (exponent --power) whose z range is the loop's wi
 is its width in the front view (each character side its own). The loft matches both drawn outlines by construction.
 The knot is an ellipsoid. Vertex colours (unlit) come from the front, side, back and mirrored side views, facing-
 weighted, only from pixels that belong to the bow (side: inside the outlines; front and back: red pixels inside the
-boxes); what no view sees is filled along the mesh. The mesh is rigid on the --parent bone.
+boxes, or with "front": "outlines" in the spec everything inside the front outlines); what no view sees is filled along the mesh. The mesh is rigid on the --parent bone.
 """
 import argparse
 import json
@@ -139,6 +139,8 @@ for lobe in spec['lobes'].values():
 sx, sy, rx, ry = spec['knot']['side']
 dr.ellipse([sx - rx, sy - ry, sx + rx, sy + ry], fill=255)
 own = {'side': np.asarray(im) > 0}
+if spec.get('side') == 'red':
+    own['side'] &= (lab[..., 1] > 15) & (lab[..., 0] < 45)
 x0, x1 = refviews.SEG['side']
 own['mside'] = np.zeros((H, W), bool)
 own['mside'][:, W - (x1 - x0):] = own['side'][:, x0:x1][:, ::-1]
@@ -147,6 +149,15 @@ for k in ('front', 'back'):
     for bx0, by0, bx1, by1 in spec['boxes'][k]:
         m[by0:by1, bx0:bx1] = lab[by0:by1, bx0:bx1, 1] > 18
     own[k] = ndi.binary_erosion(m)
+if spec.get('front') == 'outlines':  # A33: everything inside the front outlines, not only red
+    im = Image.new('L', (W, H))
+    dr = ImageDraw.Draw(im)
+    for side in 'LR':
+        for lobe in spec['lobes'].values():
+            dr.polygon([tuple(p) for p in lobe[side]], fill=255)
+        kx, ky, rx, ry = spec['knot'][side]
+        dr.ellipse([kx - rx, ky - ry, kx + rx, ky + ry], fill=255)
+    own['front'] = np.asarray(im) > 0
 for k in views:
     views[k] = dict(views[k], sample=own[k])
 
