@@ -26,6 +26,9 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import jewel
+import ribbon
+
 PAL = dict(high="#ffffff", light="#e5eaf4", mid="#b4bcd3", shadow="#7c85a7", deep="#4d5578")
 RIBBON = "#2f63b8"
 KEY = Vector((-0.36, -0.9, 0.63)).normalized()
@@ -625,7 +628,7 @@ def side_locks(body, rnd):
 BRAID_PATH, BRAID_FREE_FROM = [], None
 
 
-def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0.056):
+def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.69, lane_x=0.056):
     """R15: let the braid hang. The hand-placed path held it out as a stiff rod over the shoulder, its end
     floating in front of the bust. A small position-based rope: the root (behind the ear) and the next
     point are pinned, every other point falls under gravity, keeps its length, resists sharp bends, and
@@ -669,9 +672,9 @@ def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0
     return pts
 
 
-def braid(body, sheet, ribbon_sheet):
-    """One low braid behind her left ear, over the left shoulder and down the front, tied with a ribbon
-    and ending in a short tuft."""
+def braid(body, sheet):
+    """One low braid behind her left ear, over the left shoulder and down the front, ending in a
+    tuft. Returns where to tie the ribbon: (point, direction of the braid, outward)."""
     # over the shoulder close to the neck (across the collarbone), so it hangs down the front of the chest
     ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.062, 0.012, 0.838), (0.068, -0.028, 0.804),
                                 (0.062, -0.078, 0.778), (0.056, -0.132, 0.738), (0.054, -0.150, 0.692),
@@ -729,32 +732,37 @@ def braid(body, sheet, ribbon_sheet):
             c, out, tan = centre[j].lerp(centre[j + 1], t), outs[j].lerp(outs[j + 1], t), tans[j].lerp(tans[j + 1], t)
             lat = tan.cross(out).normalized()
             ph = s * 2 * math.pi * turns + strand * 2 * math.pi / 3
-            slim = 1 - 0.28 * s
+            slim = (1 - 0.28 * s) * (1 - 0.45 * smooth((s - 0.93) / 0.07))        # drawn together under the ribbon
             path.append(c + lat * (math.sin(ph) * 0.0082 * slim) + out * (math.sin(2 * ph) * 0.0042 * slim))
-        sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.70,
-                    tip_pow=2.4, root_pinch=0.7, wrap=0.0, outward=frame_out, atlas=FRONT["braid"])
+        sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.955,
+                    tip_pow=2.0, root_pinch=0.7, wrap=0.0, outward=frame_out, atlas=FRONT["braid"])
     end = centre[-1]
     tan = (centre[-1] - centre[-4]).normalized()
-    lat = tan.cross(Vector((0, -1, 0))).normalized()
-    for i, off in enumerate((-0.0045, 0.0, 0.0045)):
-        tuft = [end + lat * off * s + tan * 0.04 * s + Vector((off * 0.7 * s, 0, 0)) for s in (0, 0.33, 0.66, 1.0)]
-        sheet.clump(body, tuft, width=0.010, thick=0.0045, seg=10, rings=12, index=310 + i, tip=0.3, root_pinch=1.0)
-    bow(ribbon_sheet, body, end + tan * 0.004, tan)
-
-
-def bow(sheet, body, at, tan):
-    """A ribbon bow: two full loops and two tails, flat bands."""
-    out = body.normal_at(at)
-    out = (out - tan * out.dot(tan)).normalized()
+    out = Vector((0, -1, 0)) - tan * -tan.y
+    out.normalize()
     lat = tan.cross(out).normalized()
-    for side in (-1, 1):
-        loop = [at + lat * side * 0.019 * math.sin(math.pi * s) + out * 0.005 * math.sin(math.pi * s) -
-                tan * 0.007 * math.sin(2 * math.pi * s) * 0.5 for s in [i / 10 for i in range(11)]]
-        sheet.clump(body, loop, width=0.009, thick=0.0013, seg=8, rings=16, index=400, tip=0.99, root_pinch=1.0,
-                    wrap=0.1, outward=lambda c, o=out: o)
-        tail = [at + lat * side * 0.006 * s + tan * 0.034 * s for s in (0, 0.5, 1.0)]
-        sheet.clump(body, tail, width=0.0075, thick=0.0012, seg=8, rings=8, index=401, tip=0.85, root_pinch=1.0,
-                    wrap=0.1, outward=lambda c, o=out: o)
+    # R23: the tuft is a brush of pointed locks round the braid's axis (it was three flat boards)
+    for i in range(11):
+        a = 2 * math.pi * (i + 0.5) / 8 if i < 8 else 2 * math.pi * (i - 8) / 3
+        belly, long = (0.0082, 0.044 + 0.006 * math.sin(2.7 * i + 1)) if i < 8 else (0.0032, 0.053)
+        rad = lat * math.cos(a) + out * math.sin(a)
+        path = [end - tan * 0.004 + tan * long * s + rad * (0.0030 + (belly - 0.0030) * math.sin(math.pi * min(1.0, s / 0.92)) ** 0.8 * (1 - 0.35 * s)
+                                                           + 0.0022 * max(0.0, s - 0.75) / 0.25 * math.sin(3.1 * i)) for s in (q / 10 for q in range(11))]
+        sheet.clump(body, path, width=0.0056, thick=0.0030, seg=10, rings=14, index=310 + i, tip=0.42, tip_pow=1.5, root_pinch=0.6,
+                    wrap=0.25, outward=lambda c, r=rad: r, atlas=FRONT["braid"])
+    return end, tan, out
+
+
+def braid_ribbon(tie):
+    """Ice-blue silk with a silver hem, wound round the braid's end and tied in front."""
+    end, tan, out = tie
+    bm = bmesh.new()
+    lat = tan.cross(out).normalized()
+    ribbon.wrap_band(bm, end - tan * 0.001, tan, -out, 0.0098, 0.0058)
+    ribbon.bow(bm, end - tan * 0.001 + out * 0.0100, lat, -tan, out, size=1.05)
+    ob = ribbon.to_mesh(bm, "Braid ribbon")
+    ribbon.paint(ob, hexrgb(RIBBON), hexrgb("#cfd7e6"), KEY)
+    return ob
 
 
 def on_hair(body, hair_objs, azim, elev, lift=0.0025):
@@ -783,80 +791,24 @@ def crescent(body, hair_objs):
     n = (n + Vector((0.10, -0.42, -0.05))).normalized()
     lat = n.cross(Vector((0, 0, 1))).normalized()
     up = lat.cross(n).normalized()
-    bm = bmesh.new()
-    part = bm.faces.layers.int.new("part")
-
-    def P(x, y, d):
-        return root + lat * x + up * y + n * d
-
-    def face(vs, p):
-        f = bm.faces.new(vs)
-        f[part] = p
-    seg = 22
-    R, r2, off = 0.0205, 0.0160, 0.0078
-    rows = []
-    for i in range(seg + 1):
-        a, b = math.radians(58 + 244 * i / seg), math.radians(75 + 210 * i / seg)
-        po = Vector((math.cos(a) * R, math.sin(a) * R))
-        pi_ = Vector((off + math.cos(b) * r2, math.sin(b) * r2))
-        mid = po.lerp(pi_, 0.42)
-        thick = min(1.0, (po - pi_).length / 0.0115)
-        rows.append([bm.verts.new(P(po.x, po.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, 0.0012 + 0.0052 * thick)),
-                     bm.verts.new(P(pi_.x, pi_.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, -0.0012))])
-    for i, (A, B) in enumerate(zip(rows, rows[1:])):
-        face((A[0], B[0], B[1], A[1]), 2)
-        face((A[1], B[1], B[2], A[2]), 3)
-        face((A[2], B[2], B[3], A[3]), 3)
-        face((A[3], B[3], B[0], A[0]), 2)
-
-    def tube(pts, rad, p, sides=5):
-        rings = []
-        for i, c in enumerate(pts):
-            t = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
-            s = t.cross(n if abs(t.dot(n)) < 0.9 else up).normalized()
-            q = s.cross(t)
-            rings.append([bm.verts.new(c + (s * math.cos(2 * math.pi * k / sides) + q * math.sin(2 * math.pi * k / sides)) * rad) for k in range(sides)])
-        for A, B in zip(rings, rings[1:]):
-            for k in range(sides):
-                face((A[k], A[(k + 1) % sides], B[(k + 1) % sides], B[k]), p)
-
-    def crystal(c, axis, side, length, width, p, tail=0.35):
-        """A six-sided crystal along axis: a long point one way, a short one the other."""
-        side = (side - axis * side.dot(axis)).normalized()
-        other = axis.cross(side)
-        belt = [bm.verts.new(c + (side * math.cos(math.pi * k / 3) + other * math.sin(math.pi * k / 3)) * width) for k in range(6)]
-        a, b = bm.verts.new(c + axis * length), bm.verts.new(c - axis * length * tail)
-        for k in range(6):
-            face((belt[k], belt[(k + 1) % 6], a), p if k % 2 else 2)
-            face((belt[(k + 1) % 6], belt[k], b), p if k % 2 else 2)
-    tube([P(math.cos(a) * (R + 0.0004), math.sin(a) * (R + 0.0004), 0.0012) for a in (math.radians(58 + 244 * i / 28) for i in range(29))], 0.0009, 1)
+    j = jewel.Jewel(root, lat, up, n)
+    R = 0.0205
+    on_arc = j.crescent(R, 0.0160, 0.0078)
+    j.rim(on_arc, R + 0.0004, 0.0012, 0.0009, 1)
     for ang, ln in ((142, 0.0130), (172, 0.0165), (204, 0.0125)):             # shards fanning out behind the arc
         d = lat * math.cos(math.radians(ang)) + up * math.sin(math.radians(ang))
-        crystal(root + d * 0.0185 - n * 0.0004, d, n, ln, 0.0026, 3, tail=0.5)
-    gem_at = Vector((-0.0008, 0.0))
-    tube([P(gem_at.x + math.cos(a) * 0.0056, gem_at.y + math.sin(a) * 0.0056, 0.0030) for a in (2 * math.pi * i / 18 for i in range(19))], 0.0010, 1)
-    for i in range(10):                                                       # the stone: a faceted cabochon
-        a0, a1 = 2 * math.pi * i / 10, 2 * math.pi * (i + 1) / 10
-        ring = [[bm.verts.new(P(gem_at.x + math.cos(a) * q, gem_at.y + math.sin(a) * q, d)) for a in (a0, a1)]
-                for q, d in ((0.0052, 0.0030), (0.0036, 0.0062))]
-        face((ring[0][0], ring[0][1], ring[1][1], ring[1][0]), 4)
-        face((ring[1][0], ring[1][1], bm.verts.new(P(gem_at.x, gem_at.y, 0.0068))), 3)
+        j.crystal(root + d * 0.0185 - n * 0.0004, d, n, ln, 0.0026, 3, tail=0.5)
+    j.circle(-0.0008, 0.0, 0.0056, 0.0030, 0.0010, 1)
+    j.gem(-0.0008, 0.0, 0.0052, 0.0030, 0.0038)
     # drops hanging over the hair from the lower horn: each point laid on the hair's own surface
     for az, drop, size in ((-55.5, 9.0, 0.8), (-50.5, 13.5, 1.0), (-45.5, 9.5, 0.8)):
-        horn = P(math.cos(math.radians(250 + (az + 50) * 5)) * R, math.sin(math.radians(250 + (az + 50) * 5)) * R, 0.0012)
-        chain = [horn]
+        chain = [on_arc(250 + (az + 50) * 5, R, 0.0012)]
         for i in range(1, 5):
             chain.append(on_hair(body, hair_objs, az, 21.5 - drop * i / 4, lift=0.0032)[0])
-        tube(chain, 0.0006, 5, sides=4)
+        j.tube(chain, 0.0006, 5, sides=4)
         end, out_n = on_hair(body, hair_objs, az, 21.5 - drop - 3.2, lift=0.0042)
-        crystal(end, (end - chain[-1]).normalized(), out_n, 0.0080 * size, 0.0030 * size, 3, tail=0.55)
-    me = bpy.data.meshes.new("Crescent ornament")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Crescent ornament", me)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
+        j.crystal(end, (end - chain[-1]).normalized(), out_n, 0.0080 * size, 0.0030 * size, 3, tail=0.55)
+    return j.to_mesh("Crescent ornament")
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -951,19 +903,7 @@ def paint_flat(ob, hexcol, light_mul=1.0):
 
 
 def paint_ornament(ob):
-    me = ob.data
-    if "Col" not in me.color_attributes:
-        me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
-    col = me.color_attributes["Col"]
-    part = me.attributes["part"]
-    for poly in me.polygons:                                # cut facets: one light per face, with a glint
-        n, base = poly.normal, hexrgb(ORNAMENT[part.data[poly.index].value])
-        t = smooth((n.dot(KEY) + 0.25) / 1.0)
-        k = 0.50 + 0.52 * t
-        glint = 0.45 * smooth((n.dot(KEY) - 0.90) / 0.08)
-        for li in poly.loop_indices:
-            col.data[li].color = tuple(min(1.0, b * k + (1 - b * k) * glint) for b in base) + (1.0,)
-    me.attributes.remove(part)
+    jewel.paint(ob, ORNAMENT, KEY, round_=())
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -1169,8 +1109,7 @@ def build(objs, arm, unlit):
     fringe_ob, fringe_data = fringe(body, rnd)
     side_sheets = side_locks(body, rnd)
     br = Sheet("Braid")
-    rib = Sheet("Braid ribbon")
-    braid(body, br, rib)
+    tie = braid(body, br)
     parts = {"Hair mass": (mass, mass_data, False), "Bangs": (fringe_ob, fringe_data, False)}
     for ob, data in side_sheets:
         parts[ob.name] = (ob, data, False)
@@ -1191,11 +1130,10 @@ def build(objs, arm, unlit):
         ob.data.materials.append(mats[kind or inner])
         skin_hair(ob, arm)
         out[name] = ob
-    ribbon = rib.mesh()
-    paint_flat(ribbon, RIBBON)
-    unlit("Ice blue ribbon", ribbon)
-    skin_hair(ribbon, arm)
-    out["Braid ribbon"] = ribbon
+    bow = braid_ribbon(tie)
+    unlit("Ice blue ribbon", bow)
+    skin_hair(bow, arm)
+    out["Braid ribbon"] = bow
     orn = crescent(body, [o for o in objs_only if o is not mass])
     paint_ornament(orn)
     unlit("Ice crescent", orn)

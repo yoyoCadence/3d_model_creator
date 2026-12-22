@@ -259,7 +259,7 @@ def build(objs, arm, hair_mod):
             i = max(0, min(len(free) - 2, next((j for j in range(len(seg) - 1) if seg[j + 1] >= s), len(seg) - 2)))
             t = (s - seg[i]) / max(1e-9, seg[i + 1] - seg[i])
             pts.append(free[i].lerp(free[i + 1], t))
-        chains.append(dict(name="hairBraid", pts=pts, parent="chest", parts=["Braid", "Braid ribbon"]))
+        chains.append(dict(name="braidL", pts=pts, parent="chest", parts=["Braid", "Braid ribbon"]))
     # the back hair: seven chains across the back, from the shoulder blades to the hem
     back_parts = [objs[n] for n in ("Hair mass", "Back hair upper", "Back hair mid") if n in objs]
     for k, az in enumerate((122, 142, 162, 180, 198, 218, 238)):
@@ -271,7 +271,7 @@ def build(objs, arm, hair_mod):
         if part in objs:
             pts = chain_points([objs[part]], az, 0.818, 3, width=14.0)
             if pts:
-                chains.append(dict(name=f"hairLock{side}", pts=pts, parent="neck", parts=[part]))
+                chains.append(dict(name=f"lock{side}", pts=pts, parent="neck", parts=[part]))
     # the skirt: ten chains round the hips, from below the corset to the hem (the petticoat rides along)
     skirt_parts = [objs[n] for n in ("Skirt", "Petticoat") if n in objs]
     for k in range(10):
@@ -309,12 +309,16 @@ def build(objs, arm, hair_mod):
         a = th.head.copy()
         b = th.head.lerp(th.tail, 0.55)
         add_capsule(eb, f"softThigh{s}", a, b, 0.036, f"thigh.{s}")
+    # the waist and the top of the skirt, for the braid alone (R23). Nothing on the thighs: they come up under
+    # the braid at a run and fold it over, so it ends at the waist instead (drape_rope's length)
+    add_capsule(eb, "waist_onlybraid", Vector((-0.09, 0.004, 0.600)), Vector((0.16, 0.004, 0.600)), 0.074, "hips")
     # soft colliders (never push past the rest distance), fatter than what they stand for: a sleeve is
     # narrower than the gap between two chains and would slip through between them
     for s, sx in (("L", 1), ("R", -1)):
         ua = eb[f"upper_arm.{s}"]
         a = ua.head.lerp(ua.tail, 0.25) + Vector((-0.006 * sx, -0.0016, -0.0034))   # the sleeve's own axis
-        add_capsule(eb, f"softArm{s}", a, ua.tail.copy(), 0.040, f"upper_arm.{s}")
+        # (R23: for the capelet and the side locks, not the braid)
+        add_capsule(eb, f"softArm{s}_onlycapelet_onlylock", a, ua.tail.copy(), 0.040, f"upper_arm.{s}")
     half = body_depth(form, 0.722, Vector((1, 0, 0)))       # rib cage under the arms
     r = 0.050
     print(f"RINNE rib cage half width {half:.4f}, back {body_depth(form, 0.722, back):.4f}")

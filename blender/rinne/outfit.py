@@ -14,6 +14,10 @@ import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+import jewel
+import ribbon
 
 NAVY, NAVY_DARK, SILVER, SNOW, ICE = "#25335a", "#141d36", "#cfd7e6", "#f3f4f8", "#5aa8e6"
 
@@ -180,6 +184,87 @@ def sleeve(arm, side):
     return ob, (sh, el, wr), shade, n_up + 27
 
 
+def tuck_under(objs, depth=0.010):
+    """R23: draw in what a layer above always hides, so that it cannot come through when she moves: the blouse
+    and the sleeves under the capelet (the front of the shoulder showed white as her arm swung back at a run),
+    the corset's end under the skirt's waistband. Nothing near an edge of the layer above is moved. Run last:
+    the capelet is draped and the colliders are measured on the full shapes."""
+    cape = objs["Capelet"]
+    co = [cape.matrix_world @ v.co for v in cape.data.vertices]
+    tree = BVHTree.FromPolygons(co, [tuple(p.vertices) for p in cape.data.polygons])
+    rim = [co[j * CAPE_COLS + k] for j in range(CAPE_ROWS) for k in range(CAPE_COLS)
+           if j in (0, CAPE_ROWS - 1) or k in (0, CAPE_COLS - 1)]
+    edge = KDTree(len(rim))
+    for i, p in enumerate(rim):
+        edge.insert(p, i)
+    edge.balance()
+    moved = {}
+    for name in ("Blouse", "Sleeve L", "Sleeve R"):
+        ob = objs[name]
+        mw, inv = ob.matrix_world, ob.matrix_world.inverted()
+        turn = mw.to_3x3()
+        new = {}
+        for v in ob.data.vertices:
+            p, n = mw @ v.co, (turn @ v.normal).normalized()
+            if tree.ray_cast(p + n * 0.0002, n, 0.035)[0] is None:
+                continue
+            w = smooth((edge.find(p)[2] - 0.010) / 0.028)
+            if w > 0:
+                new[v.index] = inv @ (p - n * depth * w)
+        for i, p in new.items():
+            ob.data.vertices[i].co = p
+        ob.data.update()
+        moved[name] = len(new)
+    for name in ("Corset", "Corset lacing", "Blouse"):
+        for v in objs[name].data.vertices:
+            w = 0.008 * smooth((0.6165 - v.co.z) / 0.010)
+            if name == "Blouse":                             # and the blouse inside the corset, all the way up it
+                w += 0.007 * smooth((0.690 - v.co.z) / 0.020)
+            axis = Vector((0.0, -0.022, v.co.z))
+            v.co = v.co - (v.co - axis).normalized() * w
+        objs[name].data.update()
+    # R24: inside the corset the blouse bends exactly as the corset does (its own weights leaned more on the
+    # chest: at the top of a jump, her back arched, the blouse came through the front of the corset)
+    cor, blo = objs["Corset"], objs["Blouse"]
+    kd = KDTree(len(cor.data.vertices))
+    for v in cor.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    top = max(v.co.z for v in cor.data.vertices)
+    names = {g.index: g.name for g in cor.vertex_groups}
+    held = {v.index: {names[g.group]: g.weight for g in v.groups if g.weight > 1e-4} for v in cor.data.vertices}
+    own = {g.index: g.name for g in blo.vertex_groups}
+    follow = 0
+    for v in blo.data.vertices:
+        share = smooth((top + 0.004 - v.co.z) / 0.010)
+        if share <= 0:
+            continue
+        near = kd.find_n(v.co, 4)
+        reach = sum(1 / (d + 1e-4) for _, _, d in near)
+        want = {own[g.group]: g.weight * (1 - share) for g in v.groups}
+        for _, i, d in near:
+            for n, w in held[i].items():
+                want[n] = want.get(n, 0) + w * share / (d + 1e-4) / reach
+        for n, w in want.items():
+            (blo.vertex_groups.get(n) or blo.vertex_groups.new(name=n)).add([v.index], w, "REPLACE")
+        follow += 1
+    moved["Blouse inside the corset"] = follow
+    print("RINNE tucked under:", moved)
+
+
+def round_sleeve_head(ob, rows=6):
+    """R23: close the sleeve's top into a rounded head. The open tube turned up through the capelet at the
+    shoulder when she raised her arm. (Done after the capelet is draped, which should lie on the full sleeve.)"""
+    vs = ob.data.vertices
+    for j in range(rows):
+        ring = [vs[j * SLEEVE_SEG + k] for k in range(SLEEVE_SEG)]
+        c = sum((v.co for v in ring), Vector()) / SLEEVE_SEG
+        f = math.sqrt(max(0.02, 1 - (1 - j / rows) ** 2))
+        for v in ring:
+            v.co = c + (v.co - c) * f
+    ob.data.update()
+
+
 def skin_chain(ob, arm, side, joints):
     """Sleeve weights along shoulder -> upper arm -> forearm -> hand with soft joints."""
     sh, el, wr = joints
@@ -315,14 +400,23 @@ def corset(fig):
 
 
 def lacing(fig, zs):
-    """Silver cords criss-crossing a centre-front gap (thin tubes)."""
+    """Silver cords criss-crossing a centre-front gap (thin tubes) through eyelets, tied in a bow at the top."""
     bm = bmesh.new()
+    _, dark = ribbon.layers(bm)
+
+    def rod(c, d, r0, r1, sides):
+        geo = bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=r0, radius2=r1, depth=d.length)
+        q = d.to_track_quat("Z", "Y")
+        for v in geo["verts"]:
+            v.co = c + q @ v.co
+            v[dark] = 1.0
     pts = []
-    for i, z in enumerate(zs[2:-2:2]):
+    for i, z in enumerate(zs[2:-7:2]):                         # (up to where the bust starts to push it out)
         for x in (-0.0055, 0.0055):
             hit = fig.surface(Vector((x, -0.4, z)), Vector((0, 1, 0)))
             if hit:
                 pts.append((i, x, hit[0] + hit[1] * 0.0052))
+                rod(hit[0] + hit[1] * 0.0046, hit[1] * 0.0012, 0.0019, 0.0014, 10)
     by_row = {}
     for i, x, p in pts:
         by_row.setdefault(i, {})[x] = p
@@ -332,17 +426,23 @@ def lacing(fig, zs):
         for (x0, x1) in ((-0.0055, 0.0055), (0.0055, -0.0055)):
             if x0 in a and x1 in b:
                 p0, p1 = a[x0], b[x1]
-                d = p1 - p0
-                geo = bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.0007, radius2=0.0007, depth=d.length)
-                q = d.to_track_quat("Z", "Y")
-                for v in geo["verts"]:
-                    v.co = (p0 + p1) / 2 + q @ v.co
-    me = bpy.data.meshes.new("Corset lacing")
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Corset lacing", me)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
+                rod((p0 + p1) / 2, p1 - p0, 0.0007, 0.0007, 6)
+    top, below = (sum(by_row[r].values(), Vector()) / len(by_row[r]) for r in rows[-1:-3:-1])
+    up = (top - below).normalized()
+    out = Vector((1, 0, 0)).cross(up).normalized()
+    ribbon.bow(bm, top + out * 0.0015 + up * 0.001, Vector((1, 0, 0)), up, out, size=0.62, tails=0.75)
+    return ribbon.to_mesh(bm, "Corset lacing")
+
+
+def shade_layer(ob):
+    """Multiply the baked colour by the bow's own shade."""
+    me = ob.data
+    col, dark = me.color_attributes["Col"], me.attributes["shade"]
+    shade = [d.value for d in dark.data]
+    for loop in me.loops:
+        scale_corner(col, loop.index, shade[loop.vertex_index])
+    for name in ("part", "shade"):
+        me.attributes.remove(me.attributes[name])
 
 
 PLEAT_COLS = 8
@@ -490,7 +590,7 @@ def petticoat_lace(ob, seg, z_hem, scallop):
 # the capelet: navy, draped over the shoulders and sleeves from the collar base, open at the centre
 # front, a folded hem; silver embroidery painted along the hem and the front edges after the bake
 # ---------------------------------------------------------------------------------------------------
-CAPE_COLS = 168
+CAPE_COLS, CAPE_ROWS = 168, 30
 CAPE_OPEN = 0.20        # half-angle of the front opening (radians)
 
 
@@ -527,7 +627,7 @@ _FOLDS = _folds()
 
 
 def capelet(fig):
-    cols, rows = CAPE_COLS, 30
+    cols, rows = CAPE_COLS, CAPE_ROWS
     a0, a1 = CAPE_OPEN, 2 * math.pi - CAPE_OPEN
     colsets = []
     for k in range(cols):
@@ -556,43 +656,44 @@ def capelet(fig):
     return ring_mesh("Capelet", rings, closed=False)
 
 
-def clasp(fig):
-    """An ice-crystal crescent clasp at the throat, closing the capelet."""
-    # sits on the collar's lower edge: depth taken from the collar's face just above it (a ray at the edge
-    # itself can slip under the collar to the blouse behind and bury the clasp)
-    hit = fig.surface(Vector((0.003, -0.4, 0.803)), Vector((0, 1, 0)))
-    p, n = (Vector((0.0, hit[0].y, 0.797)), Vector((0, -1, 0))) if hit else (Vector((0, -0.06, 0.797)), Vector((0, -1, 0)))
-    bm = bmesh.new()
-    seg = 20
-    outer = [Vector((math.cos(a) * 0.011, math.sin(a) * 0.011)) for a in
-             (math.radians(60 + 240 * i / seg) for i in range(seg + 1))]
-    inner = [Vector((0.0045, 0)) + Vector((math.cos(b) * 0.0088, math.sin(b) * 0.0088)) for b in
-             (math.radians(75 + 210 * i / seg) for i in range(seg + 1))]
-    lat, up = Vector((1, 0, 0)), Vector((0, 0, 1))
-    layers = []
-    for depth in (0.0035, 0.0055):
-        lay = []
-        for po, pi_ in zip(outer, inner):
-            for q in (po, pi_):
-                lay.append(bm.verts.new(p + n * depth + lat * q.x + up * q.y))
-        layers.append(lay)
-    for L in layers:
-        for i in range(seg):
-            bm.faces.new((L[2 * i], L[2 * i + 2], L[2 * i + 3], L[2 * i + 1]))
-    for i in range(seg):
-        for a_, b_ in ((2 * i, 2 * i + 2), (2 * i + 3, 2 * i + 1)):
-            bm.faces.new((layers[0][a_], layers[0][b_], layers[1][b_], layers[1][a_]))
-    me = bpy.data.meshes.new("Cape clasp")
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Cape clasp", me)
-    bpy.context.scene.collection.objects.link(ob)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    return ob
+def clasp(fig, cape):
+    """R24: the capelet's fastening: a small cut-ice crescent with a sapphire at the throat (the ornament's
+    sister), and two fine chains running to a stud on each edge of the capelet. (It was a flat plate, half
+    of it buried in the collar.)"""
+    z = 0.7955
+    ys = [hit[0].y for x in (-0.010, -0.005, 0.0, 0.005, 0.010) for dz in (-0.010, 0.0, 0.010)
+          for hit in [fig.surface(Vector((x, -0.4, z + dz)), Vector((0, 1, 0)))] if hit]
+    lat, up, n = Vector((1, 0, 0)), Vector((0, 0.26, 1)).normalized(), Vector((0, -1, 0.26)).normalized()
+    j = jewel.Jewel(Vector((0.0, min(ys) - 0.0010, z)), lat, up, n)
+    R = 0.0112
+    on_arc = j.crescent(R, 0.0087, 0.0043, seg=20, turn=90, d0=0.0008, ridge=0.0030, full=0.0062)
+    j.rim(on_arc, R + 0.0002, 0.0008, 0.00062, 1, seg=26)
+    j.circle(0.0, 0.0010, 0.0040, 0.0020, 0.00075, 1, seg=16)
+    j.gem(0.0, 0.0010, 0.0037, 0.0020, 0.0026)
+    j.crystal(j.P(0, -R - 0.0030, 0.0010), -up, n, 0.0062, 0.0020, 3, tail=0.6)
+    grid = [cape.data.vertices[r * CAPE_COLS + k].co.copy() for r in range(CAPE_ROWS) for k in range(CAPE_COLS)]
+    for side, k in ((1, 5), (-1, CAPE_COLS - 6)):
+        r = min(range(CAPE_ROWS), key=lambda q: abs(grid[q * CAPE_COLS + k].z - (z - 0.004)))
+        at = grid[r * CAPE_COLS + k]
+        out = Vector((at.x, at.y + 0.022, 0)).normalized()
+        stud = jewel.Jewel(at + out * 0.0012, up.cross(out).normalized(), up, out)
+        stud.bm.free()
+        stud.bm, stud.part, stud.tone = j.bm, j.part, j.tone                    # draw into the same mesh
+        stud.circle(0, 0, 0.0022, 0.0004, 0.0007, 1, seg=12)
+        stud.gem(0, 0, 0.0020, 0.0004, 0.0016, sides=8)
+        for sag, start in ((0.0030, 200), (0.0075, 225)):    # one short chain, one hanging lower
+            a = on_arc(start - 90 if side < 0 else 90 - start, R, 0.0010)
+            b = at + out * 0.0022
+            pts = []
+            for i in range(11):
+                t = i / 10
+                p = a.lerp(b, t) - Vector((0, 0, 4 * sag * t * (1 - t)))
+                hit = fig.surface(Vector((p.x, -0.4, p.z)), Vector((0, 1, 0)))
+                if hit:
+                    p.y = min(p.y, hit[0].y - 0.0014)
+                pts.append(p)
+            j.tube(pts, 0.00055, 5, sides=5)
+    return j.to_mesh("Cape clasp")
 
 
 def piping(name, ring_pts, radius=0.0011, seg=6):
@@ -847,9 +948,10 @@ def build(objs, arm, kit):
     # the capelet drapes over blouse, collar and sleeves
     fig_cape = Figure({**objs, **out}, ("Blouse", "Collar", "Sleeve L", "Sleeve R"))
     out["Capelet"] = capelet(fig_cape)
-    out["Cape clasp"] = clasp(fig_cape)
+    out["Cape clasp"] = clasp(Figure({**objs, **out}, ("Blouse", "Collar", "Placket", "Capelet")), out["Capelet"])
+    for sl, *_ in sleeves.values():
+        round_sleeve_head(sl)
     out["Corset piping"] = piping("Corset piping", body_ring(fig, zs[-1] + 0.001, 96, 0.0044))
-    out["Corset piping low"] = piping("Corset piping low", body_ring(fig, zs[0] + 0.001, 96, 0.0044))
     occl = [objs["Head"], objs["Shoulders"], objs["Blouse"]] + list(out.values())
     paint = {
         "Corset": (NAVY, (0.55, 0.58, 0.72)), "Corset lacing": (SILVER, (0.7, 0.72, 0.82)),
@@ -857,18 +959,21 @@ def build(objs, arm, kit):
         "Collar": (SNOW, (0.70, 0.73, 0.86)), "Placket": (SNOW, (0.72, 0.75, 0.88)),
         "Buttons": (SILVER, (0.6, 0.63, 0.75)), "Sleeve L": (SNOW, (0.70, 0.73, 0.86)),
         "Sleeve R": (SNOW, (0.70, 0.73, 0.86)), "Capelet": (NAVY, (0.52, 0.55, 0.70)),
-        "Cape clasp": ("#8fd0f5", (0.6, 0.65, 0.8)), "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
-        "Corset piping low": (SILVER, (0.65, 0.68, 0.8)),
+        "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
     }
     for name, ob in out.items():
-        base, tint = paint[name]
-        bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
+        if name == "Cape clasp":
+            jewel.paint(ob, jewel.ON_WHITE, jewel.KEY)
+        else:
+            base, tint = paint[name]
+            bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
         unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
                "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
                "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",
-               "Corset piping": "Silver piping", "Corset piping low": "Silver piping"}.get(name, "Snow sleeve"), ob)
+               "Corset piping": "Silver piping"}.get(name, "Snow sleeve"), ob)
     shade_pleats(out["Skirt"], 0.62, 1.75, 27)
     shade_corset(out["Corset"])
+    shade_layer(out["Corset lacing"])
     petticoat_lace(out["Petticoat"], LACE_LOBES * PLEAT_COLS, 0.4265, 0.0055)
     # trims painted over the bake, face by face: the skirt's silver band and line, the sleeve cuffs
     paint_faces(out["Skirt"], 28 * PLEAT_COLS, NAVY, lambda row, k: SILVER if row in (25, 23) else None)

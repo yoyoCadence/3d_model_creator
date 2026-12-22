@@ -39,7 +39,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換配色＋松樹＋冰晶，`theme` 寫進 JSON） |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
-| 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`springs.py` 彈簧骨）→ 母檔；`game.py` → 遊戲版 | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
+| 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
 | 四種新風格（程序化） | `build_chibi.py`／`build_mecha.py`／`build_voxel.py`／`build_ink.py` | `--char pudding|cocoa`、`ironhawk|nightowl`、`cuberanger|witch`、`mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
@@ -58,7 +58,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/ou
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
 （`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js），只產生輸入、和玩家共用控制器；場景 `LEVELS`（`game.setLevel(id)`，天空／燈光／霧／雪花／冰面 `ice` 來自 level JSON 的 `theme`，`_look()`；冰面打滑 `Level.onIce` ＋ player.js `ICE`），波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
 形狀檢查：`render.html?...&debug=clay`（灰色標準材質，不看頂點色，凹凸一目了然）。
-物理檢查：彈簧骨**一定要在移動中量**：`tools/render/spring_probe.mjs probe.json`（遊戲比例＋世界位移，量擺角／截圖／輸出頂點）；角色進遊戲後跑 `tools/render/game_check.mjs <輸出夾> <id>…`（跑、轉、閃、跳、攻擊、技能，有錯回傳 1）。碰撞體名稱用 `col_soft…`／`cap_soft…` 就不會在靜止時推到布，可以做胖一點（布的鏈間距比手臂寬時必要）。
+物理檢查：彈簧骨**一定要在移動中量**：`tools/render/spring_probe.mjs probe.json`（遊戲比例＋世界位移，量擺角／截圖／輸出頂點）；角色進遊戲後跑 `tools/render/game_check.mjs <輸出夾> <id>…`（跑、轉、閃、跳、攻擊、技能，有錯回傳 1）。碰撞體名稱用 `col_soft…`／`cap_soft…` 就不會在靜止時推到布，可以做胖一點（布的鏈間距比手臂寬時必要）。名稱含 `_only<鏈名>`（可疊加，如 `cap_softArmL_onlycapelet_onlylock_40`）就只對那些鏈有效。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge, ult})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；
 `__game.newRun()` 開局、`reset()` 回選角狀態）。玩家設定（鏡頭靈敏度／反轉／自動跟隨／震動、音量、自動降解析度）在 game.html 的 `prefs`（`ember.prefs`）。
 按鍵（`Input`，main.js）：WASD、滑鼠轉視角（pointer lock，artifact iframe 允許）、左鍵攻擊、右鍵／Shift 閃避（按住 Shift 衝刺）、空白跳、Q 爆發；J／K／L 給只用鍵盤的人。轉向參數 `TURN`（player.js）。玩家的重擊（蓄力 `windup`→`charged`、空中 `plunge`、閃避後 `dash`）在 `HEAVY`（player.js）與 `HEAVY_HIT`（main.js），AI 不會用。E 技能（12 種，每角色一個）在 `site/js/game/skills.js`（`SKILLS`；共用工具 `skillArea`／`later`／`zone` 等在 main.js）。精英對手（`ELITE`／`ELITE_TRAITS`，main.js；波次的 `elites`）也用同一套技能。音效 `site/js/game/sfx.js` 全部 WebAudio 合成；選角卡片圖 `python3 tools/render/make_cards.py` → `site/img/cards/`。

@@ -181,13 +181,19 @@ export const VIEWS = {
 // each chain ends in a spring_..._end bone; type picks the preset. Sphere colliders are bones named
 // col_<bone>_<radius in mm>, capsules are cap_<name>_<radius in mm> with a cap_<name>_end child; cloth tails
 // are pushed out of them (legs through skirts, back through capes); a name starting with soft marks a
-// collider that never pushes a joint past its rest distance.
+// collider that never pushes a joint past its rest distance; _only<type><id>_ in the name marks
+// one that is there for those chains alone (cap_waist_onlybraid_74: her skirt, as the braid feels it).
 // ---------------------------------------------------------------------------------------------
 // wind: how far the character's own travel may trail a bone behind its rest direction (tangent of the
 // angle at a full run, per bone, whatever the bone's length; see SpringBones._carry)
 const SPRING_PRESETS = {
   // limit: the most one bone may bend off its rest direction (degrees): past that hair folds back on itself
   hair: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30, limit: 48 },
+  // a thick plait: heavier than loose hair, swings as a rope and does not curl up
+  braid: { stiffness: 3.4, drag: 0.40, gravity: 0.9, hit: 0.015, wind: 0.24, limit: 32 },
+  // face-framing locks lying on a shoulder: hold = the limit also stands against the colliders, so a raised arm
+  // lifts them a little and never throws them over
+  lock: { stiffness: 2.4, drag: 0.32, gravity: 0.5, hit: 0.015, wind: 0.30, limit: 20, hold: true },
   cloth: { stiffness: 1.0, drag: 0.22, gravity: 1.1, hit: 0.02, wind: 0.60, limit: 65 },
   skirt: { stiffness: 3.6, drag: 0.4, gravity: 0.4, hit: 0.03, wind: 0.20, limit: 45 },
   // thick, stiff felt (voxel witch): settles ~14 deg off vertical where `cloth` would sag to ~7 deg and lose the A-line flare
@@ -230,6 +236,7 @@ export class SpringBones {
         }));
       }
     }
+    for (const c of this.colliders) c.only = [...c.bone.name.matchAll(/_only([A-Za-z0-9]+)/g)].map((m) => `spring_${m[1]}`);
     this.acc = 0;
     this.needsReset = true;
     this.seen = new THREE.Matrix4();   // the root's placement at the last simulated step
@@ -307,16 +314,23 @@ export class SpringBones {
         .addScaledVector(dir, preset.stiffness * dt * len);
       next.y -= preset.gravity * dt * len;
       next.sub(head);
-      const bend = next.angleTo(dir), most = THREE.MathUtils.degToRad(preset.limit);
-      if (bend > most) next.copy(dir).applyAxisAngle(tail.crossVectors(dir, next).normalize(), most);
+      const most = THREE.MathUtils.degToRad(preset.limit);
+      const clamp = () => {
+        if (next.angleTo(dir) <= most) return;
+        tail.crossVectors(dir, next).normalize();   // the axis first: once next is a copy of dir there is none,
+        next.copy(dir).applyAxisAngle(tail, most);  // and the bone jumped back to rest and whipped the chain
+      };
+      clamp();
       next.setLength(len).add(head);
       for (const c of this.colliders) {
+        if (c.only.length && !c.only.some((n) => bone.name.startsWith(n))) continue;
         if (c.end) seg.set(c.p, c.q).closestPointToPoint(next, true, near);
         else near.copy(c.p);
         const d = next.clone().sub(near);
         const r = (c.soft ? Math.min(c.r + preset.hit, j.clear.get(c)) : c.r + preset.hit) * c.k;
         if (d.lengthSq() < r * r) next.copy(near).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
       }
+      if (preset.hold) { next.sub(head); clamp(); next.setLength(len).add(head); }
       j.prev.copy(j.cur);
       j.cur.copy(next);
       const to = next.clone().sub(head).applyQuaternion(frame.clone().invert()).normalize();
