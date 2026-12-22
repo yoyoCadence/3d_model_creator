@@ -1,0 +1,4 @@
+{"scale":1,"script":[{"reset":true},{"play":"Run"},{"step":0.3},
+{"shot":"run1","yaw":60,"y":0.66,"h":0.2},{"step":0.18},{"shot":"run2","yaw":60,"y":0.66,"h":0.2},{"shot":"run2b","yaw":205,"y":0.66,"h":0.2},
+{"reset":true},{"play":"Wave"},{"step":0.8},{"shot":"wave_f","yaw":0,"y":0.74,"h":0.2},{"shot":"wave_b","yaw":180,"y":0.74,"h":0.2},
+{"reset":true},{"play":"Jump"},{"step":0.5},{"shot":"jump","yaw":30,"y":0.74,"h":0.2}]}

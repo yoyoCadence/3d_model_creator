@@ -123,6 +123,36 @@ class Glb:
                 t[k] = self.add(np.ascontiguousarray(v[use]), 34962, k == 'POSITION')
         p['indices'] = self.add(F.astype('<u4').ravel(), 34963)
 
+    def drop(self, name):
+        """take a mesh out, with its node and the materials that only it used; then pack()"""
+        d = self.d
+        m = next(i for i, x in enumerate(d['meshes']) if x['name'] == name)
+        n = next(i for i, x in enumerate(d['nodes']) if x.get('mesh') == m)
+        assert not d['nodes'][n].get('children'), name + ' has nodes below it'
+        del d['meshes'][m], d['nodes'][n]
+        less = lambda i, k: i - (i > k)
+        for x in d['nodes']:
+            if 'mesh' in x:
+                x['mesh'] = less(x['mesh'], m)
+            if 'children' in x:
+                x['children'] = [less(i, n) for i in x['children'] if i != n]
+                if not x['children']:
+                    del x['children']
+        for x in d['scenes']:
+            x['nodes'] = [less(i, n) for i in x['nodes'] if i != n]
+        for x in d.get('skins', []):
+            x['joints'] = [less(i, n) for i in x['joints']]
+            if 'skeleton' in x:
+                x['skeleton'] = less(x['skeleton'], n)
+        for x in d.get('animations', []):
+            for c in x['channels']:
+                c['target']['node'] = less(c['target']['node'], n)
+        prims = [p for x in d['meshes'] for p in x['primitives'] if 'material' in p]
+        keep = sorted({p['material'] for p in prims})
+        d['materials'] = [d['materials'][i] for i in keep]
+        for p in prims:
+            p['material'] = keep.index(p['material'])
+
     def image(self, name):
         """bytes of the base colour picture of a mesh"""
         d = self.d
