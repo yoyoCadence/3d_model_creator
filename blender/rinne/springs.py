@@ -1,9 +1,10 @@
-"""R16: secondary motion for 霜月璃音 - spring-bone chains for the braid, the back hair, the side locks
-and the pleated skirt, with colliders, in the naming viewer.js SpringBones reads:
+"""R16/R18: secondary motion for 霜月璃音 - spring-bone chains for the braid, the back hair, the side locks,
+the pleated skirt and the capelet, with colliders, in the naming viewer.js SpringBones reads:
 
-  spring_<preset><Name>_<i> ... spring_<preset><Name>_end   (preset: hair / skirt / cape / cloth)
+  spring_<preset><Name>_<i> ... spring_<preset><Name>_end   (preset: hair / skirt / capelet)
   col_<name>_<radius mm>                                    sphere collider
   cap_<name>_<radius mm> + cap_<name>_end                   capsule collider
+  (<name> starting with soft: never pushes a joint past its distance at rest)
 
 Chains are placed on the parts themselves (the median of each part's vertices in a narrow azimuth
 wedge at each height), the parts are re-skinned to them the way build_character.spring_weights does
@@ -78,8 +79,9 @@ def chain_param(p, pts):
     return best
 
 
-def reskin(ob, chains, blend=0.5):
-    """Move the part's weight onto the chains below their roots (its own weights stay above)."""
+def reskin(ob, chains, blend=0.5, weigh=None, share=1.0):
+    """Move the part's weight onto the chains below their roots (its own weights stay above).
+    weigh(vertex index) -> [(share, s, chain)] replaces the nearest-two-chains rule."""
     me = ob.data
     names = [c["name"] for c in chains]
     groups = {g.name: g for g in ob.vertex_groups}
@@ -93,8 +95,15 @@ def reskin(ob, chains, blend=0.5):
     moved = 0
     for v in me.vertices:
         p = mw @ v.co
-        cand = sorted(((*chain_param(p, c["pts"]), c) for c in chains), key=lambda x: x[0])[:2]
-        if len(cand) == 2:
+        if weigh:
+            shares = weigh(v.index)
+            cand, cw = [(0.0, s, c) for _, s, c in shares], [w for w, _, _ in shares]
+        else:
+            cand = sorted(((*chain_param(p, c["pts"]), c) for c in chains), key=lambda x: x[0])[:2]
+            cw = None
+        if cw:
+            pass
+        elif len(cand) == 2:
             w1, w2 = (cand[1][0] + 1e-6) ** 2, (cand[0][0] + 1e-6) ** 2
             cw = [w1 / (w1 + w2), w2 / (w1 + w2)]
         else:
@@ -105,7 +114,7 @@ def reskin(ob, chains, blend=0.5):
             nb = len(c["pts"]) - 1
             if s <= 0:
                 continue
-            f = smooth(s / blend)                               # eases in below the root
+            f = smooth(s / blend) * share                       # eases in below the root
             hat = {}
             for k in range(nb):
                 hat[k] = 1.0 if (k == nb - 1 and s > nb - 0.5) else max(0.0, 1 - abs(s - (k + 0.5)))
@@ -127,6 +136,74 @@ def reskin(ob, chains, blend=0.5):
             groups[n].add([v.index], w, "REPLACE")
         moved += 1
     return moved
+
+
+CAPE_COLS, CAPE_ROWS = 168, 30          # outfit.capelet()'s grid (rings from the collar down, then the folded hem)
+# where a chain hangs from: the front lies on the bust (chest), the sides on the arms
+_HALF = ((18, "chest"), (36, "chest"), (52, "shoulder"), (66, "upper_arm"), (82, "upper_arm"), (98, "upper_arm"),
+         (114, "upper_arm"), (130, "upper_arm"), (147, "shoulder"), (165, "chest"))
+CAPE_CHAINS = _HALF + ((180, "chest"),) + tuple((360 - a, p) for a, p in reversed(_HALF))
+CAPE_SHARE = 0.7                         # the rest stays on the capelet's own (animated) weights
+
+
+def capelet_chains(ob, root=0.34, bones=2):
+    """Chains down the capelet's own grid columns, from a third of the way down the drape to the hem.
+    Returns (chains, weigh) - weights run linearly between neighbouring chains and never across the opening."""
+    mw = ob.matrix_world
+    grid = [[mw @ ob.data.vertices[r * CAPE_COLS + k].co for k in range(CAPE_COLS)] for r in range(CAPE_ROWS)]
+    along = []                                               # arc length down each column, 0..1
+    for k in range(CAPE_COLS):
+        acc = [0.0]
+        for r in range(1, CAPE_ROWS):
+            acc.append(acc[-1] + (grid[r][k] - grid[r - 1][k]).length)
+        along.append([a / acc[-1] for a in acc])
+    azs = [azimuth(grid[-1][k]) for k in range(CAPE_COLS)]
+
+    def at(k, f):
+        r = next((r for r in range(1, CAPE_ROWS) if along[k][r] >= f), CAPE_ROWS - 1)
+        a, b = along[k][r - 1], along[k][r]
+        return grid[r - 1][k].lerp(grid[r][k], (f - a) / max(1e-9, b - a))
+
+    chains = []
+    for i, (az, parent) in enumerate(CAPE_CHAINS):
+        k = min(range(CAPE_COLS), key=lambda k: abs(azs[k] - az))
+        side = "" if parent == "chest" else (".L" if az < 180 else ".R")
+        chains.append(dict(name=f"capelet{chr(65 + i)}", pts=[at(k, root + (1 - root) * j / bones) for j in range(bones + 1)],
+                           parent=parent + side, parts=["Capelet"], col=k))
+
+    def weigh(i):
+        r, k = min(i // CAPE_COLS, CAPE_ROWS - 1), i % CAPE_COLS
+        s = (along[k][r] - root) / (1 - root) * bones
+        for a, b in zip(chains, chains[1:]):
+            if a["col"] <= k <= b["col"]:
+                t = (k - a["col"]) / (b["col"] - a["col"])
+                return [(1 - t, s, a), (t, s, b)]
+        return [(1.0, s, chains[0] if k < chains[0]["col"] else chains[-1])]
+    return chains, weigh
+
+
+def free_front(ob):
+    """The capelet's front lies on the bust: take the arms' pull off it (an arm swinging back dragged it
+    through the chest), fading back in toward the shoulders."""
+    groups = {g.index: g for g in ob.vertex_groups}
+    chest = ob.vertex_groups["chest"]
+    for v in ob.data.vertices:
+        az = azimuth(ob.matrix_world @ v.co)
+        keep = smooth((min(az, 360 - az) - 34) / 46)
+        if keep >= 1:
+            continue
+        w = {groups[g.group].name: g.weight for g in v.groups}
+        moved = 0.0
+        for n, x in w.items():
+            if n.startswith(("upper_arm", "shoulder")):
+                groups[ob.vertex_groups[n].index].add([v.index], x * keep, "REPLACE")
+                moved += x * (1 - keep)
+        chest.add([v.index], w.get("chest", 0.0) + moved, "REPLACE")
+
+
+def segment_gap(p, a, b):
+    ab = b - a
+    return (p - (a + ab * max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared)))).length
 
 
 def add_chain(eb, name, pts, parent):
@@ -202,6 +279,10 @@ def build(objs, arm, hair_mod):
         pts = chain_points([objs["Skirt"]], az, 0.600, 3, width=6.0)
         if pts:
             chains.append(dict(name=f"skirt{k}", pts=pts, parent="hips", parts=["Skirt", "Petticoat"]))
+    # the capelet: twenty-one short chains round the drape, open at the front
+    free_front(objs["Capelet"])
+    cape, cape_weigh = capelet_chains(objs["Capelet"])
+    chains += cape
     # colliders, measured on the dress form so the hair and skirt rest clear of them
     form = objs["Blouse"]
     bpy.context.view_layer.objects.active = arm
@@ -217,17 +298,27 @@ def build(objs, arm, hair_mod):
         d = body_depth(form, z, back)                       # body axis -> back surface
         r = max(0.03, d - 0.012)
         add_sphere(eb, name, Vector((0.001, -0.01 + d - r - 0.004, z)), r, parent)
-    for side in (1, -1):                                    # the bust (keeps the braid on it)
-        x = 0.046 * side
+    for side in (1, -1):                                    # the bust (keeps the braid and the capelet on it)
+        x = 0.044 * side
         d = body_depth(form, 0.722, Vector((0, -1, 0)), x=x)
-        r = 0.045
-        add_sphere(eb, f"bust{'L' if side > 0 else 'R'}", Vector((x, -0.01 - d + r + 0.006, 0.722)), r, "chest")
-    add_sphere(eb, "hips", Vector((0.001, 0.004, 0.560)), 0.060, "hips")
+        r = 0.052
+        add_sphere(eb, f"softBust{'L' if side > 0 else 'R'}", Vector((x, -0.01 - d + r + 0.004, 0.722)), r, "chest")
+    add_sphere(eb, "softHips", Vector((0.001, 0.004, 0.560)), 0.060, "hips")
     for s in ("L", "R"):                                    # thighs push the skirt as she strides
         th = eb[f"thigh.{s}"]
         a = th.head.copy()
         b = th.head.lerp(th.tail, 0.55)
-        add_capsule(eb, f"thigh{s}", a, b, 0.040, f"thigh.{s}")
+        add_capsule(eb, f"softThigh{s}", a, b, 0.036, f"thigh.{s}")
+    # soft colliders (never push past the rest distance), fatter than what they stand for: a sleeve is
+    # narrower than the gap between two chains and would slip through between them
+    for s, sx in (("L", 1), ("R", -1)):
+        ua = eb[f"upper_arm.{s}"]
+        a = ua.head.lerp(ua.tail, 0.25) + Vector((-0.006 * sx, -0.0016, -0.0034))   # the sleeve's own axis
+        add_capsule(eb, f"softArm{s}", a, ua.tail.copy(), 0.040, f"upper_arm.{s}")
+    half = body_depth(form, 0.722, Vector((1, 0, 0)))       # rib cage under the arms
+    r = 0.050
+    print(f"RINNE rib cage half width {half:.4f}, back {body_depth(form, 0.722, back):.4f}")
+    add_capsule(eb, "softRibs", Vector((half + 0.002 - r, -0.018, 0.722)), Vector((-half - 0.002 + r, -0.018, 0.722)), r, "chest")
     bpy.ops.object.mode_set(mode="OBJECT")
     for b in arm.data.bones:
         if b.name.startswith(("col_", "cap_")) or (b.name.startswith("spring_") and b.name.endswith("_end")):
@@ -235,7 +326,8 @@ def build(objs, arm, hair_mod):
     moved = {}
     for name in sorted({p for c in chains for p in c["parts"]}):
         if name in objs:
-            moved[name] = reskin(objs[name], [c for c in chains if name in c["parts"]])
+            moved[name] = reskin(objs[name], [c for c in chains if name in c["parts"]],
+                                 **(dict(weigh=cape_weigh, share=CAPE_SHARE) if name == "Capelet" else {}))
     print("RINNE springs:", len(chains), "chains,", sum(len(c["pts"]) - 1 for c in chains), "bones;",
           "re-skinned", moved)
     return chains
