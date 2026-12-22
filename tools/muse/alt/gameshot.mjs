@@ -3,7 +3,7 @@
 // tree: a checkout with site/ and tools/render/shoot.mjs, e.g. this one, or a copy that has another model in assets/game
 // shots.json: [{ shot, hold: { sec, x, y, jump, attack, skill, dodge, sprint }, yaw, h, y }, ...] in order; hold drives the
 // player before the picture; yaw = degrees from its front, h = half the height of the picture and y = its middle, both as
-// shares of the body's height. Also as { script: [...] },
+// shares of the body's height; at (A60) = a bone, e.g. "handR", for the middle instead. Also as { script: [...] },
 // the form that refboard.py reads. Ends with exit code 1 on a page error.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -43,6 +43,7 @@ for (const s of shots.script || shots) {
     for (let i = 0; i < Math.round(sec * 60); i++) g.step(1 / 60, { x, y, sprint, ...(i ? {} : press) });
     const p = g.player, H = p.a.height, cam = g.camera, a = p.a.root.rotation.y + (s.yaw || 0) * Math.PI / 180;
     const mid = p.a.root.position.clone(); mid.y += H * (s.y ?? 0.5);
+    if (s.at) { p.a.root.updateMatrixWorld(true); p.a.root.traverse((o) => { if (o.name.replace('.', '') === s.at) o.getWorldPosition(mid); }); }
     const far = H * (s.h || 0.55) / Math.tan(cam.fov * Math.PI / 360);
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     cam.position.set(mid.x + Math.sin(a) * far, mid.y + (s.up || 0) * far, mid.z + Math.cos(a) * far);

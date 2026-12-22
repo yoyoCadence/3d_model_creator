@@ -1606,3 +1606,30 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A58="$WORK/game_moves_a58" A59="$WORK/game_moves_a59"
 fi
+
+# 58. A60: both hands from the three views as one distance field each (handshape.py); for the game version the right hand
+#     closed round a new flintlock (handshape.py --right grip, gamebuild.py --gun).
+$PY $HERE/handshape.py "$REF" "$WORK/Kurumi-A59-Bows.glb" "$WORK/Kurumi-A60-Hands.glb"
+a32 A60-Hands
+turned A60-Hands
+for m in A59-Bows A60-Hands; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/hand_${m%%-*}" "$SB" $HERE/spring_hands.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A60-Hands.glb" "$WORK/turn_A60-Hands" "$SB" $HERE/spring_turn.json
+eval34 "$WORK/eval_a60.json" A59="$WORK/turned_A59-Bows" A60="$WORK/turned_A60-Hands" --camera
+$PY $HERE/skincheck.py A60="$WORK/turn_A60-Hands" --max 50 --box 0,0,640,500
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A60-Hands.jpg" $HERE/spring_hands.json "手" \
+  "參考圖正面、側面、背面的同一個位置；A59＝v30 的手（轉錯約 90°），A60＝照三視圖重做" \
+  "L0=front,L90=side,L180=back,R0=front" A59="$WORK/hand_A59" A60="$WORK/hand_A60"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/handshape.py "$REF" "$WORK/Kurumi-A59-Bows.glb" "$WORK/a60_grip.glb" --right grip
+  $PY $HERE/gamebuild.py "$WORK/a60_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a60_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a60_full.glb" "$WORK/a60"        # game.glb = Kurumi-A60-Game.glb
+  T=$WORK/a60/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a60_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 59 60; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_hand_a$k" $HERE/game_hand.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A60-Grip.jpg" grid "遊戲裡的手與燧發槍" \
+    "A59＝張開的手，槍柄從手背穿出來；A60＝握住槍的手與重做的槍" \
+    "idle=站立,idle_f=站立 前,idle_b=站立 背,run=跑步,fire=開槍 右側,fire_l=開槍 左側" A59="$WORK/game_hand_a59" A60="$WORK/game_hand_a60"
+fi
