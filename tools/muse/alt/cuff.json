@@ -1,0 +1,35 @@
+{
+ "comment": "turnaround.png pixels [column, row] of the character's left arm; the right arm is its mirror image (as in sleeve.json, which also gives the frame). tube: distance t along the arm axis from the red band, lowest and highest u (across, outwards positive), side columns; the sleeve from t0 (inside the A36 tube) to its end in the wrist band. ruffles: rings from the wrist band to the hem; front = [angle from the outer side, column, row] in the front view (the same behind), side = [centre column, half width]; waves, pleat (px at the hem), hem_wave (px), folds = number and depth (px) of the folds around the wrist band, clear = distance kept from the hand (px), inside = sRGB of the side that is drawn in shadow. cords: the lacing in the side view, [column, row, lift off the sleeve in px]; width and thick are half axes in px (bars: their own width). wrist: from the hand up into the cuff. mask: cords (red pixels in the side boxes and beyond line u in the front and the back view) and the cuff itself, kept out of the body bake.",
+ "tube": {"t0": 36, "ramp": 4, "reach": 60,
+  "t": [36, 44, 48, 56, 62, 68, 74, 80, 86, 92, 98, 102, 106, 110, 114, 118, 122],
+  "u0": [-21.2, -23.5, -25, -27.8, -29.4, -31, -32.2, -33.2, -33.8, -33.3, -30.5, -27, -23.6, -22.6, -22.4, -21, -19],
+  "u1": [10.0, 8.2, 7.7, 8, 8.8, 9.6, 9.8, 9.4, 9.8, 9.8, 8.6, 7.8, 7.4, 7, 6.6, 5.6, 4],
+  "side0": [929, 929, 929, 928.6, 928, 927.3, 926.6, 926, 925.4, 925.2, 926, 928, 930.8, 932.3, 932.8, 934, 936],
+  "side1": [961.2, 961.5, 961.8, 963, 964, 965, 966, 967, 968, 968.3, 967.3, 965, 962.6, 961.2, 960.7, 959.5, 957.5]},
+ "ruffles": {
+  "band": {"kind": "cloth", "waves": 0, "pleat": 0, "hem_wave": 0, "folds": [3, 0.7], "rings": [
+   {"front": [[0, 498.5, 314], [90, 486, 320], [180, 472, 325.5]], "side": [946.5, 15.2]},
+   {"front": [[0, 501.8, 318], [90, 488, 324.5], [180, 473, 330.5]], "side": [946.6, 16]},
+   {"front": [[0, 504.5, 322.5], [90, 490, 329], [180, 475, 335.5]], "side": [946.7, 15.2]}]},
+  "dark": {"kind": "cloth", "clear": 3.5, "waves": 8, "pleat": 2.6, "hem_wave": 1.8, "rings": [
+   {"front": [[0, 503.5, 321.5], [90, 489.5, 328], [180, 475.5, 334.5]], "side": [946.7, 14.5]},
+   {"front": [[0, 516, 326], [90, 496, 339.5], [180, 473.7, 348]], "side": [947.2, 24.5]},
+   {"front": [[0, 527.5, 337], [45, 521, 344.5], [90, 503, 351.5], [135, 482.5, 360], [180, 472.5, 361]], "side": [948.5, 31.5]}]},
+  "red": {"kind": "red", "clear": 2, "waves": 9, "pleat": 2, "hem_wave": 1.5, "inside": [0.15, 0.11, 0.12], "rings": [
+   {"front": [[0, 502, 323.5], [90, 489.5, 330], [180, 477, 335.5]], "side": [946.7, 13]},
+   {"front": [[0, 514.5, 332.5], [90, 495, 343], [180, 476, 350]], "side": [947.2, 21]},
+   {"front": [[0, 525, 347.5], [45, 518.5, 353.5], [90, 502.5, 359], [135, 486.5, 366], [180, 476, 366.5]], "side": [948, 29.5]}]}},
+ "cords": {"width": 2.1, "thick": 1.0, "lines": [
+  [[951.8, 252, 1], [949, 256, 2.4], [947.2, 258.5, 2.6], [944.3, 261, 2.4], [941.7, 266, 1]],
+  [[941.3, 251.3, 1], [943, 253, 1], [948, 257.5, 1], [951.7, 262, 1], [954.6, 267.3, 1]],
+  [[954.7, 271.6, 1], [951.5, 276, 2.4], [948.8, 279, 3], [945, 282, 2.4], [941, 286, 1], [940.4, 290.4, 1]],
+  [[941.8, 271.8, 1], [946.5, 276, 1], [952.8, 282, 1], [956.5, 287, 1], [957.4, 291.8, 1]],
+  [[941.8, 326.6, 3.4], [946, 326.6, 3.8], [951, 327.6, 3.8], [956.4, 327, 3.4]],
+  [[955.6, 296.8, 1], [953.8, 300, 1.6], [950, 304, 2.8], [945.8, 308, 2.8], [942.6, 312.5, 1.6], [940.6, 317, 1], [941.2, 320, 2], [942, 327.5, 3.4]],
+  [[941.6, 297, 1], [945.5, 300, 1], [949.8, 304.5, 1], [953.5, 310, 1], [956.6, 315, 1], [957.7, 320, 2], [956.6, 327.5, 3.4]]],
+  "bars": {"width": 2.7, "lines": [[[944, 291.4, 0.8], [949, 291.3, 1.2], [954.2, 291.4, 0.8]]]}},
+ "wrist": {"up": 20, "shrink": 1.0},
+ "mask": {"red_side": [[936, 246, 963, 331]], "red_a": 24, "red_front_u": -6,
+  "front": [[498, 322], [513, 323], [531, 330], [529, 340], [515, 351], [503, 352], [499, 362], [488, 368], [473, 368], [470, 362], [472, 348], [474, 335]],
+  "side": [[931, 328], [914, 350], [916, 363], [932, 372], [968, 373], [983, 360], [982, 350], [964, 328]]}
+}
