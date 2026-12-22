@@ -32,7 +32,7 @@ CREASE = "#c98f8e"
 BROW = "#7c87ad"
 
 LIT, SHADE, DEEP = "#ffe2d6", "#f2c0b9", "#d9999d"     # porcelain, rose shadow, the shadow under the jaw
-BLUSH, LIP, LID = "#f79f9f", "#e58f92", "#da98a8"
+BLUSH, LIP, LID, SLIT = "#f79f9f", "#e58f92", "#da98a8", "#a04b55"
 
 
 def smooth(t):
@@ -373,6 +373,9 @@ def own_expression(objs):
                 kb.value = REST[kb.name]
 
 
+MOUTH = {}                       # z of the line at the centre, its rise and half width (set by level_mouth)
+
+
 def level_mouth(head, xc, half=0.0080, rise=0.0011):
     """The mouth made level and symmetric: the line through its coloured faces (slit and lips) is measured
     corner to corner, and the whole mouth moved onto z = rise * u^2, `half` wide each side of the centre.
@@ -405,6 +408,7 @@ def level_mouth(head, xc, half=0.0080, rise=0.0011):
             for i, m in move.items():
                 data[i].co += m
     me.update()
+    MOUTH.update(z=a, rise=rise, half=half)
 
 
 # ---- skin -----------------------------------------------------------------------------------------------
@@ -510,6 +514,17 @@ class Skin:
         img = mix(img, "#ffffff", 0.75 * G(-0.0006, 0.8622, 0.0010, 0.0013))
         # the lower lip's roundness: a soft shade below it, a light on it
         img = mix(img, SHADE, 0.24 * G(0, 0.8447, 0.0034, 0.0009))
+        # the mouth (R26: painted; the modelled slit and lip had the mesh's steps along every edge)
+        q = Xa / MOUTH["half"]
+        m = np.clip(1 - q * q, 0, 1)
+        line = MOUTH["z"] + MOUTH["rise"] * q * q
+        ends = S((1.02 - np.abs(q)) / 0.05)
+        cov = lambda lo, hi, a, b: S((Z - lo) / a + 0.5) * S((hi - Z) / b + 0.5) * ends
+        img = mix(img, LIP, 0.30 * cov(line, line + 0.0011 * m ** 0.7 * (1 - 0.22 * np.exp(-(q / 0.13) ** 2)), 0.0002, 0.0007))
+        img = mix(img, LIP, 0.78 * cov(line - 0.0022 * m ** 0.85, line, 0.0006, 0.0002))
+        img = mix(img, "#fff4f0", 0.60 * G(-0.0009, MOUTH["z"] - 0.00115, 0.0014, 0.00032))
+        half = 0.00005 + 0.00013 * m ** 0.6
+        img = mix(img, SLIT, 0.95 * cov(line - half, line + half, 0.00016, 0.00016))
         # cast shadow of the fringe and the side locks: one clear tone
         img = mix(img, SHADE, 0.90 * cast)
         img = mix(img, DEEP, 0.18 * cast * turned)
@@ -550,7 +565,8 @@ class Skin:
         for _ in range(14):
             under = {i: 0.4 * k + 0.6 * sum(under[j] for j in ring[i]) / max(1, len(ring[i])) for i, k in under.items()}
         deep = lin(srgb(DEEP))
-        lips = 0
+        inside = {v.index for v in me.vertices if abs(v.co.x - X0) < 0.0105 and abs(v.co.z - MOUTH["z"]) < 0.0045 and v.co.y < -0.050
+                  and self.tree.ray_cast(v.co + Vector((0, -0.0003, 0)), Vector((0, -1, 0)), 0.04)[0] is not None}
         for poly in me.polygons:
             away = all(i in hidden for i in poly.vertices)
             for li in poly.loop_indices:
@@ -560,17 +576,9 @@ class Skin:
                     col[li].color = (*scalp, 1.0)
                     continue
                 uv[li].uv = self.uv(v.co)
-                old = col[li].color[:3]
-                near = max(0.0, 1 - abs(v.co.x - X0) / 0.0094) > 0 and abs(v.co.z - 0.8495) < 0.0032 and v.co.y < -0.062
-                if near and min(old) < 0.60:                         # the slit and the lip (modelled, coloured in the base)
-                    lum = max(old)
-                    if lum < 0.45:                                   # the slit: a warm dark line
-                        c = lin(srgb("#9a4a53"))
-                    else:
-                        c = lin(srgb(LIP))
+                if v.index in inside:                                # behind the lips
                     skin = self.at(v.co)
-                    col[li].color = (*(min(1.0, a / max(0.05, b)) for a, b in zip(c, skin)), 1.0)
-                    lips += 1
+                    col[li].color = (*(min(1.0, a / max(0.05, b)) for a, b in zip(lin(srgb(SLIT)), skin)), 1.0)
                     continue
                 skin = self.at(v.co)                                 # shaded TO the shadow colour, not by it: the
                 c = tuple(min(1.0, s / a) for s, a in zip(mixc(skin, deep, under[v.index]), skin))   # map may be in shade already
@@ -579,7 +587,7 @@ class Skin:
                 col[li].color = (*c, 1.0)
         m = me.materials[0].copy()
         me.materials[0] = flat_material(m, "Rinne porcelain", self.image)
-        print("RINNE skin: map", self.W, "x", self.H, "lip corners", lips)
+        print("RINNE skin: map", self.W, "x", self.H, "vertices behind the lips", len(inside))
 
     def dress_lids(self, lids):
         me = lids.data

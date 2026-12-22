@@ -902,8 +902,13 @@ Artifact 發布狀態（2026-12-02）：
     - 新檔 `blender/rinne/face.py`：依曲線重建眼睛／睫毛／眼皮／眉毛（`rebuild_eyes()`）、對稱表情鍵與靜止表情（`own_expression()`）、嘴擺正（`level_mouth()`）、手繪皮膚貼圖（`Skin`）；`build_rinne.py` 移除對應的舊步驟
     - 說明與對照圖見 `art/original/rinne/README.md` 的 R25
 
+70. [x] 段落 100：**璃音 R26：小瑕疵收尾**（使用者：「修璃音剩下的小瑕疵」）
+    - 耳後髒斑、肩前白點、嘴唇鋸齒、施法手腕（60 → 35 度）四項都修好
+    - 新檔 `blender/rinne/collar.py`：斗篷上緣改從脖子鋪下肩膀，加白色翻領與深藍滾邊；辮子改用 `hair.Body.lay()` 貼著衣服垂放
+    - 說明與對照圖見 `art/original/rinne/README.md` 的 R26
+
 待辦（下一步建議）：
-- 原創女角璃音：耳後頭髮的藍色髒斑、施法時手腕彎 60 度、肩前小白點，見 art/original/rinne/README.md 的 R25
+- 原創女角璃音：跑步時肩後頭髮與斗篷交界的小齒狀缺口，見 art/original/rinne/README.md 的 R26
 - 墨白跑步時腳穿出袍子後擺（加粗腿部碰撞體或加長後擺）
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
