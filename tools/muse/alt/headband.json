@@ -1,0 +1,26 @@
+{
+ "comment": "A50: the headdress, fold by fold. Columns and rows count from the edge of the picture. centre: row of the middle; front: middle of the headdress in the front view at a depth (column of a true side view); the head is drawn a little turned there. at: its middle in the model. lines: [degrees from the top, distance from the middle in px, depth], both sides alike. folds: the free edge of a ruffle where it turns, from her right to her left: [degrees at which that fold starts at the root, column and row in the front view, depth]. The depth of a point of the drawn side view (column c, x px beside the middle) is (c - 54 - x sin 20) / cos 20; for the front ruffle it is the mean of the near and the far side.",
+ "centre": 68, "front": [[885, 349.6], [970, 343.7]], "at": 349,
+ "lines": {
+  "front root": [[0, 40.5, 912.5], [14, 39.8, 913], [27, 40.6, 914], [45, 43.5, 915.5], [57, 45.5, 918], [66, 46.8, 921], [77, 48.6, 926], [86, 50.4, 931], [96, 52.2, 938]],
+  "lace": [[0, 39.8, 909], [25, 40.4, 910], [45, 43.8, 911], [57, 45.2, 913], [66, 46.2, 916], [77, 48.2, 922], [86, 50.4, 930], [96, 52.4, 938]],
+  "band front": [[0, 43, 914], [20, 43.5, 917], [40, 46, 921.5], [55, 47.8, 925], [68, 49.7, 928.5], [80, 51.3, 932.5], [96, 52.5, 938]],
+  "band rear": [[0, 50.2, 932], [21, 50.4, 935], [36, 50, 939], [52, 50.6, 941.5], [69, 52.3, 942], [85, 53.3, 941], [96, 52.6, 938.5]],
+  "rear foot": [[0, 43, 944], [40, 43, 942.5], [60, 43.5, 944.5], [75, 46, 947], [85, 48, 946], [96, 50, 941.5]],
+  "inside": [[0, 33, 922], [45, 36, 924], [66, 39, 929], [86, 43, 938], [96, 46, 942]]
+ },
+ "scalp": 0.08, "shadow": 0.22, "middle": 0.68, "contrast": 1.3,
+ "front ruffle": {
+  "turn": 105, "lean": 1.0, "deep": [1.1, 1.3], "even": 0.5, "swell": 2.2, "gather": 0.7,
+  "folds": [[-96, 293.4, 72, 937], [-91, 298, 72.6, 914], [-85, 299, 60.4, 909], [-76.5, 303.4, 60.8, 905.5], [-66, 310.3, 46.7, 900], [-52, 318.7, 50, 899],
+   [-29, 329.9, 36.3, 891], [-15, 339.6, 42.3, 894.5], [-2, 347.4, 30.8, 889.5], [14, 355.9, 43, 894.5], [29, 367.1, 37.8, 891], [52, 379, 52.8, 899],
+   [66, 387.1, 49.5, 900], [76.5, 391.2, 65, 905.5], [85, 396.5, 63.5, 909], [91, 396.5, 75, 914], [96, 398.4, 72, 937]]
+ },
+ "rear ruffle": {
+  "turn": 98, "lean": 1.35, "deep": [1.0, 1.4], "even": 0.5, "swell": 0.6, "gather": 0.6,
+  "folds": [[-96, 293.4, 72, 938.5], [-89, 289, 67.6, 955.5], [-81, 286.2, 56.4, 952.0], [-72, 288.4, 51, 960.5], [-60, 290.5, 38, 951.5], [-44, 301.5, 28.9, 959], [-28, 315, 14.5, 948.0],
+   [-15.5, 330.3, 13.9, 956], [-2, 343.7, 5.8, 947.0], [12, 357.8, 13.3, 956], [24, 368.5, 10.6, 948.0], [38, 382.1, 23.9, 958.5], [48, 388.5, 24, 950.5], [57, 393.4, 33.9, 960],
+   [65, 398, 36, 951.5], [74, 397, 45, 960.5], [82, 401, 51, 952.0], [89, 402.5, 66, 956], [96, 398.4, 72, 938.5]]
+ },
+ "laces": {"every": 35, "half": 14}
+}

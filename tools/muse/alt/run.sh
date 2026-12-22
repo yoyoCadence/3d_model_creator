@@ -1339,3 +1339,21 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Sides.jpg" grid "頭部兩側�
   A48="$WORK/sides_A48-Face" A49="$WORK/sides_A49-Sides"
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Reference.jpg" zoom "和參考圖側面比較（頭轉 20°）" "左＝參考圖；A48、A49＝右側，左右反轉" \
   mprofile 100,0,424,330 A48="$WORK/turned_A48-Face" A49="$WORK/turned_A49-Sides"
+
+# 48. A50: the headdress of step 41 again (headband.py; headband.json): the edges of both ruffles as curves through the drawn
+#     folds, cloth hanging over between them, a black lace, the laced band; the picture is painted instead of projected.
+$PY $HERE/headband.py "$REF" "$WORK/Kurumi-A49-Sides.glb" "$WORK/Kurumi-A50-Headdress.glb"
+a32 A50-Headdress
+turned A50-Headdress
+eval34 "$WORK/eval_a50.json" A38="$WORK/mirror_A38-Cuffs" A49="$WORK/turned_A49-Sides" A50="$WORK/turned_A50-Headdress" --camera \
+  --box hat:full=130,0,294,80 --box hat:profilebody=120,0,300,80 --box hat:mprofile=120,0,300,80 --box hat:rear=130,0,294,80
+for m in A49-Sides A50-Headdress; do
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/headband_$m" "$SB" $HERE/spring_headband.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A50-Headdress.glb" "$WORK/turn_A50-Headdress" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/skincheck.py A50="$WORK/turn_A50-Headdress" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A50-Headdress.jpg" grid "頭飾" "A49＝平面長條貼參考圖；A50＝逐褶描線的布料，貼圖重畫" \
+  "front=正面,side=左側（轉頭）,q45=左前 45°,q315=右前 45°,q135=左後 45°,back=背面,top=斜上方" \
+  A49="$WORK/headband_A49-Sides" A50="$WORK/headband_A50-Headdress"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A50-Reference.jpg" $HERE/spring_headband.json "頭飾和參考圖比較" \
+  "同一個取景範圍" front=front,side=side,mside=side:flip,back=back A50="$WORK/headband_A50-Headdress"
