@@ -862,9 +862,14 @@ Artifact 發布狀態（2026-12-02）：
     - `blender/rinne/game.py`：對手版的脖子與領子不減面（以前裡層會戳出來）
     - 對照 `art/original/rinne/r19/Rinne-r19-BackHair.jpg`；遊戲版、對手版、卡片已更新，`game_check.mjs` 與 glTF 驗證通過
     - 下一步候選：前髮／鬢髮也換成逐綹貼圖（目前與後髮的細節有落差）、耳後露出的後頸、布料（斗篷／裙子）的皺褶與質感
+64. [x] 段落 94：**璃音 R20：瀏海重畫、前髮髮絲、後頸**
+    - `blender/rinne/hair.py`：`BANG_CLUMPS` 改為 11 束不等寬尖束；`front` 貼圖給瀏海／鬢髮／辮子；`clear_nape()` 在 `build_neck` 之後把埋進脖子的髮幕推出
+    - `blender/rinne/game.py`：對手版的髮絲貼圖縮半
+    - 對照 `art/original/rinne/r20/Rinne-r20-FrontHair.jpg`；遊戲版、對手版、卡片已更新，`game_check.mjs`、glTF 驗證通過
+    - 下一步候選：布料（斗篷／裙子／襯衫）的皺褶與質感、髮飾正面角度、鬢髮頂端接合
 
 待辦（下一步建議）：
-- 原創女角璃音：前髮與鬢髮的髮絲細節、耳後露出的後頸、布料質感，見 art/original/rinne/README.md
+- 原創女角璃音：布料皺褶與質感、髮飾角度、鬢髮頂端接合，見 art/original/rinne/README.md
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
