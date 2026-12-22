@@ -828,8 +828,8 @@
         },
         "qinglian": {
           "glb": "assets/models/ink/qinglian.glb",
-          "seconds": 43.8,
-          "triangles": 54800,
+          "seconds": 46.9,
+          "triangles": 60328,
           "texture": "2048 BaseColor/ORM（平塗）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Dance + Blink",
           "renders": {
@@ -842,9 +842,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/qinglian_lod1.glb",
-              "triangles": 14988,
+              "triangles": 14916,
               "texture": 1024,
-              "bytes": 1979692,
+              "bytes": 2336096,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -856,9 +856,9 @@
             },
             {
               "glb": "assets/models/ink/qinglian_lod2.glb",
-              "triangles": 6019,
+              "triangles": 5897,
               "texture": 512,
-              "bytes": 1284412,
+              "bytes": 1574172,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
