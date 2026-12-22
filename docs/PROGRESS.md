@@ -850,9 +850,15 @@ Artifact 發布狀態（2026-12-02）：
     - 結果（跑步 5.2 m/s 的 p95）：裙子 98°→24°（璃音）、88°→18°（蒼空）、96°→11°（布丁）、79°→25°（萊拉）；急停、轉彎仍會甩，停下 2 秒內回到原位
     - 工具：`tools/render/spring_probe.mjs`（以遊戲比例與速度移動、量各鏈擺角、可輸出變形後頂點）、`tools/render/game_check.mjs <輸出夾> <id>…`（真實遊戲裡跑／轉／閃／跳／攻擊／技能＋截圖）
     - 對照：`docs/img/springs-moving.jpg`
+62. [x] 段落 92：**璃音 R18：斗篷物理**（使用者指定）
+    - `blender/rinne/springs.py`：21 條 `spring_capelet*` 鏈；前片改跟胸（以前跟著上臂，跑步時胸部戳破斗篷）
+    - `site/js/viewer.js`：soft 碰撞體（名稱 `soft` 開頭，不會推過靜止距離）、每節角度上限 `limit`、新預設 `capelet`；碰撞間距 `hit` 也隨模型縮放
+    - 斗篷陷進身體：跑步 6.0% → 0.5%、跳躍 8.0% → 2.5%；數字與未解決的小地方見 `art/original/rinne/README.md` R18
+    - 14 位角色全部跑過 `game_check.mjs`；其他有物理的角色用 `spring_probe.mjs` 回歸過
+    - 對照 `art/original/rinne/r18/Rinne-r18-Capelet.jpg`；遊戲版、對手版、卡片已更新。下一步候選：後髮髮絲層次、辮子近肩處的皺折
 
 待辦（下一步建議）：
-- 原創女角璃音：斗篷彈簧骨、後髮髮絲層次，見 art/original/rinne/README.md
+- 原創女角璃音：後髮髮絲層次、辮子近肩處的皺折，見 art/original/rinne/README.md
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）

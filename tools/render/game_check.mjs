@@ -1,5 +1,5 @@
 // Headless check of a character inside the real game (site/game.html): it loads, walks, runs, dodges and
-// jumps, its attack and E skill do damage, and page errors are reported.
+// jumps, its attack does damage, its E skill does damage or raises a shield, and page errors are reported.
 //   THREE_DIR=.../node_modules/three node tools/render/game_check.mjs <outdir> <id> [<id> ...]
 // Screenshots: <outdir>/<id>_{run,turn,fight}.png. Exit code 1 on a page error or a hit that never lands.
 import { spawn } from 'node:child_process';
@@ -54,10 +54,11 @@ for (const id of ids) {
       for (let i = 0; i < 100; i++) g.step(1 / 60, { ...still, [key]: i === 0 });
       return Math.round(before - g.enemies.reduce((s, x) => s + x.hp, 0));
     };
-    return { attack: press('attack'), skill: press('skill'), springs: p.a.springs.joints.length };
+    const attack = press('attack'), skill = press('skill');
+    return { attack, skill, shield: p.shield ? Math.round(p.shield.hp ?? 1) : 0, springs: p.a.springs.joints.length };
   });
   await shot('fight');
-  if (fight.error || !(fight.attack > 0) || !(fight.skill > 0)) bad++;
+  if (fight.error || !(fight.attack > 0) || !(fight.skill > 0 || fight.shield > 0)) bad++;
   console.log(id, JSON.stringify(fight));
 }
 await browser.close(); srv.kill();
