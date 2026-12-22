@@ -40,8 +40,18 @@ export async function loadGLTF(url, onProgress = null) {
 async function fetchGLTF(url, onProgress) {
   const loader = new GLTFLoader();
   if (!url.endsWith('.glb')) return loader.loadAsync(url);
-  return loader.parseAsync((await fetchGLB(url, onProgress)).buffer, '');
+  const bytes = await fetchGLB(url, onProgress);
+  // (packed models only: the JSON chunk at the front says so)
+  const json = new TextDecoder('latin1').decode(bytes.subarray(20, 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)));
+  if (json.includes('"EXT_meshopt_compression"')) loader.setMeshoptDecoder(await meshoptDecoder());
+  return loader.parseAsync(bytes.buffer, '');
 }
+
+// three's decoder is WebAssembly; where a page may not run that, the plain JavaScript one does the same, slower
+let decoder = null;
+const meshoptDecoder = () => (decoder ??= import('three/addons/libs/meshopt_decoder.module.js')
+  .then(({ MeshoptDecoder: D }) => { if (!D.supported) throw new Error('no WebAssembly'); return D.ready.then(() => D); })
+  .catch(() => import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder_reference.js').then((m) => m.MeshoptDecoder)));
 
 // Raw GLB bytes: the .glb itself, or its base64 copy where the host does not serve .glb (claude.ai artifacts).
 // onProgress(bytesReceived) reports the download as it streams in (loading screens).
@@ -211,7 +221,7 @@ const SPRING_PRESETS = {
   scarf: { stiffness: 0.5, drag: 0.30, gravity: 1.5, hit: 0.015, wind: 0.42, limit: 70 },
 };
 const STEP = 1 / 60;
-const TMP = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+const TMP = Array.from({ length: 10 }, () => new THREE.Vector3()), TMPQ = Array.from({ length: 4 }, () => new THREE.Quaternion());
 
 export class SpringBones {
   constructor(root) {
@@ -275,7 +285,16 @@ export class SpringBones {
       }
     }
     for (const c of this.colliders) c.only = [...c.bone.name.matchAll(/_only([A-Za-z0-9]+)/g)].map((m) => `spring_${m[1]}`);
+    // what each joint can touch, and how near it may come (model units): settled once, asked every step
+    const of = new Map(this.joints.map((j) => [j.bone, j]));
+    for (const j of this.joints) {
+      j.up = of.get(j.bone.parent) || null;          // (traversal order: parents come first)
+      j.wq = new THREE.Quaternion();
+      j.hits = this.colliders.filter((c) => !j.around?.has(c) && (!c.only.length || c.only.some((n) => j.bone.name.startsWith(n))))
+        .map((c) => ({ c, r: c.soft ? Math.min(c.r + j.preset.hit, j.clear.get(c)) : c.r + j.preset.hit }));
+    }
     this.acc = 0;
+    this.late = 0;
     this.needsReset = true;
     this.seen = new THREE.Matrix4();   // where the body stood and faced at the last simulated step
     this.hips = root.getObjectByName('hips') || null;
@@ -298,9 +317,15 @@ export class SpringBones {
 
   get active() { return this.joints.length > 0; }
 
+  // world matrices of what the body hangs on (the game moves a group round it) and of the body
+  _settle() {
+    this.root.parent?.updateWorldMatrix(true, false);
+    this.root.updateMatrixWorld(true);
+  }
+
   // snap every tail to the current (animated) rest pose - after loading, scaling or teleporting
   reset() {
-    this.root.updateMatrixWorld(true);
+    this._settle();
     for (const j of this.joints) {
       j.bone.quaternion.copy(j.rest);
       j.q.copy(j.rest);
@@ -334,17 +359,20 @@ export class SpringBones {
     this.seen.copy(now);
   }
 
-  update(dt) {
+  // rest: this call is not worth a simulated step (a body off the screen, a second slice of a slow frame): the cloth
+  // keeps the shape it has, and what the body travels meanwhile is made up for at the next step
+  update(dt, rest = false) {
     if (!this.joints.length) return;
     if (this.needsReset) this.reset();
-    this.acc = Math.min(this.acc + dt, STEP * 4);
-    if (this.acc < STEP) {  // keep the last simulated pose (the mixer may have overwritten it)
+    if (rest) this.late += dt; else this.acc = Math.min(this.acc + dt, STEP * 4);
+    if (rest || this.acc < STEP) {  // keep the last simulated pose (the mixer may have overwritten it)
       for (const j of this.joints) j.bone.quaternion.copy(j.q);
       return;
     }
-    this.root.updateMatrixWorld(true);
+    this._settle();
     const n = Math.floor(this.acc / STEP + 1e-6);
-    this._carry(n * STEP);
+    this._carry(n * STEP + this.late);
+    this.late = 0;
     for (let k = 0; k < n; k++) this._step(STEP);
     this.acc = Math.max(0, this.acc - n * STEP);
   }
@@ -376,8 +404,9 @@ export class SpringBones {
   _wrap() {
     const root = new THREE.Vector3(), d = new THREE.Vector3(), pq = new THREE.Quaternion();
     for (const chain of this.wraps) {
-      chain[0].bone.getWorldPosition(root);
-      const away = chain[0].away.copy(chain[0].out).applyQuaternion(chain[0].anchor.getWorldQuaternion(pq));
+      root.copy(chain[0].bone.position).applyMatrix4(chain[0].bone.parent.matrixWorld);
+      chain[0].anchor.matrixWorld.decompose(TMP[0], pq, TMP[1]);
+      const away = chain[0].away.copy(chain[0].out).applyQuaternion(pq);
       for (const j of chain) { j.away.copy(away); j.was.copy(j.cur); }
       let touched = -1;                              // the lowest joint a limb pushes
       for (let k = 0; k < 8; k++) {
@@ -402,26 +431,31 @@ export class SpringBones {
     }
   }
 
+  // One step for every joint, roots first. The body's world matrices are up to date (update() saw to it); each joint
+  // writes its own, so nothing here walks up or down the skeleton: with 140 joints that was most of the time.
   _step(dt) {
-    const head = new THREE.Vector3(), tail = new THREE.Vector3(), dir = new THREE.Vector3();
-    const pq = new THREE.Quaternion(), frame = new THREE.Quaternion(), turn = new THREE.Quaternion();
-    this.root.updateMatrixWorld(true);
+    const [, , , head, tail, dir, next, d, near] = TMP, frame = TMPQ[0], turn = TMPQ[1];
     // radii and clearances are in model units: a model built 1 m tall and shown at 1.66 has them 1.66 times as big
-    for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); c.k = c.bone.getWorldScale(tail).x; }
+    for (const c of this.colliders) {
+      c.p.setFromMatrixPosition(c.bone.matrixWorld);
+      c.k = tail.setFromMatrixColumn(c.bone.matrixWorld, 0).length();
+      if (c.end) { c.q.setFromMatrixPosition(c.end.matrixWorld); c.dx = c.q.x - c.p.x; c.dy = c.q.y - c.p.y; c.dz = c.q.z - c.p.z; c.dd = c.dx * c.dx + c.dy * c.dy + c.dz * c.dz; }
+    }
     if (this.wraps.length) this._wrap();
-    const seg = new THREE.Line3(), near = new THREE.Vector3();
     const spun = this.hips && Math.abs(this.spin) > 2.5 ? Math.min(0.55 * this.spin * this.spin, 22) : 0;
-    const axis = spun ? this.hips.getWorldPosition(new THREE.Vector3()) : null;
+    const axis = spun ? new THREE.Vector3().setFromMatrixPosition(this.hips.matrixWorld) : null;
+    let held = null;                                 // the last body bone a chain was found on, its turn in TMPQ[2]
     for (const j of this.joints) {
-      const { bone, preset } = j;
-      bone.quaternion.copy(j.rest);
-      bone.updateMatrixWorld(true);
-      bone.getWorldPosition(head);
-      const len = j.len = j.child.getWorldPosition(tail).distanceTo(head);
-      bone.parent.getWorldQuaternion(pq);
-      frame.copy(pq).multiply(j.rest);
+      const { bone, preset } = j, over = bone.parent.matrixWorld;
+      bone.matrix.compose(bone.position, j.rest, bone.scale);
+      bone.matrixWorld.multiplyMatrices(over, bone.matrix);
+      head.setFromMatrixPosition(bone.matrixWorld);
+      const len = j.len = tail.copy(j.child.position).applyMatrix4(bone.matrixWorld).distanceTo(head);
+      if (j.up) frame.copy(j.up.wq);
+      else { if (held !== bone.parent) over.decompose(d, TMPQ[2], near); held = bone.parent; frame.copy(TMPQ[2]); }
+      frame.multiply(j.rest);
       dir.copy(j.axis).applyQuaternion(frame);  // where the bone points without physics
-      const next = j.cur.clone()
+      next.copy(j.cur)
         .addScaledVector(tail.subVectors(j.cur, j.prev), 1 - preset.drag)
         .addScaledVector(dir, j.lifted ? 0 : preset.stiffness * dt * len);   // (cloth lying on a leg is held there)
       if (!j.lifted) next.y -= preset.gravity * dt * len;
@@ -431,21 +465,17 @@ export class SpringBones {
       }
       next.sub(head);
       const most = THREE.MathUtils.degToRad(j.lifted ? 120 : preset.limit);   // (a robe lifted by a leg bends as far as it must)
-      const clamp = () => {
-        if (next.angleTo(dir) <= most) return;
-        tail.crossVectors(dir, next).normalize();   // the axis first: once next is a copy of dir there is none,
-        next.copy(dir).applyAxisAngle(tail, most);  // and the bone jumped back to rest and whipped the chain
-      };
-      clamp();
+      this._bend(next, dir, most);
       next.setLength(len).add(head);
-      for (const c of this.colliders) {
-        if (c.only.length && !c.only.some((n) => bone.name.startsWith(n))) continue;
-        if (j.around?.has(c)) continue;
-        if (c.end) seg.set(c.p, c.q).closestPointToPoint(next, true, near);
-        else near.copy(c.p);
-        const d = next.clone().sub(near);
-        const r = (c.soft ? Math.min(c.r + preset.hit, j.clear.get(c)) : c.r + preset.hit) * c.k;
-        if (d.lengthSq() < r * r) next.copy(near).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
+      for (const { c, r: r0 } of j.hits) {
+        let nx = c.p.x, ny = c.p.y, nz = c.p.z;      // the nearest point of the collider
+        if (c.end && c.dd > 0) {
+          const t = Math.min(1, Math.max(0, ((next.x - nx) * c.dx + (next.y - ny) * c.dy + (next.z - nz) * c.dz) / c.dd));
+          nx += c.dx * t; ny += c.dy * t; nz += c.dz * t;
+        }
+        const r = r0 * c.k;
+        d.set(next.x - nx, next.y - ny, next.z - nz);
+        if (d.lengthSq() < r * r) next.set(nx, ny, nz).addScaledVector(d.normalize(), r).sub(head).setLength(len).add(head);
       }
       if (j.around?.size) {                          // (twice: keeping the bone's length pulls it back in a little)
         for (let k = 0; k < 2; k++) {
@@ -453,15 +483,23 @@ export class SpringBones {
           if (lift > 0) next.addScaledVector(j.away, lift).sub(head).setLength(len).add(head);
         }
       }
-      if (preset.hold) { next.sub(head); clamp(); next.setLength(len).add(head); }
+      if (preset.hold) { this._bend(next.sub(head), dir, most); next.setLength(len).add(head); }
       j.prev.copy(j.cur);
       j.cur.copy(next);
-      const to = next.clone().sub(head).applyQuaternion(frame.clone().invert()).normalize();
-      turn.setFromUnitVectors(j.axis, to);
+      turn.setFromUnitVectors(j.axis, next.sub(head).applyQuaternion(TMPQ[3].copy(frame).conjugate()).normalize());
       j.q.copy(j.rest).multiply(turn);
+      j.wq.copy(frame).multiply(turn);
       bone.quaternion.copy(j.q);
-      bone.updateMatrixWorld(true);
+      bone.matrix.compose(bone.position, j.q, bone.scale);
+      bone.matrixWorld.multiplyMatrices(over, bone.matrix);
     }
+  }
+
+  // v turned back towards dir until it is no more than `most` off it
+  _bend(v, dir, most) {
+    if (v.angleTo(dir) <= most) return;
+    const axis = TMP[9].crossVectors(dir, v).normalize();   // the axis first: once v is a copy of dir there is none,
+    v.copy(dir).applyAxisAngle(axis, most);                 // and the bone jumped back to rest and whipped the chain
   }
 }
 
@@ -482,7 +520,7 @@ export function makeFaceRig(root) {
   const pts = [], v = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     if (mask.getX(i) < 0.5) continue;
-    pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).clone());
+    pts.push(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone());  // (packed: only the bones scale the raw numbers)
     c.add(pts[pts.length - 1]);
   }
   c.divideScalar(pts.length);

@@ -137,6 +137,8 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   width: min(460px, 100%); justify-self: center; font: 500 14px var(--f-ui); color: var(--ash); }
 .prefs output { font: 600 13px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; }
 .prefs input[type="range"] { width: 100%; accent-color: var(--ember); margin: 0; }
+.prefs .diff { justify-content: start; margin: 0 -7ch 0 0; }
+.prefs .diff button { white-space: nowrap; }
 .prefs small { grid-column: 1 / -1; margin-top: -8px; font: 500 12px/1.5 var(--f-ui); color: var(--dust); }
 .switch { width: 46px; height: 26px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
   position: relative; cursor: pointer; padding: 0; justify-self: start; }
@@ -303,8 +305,8 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <span id="pFolL">鏡頭自動轉回背後</span><button class="switch" id="pFol" type="button" role="switch" aria-labelledby="pFolL"><i></i></button><span></span>
         <small>往前跑時鏡頭會慢慢轉到角色背後（用滑鼠轉視角時不會）；關掉就完全由你轉</small>
         <span id="pShkL">畫面震動</span><button class="switch" id="pShk" type="button" role="switch" aria-labelledby="pShkL"><i></i></button><span></span>
-        <span id="pResL">自動降低解析度</span><button class="switch" id="pRes" type="button" role="switch" aria-labelledby="pResL"><i></i></button><span></span>
-        <small>畫面卡頓時自動少畫一些像素，換取流暢度</small>
+        <span id="pResL">畫質</span><div class="diff" id="pRes" role="radiogroup" aria-labelledby="pResL"></div><span></span>
+        <small id="pResT"></small>
         <label for="pVol">音量</label><input type="range" id="pVol" min="0" max="100" step="5"><output id="pVolV" for="pVol"></output>
       </div>
       <div class="actions">
@@ -767,17 +769,23 @@ $('muteBtn').addEventListener('click', () => { sfx.unlock(); toggleMute(); });
 if (store.get('ember.mute') === '1') toggleMute();
 
 // ---- settings (remembered): look speed, inverted vertical look, camera drifting behind a runner, shake, volume ----
-const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, vol: 100, autoRes: true };
+const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, vol: 100, quality: 'auto' };
 let prefs = (() => { try { return { ...PREFS0, ...JSON.parse(store.get('ember.prefs') || '{}') }; } catch { return { ...PREFS0 }; } })();
+if (prefs.autoRes === false) prefs.quality = 'high';   // (an older save: "never lower the resolution")
+delete prefs.autoRes;
+const QUALITIES = { auto: ['自動', '畫面卡頓時自動降低陰影和解析度，換取流暢度'], high: ['最佳', '固定用最高解析度和細緻陰影，不管跑得順不順'],
+  low: ['省電', '解析度和陰影較低，主角改用輕量模型（下次載入角色時）；手機發燙或耗電快時用'] };
 function applyPrefs() {
   if (game.cam) Object.assign(game.cam, { sens: prefs.sens, invertY: prefs.invert, follow: prefs.follow, shakeScale: prefs.shake ? 1 : 0 });
-  if (game.autoRes !== prefs.autoRes) { game.autoRes = prefs.autoRes; game.resetRes(); }
+  if (game.quality !== prefs.quality) game.setQuality(prefs.quality);
+  for (const b of $('pRes').children) b.setAttribute('aria-checked', String(b.dataset.k === prefs.quality));
+  $('pResT').textContent = (QUALITIES[prefs.quality] || QUALITIES.auto)[1];
   sfx.setVolume(prefs.vol / 100);
   $('pSens').value = prefs.sens;
   $('pSensV').textContent = `×${prefs.sens.toFixed(1)}`;
   $('pVol').value = prefs.vol;
   $('pVolV').textContent = `${prefs.vol}%`;
-  for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake'], ['pRes', 'autoRes']]) $(id).setAttribute('aria-checked', String(prefs[k]));
+  for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) $(id).setAttribute('aria-checked', String(prefs[k]));
 }
 function setPref(k, v) {
   prefs = { ...prefs, [k]: v };
@@ -787,8 +795,15 @@ function setPref(k, v) {
 $('pSens').addEventListener('input', (e) => setPref('sens', +e.target.value));
 $('pVol').addEventListener('input', (e) => setPref('vol', +e.target.value));
 $('pVol').addEventListener('change', () => { sfx.unlock(); sfx.play('hit'); });  // hear the new level
-for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake'], ['pRes', 'autoRes']]) {
+for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) {
   $(id).addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref(k, !prefs[k]); });
+}
+for (const [k, [name]] of Object.entries(QUALITIES)) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
+  b.setAttribute('role', 'radio');
+  b.dataset.k = k;
+  b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref('quality', k); });
+  $('pRes').append(b);
 }
 $('pReset').addEventListener('click', () => { sfx.play('click'); prefs = { ...PREFS0 }; store.set('ember.prefs', JSON.stringify(prefs)); applyPrefs(); });
 function openPrefs() {

@@ -224,9 +224,10 @@ export class Actor {
     return new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
   }
 
-  update(dt, speed, lightDir, time) {
+  // still: nobody sees the cloth move this time (viewer.js, SpringBones.update)
+  update(dt, speed, lightDir, time, still = false) {
     this.anim.update(dt, speed, this.gait);
-    this.springs.update(dt);
+    this.springs.update(dt, still);
     if (this.faceRig) updateFaceRig(this.faceRig, lightDir);
     const ph = (time % 3.6) / 3.6;
     const blink = ph > 0.955 ? Math.sin(((ph - 0.955) / 0.045) * Math.PI) : 0;
