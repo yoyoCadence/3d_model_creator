@@ -5,7 +5,9 @@ Usage: python swingcheck.py name=model.glb=springcheck_dir ... [--report r.json]
 Reads the dumps of springcheck.cjs (spring_swing.json: "A39 skirt" and "A40 legs", from A51 on also its mesh with the tiers, as an extra mesh). Per moment:
 - hem: how far the hem has risen from the first dump, less what the waistband has: median, lowest and highest over 36
   directions (px of the turnaround, 1/801 of the height);
-- through: vertices of the legs (and of the shorts on them, A43) that lie outside the outermost tier at their own height and direction, and how far (px).
+- through: vertices of the legs (and of the shorts on them, A43) that lie outside the outermost tier at their own height and direction, and how far (px);
+- bows: share of the vertices of the waist bows that are more than 1.5 px under the tiers (some always are: roots, backs),
+  where the mesh of A52 was dumped, too.
 """
 import json
 import sys
@@ -57,11 +59,18 @@ for a in args:
             + np.clip(np.floor(X[:, 1] * 250).astype(int) + 100, 0, 999)
         rad = np.zeros(180000)
         np.maximum.at(rad, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))
+        under = None
+        if 'A52 bows' in dump or mesh == 'A51 skirt tiers':  # all tiers, by direction and height
+            K = np.reshape(dump['A52 bows'], (-1, 3)) if 'A52 bows' in dump else X[np.isin(g.pieces('A39 skirt'), range(1, 25))]
+            Q = np.einsum('wk,fkd->wfd', w, P[F]).reshape(-1, 3)
+            every = np.zeros(180000)
+            np.maximum.at(every, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))
+            under = float((every[cell(K)] - np.hypot(K[:, 0] - c[0], K[:, 2] - c[2]) > 1.5 / 801).mean())
         gap = np.hypot(L[:, 0] - c[0], L[:, 2] - c[2]) - rad[cell(L)]
         gap = np.where(rad[cell(L)] > 0, gap, 0) * 801
         bad = gap > 1
         report.setdefault(name, {})[key] = dict(hem_median=round(float(np.median(up)), 1), hem_max=round(float(up.max()), 1),
-                                                hem_min=round(float(up.min()), 1), through=int(bad.sum()), depth=round(float(gap.max()), 1))
-        print(f'{name:8s} {key:8s} hem {np.median(up):6.1f} px ({up.min():6.1f} .. {up.max():6.1f})   legs through: {bad.sum():5d} vertices, {gap.max():5.1f} px')
+                                                hem_min=round(float(up.min()), 1), through=int(bad.sum()), depth=round(float(gap.max()), 1), **({} if under is None else {'bows': round(under, 3)}))
+        print(f'{name:8s} {key:8s} hem {np.median(up):6.1f} px ({up.min():6.1f} .. {up.max():6.1f})   legs through: {bad.sum():5d} vertices, {gap.max():5.1f} px' + ('' if under is None else f'   bows under: {under:.1%}'))
 if out:
     json.dump(report, open(out, 'w'), indent=1)

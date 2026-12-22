@@ -64,6 +64,7 @@
 | `headpose.py`／`spring_turned.json` | A49：替模型加兩段定格動畫 `TurnL`、`TurnR`（頭轉 20°），側面照這個姿勢拍才能和參考圖比。只供評分，不放進成品 |
 | `headside.py`／`spring_sideboard.json`／`spring_headside.json` | A49：馬尾、蝴蝶結與緞帶、頭飾、後腦的深度，從轉了頭的側面圖換算回來。骨鏈一起移動。後者是頭部 8 個角度的檢查鏡頭 |
 | `chains.py` | `bangs.py`、`headside.py` 共用：給定垂下後的形狀，算出彈簧骨的靜止姿勢與綁定矩陣 |
+| `bows.py`／`bows.json`／`spring_bows.json` | A52：腰部的蝴蝶結。`net` 是控制點網 `[離中線 px, 列, 側面圖的欄]`，只寫她左邊，右邊自動鏡射；`trim` 是沿布邊的黑色皺褶（`way` 是布面座標的路徑）；`pleats` 是結附近的皺褶。`--atlas` 輸出貼圖並列出各片的尺寸 |
 | `skirtfolds.py`／`skirtfolds.json`／`spring_skirtfolds.json` | A51：裙子各層。`folds` 是下擺轉折點（角度、列），瓣與谷輪流；`regular` 是規則的荷葉邊。`out`、`in` 是凹凸的 px，`turn`、`lean`、`gather` 同 `headband.json`；`over` 是壓在外面的蝴蝶結。`dark`、`hidden` 調整明暗的對應。`--atlas` 輸出貼圖 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |

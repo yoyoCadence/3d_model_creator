@@ -1383,3 +1383,27 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A51-Swing.jpg" grid "走路、跑�
   A50="$WORK/swing_A50-Headdress" A51="$WORK/swing_A51-Skirt"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A51-Reference.jpg" $HERE/spring_skirtfolds.json "裙子和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A50="$WORK/skirt_A50-Headdress" A51="$WORK/skirt_A51-Skirt"
+
+# 50. A52: the waist bows as cloth (bows.py; bows.json): nets of points read from two views; loops that go round, tails that
+#     fold over, pleated trim, painted light and shade. They replace the cut-out pictures of A39; weights from those.
+$PY $HERE/bows.py "$REF" "$WORK/Kurumi-A51-Skirt.glb" "$WORK/Kurumi-A52-Bows.glb"
+a32 A52-Bows
+turned A52-Bows &
+for m in A51-Skirt A52-Bows; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/bow_$m" "$SB" $HERE/spring_bows.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A52-Bows.glb" "$WORK/swing_A52-Bows" "$SB" $HERE/spring_swing.json "A51 skirt tiers,A52 bows" &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A52-Bows.glb" "$WORK/turn_A52-Bows" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a52.json" A38="$WORK/mirror_A38-Cuffs" A51="$WORK/turned_A51-Skirt" A52="$WORK/turned_A52-Bows" --camera \
+  --box bows:full=140,222,284,312 --box bows:profilebody=140,222,284,312 --box bows:mprofile=140,222,284,312 --box bows:rear=140,222,284,312
+$PY $HERE/swingcheck.py A51="$WORK/Kurumi-A51-Skirt.glb=$WORK/swing_A51-Skirt" A52="$WORK/Kurumi-A52-Bows.glb=$WORK/swing_A52-Bows" \
+  --report "$WORK/swing_a52.json"
+$PY $HERE/skincheck.py A52="$WORK/turn_A52-Bows" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A52-Bows.jpg" grid "腰部的蝴蝶結" "A51＝剪下來的參考圖；A52＝控制網布片，圈有前後兩片，貼圖重畫" \
+  "q45=左前 45°,q315=右前 45°,low=前方斜下,q135=左後 45°,q225=右後 45°,bhigh=後方斜上" \
+  A51="$WORK/bow_A51-Skirt" A52="$WORK/bow_A52-Bows"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A52-Swing.jpg" grid "走路、跑步、跳躍時的蝴蝶結" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "walk_q=走路,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_b=急轉 背面,top_q=上升,fall_q=下降,crouch_q=蹲下緩衝" \
+  A51="$WORK/swing_A51-Skirt" A52="$WORK/swing_A52-Bows"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A52-Reference.jpg" $HERE/spring_bows.json "腰部的蝴蝶結和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A51="$WORK/bow_A51-Skirt" A52="$WORK/bow_A52-Bows"
