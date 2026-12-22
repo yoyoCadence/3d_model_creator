@@ -843,7 +843,7 @@ $PY $HERE/straps.py "$REF" "$WORK/Kurumi-A31-Rigid.glb" "$WORK/Kurumi-A32-Paint.
 $PY $HERE/straps.py "$REF" "${P}_c.glb" "$WORK/Kurumi-A32-OnBody.glb" --max-tuck 0
 a32() {  # a32 MODEL: renders for the scores and the boards
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/nohair_$1.glb" \
-    "A1 hair,A46 back hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A28 face locks,A30 bow"
+    "A1 hair,A46 back hair,A20 tail strands,A45 tails,Rounded scalp hair.001,Forelock 00,A47 front hair,A28 face locks,A30 bow"
   $PY $HERE/hidemesh.py "$WORK/Kurumi-$1.glb" "$WORK/notail_$1.glb" "A20 tail strands,A45 tails"
   local J=()  # four small browsers side by side
   node $HERE/springcheck.cjs "$WORK/Kurumi-$1.glb" "$WORK/mirror_$1" "$SB" $HERE/spring_mirror.json & J+=($!)
@@ -1268,3 +1268,26 @@ $PY $HERE/skincheck.py A46="$WORK/turn_A46-Back" --max 50 --box 0,0,640,500
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A46-Back.jpg" grid "後腦" "A45＝生成網格剩下的部分；A46＝一整片平順的曲面" \
   "b110=左後 20°,b145=左後 55°,b180=背面,b215=右後 55°,b250=右後 20°,up=後上方,low=後下方" \
   A45="$WORK/back_A45-Tails" A46="$WORK/back_A46-Back"
+# 45. A47: the hair in front and beside the face as traced clumps (bangs.py; bangs.json) in place of the strands of the v30
+#     head and the A28 locks. The head in the drawn side view is turned by about 20 degrees: the far lock seems to hang in
+#     front of the mouth. So the scores of the true side view get worse; headturn.py compares at other angles.
+$PY $HERE/bangs.py "$REF" "$WORK/Kurumi-A46-Back.glb" "$WORK/Kurumi-A47-Bangs.glb"
+a32 A47-Bangs
+eval34 "$WORK/eval_a47.json" A38="$WORK/mirror_A38-Cuffs" A46="$WORK/mirror_A46-Back" A47="$WORK/mirror_A47-Bangs" --camera \
+  --box hair:full=150,40,274,150
+for m in A46-Back A47-Bangs; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/headturn_$m" "$SB" $HERE/spring_headturn.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/bangs_$m" "$SB" $HERE/spring_bangs.json &
+done; wait
+$PY $HERE/headturn.py "$REF" A46="$WORK/headturn_A46-Back" A47="$WORK/headturn_A47-Bangs" --out "$WORK/a47_headturn.json" \
+  --board "$WORK/Kurumi-A47-SideAngle.jpg"
+$PY $HERE/bangs.py "$REF" "$WORK/Kurumi-A46-Back.glb" "$WORK/Kurumi-A47-Rigid.glb" --rigid
+for m in A47-Bangs A47-Rigid; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/dangle_$m" "$SB" $HERE/spring_dangle.json "A47 front hair" &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A47-Bangs.glb" "$WORK/turn_A47-Bangs" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A47-Bangs.glb" A47="$WORK/dangle_A47-Bangs" --ref "$WORK/dangle_A47-Rigid" --inside
+$PY $HERE/skincheck.py A47="$WORK/turn_A47-Bangs" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A47-Bangs.jpg" grid "前髮與臉旁的髮束" "A46＝v30 的前髮與 A28 的髮束；A47＝照參考圖描的髮束" \
+  "f0=正面,f45=左前 45°,f70=左前 70°（參考圖側面的角度）,f90=左側,f315=右前 45°,run=跑步,turn=轉身" \
+  A46="$WORK/bangs_A46-Back" A47="$WORK/bangs_A47-Bangs"
