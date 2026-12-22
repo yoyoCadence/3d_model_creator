@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
+import jewel
 import ribbon
 
 NAVY, NAVY_DARK, SILVER, SNOW, ICE = "#25335a", "#141d36", "#cfd7e6", "#f3f4f8", "#5aa8e6"
@@ -222,6 +223,32 @@ def tuck_under(objs, depth=0.010):
             axis = Vector((0.0, -0.022, v.co.z))
             v.co = v.co - (v.co - axis).normalized() * w
         objs[name].data.update()
+    # R24: inside the corset the blouse bends exactly as the corset does (its own weights leaned more on the
+    # chest: at the top of a jump, her back arched, the blouse came through the front of the corset)
+    cor, blo = objs["Corset"], objs["Blouse"]
+    kd = KDTree(len(cor.data.vertices))
+    for v in cor.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    top = max(v.co.z for v in cor.data.vertices)
+    names = {g.index: g.name for g in cor.vertex_groups}
+    held = {v.index: {names[g.group]: g.weight for g in v.groups if g.weight > 1e-4} for v in cor.data.vertices}
+    own = {g.index: g.name for g in blo.vertex_groups}
+    follow = 0
+    for v in blo.data.vertices:
+        share = smooth((top + 0.004 - v.co.z) / 0.010)
+        if share <= 0:
+            continue
+        near = kd.find_n(v.co, 4)
+        reach = sum(1 / (d + 1e-4) for _, _, d in near)
+        want = {own[g.group]: g.weight * (1 - share) for g in v.groups}
+        for _, i, d in near:
+            for n, w in held[i].items():
+                want[n] = want.get(n, 0) + w * share / (d + 1e-4) / reach
+        for n, w in want.items():
+            (blo.vertex_groups.get(n) or blo.vertex_groups.new(name=n)).add([v.index], w, "REPLACE")
+        follow += 1
+    moved["Blouse inside the corset"] = follow
     print("RINNE tucked under:", moved)
 
 
@@ -629,43 +656,44 @@ def capelet(fig):
     return ring_mesh("Capelet", rings, closed=False)
 
 
-def clasp(fig):
-    """An ice-crystal crescent clasp at the throat, closing the capelet."""
-    # sits on the collar's lower edge: depth taken from the collar's face just above it (a ray at the edge
-    # itself can slip under the collar to the blouse behind and bury the clasp)
-    hit = fig.surface(Vector((0.003, -0.4, 0.803)), Vector((0, 1, 0)))
-    p, n = (Vector((0.0, hit[0].y, 0.797)), Vector((0, -1, 0))) if hit else (Vector((0, -0.06, 0.797)), Vector((0, -1, 0)))
-    bm = bmesh.new()
-    seg = 20
-    outer = [Vector((math.cos(a) * 0.011, math.sin(a) * 0.011)) for a in
-             (math.radians(60 + 240 * i / seg) for i in range(seg + 1))]
-    inner = [Vector((0.0045, 0)) + Vector((math.cos(b) * 0.0088, math.sin(b) * 0.0088)) for b in
-             (math.radians(75 + 210 * i / seg) for i in range(seg + 1))]
-    lat, up = Vector((1, 0, 0)), Vector((0, 0, 1))
-    layers = []
-    for depth in (0.0035, 0.0055):
-        lay = []
-        for po, pi_ in zip(outer, inner):
-            for q in (po, pi_):
-                lay.append(bm.verts.new(p + n * depth + lat * q.x + up * q.y))
-        layers.append(lay)
-    for L in layers:
-        for i in range(seg):
-            bm.faces.new((L[2 * i], L[2 * i + 2], L[2 * i + 3], L[2 * i + 1]))
-    for i in range(seg):
-        for a_, b_ in ((2 * i, 2 * i + 2), (2 * i + 3, 2 * i + 1)):
-            bm.faces.new((layers[0][a_], layers[0][b_], layers[1][b_], layers[1][a_]))
-    me = bpy.data.meshes.new("Cape clasp")
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Cape clasp", me)
-    bpy.context.scene.collection.objects.link(ob)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    return ob
+def clasp(fig, cape):
+    """R24: the capelet's fastening: a small cut-ice crescent with a sapphire at the throat (the ornament's
+    sister), and two fine chains running to a stud on each edge of the capelet. (It was a flat plate, half
+    of it buried in the collar.)"""
+    z = 0.7955
+    ys = [hit[0].y for x in (-0.010, -0.005, 0.0, 0.005, 0.010) for dz in (-0.010, 0.0, 0.010)
+          for hit in [fig.surface(Vector((x, -0.4, z + dz)), Vector((0, 1, 0)))] if hit]
+    lat, up, n = Vector((1, 0, 0)), Vector((0, 0.26, 1)).normalized(), Vector((0, -1, 0.26)).normalized()
+    j = jewel.Jewel(Vector((0.0, min(ys) - 0.0010, z)), lat, up, n)
+    R = 0.0112
+    on_arc = j.crescent(R, 0.0087, 0.0043, seg=20, turn=90, d0=0.0008, ridge=0.0030, full=0.0062)
+    j.rim(on_arc, R + 0.0002, 0.0008, 0.00062, 1, seg=26)
+    j.circle(0.0, 0.0010, 0.0040, 0.0020, 0.00075, 1, seg=16)
+    j.gem(0.0, 0.0010, 0.0037, 0.0020, 0.0026)
+    j.crystal(j.P(0, -R - 0.0030, 0.0010), -up, n, 0.0062, 0.0020, 3, tail=0.6)
+    grid = [cape.data.vertices[r * CAPE_COLS + k].co.copy() for r in range(CAPE_ROWS) for k in range(CAPE_COLS)]
+    for side, k in ((1, 5), (-1, CAPE_COLS - 6)):
+        r = min(range(CAPE_ROWS), key=lambda q: abs(grid[q * CAPE_COLS + k].z - (z - 0.004)))
+        at = grid[r * CAPE_COLS + k]
+        out = Vector((at.x, at.y + 0.022, 0)).normalized()
+        stud = jewel.Jewel(at + out * 0.0012, up.cross(out).normalized(), up, out)
+        stud.bm.free()
+        stud.bm, stud.part, stud.tone = j.bm, j.part, j.tone                    # draw into the same mesh
+        stud.circle(0, 0, 0.0022, 0.0004, 0.0007, 1, seg=12)
+        stud.gem(0, 0, 0.0020, 0.0004, 0.0016, sides=8)
+        for sag, start in ((0.0030, 200), (0.0075, 225)):    # one short chain, one hanging lower
+            a = on_arc(start - 90 if side < 0 else 90 - start, R, 0.0010)
+            b = at + out * 0.0022
+            pts = []
+            for i in range(11):
+                t = i / 10
+                p = a.lerp(b, t) - Vector((0, 0, 4 * sag * t * (1 - t)))
+                hit = fig.surface(Vector((p.x, -0.4, p.z)), Vector((0, 1, 0)))
+                if hit:
+                    p.y = min(p.y, hit[0].y - 0.0014)
+                pts.append(p)
+            j.tube(pts, 0.00055, 5, sides=5)
+    return j.to_mesh("Cape clasp")
 
 
 def piping(name, ring_pts, radius=0.0011, seg=6):
@@ -920,7 +948,7 @@ def build(objs, arm, kit):
     # the capelet drapes over blouse, collar and sleeves
     fig_cape = Figure({**objs, **out}, ("Blouse", "Collar", "Sleeve L", "Sleeve R"))
     out["Capelet"] = capelet(fig_cape)
-    out["Cape clasp"] = clasp(fig_cape)
+    out["Cape clasp"] = clasp(Figure({**objs, **out}, ("Blouse", "Collar", "Placket", "Capelet")), out["Capelet"])
     for sl, *_ in sleeves.values():
         round_sleeve_head(sl)
     out["Corset piping"] = piping("Corset piping", body_ring(fig, zs[-1] + 0.001, 96, 0.0044))
@@ -931,11 +959,14 @@ def build(objs, arm, kit):
         "Collar": (SNOW, (0.70, 0.73, 0.86)), "Placket": (SNOW, (0.72, 0.75, 0.88)),
         "Buttons": (SILVER, (0.6, 0.63, 0.75)), "Sleeve L": (SNOW, (0.70, 0.73, 0.86)),
         "Sleeve R": (SNOW, (0.70, 0.73, 0.86)), "Capelet": (NAVY, (0.52, 0.55, 0.70)),
-        "Cape clasp": ("#8fd0f5", (0.6, 0.65, 0.8)), "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
+        "Corset piping": (SILVER, (0.65, 0.68, 0.8)),
     }
     for name, ob in out.items():
-        base, tint = paint[name]
-        bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
+        if name == "Cape clasp":
+            jewel.paint(ob, jewel.ON_WHITE, jewel.KEY)
+        else:
+            base, tint = paint[name]
+            bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
         unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
                "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
                "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",

@@ -26,6 +26,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import jewel
 import ribbon
 
 PAL = dict(high="#ffffff", light="#e5eaf4", mid="#b4bcd3", shadow="#7c85a7", deep="#4d5578")
@@ -790,80 +791,24 @@ def crescent(body, hair_objs):
     n = (n + Vector((0.10, -0.42, -0.05))).normalized()
     lat = n.cross(Vector((0, 0, 1))).normalized()
     up = lat.cross(n).normalized()
-    bm = bmesh.new()
-    part = bm.faces.layers.int.new("part")
-
-    def P(x, y, d):
-        return root + lat * x + up * y + n * d
-
-    def face(vs, p):
-        f = bm.faces.new(vs)
-        f[part] = p
-    seg = 22
-    R, r2, off = 0.0205, 0.0160, 0.0078
-    rows = []
-    for i in range(seg + 1):
-        a, b = math.radians(58 + 244 * i / seg), math.radians(75 + 210 * i / seg)
-        po = Vector((math.cos(a) * R, math.sin(a) * R))
-        pi_ = Vector((off + math.cos(b) * r2, math.sin(b) * r2))
-        mid = po.lerp(pi_, 0.42)
-        thick = min(1.0, (po - pi_).length / 0.0115)
-        rows.append([bm.verts.new(P(po.x, po.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, 0.0012 + 0.0052 * thick)),
-                     bm.verts.new(P(pi_.x, pi_.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, -0.0012))])
-    for i, (A, B) in enumerate(zip(rows, rows[1:])):
-        face((A[0], B[0], B[1], A[1]), 2)
-        face((A[1], B[1], B[2], A[2]), 3)
-        face((A[2], B[2], B[3], A[3]), 3)
-        face((A[3], B[3], B[0], A[0]), 2)
-
-    def tube(pts, rad, p, sides=5):
-        rings = []
-        for i, c in enumerate(pts):
-            t = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
-            s = t.cross(n if abs(t.dot(n)) < 0.9 else up).normalized()
-            q = s.cross(t)
-            rings.append([bm.verts.new(c + (s * math.cos(2 * math.pi * k / sides) + q * math.sin(2 * math.pi * k / sides)) * rad) for k in range(sides)])
-        for A, B in zip(rings, rings[1:]):
-            for k in range(sides):
-                face((A[k], A[(k + 1) % sides], B[(k + 1) % sides], B[k]), p)
-
-    def crystal(c, axis, side, length, width, p, tail=0.35):
-        """A six-sided crystal along axis: a long point one way, a short one the other."""
-        side = (side - axis * side.dot(axis)).normalized()
-        other = axis.cross(side)
-        belt = [bm.verts.new(c + (side * math.cos(math.pi * k / 3) + other * math.sin(math.pi * k / 3)) * width) for k in range(6)]
-        a, b = bm.verts.new(c + axis * length), bm.verts.new(c - axis * length * tail)
-        for k in range(6):
-            face((belt[k], belt[(k + 1) % 6], a), p if k % 2 else 2)
-            face((belt[(k + 1) % 6], belt[k], b), p if k % 2 else 2)
-    tube([P(math.cos(a) * (R + 0.0004), math.sin(a) * (R + 0.0004), 0.0012) for a in (math.radians(58 + 244 * i / 28) for i in range(29))], 0.0009, 1)
+    j = jewel.Jewel(root, lat, up, n)
+    R = 0.0205
+    on_arc = j.crescent(R, 0.0160, 0.0078)
+    j.rim(on_arc, R + 0.0004, 0.0012, 0.0009, 1)
     for ang, ln in ((142, 0.0130), (172, 0.0165), (204, 0.0125)):             # shards fanning out behind the arc
         d = lat * math.cos(math.radians(ang)) + up * math.sin(math.radians(ang))
-        crystal(root + d * 0.0185 - n * 0.0004, d, n, ln, 0.0026, 3, tail=0.5)
-    gem_at = Vector((-0.0008, 0.0))
-    tube([P(gem_at.x + math.cos(a) * 0.0056, gem_at.y + math.sin(a) * 0.0056, 0.0030) for a in (2 * math.pi * i / 18 for i in range(19))], 0.0010, 1)
-    for i in range(10):                                                       # the stone: a faceted cabochon
-        a0, a1 = 2 * math.pi * i / 10, 2 * math.pi * (i + 1) / 10
-        ring = [[bm.verts.new(P(gem_at.x + math.cos(a) * q, gem_at.y + math.sin(a) * q, d)) for a in (a0, a1)]
-                for q, d in ((0.0052, 0.0030), (0.0036, 0.0062))]
-        face((ring[0][0], ring[0][1], ring[1][1], ring[1][0]), 4)
-        face((ring[1][0], ring[1][1], bm.verts.new(P(gem_at.x, gem_at.y, 0.0068))), 3)
+        j.crystal(root + d * 0.0185 - n * 0.0004, d, n, ln, 0.0026, 3, tail=0.5)
+    j.circle(-0.0008, 0.0, 0.0056, 0.0030, 0.0010, 1)
+    j.gem(-0.0008, 0.0, 0.0052, 0.0030, 0.0038)
     # drops hanging over the hair from the lower horn: each point laid on the hair's own surface
     for az, drop, size in ((-55.5, 9.0, 0.8), (-50.5, 13.5, 1.0), (-45.5, 9.5, 0.8)):
-        horn = P(math.cos(math.radians(250 + (az + 50) * 5)) * R, math.sin(math.radians(250 + (az + 50) * 5)) * R, 0.0012)
-        chain = [horn]
+        chain = [on_arc(250 + (az + 50) * 5, R, 0.0012)]
         for i in range(1, 5):
             chain.append(on_hair(body, hair_objs, az, 21.5 - drop * i / 4, lift=0.0032)[0])
-        tube(chain, 0.0006, 5, sides=4)
+        j.tube(chain, 0.0006, 5, sides=4)
         end, out_n = on_hair(body, hair_objs, az, 21.5 - drop - 3.2, lift=0.0042)
-        crystal(end, (end - chain[-1]).normalized(), out_n, 0.0080 * size, 0.0030 * size, 3, tail=0.55)
-    me = bpy.data.meshes.new("Crescent ornament")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Crescent ornament", me)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
+        j.crystal(end, (end - chain[-1]).normalized(), out_n, 0.0080 * size, 0.0030 * size, 3, tail=0.55)
+    return j.to_mesh("Crescent ornament")
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -958,19 +903,7 @@ def paint_flat(ob, hexcol, light_mul=1.0):
 
 
 def paint_ornament(ob):
-    me = ob.data
-    if "Col" not in me.color_attributes:
-        me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
-    col = me.color_attributes["Col"]
-    part = me.attributes["part"]
-    for poly in me.polygons:                                # cut facets: one light per face, with a glint
-        n, base = poly.normal, hexrgb(ORNAMENT[part.data[poly.index].value])
-        t = smooth((n.dot(KEY) + 0.25) / 1.0)
-        k = 0.50 + 0.52 * t
-        glint = 0.45 * smooth((n.dot(KEY) - 0.90) / 0.08)
-        for li in poly.loop_indices:
-            col.data[li].color = tuple(min(1.0, b * k + (1 - b * k) * glint) for b in base) + (1.0,)
-    me.attributes.remove(part)
+    jewel.paint(ob, ORNAMENT, KEY, round_=())
 
 
 # ---------------------------------------------------------------------------------------------------
