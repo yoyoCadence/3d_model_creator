@@ -920,3 +920,56 @@ zoom33() {  # zoom33 NAME VIEW TITLE BOX
     A32="$WORK/mirror_A32-Straps" A33="$WORK/mirror_A33-Choker"
 }
 zoom33 Front full 正面 150,85,274,170; zoom33 Side profilebody 左側 160,85,284,170; zoom33 Back rear 背面 150,85,274,170
+# 32. A34: the lace along the top of the corset. The top of the bust is nearly level, so the front view smears 8 px of lace
+#     over 20 px of depth and the side view adds the chest seen edge-on: grey-white patches. (a) The lace stays out of the
+#     body bake (lace.py --mask); texels that lose their view take the nearest seen skin (bake.py --nearest-fill), because
+#     the vertex-colour fallback runs along the large A1 triangles and leaves dark fingers. (b) lace.py builds the lace as
+#     a closed ring from the drawn seam and scallops.
+bodychain() {  # bodychain PREFIX MASK FIT [bake options]: body bake, head, tails, hands, face, bows, choker (steps 28-31)
+  local P="$1" EX=(--exclude "$2" --mirror "$WORK/a22_mirrormask.png") FIT="$3"; shift 3
+  $PY $HERE/reproject.py "$REF" "$FIT" "$WORK/a18_v30.glb" "${P}_body.ply" "${M4[@]}" "${EX[@]}"
+  $PY $HERE/bake.py "$REF" "$FIT" "${P}_body.ply" "${P}_body40k.glb" --cut 0.80 --faces 40000 "${M4[@]}" "${EX[@]}" "$@"
+  $PY $HERE/hybrid.py "$WORK/a18_v30.glb" "${P}_body40k.glb" "${P}_pre.glb" --skin --hair "$WORK/a30_hair30k.glb" \
+    --hair-replaces "$REP" --hair-clearance 0.002 --head-dz -0.009 --hair-clearance-deg 5
+  $PY $HERE/headcolor.py "$REF" "${P}_pre.glb" "${P}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png" \
+    --hair-max-a 14 --hair-max-b 10
+  $PY $HERE/neck.py "$REF" "${P}_a8.glb" "${P}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+  $PY $HERE/springs.py "${P}_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+    --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex --root-rigid
+  $PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+  $PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+  $PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+  $PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json
+  $PY $HERE/bow.py "$REF" "${P}_t.glb" "${P}_b.glb"
+  $PY $HERE/locks.py "$REF" "${P}_b.glb" "${P}_l.glb" --spec $HERE/locks_a30.json > /dev/null
+  $PY $HERE/locks.py "$REF" "${P}_l.glb" "${P}_c.glb" --spec $HERE/choker_a33.json --name "A29 choker ribbon" \
+    --parent neck,chest > /dev/null
+  $PY $HERE/collar.py "$REF" "${P}_c.glb" "${P}_n.glb"
+  $PY $HERE/bow.py "$REF" "${P}_n.glb" "${P}_nb.glb" --spec $HERE/collar_bow.json --parent neck
+}
+$PY $HERE/lace.py "$REF" "$WORK/a33_nb.glb" --mask "$WORK/a34_mask.png" --mask-add "$WORK/a33_mask.png"
+bodychain "$WORK/a34" "$WORK/a34_mask.png" "$WORK/a29_fit.glb" --nearest-fill 0.715 0.80 0.066
+$PY $HERE/lace.py "$REF" "$WORK/a34_nb.glb" "$WORK/a34_lace.glb" --report "$WORK/a34_lace.json"
+$PY $HERE/straps.py "$REF" "$WORK/a34_lace.glb" "$WORK/Kurumi-A34-Lace.glb" --passes 3
+a32 A34-Lace
+views34() {  # views34 MODEL: bust and bodice, hair hidden
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/lace_$1" "$SB" $HERE/spring_lace.json &
+  node $HERE/springcheck.cjs "$WORK/nohair_$1.glb" "$WORK/bodice_$1" "$SB" $HERE/spring_bodice.json; wait $!
+}
+views34 A33-Choker; views34 A34-Lace
+eval34() {  # eval34 OUT NAME=DIR ...: scores with boxes for lace, straps and neck
+  local O="$1"; shift
+  $PY $HERE/evaluate.py "$REF" "$O" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+    --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" --box neck:full=184,110,242,146 \
+    --box neck:rear=184,110,242,146 --box neck:profilebody=198,110,250,148 --box neck:mprofile=198,110,250,148 \
+    --box strap:full=170,128,254,164 --box strap:rear=168,132,250,182 --box strap:profilebody=200,134,258,180 \
+    --box strap:mprofile=200,134,258,180 --box lace:full=172,154,252,184 --box lace:rear=172,172,252,192 \
+    --box lace:profilebody=168,152,216,192 --box lace:mprofile=168,152,216,192 "$@"
+}
+eval34 "$WORK/eval_a34.json" A33="$WORK/mirror_A33-Choker" A34="$WORK/mirror_A34-Lace"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A34-Lace.glb" "$WORK/turn_A34-Lace" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A34="$WORK/turn_A34-Lace" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A34-Lace.jpg" grid "胸前蕾絲（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "l0=正面,l45=左前 45°,l90=左側,lm45=右前 45°,lm90=右側,l180=背面" A33="$WORK/lace_A33-Choker" A34="$WORK/lace_A34-Lace"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A34-Bodice.jpg" grid "上身（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "b0=正面,b45=左前 45°,b90=左側,b135=左後 45°,b180=背面,bm45=右前 45°" A33="$WORK/bodice_A33-Choker" A34="$WORK/bodice_A34-Lace"

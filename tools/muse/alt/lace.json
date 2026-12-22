@@ -1,0 +1,19 @@
+{
+ "name": "A34 bust lace",
+ "comment": "turnaround.png pixels. lower: the dark seam below the lace, [column, row], front view (both halves) and side view; back: its row in the back view. upper: front and back edge are followed from the drawing (first and last column, row to give up at); front_ends: the same below the straps, by hand; side is read by hand because the strap crosses it. The side view takes over where the surface turns away from the front (turn: side columns of the blend). Rows 220-228 under the arm (side column 925 and up) are hidden by the cuff: the back view's rows go on there. sample: pixels that may colour the lace. boxes: more pixels that must not reach the body bake (side view: the chest seen edge-on, the front scallop; front view: the lace at both outlines; side view: strap and lace edge above the arm pit).",
+ "axis": [-0.02, 0.09],
+ "lower": {
+  "front": [[309, 210], [311, 207], [314, 204], [317, 202], [320, 200.5], [325, 199.5], [330, 199], [335, 199.5], [340, 202], [342, 203.5], [345, 206], [347, 208], [350.5, 211], [354, 209], [356, 206], [358, 203.5], [360, 202], [365, 199.5], [370, 199], [375, 199], [380, 199.5], [384, 201], [387, 203], [390, 206], [392, 209]],
+  "side": [[895, 199], [900, 203.5], [904, 206], [906, 210], [908, 214], [912, 218], [915, 222], [920, 226], [925, 228]],
+  "back": 228},
+ "upper": {
+  "front": [322, 380, 186],
+  "front_ends": [[307, 201.5], [309, 199], [311, 197.5], [313.5, 195.5], [317, 196.5], [319.5, 194.5], [382, 193], [384.5, 195.5], [387.5, 194.5], [390, 197], [391.5, 200], [394, 201]],
+  "side": [[895, 192.5], [900, 197], [902, 198], [905, 196], [908, 199], [910, 197.5], [912, 198], [914, 201.5], [916, 205.5], [918, 210.5], [920, 214], [923, 216.5], [926, 218.5], [930, 220]],
+  "back": [1536, 1616, 214],
+  "back_straps": [[1543, 1554], [1597, 1606]]},
+ "turn": [886, 902],
+ "half_max": 45.5,
+ "sample": {"front": [[305, 190, 396, 214]], "side": [[886, 191, 925, 228]], "back": [[1533, 219, 1618, 229]]},
+ "boxes": [[899, 180, 922, 200], [881, 196, 889, 207], [304, 199, 310, 222], [391, 199, 400, 222], [913, 197, 918, 207]]
+}
