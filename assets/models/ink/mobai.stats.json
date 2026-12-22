@@ -1,9 +1,9 @@
 {
   "character": "mobai",
-  "vertices": 24290,
-  "triangles": 47712,
+  "vertices": 30190,
+  "triangles": 59188,
   "bones": 19,
-  "spring_chains": 22,
+  "spring_chains": 20,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -16,11 +16,11 @@
     "Slash"
   ],
   "height_m": 1.782,
-  "build_seconds": 45.8,
+  "build_seconds": 47.0,
   "hits": {
     "Slash": {
       "hit": 0.6667
     }
   },
-  "glb_bytes": 4828264
+  "glb_bytes": 5756912
 }
