@@ -8,6 +8,10 @@ other way round, as it has to be for cloth of one length: what swings out hangs 
 curve through the points where the drawn hem turns, the cloth hangs from a smooth ring to that hem, and its picture is
 painted: light on the folds, stitching, one lace band round the whole skirt.
 The bows, the corset, the belt and the petticoat of A43 stay. Weights are those of the tiers that are replaced.
+
+A57 (--spec skirthem.json) puts new tiers in the place of those of A51. Two turns per fold were not enough: the drawing has
+wide lobes with narrow creases, and lobes that lie over their neighbour. A tier with "trace" follows the drawn hem point by
+point, also where it goes back under itself.
 """
 import argparse
 import io
@@ -17,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial import cKDTree
 
 import refviews
@@ -39,11 +43,12 @@ fv, sv = views['front'], views['side']
 S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
 g = Glb(args.src)
 OFF = np.array([-0.0028, 0, -0.044])
-body = np.array(g.view(g.mesh('A1 projected body')['primitives'][0]['attributes']['POSITION']), float) + OFF
+MESH, NEW = spec.get('mesh', 'A39 skirt'), spec.get('name', 'A51 skirt tiers')
+body = np.array(g.view(g.mesh(spec.get('body', 'A1 projected body'))['primitives'][0]['attributes']['POSITION']), float) + OFF
 fx = {k: refviews.feet_x(loaded, k, body) for k in ('front', 'side')}
-x0 = (base['mirror'] / 2 - fv['cx']) / S + fx['front']
+MID = base['mirror'] / 2
+x0 = (MID - fv['cx']) / S + fx['front']
 UW = 4096
-MESH, NEW = 'A39 skirt', 'A51 skirt tiers'
 axis = lambda row, key: np.interp(row, base['axis']['row'], base['axis'][key])
 
 
@@ -65,6 +70,8 @@ def tier(t):
     pr = np.array(t['profile'], float)
     arc = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]
     row, wide = (PchipInterpolator(arc / arc[-1], pr[:, k]) for k in (0, 1))
+    if 'trace' in t:
+        return traced(t, pr, row, wide), 1
     if 'folds' in t:
         F = np.array(t['folds'], float)  # outward and inward turns by turns: angle, row
     else:  # regular, a little uneven: number, px that the hem goes up and down
@@ -96,9 +103,44 @@ def tier(t):
         w = v ** t['gather']
         out, low = O[i] + (O[i + 1] - O[i]) * y, H[i] + (H[i + 1] - H[i]) * y - pr[-1, 0]
         deg = top + (hem - top) * v ** t.get('spread', 1.0)
+        if 'only' in t:  # a piece of a tier at her sides: angle, half width; elsewhere it goes in under the others
+            mid, half, soft, deep = t['only']
+            away = np.clip((np.abs(np.abs((deg + 180) % 360 - 180) - mid) - half) / soft, 0, 1)
+            out = out - deep * away / np.maximum(w, 0.05)
         return np.stack([deg, wide(v) + out * w, row(v) + low * v ** 1.5 + t.get('drop', 0) * np.maximum(np.cos(np.radians(deg)), 0)], -1), \
             (1 - 2 * np.where(i % 2 == 0, y, 1 - y)) * w
     return at, n
+
+
+def traced(t, pr, row, wide):
+    """the same function for a hem that is drawn point by point: trace = {view: [[column, row, px outwards], ...]} in the
+    order of the angle; the side view also stands for her right side. Without the third number: the higher, the further out"""
+    pts = {}
+    for view, q in t['trace'].items():
+        q = np.array([(*p, t['swing'] * (t['level'][view] - p[1]))[:3] for p in q], float)
+        r = pr[-1, 1] + q[:, 2]
+        if view == 'side':
+            a = np.degrees(np.arccos((axis(q[:, 1], 'side') - q[:, 0]) / (r * axis(q[:, 1], 'ratio'))))
+        else:
+            a = np.degrees(np.arcsin((q[:, 0] - (MID if view == 'front' else spec['back'])) / r)) + (180 if view == 'back' else 0)
+        pts[view] = np.c_[a, q[:, 2], q[:, 1]]
+    P = np.vstack([pts['front'], pts['side'], pts['back'], pts['side'][::-1] * [-1, 1, 1] + [360, 0, 0]])
+    step = np.diff(np.vstack([P, P[:1] + [360, 0, 0]]), axis=0) * [np.radians(pr[-1, 1]), 1, 1]
+    s = np.r_[0, np.cumsum(np.linalg.norm(step, axis=1))]
+    s /= s[-1]
+    P[:, 0] -= 360 * s[:-1]
+    hem = CubicSpline(s, np.vstack([P, P[:1]]), bc_type='periodic')
+    grid = np.arange(2048) / 2048  # at the top the cloth is gathered evenly: the angle without its folds
+    root = ndi.gaussian_filter1d(hem(grid)[:, 0], t.get('root', 0.02) * 2048, mode='wrap')
+    most = np.abs(P[:, 1]).max()
+
+    def at(u, v):
+        d, out, low = np.moveaxis(hem(u), -1, 0)
+        top, w = np.interp(u, grid, root, period=1), v ** t['gather']
+        deg = top + (d - top) * v ** t.get('spread', 1.0) + 360 * u
+        return np.stack([deg, wide(v) + out * w, row(v) + (low - pr[-1, 0]) * v ** 1.5
+                         + t.get('drop', 0) * np.maximum(np.cos(np.radians(deg)), 0)], -1), out / most * w
+    return at
 
 
 def shade(at, h, sign):
@@ -162,6 +204,22 @@ def lace(img, s, whole, y, spec_):
     net = np.minimum(np.abs((a + 0.5) % 1 - 0.5), np.abs((b + 0.5) % 1 - 0.5)) * 4
     flower = np.abs(np.hypot(((q + w / 2) % w - w / 2) / 1.15, y - 0.5 * spec_['low']) - 0.24 * spec_['low'])
     dots = np.hypot((q + w / 2) % w - w / 2, y - 0.5 * spec_['low'])
+    if 'petals' in spec_:  # holes like petals round the root of every scallop, below and above the line
+        far, turn = np.hypot(q, y), np.arctan2(np.abs(y), q)
+        hole = 0
+        for count, side, reach in ((spec_['petals'], y > 0, low), (spec_['petals'] - 2, y < 0, high)):
+            k = turn / np.pi * count
+            across = np.abs(k % 1 - 0.5) * np.pi / count * far
+            for a0, a1, fat in ((0.24, 0.52, 0.62), (0.6, 0.86, 0.5)):
+                k_ = (k + (0.5 if a0 > 0.5 else 0)) % 1
+                across = np.abs(k_ - 0.5) * np.pi / count * far
+                middle, half = (a0 + a1) / 2 * reach, (a1 - a0) / 2 * reach
+                petal = 1 - np.hypot((far - middle) / half, across / np.maximum(fat * np.pi / count * far * 0.62, 0.3))
+                hole = np.maximum(hole, np.clip(petal * 2.2, 0, 1) * side)
+        thread = np.maximum.reduce([0.93 * (1 - hole), np.clip(1.9 - edge / 0.9, 0, 1), np.clip(2.6 - np.abs(y) / 1.0, 0, 1)])
+        img = over(img, img * [0.8, 0.72, 0.74], inside)
+        img = over(img, (46, 33, 37), inside * thread)
+        return over(img, (74, 60, 64), 0.5 * np.clip(1.3 - np.abs(np.abs(y) - 1.2) / 0.35, 0, 1))
     thread = np.maximum.reduce([np.clip(1.7 - net / 0.6, 0, 0.92), np.clip(1.8 - flower / 0.7, 0, 1), np.clip(1.9 - edge / 0.9, 0, 1),
                                 np.clip(1.6 - dots / 0.9, 0, 1), np.clip(2.6 - np.abs(y) / 1.0, 0, 1)])
     img = over(img, img * [0.8, 0.72, 0.74], inside)
@@ -192,11 +250,11 @@ rng = np.random.default_rng(51)
 def paint(t, at, h):
     u, v, s = shade(at, h, 1)
     # creases where the cloth is gathered, dying away downwards
-    f = np.fft.rfftfreq(UW, 1 / UW)
-    crease = np.fft.irfft(np.fft.rfft(rng.normal(size=UW)) * (f > 20) * np.exp(-(f / 90) ** 2), UW)
+    f, (low, high) = np.fft.rfftfreq(UW, 1 / UW), t.get('creases', (20, 90))  # how many round the skirt
+    crease = np.fft.irfft(np.fft.rfft(rng.normal(size=UW)) * (f > low) * np.exp(-(f / high) ** 2), UW)
     s = s + t.get('crease', 0.07) * crease / crease.std() * (1 - v) ** 0.7
     s = s - t.get('under', 0.3) * np.exp(-v / t.get('under_v', 0.12))  # shade of the tier above
-    img = ramp(rank(s, t.get('hidden', 0)) ** t.get('dark', 1), COLOURS[t['colour']])
+    img = ramp(rank(s, t.get('hidden', 0)) ** t.get('dark', 1) * t.get('most', 1), COLOURS[t['colour']])
     along, whole, up = cloth_px(at, h, t.get('at', 0.8))
     for px, wide, colour, much in t.get('lines', []):
         img = over(img, colour, much * (1.5 - np.abs(up - px) / wide))
@@ -253,13 +311,18 @@ def under(Q, room):
 
 
 idx = np.array(g.view(prim['indices'])).reshape(-1, 3)
-for k, limit in spec['tuck'].items():  # corset and belt end inside the ruffle between them
+for k, limit in spec.get('tuck', {}).items():  # corset and belt end inside the ruffle between them
     m = piece == int(k)
     Q = polar(old['POSITION'][m].astype(float))
     Q[:, 1] = np.minimum(Q[:, 1], np.interp(Q[:, 2], *np.array(limit, float).T, left=999))
     old['POSITION'][m] = model(Q)
-for k in spec['over']:  # corners and middles of the faces
-    f = old['POSITION'][idx[piece[idx[:, 0]] == k]].astype(float)
+if 'over' in spec:
+    outer = [old['POSITION'][idx[piece[idx[:, 0]] == k]] for k in spec['over']]
+else:  # whole meshes
+    prims = [g.mesh(m)['primitives'][0] for m in spec['over_mesh']]
+    outer = [np.array(g.view(q['attributes']['POSITION']))[np.array(g.view(q['indices'])).reshape(-1, 3)] for q in prims]
+for f in outer:  # corners and middles of the faces
+    f = f.astype(float)
     lay(polar(np.concatenate([f.reshape(-1, 3), f.mean(1), *(0.5 * (f[:, a] + f[:, b]) for a, b in ((0, 1), (1, 2), (2, 0)))])))
 
 tiles, parts = [], []
@@ -268,13 +331,13 @@ for t in spec['tiers']:
     room, eased = t.get('room', 1.5), ease()
     h = t['tex']
     tiles.append((t['name'], paint(t, at, h)))
-    m = n * t['steps']
+    m = t.get('columns', n * t.get('steps', 0))
     u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(0, 1, t['rows'] + 1))
     parts.append((t['name'], under(at(np.where(u == 1, 0, u), v)[0], room), u, v, False, t))
     # inside
     _, _, s = shade(at, 24, -1)
     tiles.append((t['name'] + ' inside', ramp(rank(s), COLOURS[t.get('inside', 'inside')])))
-    m = n * max(4, t['steps'] // 2)
+    m = t['columns'] // 2 if 'columns' in t else n * max(4, t['steps'] // 2)
     u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, 4))
     parts.append((t['name'] + ' inside', under(at(np.where(u == 1, 0, u), v)[0], room) - np.array([0, 0.4, 0]), u, v, True, t))
     if t.get('covers', True):
@@ -326,31 +389,35 @@ for name, Q, u, v, flip, t in parts:
 V, F, UV, J, W = (np.vstack(a) for a in (V, F, UV, J, W))
 
 # --- the rest of the old mesh, without the pictures that are not used any more ------------------------------------------
-gone = np.isin(piece, spec['drop'])
-used = old['TEXCOORD_0'][~gone]
-im = np.asarray(Image.open(io.BytesIO(g.image(MESH))).convert('RGB')).copy()
-rows = np.zeros(len(im), bool)
-for k in np.unique(piece[~gone]):
-    r = old['TEXCOORD_0'][piece == k][:, 1] * len(im)
-    rows[max(0, int(r.min()) - 4):int(r.max()) + 5] = True
-im[~rows] = im[rows].mean(0)
-pale = ndi.binary_dilation(im.min(-1) > 140, iterations=2) & rows[:, None]  # backdrop at the outlines of the bows
-im = im[tuple(ndi.distance_transform_edt(pale, return_distances=False, return_indices=True))]
-p = g.view(prim['attributes']['POSITION'], g.buf)
-p[:] = old['POSITION']
-del p
-b = io.BytesIO()
-Image.fromarray(im).save(b, 'JPEG', quality=93, subsampling=0)
-g.grow(MESH, gone, {k: v[:0] for k, v in old.items()}, np.zeros((0, 3), int))
-tex = g.d['materials'][g.mesh(MESH)['primitives'][0]['material']]['pbrMetallicRoughness']['baseColorTexture']
-tex['index'] = g.add_texture(MESH, b.getvalue())
+if 'drop' in spec:
+    gone = np.isin(piece, spec['drop'])
+    used = old['TEXCOORD_0'][~gone]
+    im = np.asarray(Image.open(io.BytesIO(g.image(MESH))).convert('RGB')).copy()
+    rows = np.zeros(len(im), bool)
+    for k in np.unique(piece[~gone]):
+        r = old['TEXCOORD_0'][piece == k][:, 1] * len(im)
+        rows[max(0, int(r.min()) - 4):int(r.max()) + 5] = True
+    im[~rows] = im[rows].mean(0)
+    pale = ndi.binary_dilation(im.min(-1) > 140, iterations=2) & rows[:, None]  # backdrop at the outlines of the bows
+    im = im[tuple(ndi.distance_transform_edt(pale, return_distances=False, return_indices=True))]
+    p = g.view(prim['attributes']['POSITION'], g.buf)
+    p[:] = old['POSITION']
+    del p
+    b = io.BytesIO()
+    Image.fromarray(im).save(b, 'JPEG', quality=93, subsampling=0)
+    g.grow(MESH, gone, {k: v[:0] for k, v in old.items()}, np.zeros((0, 3), int))
+    tex = g.d['materials'][g.mesh(MESH)['primitives'][0]['material']]['pbrMetallicRoughness']['baseColorTexture']
+    tex['index'] = g.add_texture(MESH, b.getvalue())
+    kept = f'kept of the old mesh {int((~gone).sum())} vertices, {len(b.getvalue()) // 1024} KB'
 g.add_mesh(NEW, V, F, None, J, W, MESH, uv=UV, image=jpg.getvalue())
+if 'drop' not in spec:
+    g.drop(MESH)
+    kept = MESH + ' is gone'
 # the folds come nearer to the legs than the old tiers: the capsules in the thighs (radius at the end of the name) grow
 for node in g.d['nodes']:
     head, _, tail = node.get('name', '').rpartition('_')
     if head.startswith('cap_in_Thigh') and tail.isdigit():
-        node['name'] = f"{head}_{int(tail) + spec['legs']}"
-g.pack()
+        node['name'] = f"{head}_{int(tail) + spec.get('legs', 0)}"
+g.pack(textures='drop' not in spec)
 g.save(args.out)
-print(args.out, len(V), 'vertices,', len(F), 'faces, atlas', atlas.shape[:2], len(jpg.getvalue()) // 1024, 'KB; kept of the old mesh',
-      int((~gone).sum()), 'vertices,', len(b.getvalue()) // 1024, 'KB')
+print(args.out, len(V), 'vertices,', len(F), 'faces, atlas', atlas.shape[:2], len(jpg.getvalue()) // 1024, 'KB;', kept)
