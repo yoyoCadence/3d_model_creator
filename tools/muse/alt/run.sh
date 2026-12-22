@@ -1134,3 +1134,34 @@ zoom40() {
     A39="$WORK/mirror_A39-Skirt" A40="$WORK/mirror_A40-Legs"
 }
 zoom40 Side profilebody 左側 140,380,300,525; zoom40 Front full 正面 132,380,292,525; zoom40 Back rear 背面 132,380,292,525
+
+# 39. A41: the boots. Their inner side was a grey smear, the bows shards, the ruffle cut flat. legs.py again, with boots.json:
+#     upper, sole, heel and ruffle as ring tiers, the bow as ribbons on the upper; the old body ends above the boots.
+#     --camera scores with the known camera instead of the outline of the figure (see evaluate.py).
+$PY $HERE/legs.py "$REF" "$WORK/Kurumi-A40-Legs.glb" "$WORK/Kurumi-A41-Boots.glb" --spec $HERE/boots.json --report "$WORK/a41_boots.json"
+a32 A41-Boots
+eval34 "$WORK/eval_a41.json" A38="$WORK/mirror_A38-Cuffs" A39="$WORK/mirror_A39-Skirt" A40="$WORK/mirror_A40-Legs" \
+  A41="$WORK/mirror_A41-Boots" --camera --box legs:full=140,392,284,520 --box legs:rear=140,392,284,520 \
+  --box legs:profilebody=170,392,270,520 --box legs:mprofile=170,392,270,520 --box boots:full=140,505,284,664 \
+  --box boots:rear=140,505,284,664 --box boots:profilebody=150,505,275,664 --box boots:mprofile=150,505,275,664 &
+E=$!
+for m in A40-Legs A41-Boots; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/boots_$m" "$SB" $HERE/spring_boots.json &
+done; wait $E; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A41-Boots.glb" "$WORK/dangle_A41-Boots" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A41-Boots.glb" "$WORK/turn_A41-Boots" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A41-Boots.glb" A41="$WORK/dangle_A41-Boots" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A41="$WORK/turn_A41-Boots" --max 50
+grid41() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A41-$1.jpg" grid "$2" "$3" "$4" A40="$WORK/boots_A40-Legs" A41="$WORK/boots_A41-Boots"
+}
+T="隱藏頭髮，SpringBones 跑 5 秒後"
+grid41 Boots "靴口、蝴蝶結與鞋帶" "$T" "a0=正面,a45=45°,a90=左側,a135=左後 45°,a180=背面,a225=右後 45°,a270=右側,a315=右前 45°"
+grid41 Feet "鞋面、厚底與鞋跟" "$T" "b0=正面,b45=45°,b90=左側,b135=左後 45°,b180=背面,b225=右後 45°,b270=右側,b315=右前 45°"
+grid41 Walk "走路時的靴子" "隱藏頭髮，Walk 每隔 0.25 秒" \
+  "w1=正面,w2=45°,w3=左側,w4=背面,w5=正面,w6=右前 45°,w7=右側,w8=左後 45°"
+zoom41() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A41-$1.jpg" zoom "靴子：$3" "左＝參考圖；A40、A41＝對位後" $2 $4 \
+    A40="$WORK/mirror_A40-Legs" A41="$WORK/mirror_A41-Boots"
+}
+zoom41 Side profilebody 左側 140,505,300,665; zoom41 Front full 正面 132,505,292,665; zoom41 Back rear 背面 132,505,292,665

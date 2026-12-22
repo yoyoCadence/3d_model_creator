@@ -48,7 +48,13 @@ class Glb:
         with uv and image (JPEG bytes) textured, C None; instead = name of a mesh that it replaces (then pack())"""
         d = self.d
         assert self.mesh(name) is None, 'the input already has ' + name
-        N = np.asarray(trimesh.Trimesh(P, F, process=False).vertex_normals)
+        N = np.array(trimesh.Trimesh(P, F, process=False).vertex_normals)
+        bad = np.linalg.norm(N, axis=1) < 0.5  # only thin faces around it, which trimesh leaves out
+        if bad.any():
+            n = np.zeros_like(N)
+            np.add.at(n, F.ravel(), np.repeat(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), 3, axis=0))
+            size = np.linalg.norm(n, axis=1, keepdims=True)
+            N[bad] = np.where(size > 0, n / np.maximum(size, 1e-30), [0, 1, 0])[bad]
         d['materials'].append({'name': name, 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}},
                                'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0, 'roughnessFactor': 1}})
         prim = dict(attributes=dict(POSITION=self.add(P.astype('<f4'), 34962, True), NORMAL=self.add(N.astype('<f4'), 34962),
