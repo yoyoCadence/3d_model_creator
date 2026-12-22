@@ -36,6 +36,7 @@ from skimage.color import rgb2lab
 import refviews
 from glbedit import Glb
 from parts import spread
+from rings import blend, clip, fill, patches_for, quads, surface
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
@@ -60,6 +61,7 @@ fv, sv = views['front'], views['side']
 S = fv['bot'] - fv['top']
 H, Wd = ref.shape[:2]
 WHOLE = dict(front=0, side=90, back=180, mside=270)
+ORDER = ['front', 'side', 'back', 'mside']
 rep = {}
 
 g = Glb(args.src)
@@ -135,32 +137,6 @@ def section(row):
 # --- hems ---------------------------------------------------------------------------------------------------------------
 N = args.seg
 th = np.arange(N) * 2 * np.pi / N  # 0 = front, 90 degrees = the character's left, 180 = back
-
-
-def patches_for(good, size, ends):
-    """for each run of columns not good (a .. b exclusive, may pass the end): the piece of good columns, plain or
-    mirrored, whose ends fit best. ends(i, j) = difference of the columns i and j. Yields a, b and the source columns"""
-    idx = np.nonzero(good)[0]
-    runs = [(idx[r], idx[(r + 1) % len(idx)] + (size if r == len(idx) - 1 else 0))
-            for r in np.nonzero(np.diff(np.r_[idx, idx[0] + size]) > 1)[0]]
-    long_ = np.r_[good, good, good]
-    for a, b in runs:
-        n = b - a + 1  # with the good column on either side
-        t = np.arange(n)
-        best = None
-        for m in range(n, min(n, 6) - 1, -4):  # a piece as long as the gap, else a shorter one that is stretched up to 1.6 times
-            if n / m > 1.6 and best is not None:
-                break
-            free = np.convolve(long_, np.ones(m), 'valid')[size:2 * size] > m - 0.5  # columns s .. s + m - 1 are good
-            for s_ in np.nonzero(free)[0][::3]:
-                for src_ in ((s_ + t * (m - 1) / (n - 1)), (s_ + m - 1 - t * (m - 1) / (n - 1))):
-                    j = src_.round().astype(int) % size
-                    cost = ends(a, j[0]) + ends(b % size, j[-1]) + 0.05 * (n / m - 1) + (0.02 if src_[0] > src_[-1] else 0)
-                    if best is None or cost < best[0]:
-                        best = (cost, j)
-            if best is not None:
-                break
-        yield a, b, best[1]
 
 
 def lowest_dark(k):
@@ -255,13 +231,6 @@ for t in spec['tiers']:
     tiers.append(dict(t, v=v, R=R, Y=Y, P=P))
 
 
-def quads(m, n):
-    """faces of a grid of m rows x (n + 1) points, outside out"""
-    i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing='ij')
-    a = (i * (n + 1) + j).ravel()
-    return np.concatenate([np.stack([a, a + n + 1, a + n + 2], 1), np.stack([a, a + n + 2, a + 1], 1)])
-
-
 # --- bows ---------------------------------------------------------------------------------------------------------------
 rows = np.arange(270, 480.0)
 env = np.max([np.interp(rows, t['Y'].mean(1), t['R'].mean(1), left=0, right=0) for t in tiers], 0)
@@ -346,47 +315,9 @@ attrs = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 extra = {k: [] for k in attrs}
 
 
-def clip(F, row, keep):
-    """cut the faces that cross a row; keep = -1 above it, 1 below. The new corners are blends of the old"""
-    inside_ = (row_b[F] - row) * keep > 0
-    cross = inside_.any(1) & ~inside_.all(1) & ~arm[F].any(1)
-    out = [F[~cross & (inside_.all(1) | arm[F].any(1))]]
-    n0 = len(BP) + sum(map(len, extra['POSITION']))
-    new = []
-
-    def corner(a, b):
-        f = (row - row_b[a]) / (row_b[b] - row_b[a])
-        new.append((a, b, f))
-        return n0 + len(new) - 1
-    more = []
-    for tri, ins in zip(F[cross], inside_[cross]):
-        i = int(np.argmax(ins)) if ins.sum() == 1 else int(np.argmin(ins))
-        a, b, c = tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]
-        ab, ac = corner(a, b), corner(a, c)
-        more += [[a, ab, ac]] if ins.sum() == 1 else [[ab, b, c], [ab, c, ac]]
-    if new:
-        a, b, f = (np.array(x) for x in zip(*new))
-        f = f[:, None]
-        for k, v in attrs.items():
-            if k.startswith('JOINTS'):
-                continue
-            if k.startswith('WEIGHTS'):
-                full = np.zeros((len(a), len(names)))
-                for src_, w in ((a, 1 - f), (b, f)):
-                    for q in range(4):
-                        np.add.at(full, (np.arange(len(a)), BJ[src_, q]), (BW[src_, q:q + 1] * w)[:, 0])
-                j = np.argsort(-full, 1)[:, :4]
-                w = np.take_along_axis(full, j, 1)
-                extra['JOINTS_0'].append(np.where(w > 0, j, 0))
-                extra[k].append(w / w.sum(1, keepdims=True))
-            else:
-                extra[k].append(v[a] * (1 - f) + v[b] * f)
-        out.append(np.array(more))
-    return np.vstack(out)
-
-
 upper = row_b[BF].min(1) < cut['top'] + 60
-kept = np.vstack([clip(BF[upper], cut['top'], -1), clip(BF[~upper], cut['bottom'], 1)])
+kept = np.vstack([clip(BF[upper], row_b, cut['top'], -1, arm, attrs, extra, len(names)),
+                  clip(BF[~upper], row_b, cut['bottom'], 1, arm, attrs, extra, len(names))])
 extra = {k: np.concatenate(v) for k, v in extra.items()}
 row_all = np.r_[row_b, fv['bot'] - (extra['POSITION'][:, 1] + off[1]) * S]
 arm_all = np.r_[arm, np.zeros(len(extra['POSITION']), bool)]
@@ -435,52 +366,9 @@ zb = {k: ndi.minimum_filter(refviews.zbuffer(views, k, fx[k], occl, (H, Wd), 2),
 ut = (np.arange(UW) + 0.5) / UW * 2 * np.pi
 
 
-def seam(cost, a_ok, b_ok, lo, hi):
-    """for every row the texel between lo and hi where view a ends and b begins: shortest path over the difference"""
-    c = cost[:, lo:hi].copy()
-    bad = np.cumsum((~a_ok & b_ok)[:, lo:hi], 1) + np.cumsum((~b_ok & a_ok)[:, lo:hi][:, ::-1], 1)[:, ::-1]
-    c = c + 0.15 * bad
-    acc = c.copy()
-    for i in range(1, len(c)):
-        acc[i] += ndi.minimum_filter1d(acc[i - 1], 5, mode='constant', cval=1e9)
-    j = np.empty(len(c), int)
-    j[-1] = acc[-1].argmin()
-    for i in range(len(c) - 2, -1, -1):
-        a = max(0, j[i + 1] - 2)
-        j[i] = a + acc[i, a:j[i + 1] + 3].argmin()
-    return j + lo
-
-
-def fill(img, known, few=0.4):
-    """columns that are mostly seen: gaps from above and below (the pleats run down); other columns as a whole from a
-    piece of the tier that is seen, so that every pleat stays in one piece"""
-    live = known.mean(1) > 0.1
-    good = known[live].mean(0) > few
-    good = ndi.binary_opening(np.r_[good, good, good], np.ones(9))[UW:2 * UW]
-    out = img.copy()
-    rows_ = np.arange(len(img))
-    for u in np.nonzero(good)[0]:
-        k = np.nonzero(known[:, u])[0]
-        out[:, u] = img[k[np.abs(rows_[:, None] - k).argmin(1)], u]
-    share = ndi.gaussian_filter1d(good.astype(float), 2, mode='wrap')
-    blur = ndi.gaussian_filter1d(out * good[None, :, None], 2, axis=1, mode='wrap') / np.maximum(share, 1e-3)[None, :, None]
-    out = np.where((~known & good)[..., None], blur, out)
-    base = out.copy()
-    for a, b, j in patches_for(good, UW, lambda i, j: np.abs(base[live, i] - base[live, j]).mean()):
-        new = base[:, j]
-        t = np.arange(len(j))
-        w0, w1 = np.clip(1 - t / 10, 0, 1)[None, :, None], np.clip(1 - t[::-1] / 10, 0, 1)[None, :, None]
-        new = new * (1 - w0) * (1 - w1) + base[:, [a % UW]] * w0 + base[:, [b % UW]] * w1 * (1 - w0)
-        out[:, (a + t[1:-1]) % UW] = new[:, 1:-1]
-    return out
-
-
 def strip(t):
     h = t['tex']
-    vv = np.interp((np.arange(h) + 0.5) / h, t['v'], np.arange(len(t['v'])))
-    grid = np.concatenate([t['P'], t['P'][:, :1]], 1)
-    ij = np.meshgrid(vv, ut / (2 * np.pi) * N, indexing='ij')
-    P = np.stack([ndi.map_coordinates(grid[..., k], ij, order=1) for k in range(3)], -1)
+    P = surface(t['P'], t['v'], h, UW)
     frac = np.broadcast_to(((np.arange(h) + 0.5) / h)[:, None], (h, UW))
     col, ok = {}, {}
     for k in views:
@@ -498,37 +386,7 @@ def strip(t):
         good &= np.cos(ut - np.radians(WHOLE[k])) > 0.2
         ok[k] = ndi.binary_erosion(ndi.binary_opening(good, np.ones((3, 3))), np.ones((5, 3)), border_value=1)
         col[k] = colour(px, py).reshape(h, UW, 3)
-    seq = ['front', 'side', 'back', 'mside']
-    out, known = np.zeros((h, UW, 3)), np.zeros((h, UW), bool)
-    cuts = []
-    for n, k in enumerate(seq):
-        b = seq[(n + 1) % 4]
-        diff = ndi.gaussian_filter(np.abs(col[k] - col[b]).sum(-1), 1)
-        shift = n * UW // 4
-        roll = [np.roll(x, -shift, 1) for x in (diff, ok[k], ok[b])]
-        cut_ = seam(*roll, int(UW * 26 / 360), int(UW * 64 / 360)) + shift
-        cuts.append(cut_)
-        # level the two sides: what is left of a difference in tone runs out over 14 degrees on either side
-        near = (cut_[:, None] + np.arange(-6, 7)) % UW
-        i = np.arange(h)[:, None]
-        both = (ok[k] & ok[b])[i, near]
-        gap = ((col[k] - col[b])[i, near] * both[..., None]).sum(1)
-        w = ndi.gaussian_filter1d(both.sum(1).astype(float), 4)
-        gap = ndi.gaussian_filter1d(gap, 4, axis=0) / np.maximum(w, 1)[:, None]
-        rel = (np.arange(UW)[None] - cut_[:, None] + UW // 2) % UW - UW // 2
-        ramp = np.clip(1 - np.abs(rel) / (UW * 14 / 360), 0, 1)[..., None] * gap[:, None] / 2
-        col[k], col[b] = col[k] - ramp, col[b] + ramp
-    for n, k in enumerate(seq):
-        d0, d1 = cuts[n - 1] - (UW if n == 0 else 0), cuts[n]
-        x = np.arange(UW)[None]
-        c = n * UW // 4
-        rel = (x - c + UW // 2) % UW - UW // 2
-        w = np.clip(np.minimum(rel - (d0 - c)[:, None], (d1 - c)[:, None] - rel) / 8 + 0.5, 0, 1) * ok[k]
-        out += col[k] * w[..., None]
-        known |= w > 0.02
-        col[k] = w
-    tot = sum(col[k] for k in seq)
-    out = out / np.maximum(tot, 1e-6)[..., None]
+    out, known = blend([col[k] for k in ORDER], [ok[k] for k in ORDER])
     rep['seen ' + t['name']] = round(float(known.mean()), 2)
     return fill(out, known, t.get('few', 0.4))
 

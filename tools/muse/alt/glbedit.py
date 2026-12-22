@@ -25,7 +25,7 @@ class Glb:
         a = self.d['accessors'][i]
         bv = self.d['bufferViews'][a['bufferView']]
         dt = np.dtype({5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']])
-        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
         return np.lib.stride_tricks.as_strided(
             np.frombuffer(bytes(self.buf) if mem is None else mem, dt,
                           offset=bv.get('byteOffset', 0) + a.get('byteOffset', 0)),
@@ -43,9 +43,9 @@ class Glb:
         self.d['accessors'].append(acc)
         return len(self.d['accessors']) - 1
 
-    def add_mesh(self, name, P, F, C, J, W, beside, uv=None, image=None):
+    def add_mesh(self, name, P, F, C, J, W, beside, uv=None, image=None, instead=None):
         """skinned, unlit, vertex-coloured (sRGB in, linear out) mesh next to the node of the mesh `beside`;
-        with uv and image (JPEG bytes) textured, C None"""
+        with uv and image (JPEG bytes) textured, C None; instead = name of a mesh that it replaces (then pack())"""
         d = self.d
         assert self.mesh(name) is None, 'the input already has ' + name
         N = np.asarray(trimesh.Trimesh(P, F, process=False).vertex_normals)
@@ -58,6 +58,13 @@ class Glb:
         if image is not None:
             d['materials'][-1]['pbrMetallicRoughness']['baseColorTexture'] = dict(index=self.add_texture(name, image))
             prim['attributes']['TEXCOORD_0'] = self.add(uv.astype('<f4'), 34962)
+        if instead:
+            i = next(i for i, m in enumerate(d['meshes']) if m['name'] == instead)
+            prim['material'] = d['meshes'][i]['primitives'][0]['material']
+            d['materials'][prim['material']] = d['materials'].pop()
+            d['meshes'][i] = dict(name=name, primitives=[prim])
+            next(n for n in d['nodes'] if n.get('mesh') == i)['name'] = name
+            return
         d['meshes'].append(dict(name=name, primitives=[prim]))
         bn = next(i for i, n in enumerate(d['nodes']) if 'mesh' in n and d['meshes'][n['mesh']]['name'] == beside)
         d['nodes'].append(dict(name=name, mesh=len(d['meshes']) - 1, skin=d['nodes'][bn].get('skin', 0)))
