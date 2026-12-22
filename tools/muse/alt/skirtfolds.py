@@ -14,6 +14,7 @@ wide lobes with narrow creases, and lobes that lie over their neighbour. A tier 
 point, also where it goes back under itself.
 
 A61 (--spec skirtover.json) is a spec "from" another one with some values changed, and one tier with a new hem.
+A62 (--spec waist.json): the ruffles at the waist traced as well, the belt narrower with the panels that are drawn.
 """
 import argparse
 import io
@@ -38,11 +39,18 @@ ap.add_argument('--spec', default=str(Path(__file__).with_name('skirtfolds.json'
 ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
-spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
-if 'from' in spec:  # another spec with other values; "change" = by the name of the tier
-    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
-    whole['tiers'] = [{**t, **spec['change'].get(t['name'], {})} for t in whole['tiers']]
-    spec = {**whole, **spec}
+
+
+def read(path):
+    s = json.load(open(path))
+    if 'from' in s:  # another spec with other values; "change" = by the name of the tier
+        whole = read(Path(path).with_name(s['from']))
+        whole['tiers'] = [{**t, **s['change'].get(t['name'], {})} for t in whole['tiers']]
+        s = {**whole, **s}
+    return s
+
+
+spec, base = read(args.spec), json.load(open(args.skirt))
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv = views['front'], views['side']
@@ -76,6 +84,8 @@ def tier(t):
     pr = np.array(t['profile'], float)
     arc = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]
     row, wide = (PchipInterpolator(arc / arc[-1], pr[:, k]) for k in (0, 1))
+    if 'crumple' in t:
+        return crumpled(t, *tier({k: v for k, v in t.items() if k != 'crumple'}))
     if 'trace' in t:
         return traced(t, pr, row, wide), 1
     if 'folds' in t:
@@ -118,6 +128,19 @@ def tier(t):
     return at, n
 
 
+def crumpled(t, at, n):
+    """irregular dents: px, how many round the skirt, how many from the top to the hem, from v on"""
+    px, count, down, start = t['crumple']
+    r = np.random.default_rng(62)
+    waves = [(round(count * a), down * b, *r.uniform(0, 2 * np.pi, 2)) for a, b in ((1, 0.35), (0.62, 1), (1.37, 0.8), (0.4, 1.6), (0.83, 1.3))]
+
+    def bent(u, v):
+        Q, height = at(u, v)
+        dent = sum(np.sin(2 * np.pi * k * u + p + 1.3 * np.sin(2 * np.pi * m * v + q)) for k, m, p, q in waves) / 2.2
+        return Q + np.stack([0 * u, px * dent, 0.35 * px * np.roll(dent, 1, 0) * v], -1) * np.clip((v - start) / 0.3, 0, 1)[..., None], height + 0.25 * dent
+    return bent, n
+
+
 def traced(t, pr, row, wide):
     """the same function for a hem that is drawn point by point: trace = {view: [[column, row, px outwards], ...]} in the
     order of the angle; the side view also stands for her right side. Without the third number: the higher, the further out"""
@@ -133,7 +156,8 @@ def traced(t, pr, row, wide):
         else:
             a = np.degrees(np.arcsin((q[:, 0] - (MID if view == 'front' else spec['back'])) / r)) + (180 if view == 'back' else 0)
         pts[view] = np.c_[a, q[:, 2], q[:, 1]]
-    P = np.vstack([pts['front'], pts['side'], pts['back'], pts['side'][::-1] * [-1, 1, 1] + [360, 0, 0]])
+    none = np.zeros((0, 3))  # "turn" alone: from the front to the back, her right side is the same
+    P = np.vstack([pts.get('front', none), pts['side'], pts.get('back', none), pts['side'][::-1] * [-1, 1, 1] + [360, 0, 0]])
     step = np.diff(np.vstack([P, P[:1] + [360, 0, 0]]), axis=0) * [np.radians(pr[-1, 1]), 1, 1]
     s = np.r_[0, np.cumsum(np.linalg.norm(step, axis=1))]
     s /= s[-1]
@@ -142,6 +166,10 @@ def traced(t, pr, row, wide):
     grid = np.arange(2048) / 2048  # at the top the cloth is gathered evenly: the angle without its folds
     root = ndi.gaussian_filter1d(hem(grid)[:, 0], t.get('root', 0.02) * 2048, mode='wrap')
     most = np.abs(P[:, 1]).max()
+    if 'tall' in t:  # another profile where the cloth stands up; the hem says which: `profile` at its last row, `tall` at its own
+        tall = np.array(t['tall'], float)
+        arc = np.r_[0, np.cumsum(np.hypot(*np.diff(tall, axis=0).T))]
+        row2, wide2 = (PchipInterpolator(arc / arc[-1], tall[:, k]) for k in (0, 1))
 
     def at(u, v):
         d, out, low = np.moveaxis(hem(u), -1, 0)
@@ -151,6 +179,10 @@ def traced(t, pr, row, wide):
             out, low = out + px * wave * np.clip((v - start) / (1 - start), 0, 1), low - 0.6 * px * wave
         top, w = np.interp(u, grid, root, period=1), v ** t['gather']
         deg = top + (d - top) * v ** t.get('spread', 1.0) + 360 * u
+        if 'tall' in t:
+            k = np.clip((low - pr[-1, 0]) / (tall[-1, 0] - pr[-1, 0]), 0, 1)
+            end = pr[-1, 0] + k * (tall[-1, 0] - pr[-1, 0])
+            return np.stack([deg, wide(v) + k * (wide2(v) - wide(v)) + out * w, row(v) + k * (row2(v) - row(v)) + (low - end) * v ** 1.5], -1), out / most * w
         return np.stack([deg, wide(v) + out * w, row(v) + (low - pr[-1, 0]) * v ** 1.5
                          + t.get('drop', 0) * np.maximum(np.cos(np.radians(deg)), 0)], -1), out / most * w
     return at
@@ -256,6 +288,30 @@ def belt(img, s, whole, y, high):
     return img
 
 
+def panels(img, deg, y, high, spec_):
+    """A62, the belt as drawn: red panels and panels of black lace with red piping by their place round the body.
+    deg: angle, about a px; y px up from the lower edge; spec_ = [[from, to, "red" or "lace"], ...] from the front to the back"""
+    a = np.abs((deg + 180) % 360 - 180)
+    red, pipe = COLOURS['red'][4][1], (158, 54, 69)
+    for a0, a1, kind in spec_:
+        w, h = (a1 - a0) / 2, high / 2 - 2.4  # box with round corners
+        x, z = np.abs(a - (a0 + a1) / 2) - w + 2.5, np.abs(y - high / 2 - 0.6) - h + 2.5
+        d = 2.5 - np.hypot(np.maximum(x, 0), np.maximum(z, 0)) - np.minimum(np.maximum(x, z), 0)
+        if kind == 'red':
+            img = over(img, (96, 32, 43), (d + 0.8) / 0.8)
+            img = over(img, np.array(red) * (0.8 + 0.22 * np.clip(y / high, 0, 1) - 0.12 * np.abs(a - (a0 + a1) / 2) / w)[..., None], d / 1.5)
+        else:
+            net = np.minimum(np.abs(((a + y) / 2.6) % 1 - 0.5), np.abs(((a - y) / 2.6) % 1 - 0.5)) * 2.6
+            img = over(img, (52, 42, 46), d / 0.6)
+            img = over(img, (86, 73, 78), 0.55 * np.clip(1.3 - net / 0.35, 0, 1) * (d > 0))
+            bone = np.abs((a - a0) / (a1 - a0) * 4 % 1 - 0.5) * (a1 - a0) / 4
+            img = over(img, (112, 98, 102), 0.6 * np.clip(1.4 - bone / 0.35, 0, 1) * (d > 1))
+            img = over(img, (60, 24, 31), 1.9 - np.abs(d) / 0.8)
+            img = over(img, pipe, 1.6 - np.abs(d) / 0.7)
+    img = over(img, (60, 24, 31), 1.9 - np.abs(y - 1.6) / 0.95)
+    return over(img, pipe, 1.6 - np.abs(y - 1.6) / 0.85)
+
+
 AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
 COLOURS = {k: [(s[0], s[1:]) for s in v] for k, v in spec['colours'].items()}
 rng = np.random.default_rng(51)
@@ -285,6 +341,8 @@ def paint(t, at, h):
         img = over(img, colour, much * (1.5 - np.abs(up - px) / wide))
     if t.get('belt'):
         img = belt(img, along[None], whole, up, up[0] + 0.5)
+    if 'panels' in t:
+        img = panels(img, at(u, v)[0][..., 0], up, up[0] + 0.5, t['panels'])
     if 'lace' in t:
         k = t['lace']
         img = lace(img, along[None], whole, k['up'] - up, k)
@@ -296,7 +354,6 @@ prim = g.mesh(MESH)['primitives'][0]
 piece = g.pieces(MESH)
 old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 cover = np.full((RN, AN), 999.0)
-CONE = -spec['slope'] * np.hypot(*np.mgrid[-1:2, -1:2] * np.array([1, 1.25])[:, None, None])
 
 
 def polar(P):
@@ -317,11 +374,12 @@ def lay(Q):
     cover[:] = np.minimum(cover, ndi.minimum_filter(m, 3, mode=('nearest', 'wrap')))
 
 
-def ease():
+def ease(slope):
     """the least half width with its surroundings: it grows by `slope` px per px away from a cover"""
+    cone = -slope * np.hypot(*np.mgrid[-1:2, -1:2] * np.array([1, 1.25])[:, None, None])
     m = np.pad(cover, ((1, 1), (0, 0)), constant_values=999)
     for _ in range(50):
-        m = ndi.grey_erosion(m, structure=CONE, mode='wrap')
+        m = ndi.grey_erosion(m, structure=cone, mode='wrap')
         m[[0, -1]] = 999
     m = np.minimum(m[1:-1], 200)  # no steps where a fold of the tier outside ends
     return ndi.gaussian_filter(np.minimum(m, ndi.gaussian_filter(m, 5, mode=('nearest', 'wrap'))), 1.5, mode=('nearest', 'wrap'))
@@ -352,15 +410,22 @@ for f in outer:  # corners and middles of the faces
 tiles, parts = [], []
 for t in spec['tiers']:
     at, n = tier(t)
-    room, eased = t.get('room', 1.5), ease()
+    room, eased = t.get('room', 1.5), ease(t.get('slope', spec['slope']))
     h = t['tex']
     tiles.append((t['name'], paint(t, at, h)))
     m = t.get('columns', n * t.get('steps', 0))
     u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(0, 1, t['rows'] + 1))
     parts.append((t['name'], under(at(np.where(u == 1, 0, u), v)[0], room), u, v, False, t))
     # inside
-    _, _, s = shade(at, 24, -1)
-    tiles.append((t['name'] + ' inside', ramp(rank(s), COLOURS[t.get('inside', 'inside')])))
+    u, v, s = shade(at, 24, -1)
+    if 'inside_crease' in t:  # small pleats and a dark root on the side that shows where the cloth stands up: how much, how many
+        much, many = t['inside_crease']
+        wave = np.sin(2 * np.pi * many * u[:1] + 2.2 * np.sin(2 * np.pi * many / 5.3 * u[:1]) + 1.7 * np.sin(2 * np.pi * many / 2.9 * u[:1]))
+        s = s + much * wave * np.clip(1.3 - v, 0, 1) - 0.35 * np.exp(-np.maximum(v - t['inside_from'], 0) / 0.2)
+    dull = ramp(rank(s) * t.get('inside_most', 1), COLOURS[t.get('inside', 'inside')])
+    if 'rim' in t:  # the edge of the cloth catches light: colour, how much
+        dull = over(dull, t['rim'][0], t['rim'][1] * np.clip((v - 0.93) / 0.03, 0, 1))
+    tiles.append((t['name'] + ' inside', dull))
     m = t['columns'] // 2 if 'columns' in t else n * max(4, t['steps'] // 2)
     u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, 4))
     parts.append((t['name'] + ' inside', under(at(np.where(u == 1, 0, u), v)[0], room) - np.array([0, 0.4, 0]), u, v, True, t))

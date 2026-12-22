@@ -17,7 +17,7 @@ import numpy as np
 from glbedit import Glb
 
 # mesh with the tiers, its pieces: over, red, under; the waistband
-WHERE = [('A61 skirt tiers', (8, 10, 12), 0), ('A57 skirt tiers', (8, 10, 12), 0), ('A51 skirt tiers', (6, 8, 10), 0), ('A39 skirt', (4, 5, 6), 1)]
+WHERE = [('A61 skirt tiers', (8, 10, 12), 0), ('A62 skirt tiers', (8, 10, 12), 0), ('A57 skirt tiers', (8, 10, 12), 0), ('A51 skirt tiers', (6, 8, 10), 0), ('A39 skirt', (4, 5, 6), 1)]
 args = sys.argv[1:]
 out = None
 if '--report' in args:
