@@ -197,7 +197,10 @@ BLINK = {}
 # secondary-motion chains: name -> dict(pts=[Vector...], parent=bone). Name prefix = viewer preset
 # (hair / cloth / skirt / cape, see site/js/viewer.js SpringBones). Parts skinned to chains use bone "spring:a,b,..".
 SPRINGS = {}
-COLLIDER = {"scale": 1.25, "torso": 1.15}  # collider radius = body radius x scale (bulky armour -> larger)
+# collider radius = body radius x scale (bulky armour -> larger). inside: the legs never leave the cloth hung round
+# them (long robes: cap_in_..., see SpringBones in site/js/viewer.js) and the feet get a capsule too, `foot` in radius;
+# shin: the shins' radius when they wear boots (0 = from the body)
+COLLIDER = {"scale": 1.25, "torso": 1.15, "inside": False, "foot": 0.05, "shin": 0}
 
 
 def spring(name, pts, parent):
@@ -510,13 +513,23 @@ def build_armature(J, R=None):
             b = eb.new(f"col_{bone.replace('.', '')}{k}_{int(round(r * 1000))}")
             b.head, b.tail = c, c + Vector((0, 0, 0.02))
             b.parent = eb[bone]
+        kind = "cap_in_" if COLLIDER["inside"] else "cap_"
         for s in ("L", "R"):  # limbs: capsules from joint to joint (cap_<name>_<r mm> + its _end child)
-            for bone, j0, j1 in ((f"thigh.{s}", f"hip.{s}", f"knee.{s}"), (f"shin.{s}", f"knee.{s}", f"ankle.{s}")):
+            limbs = [(f"thigh.{s}", f"hip.{s}", f"knee.{s}"), (f"shin.{s}", f"knee.{s}", f"ankle.{s}")]
+            if COLLIDER["inside"]:
+                limbs.append((f"foot.{s}", f"ankle.{s}", f"toe.{s}"))
+            for bone, j0, j1 in limbs:
                 r = (_radius(R, j0) + _radius(R, j1)) / 2 * COLLIDER["scale"]
+                if bone.startswith("shin"):
+                    r = max(r, COLLIDER["shin"])
                 a0, a1 = Vector(J[j0]), Vector(J[j1])
-                b = eb.new(f"cap_{bone.replace('.', '')}_{int(round(r * 1000))}")
+                if bone.startswith("foot"):         # heel to toe, along the sole
+                    r = COLLIDER["foot"]
+                    a0 = Vector((a0.x, a0.y + 0.03, a1.z + 0.02))
+                    a1 = Vector((a1.x, a1.y + 0.01, a1.z + 0.02))
+                b = eb.new(f"{kind}{bone.replace('.', '')}_{int(round(r * 1000))}")
                 b.head, b.tail, b.parent = a0, a1, eb[bone]
-                e = eb.new(f"cap_{bone.replace('.', '')}_end")
+                e = eb.new(f"{kind}{bone.replace('.', '')}_end")
                 e.head, e.tail, e.parent = a1, a1 + (a1 - a0).normalized() * 0.02, b
     bpy.ops.object.mode_set(mode="OBJECT")
     for b in arm_data.bones:

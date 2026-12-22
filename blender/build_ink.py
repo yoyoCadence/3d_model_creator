@@ -31,7 +31,7 @@ from build_character import (build_body, cyl_between, ellipsoid, idle_keys, key_
 bc.STYLE.update(gradient=(0.95, 1.03), ao_in_albedo=0.25, normal_map=False, coat=0.0)
 
 
-def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, amp=0.016, seg=64, yscale=0.85):
+def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, amp=0.016, seg=64, yscale=0.85, slit_deg=None):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=False, segments=seg, radius1=r_bot, radius2=r_top, depth=z_top - z_bot)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, (z_top + z_bot) / 2))
@@ -40,6 +40,11 @@ def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, am
         hw, ys = slit
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) < hw and
                                    f.calc_center_median().y * ys > 0 and f.calc_center_median().z < z_top - 0.12], context="FACES")
+    if slit_deg:  # front opening along the cone's own columns: straight edges (the test above leaves steps)
+        def off(f):
+            c = f.calc_center_median()
+            return abs(math.degrees(math.atan2(c.x, -c.y)))
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if off(f) < slit_deg and f.calc_center_median().z < z_top - 0.12], context="FACES")
     for v in bm.verts:
         a = math.atan2(v.co.y, v.co.x)
         k = min(1.0, max(0.0, (z_top - v.co.z) / (z_top - z_bot)))
@@ -185,9 +190,12 @@ def recipe_mobai():
         sp = [p0, p0 + Vector((0.01, -0.03, -ln * 0.5)), p0 + Vector((0.025, -0.04, -ln))]
         parts.append((ribbon(f"sash_tail{k}", sp, [0.035, 0.033, 0.03], (0, -1, 0), M["ink"], thickness=0.004),
                       bc.spring(f"clothSash{k}", sp, "hips")))
-    robe = bc.radial_springs("skirt", 0.9, 0.12, 0.17, 0.31, n=12, segs=4, parent="hips", yscale=0.85)
-    parts.append((robe_cone("robe_lower", 1.04, 0.12, 0.145, 0.3, M["grey"], M["dark"], slit=(0.04, -1)), robe))
-    parts.append((robe_cone("robe_inner", 0.98, 0.1, 0.12, 0.2, M["white"], M["wash"], folds=7, amp=0.008), robe))
+    # the legs stay inside the robe at a run: denser chains, leg and foot capsules that never let the cloth past them,
+    # and the inner robe is a lining just under the outer one (with a narrower cone the legs were always outside it)
+    bc.COLLIDER.update(scale=1.5, inside=True, foot=0.1, shin=0.092)     # (2-3 cm to spare: the cloth cuts corners between joints)
+    robe = bc.radial_springs("robe", 0.9, 0.12, 0.165, 0.3, n=16, segs=5, parent="hips", yscale=0.85)
+    parts.append((robe_cone("robe_lower", 1.04, 0.12, 0.145, 0.32, M["grey"], M["dark"], slit_deg=9.0), robe))
+    parts.append((robe_cone("robe_inner", 1.0, 0.105, 0.128, 0.3, M["white"], M["wash"]), robe))
     for s, sx in (("L", 1), ("R", -1)):
         sh, el, wr = Vector(J[f"shoulder.{s}"]), Vector(J[f"elbow.{s}"]), Vector(J[f"wrist.{s}"])
         parts += [
@@ -237,7 +245,26 @@ def recipe_mobai():
                rot=Vector((0, 0, 1)).rotation_difference(Vector((0.16, 0.24, -0.64))).to_euler()), "hips"),
         (ellipsoid("scab_tip", (0.33, 0.26, 0.36), (0.022, 0.022, 0.022), M["bronze"], 10, 8), "hips"),
     ]
-    return J, R, M, parts, H, {"Idle": idle_keys, "Slash": mobai_slash_keys}
+    return J, R, M, parts, H, {"Idle": idle_keys, "Walk": mobai_walk_keys, "Run": mobai_run_keys, "Slash": mobai_slash_keys}
+
+
+def mobai_walk_keys(arm):
+    """The shared walk with the sword arm held away from the robe."""
+    bc.walk_keys(arm)
+    for f, ph in bc._cycle(24):
+        s = math.sin(ph)
+        key_rot(arm.pose.bones["upper_arm.R"], f, x=4 - 12 * s, z=-6)
+        key_rot(arm.pose.bones["forearm.R"], f, x=-8 - 6 * max(0.0, s))
+
+
+def mobai_run_keys(arm):
+    """The shared run, the sword trailing low behind him: swinging with the arm the blade went through the robe."""
+    bc.run_keys(arm)
+    for f, ph in bc._cycle(16):
+        s, c = math.sin(ph), math.cos(ph)
+        key_rot(arm.pose.bones["upper_arm.R"], f, x=30 - 5 * s, z=-4 - 2 * c)
+        key_rot(arm.pose.bones["forearm.R"], f, x=-10 + 3 * c)
+        key_rot(arm.pose.bones["hand.R"], f, x=18 + 3 * s)
 
 
 @bc.hit(16)  # blade cuts down across the front
