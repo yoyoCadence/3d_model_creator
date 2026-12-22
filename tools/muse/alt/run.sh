@@ -869,3 +869,54 @@ zoom32() {  # zoom32 NAME VIEW TITLE BOX
     A31="$WORK/mirror_A31-Rigid" A32="$WORK/mirror_A32-Straps"
 }
 zoom32 Front full 正面 150,105,274,190; zoom32 Side profilebody 左側 160,105,284,190; zoom32 Back rear 背面 150,105,274,190
+# 31. A33: neck and choker. neck.py (step 9) lofts from the v30 neck: 1.5 times as wide as drawn, 0.018 too far forward,
+#     flared into the shoulders, with hair painted on its sides. (a) The choker's lower ruffle stays out of the body bake
+#     too (collar.py --mask). (b) collar.py replaces loft and v30 neck by a skin column at the drawn place and builds the
+#     choker (two ruffles, band) as a closed mesh; bow.py adds its bow (collar_bow.json), the ribbon tails start below
+#     it (choker_a33.json). (c) The straps as in step 30, tucking three times (--passes: the body faces are large).
+$PY $HERE/collar.py "$REF" "$WORK/Kurumi-A32-Straps.glb" --mask "$WORK/a33_mask.png" --mask-add "$WORK/a32_mask.png"
+P="$WORK/a33"; EX=(--exclude "$WORK/a33_mask.png" --mirror "$WORK/a22_mirrormask.png")
+$PY $HERE/reproject.py "$REF" "$WORK/a29_fit.glb" "$WORK/a18_v30.glb" "${P}_body.ply" "${M4[@]}" "${EX[@]}"
+$PY $HERE/bake.py "$REF" "$WORK/a29_fit.glb" "${P}_body.ply" "${P}_body40k.glb" --cut 0.80 --faces 40000 "${M4[@]}" "${EX[@]}"
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "${P}_body40k.glb" "${P}_pre.glb" --skin --hair "$WORK/a30_hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002 --head-dz -0.009 --hair-clearance-deg 5
+$PY $HERE/headcolor.py "$REF" "${P}_pre.glb" "${P}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png" \
+  --hair-max-a 14 --hair-max-b 10
+$PY $HERE/neck.py "$REF" "${P}_a8.glb" "${P}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+$PY $HERE/springs.py "${P}_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex --root-rigid
+$PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+$PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json
+$PY $HERE/bow.py "$REF" "${P}_t.glb" "${P}_b.glb"
+$PY $HERE/locks.py "$REF" "${P}_b.glb" "${P}_l.glb" --spec $HERE/locks_a30.json > /dev/null
+$PY $HERE/locks.py "$REF" "${P}_l.glb" "${P}_c.glb" --spec $HERE/choker_a33.json --name "A29 choker ribbon" \
+  --parent neck,chest > /dev/null
+$PY $HERE/collar.py "$REF" "${P}_c.glb" "${P}_n.glb" --report "${P}_collar.json"
+$PY $HERE/bow.py "$REF" "${P}_n.glb" "${P}_nb.glb" --spec $HERE/collar_bow.json --parent neck
+$PY $HERE/straps.py "$REF" "${P}_nb.glb" "$WORK/Kurumi-A33-Choker.glb" --passes 3 --report "${P}_straps.json"
+a32 A33-Choker & J1=$!
+for M in A32-Straps A33-Choker; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/upper_$M" "$SB" $HERE/spring_upper.json
+done
+wait $J1
+for M in A32-Straps A33-Choker; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/collar_$M" "$SB" $HERE/spring_collar.json
+done
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a33.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" --box neck:full=184,110,242,146 \
+  --box neck:rear=184,110,242,146 --box neck:profilebody=198,110,250,148 --box neck:mprofile=198,110,250,148 \
+  --box strap:full=170,128,254,164 --box strap:rear=168,132,250,182 --box strap:profilebody=200,134,258,180 \
+  --box strap:mprofile=200,134,258,180 A32="$WORK/mirror_A32-Straps" A33="$WORK/mirror_A33-Choker"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A33-Choker.glb" "$WORK/turn_A33-Choker" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A33="$WORK/turn_A33-Choker" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A33-Choker.jpg" grid "脖子與項圈（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "n0=正面,n45=左前 45°,n90=左側,n135=左後 45°,n180=背面,nm45=右前 45°" A32="$WORK/collar_A32-Straps" A33="$WORK/collar_A33-Choker"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A33-Upper.jpg" grid "上半身" "SpringBones 跑 5 秒後" \
+  "u0=正面,u45=左前 45°,u90=左側,u135=左後 45°,u180=背面,um45=右前 45°" A32="$WORK/upper_A32-Straps" A33="$WORK/upper_A33-Choker"
+zoom33() {  # zoom33 NAME VIEW TITLE BOX
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A33-$1.jpg" zoom "脖子與項圈：$3" "左＝參考圖；A32、A33＝對位後" $2 $4 \
+    A32="$WORK/mirror_A32-Straps" A33="$WORK/mirror_A33-Choker"
+}
+zoom33 Front full 正面 150,85,274,170; zoom33 Side profilebody 左側 160,85,284,170; zoom33 Back rear 背面 150,85,274,170

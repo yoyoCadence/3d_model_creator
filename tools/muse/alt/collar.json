@@ -1,0 +1,21 @@
+{
+ "name": "A33 choker",
+ "comment": "turnaround.png pixels. neck: half width in the front view; row, front and back column in the side view (two rows, linear between). rings of the choker from top to bottom: row in front and behind, half width in the front view, front and back column in the side view. top_edge / bottom_edge use the drawn scalloped contour: scan range of rows, columns per view. neck_skin: boxes of neck skin the neck column takes its colour from. sample: per view the boxes with choker pixels, minus skip (hanging ribbons, hair); in the dark boxes (the bow) only black pixels count. at_side: row at the left and right, if not the mean. arch: the lower ruffle bulges upwards by so many px. boxes: pixels kept out of the body bake.",
+ "neck": {"half": 12.3, "side": [[136, 934, 956], [150, 936, 959]]},
+ "rings": {
+  "top_edge": {"rows": [146.5, 144], "half": 19, "side": [932, 965]},
+  "band_top": {"rows": [151, 148.5], "half": 17, "side": [932, 964]},
+  "band_bottom": {"rows": [162.5, 159], "at_side": 158, "half": 18, "side": [930.5, 966]},
+  "bottom_edge": {"rows": [170.5, 169], "half": 33, "side": [924, 975]}
+ },
+ "contour": {
+  "top_edge": {"front": [331, 369, 148, 138], "back": [1554, 1595, 147, 138]},
+  "bottom_edge": {"front": [318, 383, 163, 174], "back": [1544, 1605, 163, 174]}
+ },
+ "neck_skin": {"front": [[340, 139, 360, 143]], "side": [[937, 134, 948, 143]], "back": [[1562, 133, 1588, 140]]},
+ "sample": {"front": [[330, 141, 370, 160], [318, 158, 383, 172]], "back": [[1553, 141, 1597, 160], [1543, 157, 1607, 171]], "side": [[931, 143, 966, 161], [924, 158, 976, 174]]},
+ "skip": [[949, 136, 960, 154], [964, 136, 977, 153], [338, 167, 362, 176], [922, 150, 931, 168]],
+ "dark": [[333, 147, 367, 167]],
+ "arch": 1.5,
+ "boxes": [[316, 156, 386, 173], [1541, 156, 1609, 173], [920, 155, 978, 177]]
+}

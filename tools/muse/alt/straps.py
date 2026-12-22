@@ -2,7 +2,7 @@
 
 Usage: python straps.py turnaround.png in.glb out.glb [--spec straps.json] [--arch 0.001] [--pleat 0.0015]
        [--pleat-length 0.0065] [--band 0.3] [--thickness 0.0008] [--clearance 0.003] [--max-tuck 0.009]
-       [--tuck-radius 0.012] [--report r.json]
+       [--tuck-radius 0.012] [--passes 1] [--report r.json]
        python straps.py turnaround.png in.glb --mask mask.png [--mask-add other.png]
 
 The turnaround draws a narrow band over each shoulder with a pleated ruffle along its outer edge. In the A1 mesh the
@@ -17,7 +17,7 @@ strap is fused with the shoulder, so it is flat paint with torn edges. Here:
 - weights: the nearest body vertex below the strap, one set per cross-section, so it cannot shear;
 - the body gives way: where its surface is above the strap (rays from an axis inside the shoulder) it moves inwards to
   --clearance below it, fading out over --tuck-radius. Where that takes more than --max-tuck (at the top of the bust) the
-  strap runs over the body instead.
+  strap runs over the body instead. --passes measures the moved body again and tucks what still stands above.
 --mask writes the drawn strap pixels, for reproject.py / bake.py --exclude: the body bake must not paint them on the skin.
 """
 import argparse
@@ -47,6 +47,7 @@ ap.add_argument('--pleat', type=float, default=0.0015)
 ap.add_argument('--pleat-length', type=float, default=0.0065)
 ap.add_argument('--band', type=float, default=0.3)
 ap.add_argument('--tuck-radius', type=float, default=0.012)
+ap.add_argument('--passes', type=int, default=1, help='measure and tuck again (A33 uses 3)')
 ap.add_argument('--axis', type=float, nargs=2, default=[-0.02, 0.765], metavar=('Z', 'Y'), help='axis of the rays')
 ap.add_argument('--columns', type=int, default=13)
 ap.add_argument('--step', type=float, default=0.0008, help='distance of the cross-sections')
@@ -144,7 +145,7 @@ def to_x(k, px):
     return ((px - v['cx']) / (v['bot'] - v['top']) + fx[k]) * (-1 if k == 'back' else 1)
 
 
-def surface(phi, x, reach=0.075):
+def surface(phi, x, reach=0.075, tri=tri):
     """distance from the axis to the outermost body surface at angle phi (0 = +z, 90 degrees = up), per ray"""
     dz, dy = np.cos(phi), np.sin(phi)
     rho = np.full(len(x), np.nan)
@@ -176,7 +177,7 @@ def fill(a, sigma):
     return ndi.gaussian_filter(a, (sigma, 0.7), mode='nearest')
 
 
-rep, V, F, C, J, W, base_pts, base_dir = {}, [], [], [], [], [], [], []
+rep, V, F, C, J, W, base_pts, base_dir, cloth, left = {}, [], [], [], [], [], [], [], [], []
 bw = view(body[0]['attributes']['WEIGHTS_0']).astype(float)
 bj = np.array(view(body[0]['attributes']['JOINTS_0']))
 if d['accessors'][body[0]['attributes']['WEIGHTS_0']].get('normalized'):
@@ -271,6 +272,7 @@ for side in 'RL':
     need = ndi.gaussian_filter(ndi.maximum_filter(need, (5, 3)), (3, 1), mode='nearest')
     base_pts.append((np.stack([S[..., 0], np.full_like(ph, cy), np.full_like(ph, cz)], -1) + dirs * rb[..., None]).reshape(-1, 3))
     base_dir.append((dirs * need[..., None]).reshape(-1, 3))
+    cloth.append((S, ph, rs, dirs))
     over = (rb - rs)[(u > 0.006) & (u < u[-1] - 0.006)]
     rep[side] = dict(length=round(float(u[-1]), 4), sections=n, body_above_strap=[round(float(q), 4) for q in np.percentile(over, [0, 25, 50, 75, 100])],
                      tuck_max=round(float(need.max()), 4), strap_raised_max=round(float(up.max()), 4))
@@ -278,16 +280,37 @@ for side in 'RL':
 if args.max_tuck > 0:
     t2 = cKDTree(np.vstack(base_pts))
     D = np.vstack(base_dir)
+    TP = BP
+    for step in range(args.passes):
+        moved = []
+        for P in TP:
+            dist, j = t2.query(P)
+            w = np.clip(1 - dist / args.tuck_radius, 0, 1)
+            w = w * w * (3 - 2 * w)
+            moved.append(P - D[j] * w[:, None])
+        TP = moved
+        if step + 1 < args.passes:  # what still stands above the strap: faces are larger than the strap is wide
+            tri2 = np.concatenate([P[F] for P, F in zip(TP, BF)])
+            tri2 = tri2[(tri2[..., 1].min(1) > cy - 0.09) & (np.abs(tri2[..., 0]).max(1) < 0.09)]
+            D, pts = [], []
+            for S, ph, rs, dirs in cloth:
+                rb = surface(ph.ravel(), S[..., 0].ravel(), tri=tri2).reshape(ph.shape)
+                need = np.nan_to_num(np.clip(rb - rs + args.clearance, 0, args.max_tuck))
+                need = ndi.gaussian_filter(ndi.maximum_filter(need, 3), 1, mode='nearest')
+                D.append((dirs * need[..., None]).reshape(-1, 3))
+                pts.append((np.stack([S[..., 0], np.full_like(ph, cy), np.full_like(ph, cz)], -1)
+                            + dirs * np.where(np.isnan(rb), rs, rb)[..., None]).reshape(-1, 3))
+            D, t2 = np.vstack(D), cKDTree(np.vstack(pts))
+            left.append(round(float(np.linalg.norm(D, axis=1).max()), 4))
     mem = bytearray(buf)
-    for p, P in zip(body, BP):
-        dist, j = t2.query(P)
-        w = np.clip(1 - dist / args.tuck_radius, 0, 1)
-        w = w * w * (3 - 2 * w)
+    for p, P in zip(body, TP):
         arr = view(p['attributes']['POSITION'], mem)
-        arr[:] = (P - D[j] * w[:, None] - off).astype('<f4')
+        arr[:] = (P - off).astype('<f4')
         a = d['accessors'][p['attributes']['POSITION']]
         a['min'], a['max'] = arr.min(0).tolist(), arr.max(0).tolist()
     buf = bytearray(bytes(mem))
+    if left:
+        rep['still_to_tuck_after_pass'] = left
 
 P, F, C = np.vstack(V), np.vstack(F), np.clip(np.vstack(C), 0, 1)
 C = np.where(C <= 0.04045, C / 12.92, ((C + 0.055) / 1.055) ** 2.4)
