@@ -1,6 +1,6 @@
 # 狂三 A4：身體綁上 v30 骨架
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.3](../../../docs/muse-base/audit/kurumi-method-review.md#43-實驗-a4身體綁上-v30-骨架)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.3](../../../../docs/muse-base/audit/kurumi-method-review.md#43-實驗-a4身體綁上-v30-骨架)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A2、A3 只有頭部會跟著動畫動，身體是靜態網格。A4 把 A3 的貼圖身體和頸帶綁到 v30 的 19 骨骨架上，Idle、Walk、Wave 因此會帶動整個角色。骨架和動作完全沿用 v30，沒有修改。
 

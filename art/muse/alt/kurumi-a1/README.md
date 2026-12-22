@@ -1,6 +1,6 @@
 # 狂三 A1：多視圖生成＋三視圖投影
 
-不是 GPT agent 的 v 系列。這是審查用的替代製程樣本，說明見 [製程審查](../../../docs/muse-base/audit/kurumi-method-review.md)。非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+不是 GPT agent 的 v 系列。這是審查用的替代製程樣本，說明見 [製程審查](../../../../docs/muse-base/audit/kurumi-method-review.md)。非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 ![同一張三視圖、同一套量測](Kurumi-A1-Compare.jpg)
 

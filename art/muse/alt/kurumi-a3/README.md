@@ -1,6 +1,6 @@
 # 狂三 A3：UV 貼圖烘焙
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.2](../../../docs/muse-base/audit/kurumi-method-review.md#42-實驗-a3uv-貼圖烘焙)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.2](../../../../docs/muse-base/audit/kurumi-method-review.md#42-實驗-a3uv-貼圖烘焙)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A1、A2 的顏色存在頂點上，細節取決於頂點數量。減面會連帶丟掉細節：A1 從 71.7 萬面減到 15 萬面後，正面色差從 6.35 升到 8.14。A3 改把三視圖直接烘焙進 UV 貼圖，每個貼圖像素都回到參考圖上自己的位置取色，所以面數可以大幅降低。
 

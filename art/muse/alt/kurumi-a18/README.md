@@ -1,6 +1,6 @@
 # 狂三 A18：換成 v30 的手，手臂擺到側面參考圖的位置
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.16](../../../docs/muse-base/audit/kurumi-method-review.md#416-實驗-a18換成-v30-的手手臂擺到側面參考圖的位置)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.16](../../../../docs/muse-base/audit/kurumi-method-review.md#416-實驗-a18換成-v30-的手手臂擺到側面參考圖的位置)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A17 之後，45° 最明顯的缺陷是手。A15（[kurumi-a15](../kurumi-a15/)）的手是多視圖 AI 生成的網格：
 

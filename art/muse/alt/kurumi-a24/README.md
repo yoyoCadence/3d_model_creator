@@ -1,6 +1,6 @@
 # 狂三 A24：臉部膚色取參考圖的臉色
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.22](../../../docs/muse-base/audit/kurumi-method-review.md#422-實驗-a24臉部膚色取參考圖的臉色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.22](../../../../docs/muse-base/audit/kurumi-method-review.md#422-實驗-a24臉部膚色取參考圖的臉色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A 系列的臉一直是 v30 的臉。v30 的臉不打光（unlit）：顏色＝貼圖 × 頂點色（COLOR_0）。它的貼圖「Rosewater 18」直接畫了明暗：正面一條淺色帶，兩側偏暗、偏紅。所以：
 

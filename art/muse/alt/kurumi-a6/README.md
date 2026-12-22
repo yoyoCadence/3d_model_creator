@@ -1,6 +1,6 @@
 # 狂三 A6：換上 A1 的頭飾與頭髮
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.5](../../../docs/muse-base/audit/kurumi-method-review.md#45-實驗-a6換上-a1-的頭飾與頭髮)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.5](../../../../docs/muse-base/audit/kurumi-method-review.md#45-實驗-a6換上-a1-的頭飾與頭髮)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A5 的結論是：v30 頭髮與頭飾的形狀和參考圖不同，只重新上色，沒用來上色的視角幾乎沒有進步。A6 改從 A1 取頭部形狀。A1 是由三視圖用多視圖 AI 生成的，所以它的頭飾和頭髮形狀本來就來自參考圖。
 

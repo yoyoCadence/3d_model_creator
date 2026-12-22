@@ -1,6 +1,6 @@
 # 狂三 A29：領結的緞帶尾做成幾何，上胸推回參考圖的側面輪廓
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.27](../../../docs/muse-base/audit/kurumi-method-review.md#427-實驗-a29領結的緞帶尾與上胸)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.27](../../../../docs/muse-base/audit/kurumi-method-review.md#427-實驗-a29領結的緞帶尾與上胸)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 成品 `Kurumi-A29-Choker.glb`：在 A28 上加一個網格 `A29 choker ribbon`，上胸後推，身體貼圖重烤；頭、頭髮、雙馬尾、手的做法不變。
 

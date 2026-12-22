@@ -728,3 +728,65 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A29-Chest.jpg" grid "領結緞帶�
   "SpringBones 跑 5 秒後　·　不後推＝同樣重烤、加上緞帶，但胸口不後推：緞帶埋在胸裡" \
   "k0=正面,k45=左前 45°,k90=左側,km45=右前 45°" A28="$WORK/chest_A28-Locks" A29="$WORK/chest_A29-Choker" \
   不後推="$WORK/chest_A29-NoTuck"
+# 28. A30: the lump beside the face. The A1 hair is one shell: side hair, bonnet frill, bow and ribbon tails are fused,
+#     and at 45 degrees that is a torn red and black patch over the v30 hair. (a) The hair is baked again without the
+#     pixels of the separate meshes (redmask.py: from row 98, below the bow, everything red is one), with red and
+#     backdrop-grey source colours refilled; the v30 hair rejects red and skin-shade pixels (the lump hid those).
+#     (b) hairtrim.py pushes what is in front of the drawn frill back to it (the front view cannot see that), splits the
+#     twin-tail roots off and moves them behind the bow, and cuts the fused bow, tails and collar scraps away. (c) bow.py
+#     lofts the two bows from their side, front and back outlines (bow.json); the ribbon tails now start at the knot
+#     (locks_a30.json). Body, face, hands: the A29 files. Variants: the bake alone (Recolour); cutting instead of pushing (Cut).
+$PY $HERE/redmask.py "$REF" "$WORK/a30_ribbons.png" --rows 98,157
+$PY $HERE/locks.py "$REF" "$WORK/Kurumi-A27-FaceProject.glb" "$WORK/a30_trace.glb" --only "side lock,front lock" \
+  --mask "$WORK/a30_lockmask.png" --mask-add "$WORK/a23_facemask.png"
+$PY $HERE/redmask.py "$REF" "$WORK/a30_mask.png" --rows 98,330 --add "$WORK/a30_lockmask.png"
+P="$WORK/a30"
+$PY $HERE/bake.py "$REF" "$D/fitc.glb" "$D/hair.glb" "${P}_hair30k.glb" --faces 30000 --name "A1 hair" "${M4[@]}" \
+  --mirror "$WORK/a23_tailmask.png" --exclude "$WORK/a30_mask.png" --fallback-hair --fallback-red-below 0.888 --fallback-max-l 42
+$PY $HERE/hybrid.py "$WORK/a18_v30.glb" "$WORK/a29_Choker_body40k.glb" "${P}_pre.glb" --skin --hair "${P}_hair30k.glb" \
+  --hair-replaces "$REP" --hair-clearance 0.002 --head-dz -0.009 --hair-clearance-deg 5
+$PY $HERE/headcolor.py "$REF" "${P}_pre.glb" "${P}_a8.glb" --parts hair "${M4[@]}" --mirror "$WORK/a23_tailmask.png" \
+  --hair-max-a 14 --hair-max-b 10
+$PY $HERE/neck.py "$REF" "${P}_a8.glb" "${P}_a13.glb" "${M4[@]}" --mirror "$WORK/a22_mirrormask.png"
+$PY $HERE/springs.py "${P}_a13.glb" "${P}_a15.glb" --settle --clumps 7 --strands 16,8 --strand-ref "$REF" \
+  --strand-reg "$WORK/a18_fit.glb" --strand-cache "$WORK/a20_strands.npz" --clamp-tex
+$PY $HERE/hands.py "${P}_a15.glb" "$WORK/a18_v30.glb" "${P}_a18.glb"
+$PY $HERE/handcolor.py "$REF" "$WORK/a18_handmask.png" "${P}_a18.glb" "${P}_a19.glb"
+$PY $HERE/facecolor.py "$REF" "$WORK/a23_facemask.png" "${P}_a19.glb" "${P}_a27.glb" --project --report "${P}_face.json"
+cp "${P}_a27.glb" "${P}_Recolour_b.glb"
+$PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_Bow_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json --report "${P}_trim.json"
+$PY $HERE/hairtrim.py "$REF" "${P}_a27.glb" "${P}_Cut_t.glb" --ribbons "$WORK/a30_ribbons.png" --bow $HERE/bow.json --push-to 0
+for N in Bow Cut; do $PY $HERE/bow.py "$REF" "${P}_${N}_t.glb" "${P}_${N}_b.glb"; done
+a30() {  # a30 NAME LOCKS: locks, choker ribbon, renders for the scores and the boards
+  local M=A30-$1
+  $PY $HERE/locks.py "$REF" "${P}_$1_b.glb" "${P}_$1_l.glb" --spec $HERE/$2 > /dev/null
+  $PY $HERE/locks.py "$REF" "${P}_$1_l.glb" "$WORK/Kurumi-$M.glb" "${CH[@]}" > /dev/null
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/nohair_$M.glb" \
+    "A1 hair,A20 tail strands,Rounded scalp hair.001,Forelock 00,A28 face locks"
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$M.glb" "$WORK/notail_$M.glb" "A20 tail strands"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/mirror_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/nohair_$M.glb" "$WORK/mirror_nohair_$M" "$SB" $HERE/spring_mirror.json
+  node $HERE/springcheck.cjs "$WORK/notail_$M.glb" "$WORK/mirror_notail_$M" "$SB" $HERE/spring_mirror.json
+  cp "$WORK/mirror_nohair_$M/mprofile.png" "$WORK/mirror_$M/mprofile_nohair.png"
+  cp "$WORK/mirror_notail_$M/mprofile.png" "$WORK/mirror_$M/mprofile_notail.png"
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$M.glb" "$WORK/bow_$M" "$SB" $HERE/spring_bow.json
+}
+a30 Bow locks_a30.json & J1=$!; a30 Cut locks_a30.json & J2=$!; a30 Recolour locks.json & J3=$!
+wait $J1; wait $J2; wait $J3
+node $HERE/springcheck.cjs "$WORK/Kurumi-A29-Choker.glb" "$WORK/bow_A29-Choker" "$SB" $HERE/spring_bow.json
+$PY $HERE/evaluate.py "$REF" "$WORK/eval_a30.json" --align --hands --mirror "$WORK/a22_mirrormask.png" \
+  --mirror-tails "$WORK/a23_tailmask.png" --face "$WORK/a23_facemask.png" --box ear:full=140,48,284,132 \
+  --box ear:profilebody=196,48,266,136 --box ear:mprofile=196,48,266,136 --box ear:rear=140,48,284,132 \
+  A29="$WORK/mirror_A29-Choker" A30="$WORK/mirror_A30-Bow" cut="$WORK/mirror_A30-Cut" recolour="$WORK/mirror_A30-Recolour"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A30-Head.jpg" grid "臉旁的融合塊" \
+  "SpringBones 跑 5 秒後　·　直接切＝融合塊切掉而不是推回帽簷" \
+  "h0=正面,h45=左前 45°,h90=左側,hm45=右前 45°" A29="$WORK/bow_A29-Choker" A30="$WORK/bow_A30-Bow" 直接切="$WORK/bow_A30-Cut"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A30-Bow.jpg" grid "側面蝴蝶結：近景" "SpringBones 跑 5 秒後" \
+  "q0=正面,q45=左前 45°,q90=左側,qm45=右前 45°" A29="$WORK/bow_A29-Choker" A30="$WORK/bow_A30-Bow"
+zoom30() {  # zoom30 NAME VIEW TITLE SUBTITLE BOX
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A30-$1.jpg" zoom "頭飾、蝴蝶結與側髮：$3" "$4" $2 $5 \
+    A29="$WORK/mirror_A29-Choker" A30="$WORK/mirror_A30-Bow"
+}
+zoom30 Side profilebody 左側 "左＝參考圖的側面；A29、A30＝左側對位後" 140,20,280,150
+zoom30 Front full 正面 "左＝參考圖；A29、A30＝正面對位後" 110,10,314,150
+zoom30 Back rear 背面 "左＝參考圖；A29、A30＝背面對位後" 110,10,314,150

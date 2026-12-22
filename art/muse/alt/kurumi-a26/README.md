@@ -1,6 +1,6 @@
 # 狂三 A26：v30 的頭往後移，對準參考圖的側臉
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.24](../../../docs/muse-base/audit/kurumi-method-review.md#424-實驗-a26v30-的頭往後移對準參考圖的側臉)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.24](../../../../docs/muse-base/audit/kurumi-method-review.md#424-實驗-a26v30-的頭往後移對準參考圖的側臉)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 成品 `Kurumi-A26-HeadBack.glb`：v30 的頭（臉、眼睛、眼瞼、耳朵、頭皮髮，以及眼睛以下的瀏海與側髮）往後移 9 mm，骨架、身體、A1 頭髮與雙馬尾都不動。正面看不出差別，側面的眼睛、嘴、下巴與臉頰邊緣對到參考圖。
 

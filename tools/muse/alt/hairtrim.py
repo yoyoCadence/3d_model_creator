@@ -1,10 +1,10 @@
 """A30: cut out of the A1 hair what is a separate mesh by now: hair in front of the bonnet, fused ribbon tails, scraps.
 
-Usage: python hairtrim.py turnaround.png in.glb out.glb --ribbons mask.png [--margin 1] [--push-to 98 --squash 0.1] [--sigma 3]
-       [--ribbon-tol 2] [--ribbon-from 98] [--bow bow.json] [--neck 0.065,0.843] [--parts front,ribbons,neck] [--min-faces 70]
-       [--report r.json]
+Usage: python hairtrim.py turnaround.png in.glb out.glb --ribbons mask.png [--bow bow.json] [--margin 1]
+       [--push-to 98 --squash 0.1] [--sigma 3] [--ribbon-tol 2] [--ribbon-from 98] [--neck 0.065,0.843]
+       [--parts front,ribbons,neck] [--min-faces 70] [--report r.json]
   in.glb     a hybrid GLB before locks.py adds the face locks; only the mesh 'A1 hair' changes
-  --ribbons  the pixels of the ribbon tails (redmask.py, rows 98-165)
+  --ribbons  the pixels of the ribbon tails (redmask.py, rows 98-157)
 
 The A1 hair is one generated shell. Beside the face it fuses the side hair, the bonnet frill and the bow's ribbon tails
 into one lump, which close-ups show as torn red and black patches; the v30 bangs and the A28 locks and ribbons already
@@ -12,10 +12,10 @@ draw all of these except the bonnet and the bow. The cuts:
 - front: in the side view the bonnet frill, the bow and its tails are one connected red region. Per row, everything of
   the A1 hair further forward than the front edge of that region (minus --margin px, smoothed by --sigma rows) goes:
   above row --push-to it is pushed back to that edge (its depth in front is scaled by --squash), so the front view,
-  which does not see depth, keeps its frill and hair and shows no gaps; below it is cut away;
-  hair that the front view shows outside the bonnet and bow (with --bow: the twin-tail roots) is split off along that
-  outline and pushed behind the bow instead; below the tails the last edge holds, and above the row where the frill reaches furthest forward nothing is cut (that
-  is the bonnet itself).  Both sides of the head use the drawn left side (as A22);
+  which does not see depth, keeps its frill and hair and shows no gaps; below it is cut away. Hair that the front view
+  shows outside the bonnet and bow (with --bow: the twin-tail roots) is split off along that outline and pushed behind
+  the bow instead. Below the tails the last edge holds; above the row where the frill reaches furthest forward nothing
+  moves (that is the bonnet itself). Both sides of the head use the drawn left side (as A22);
 - ribbons: hair that projects, in the front or back view, outside the figure without the ribbon tails by more than
   --ribbon-tol px at the rows of the tails (carve.py kept it: the tails were part of the figure); from row
   --ribbon-from, the lower edge of the bow, which stays, and only as far back as the tails reach in the side view

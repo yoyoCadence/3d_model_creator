@@ -1,6 +1,6 @@
 # 狂三 A7：用三視圖剪影削切 A1 頭髮
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.6](../../../docs/muse-base/audit/kurumi-method-review.md#46-實驗-a7用三視圖剪影削切-a1-頭髮)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.6](../../../../docs/muse-base/audit/kurumi-method-review.md#46-實驗-a7用三視圖剪影削切-a1-頭髮)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A6 留下一個兩難：
 

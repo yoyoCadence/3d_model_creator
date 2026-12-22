@@ -1,6 +1,6 @@
 # 狂三 A14：雙馬尾加上彈簧骨
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.12](../../../docs/muse-base/audit/kurumi-method-review.md#412-實驗-a14雙馬尾加上彈簧骨)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.12](../../../../docs/muse-base/audit/kurumi-method-review.md#412-實驗-a14雙馬尾加上彈簧骨)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A2–A13 的頭髮是一整塊綁在頭骨上的殼，走路、轉身時雙馬尾不會動。A14 在 A13（[kurumi-a13](../kurumi-a13/)）的雙馬尾裡加上彈簧骨鏈。命名照本 repo 的慣例（`spring_<預設>…_<i>`，見 `site/js/viewer.js` 的 `SpringBones`），遊戲和比較頁不用改程式就會讓它擺動。
 

@@ -1,6 +1,6 @@
 # 狂三 A19：v30 的手改成參考圖的膚色
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.17](../../../docs/muse-base/audit/kurumi-method-review.md#417-實驗-a19v30-的手改成參考圖的膚色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.17](../../../../docs/muse-base/audit/kurumi-method-review.md#417-實驗-a19v30-的手改成參考圖的膚色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A18（[kurumi-a18](../kurumi-a18/)）換上的 v30 手，用的是 v30 自己的頂點色：比參考圖暗，而且紅得多（CIELAB a* 約 19，參考圖約 8）。A19 只改手的頂點色：和 A18 的 GLB 相比，不同的位元組全在兩隻手的 COLOR_0 裡。成品是 `Kurumi-A19-HandColor.glb`。
 
