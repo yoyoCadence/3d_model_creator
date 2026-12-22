@@ -35,11 +35,11 @@ class Glb:
 
     def add(self, arr, target, bounds=False):
         self.buf.extend(bytes(-len(self.buf) % 4))
-        self.d['bufferViews'].append(dict(buffer=0, byteOffset=len(self.buf), byteLength=arr.nbytes, target=target))
+        self.d['bufferViews'].append(dict(buffer=0, byteOffset=len(self.buf), byteLength=arr.nbytes, **({'target': target} if target else {})))
         self.buf.extend(arr.tobytes())
         ct = {np.dtype('<f4'): 5126, np.dtype('<u4'): 5125, np.dtype('<u2'): 5123, np.dtype('u1'): 5121}[arr.dtype]
         acc = dict(bufferView=len(self.d['bufferViews']) - 1, componentType=ct, count=len(arr),
-                   type='SCALAR' if arr.ndim == 1 else f'VEC{arr.shape[1]}')
+                   type='SCALAR' if arr.ndim == 1 else 'MAT4' if arr.shape[1] == 16 else f'VEC{arr.shape[1]}')
         if bounds:
             acc['min'], acc['max'] = arr.min(0).tolist(), arr.max(0).tolist()
         self.d['accessors'].append(acc)
