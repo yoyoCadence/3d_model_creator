@@ -1309,3 +1309,77 @@ $PY $HERE/skincheck.py A48="$WORK/turn_A48-Face" --max 50 --box 0,0,640,500
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A48-Face.jpg" grid "五官" "A47＝v30 的五官；A48＝照參考圖描的眼、眉、嘴與膚色" \
   "f0=正面,half=半眨眼,shut=閉眼,f45=左前 45°,f70=左前 70°,f315=右前 45°,bust=半身" \
   A47="$WORK/face48_A47-Bangs" A48="$WORK/face48_A48-Face"
+
+# 47. A49: the side view is compared with the head turned as in the drawing (headpose.py adds clips that hold the pose), and
+#     what the earlier steps placed by that view as if it were square goes to its true depth (headside.py): twin tails, hair
+#     bows with their ribbons, headdress, back of the head. The chains of the twin tails get a new rest pose (chains.py).
+turned() {  # turned MODEL: renders with the head turned by 20 degrees at the sides -> $WORK/turned_MODEL
+  $PY $HERE/headpose.py "$WORK/Kurumi-$1.glb" "$WORK/turned_$1.glb"
+  mkdir -p "$WORK/turned_$1"
+  cp "$WORK/mirror_$1/"*.png "$WORK/turned_$1/"
+  node $HERE/springcheck.cjs "$WORK/turned_$1.glb" "$WORK/turned_$1" "$SB" $HERE/spring_turned.json
+}
+$PY $HERE/headside.py "$REF" "$WORK/Kurumi-A48-Face.glb" "$WORK/Kurumi-A49-Sides.glb"
+a32 A49-Sides
+turned A48-Face & J1=$!; turned A49-Sides & J2=$!; wait $J1; wait $J2
+for t in mirror turned; do  # the old side view and the one with the turned head
+  eval34 "$WORK/eval_a49_$t.json" A38="$WORK/mirror_A38-Cuffs" A48="$WORK/${t}_A48-Face" A49="$WORK/${t}_A49-Sides" --camera \
+    --box hat:full=130,0,294,80 --box hat:profilebody=120,0,300,80 --box hat:mprofile=120,0,300,80 --box hat:rear=130,0,294,80 &
+done; wait
+for m in A48-Face A49-Sides; do
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/sides_$m" "$SB" $HERE/spring_sideboard.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/dangle_$m" "$SB" $HERE/spring_dangle.json "A47 front hair,A45 tails" &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A49-Sides.glb" "$WORK/turn_A49-Sides" "$SB" $HERE/spring_turn.json &
+for m in A48-Face A49-Sides; do $PY $HERE/danglecheck.py "$WORK/Kurumi-$m.glb" ${m%%-*}="$WORK/dangle_$m" --inside & done; wait
+$PY $HERE/skincheck.py A49="$WORK/turn_A49-Sides" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Sides.jpg" grid "頭部兩側的深度" \
+  "A48＝把參考圖側面當成正側面；A49＝換算 20° 的轉頭　·　前兩欄的頭和參考圖一樣轉 20°" \
+  "turned=左側（轉頭）,turnedr=右側（轉頭）,f45=左前 45°,f135=左後 45°,f180=背面,f225=右後 45°,run=跑步" \
+  A48="$WORK/sides_A48-Face" A49="$WORK/sides_A49-Sides"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A49-Reference.jpg" zoom "和參考圖側面比較（頭轉 20°）" "左＝參考圖；A48、A49＝右側，左右反轉" \
+  mprofile 100,0,424,330 A48="$WORK/turned_A48-Face" A49="$WORK/turned_A49-Sides"
+
+# 48. A50: the headdress of step 41 again (headband.py; headband.json): the edges of both ruffles as curves through the drawn
+#     folds, cloth hanging over between them, a black lace, the laced band; the picture is painted instead of projected.
+$PY $HERE/headband.py "$REF" "$WORK/Kurumi-A49-Sides.glb" "$WORK/Kurumi-A50-Headdress.glb"
+a32 A50-Headdress
+turned A50-Headdress
+eval34 "$WORK/eval_a50.json" A38="$WORK/mirror_A38-Cuffs" A49="$WORK/turned_A49-Sides" A50="$WORK/turned_A50-Headdress" --camera \
+  --box hat:full=130,0,294,80 --box hat:profilebody=120,0,300,80 --box hat:mprofile=120,0,300,80 --box hat:rear=130,0,294,80
+for m in A49-Sides A50-Headdress; do
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/headband_$m" "$SB" $HERE/spring_headband.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A50-Headdress.glb" "$WORK/turn_A50-Headdress" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/skincheck.py A50="$WORK/turn_A50-Headdress" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A50-Headdress.jpg" grid "頭飾" "A49＝平面長條貼參考圖；A50＝逐褶描線的布料，貼圖重畫" \
+  "front=正面,side=左側（轉頭）,q45=左前 45°,q315=右前 45°,q135=左後 45°,back=背面,top=斜上方" \
+  A49="$WORK/headband_A49-Sides" A50="$WORK/headband_A50-Headdress"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A50-Reference.jpg" $HERE/spring_headband.json "頭飾和參考圖比較" \
+  "同一個取景範圍" front=front,side=side,mside=side:flip,back=back A50="$WORK/headband_A50-Headdress"
+
+# 49. A51: the tiers of the skirt again (skirtfolds.py; skirtfolds.json), as the headdress in step 48: closed hems through the
+#     drawn folds, painted cloth and lace, each tier kept inside the one over it. What swings out hangs higher (A39 had it the
+#     other way round). The corset, the bows and the petticoat of A43 stay; springs as before, thicker capsules in the thighs.
+$PY $HERE/skirtfolds.py "$REF" "$WORK/Kurumi-A50-Headdress.glb" "$WORK/Kurumi-A51-Skirt.glb"
+a32 A51-Skirt
+turned A51-Skirt &
+for m in A50-Headdress A51-Skirt; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/skirt_$m" "$SB" $HERE/spring_skirtfolds.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A50-Headdress.glb" "$WORK/swing_A50-Headdress" "$SB" $HERE/spring_swing.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A51-Skirt.glb" "$WORK/swing_A51-Skirt" "$SB" $HERE/spring_swing.json "A51 skirt tiers" &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A51-Skirt.glb" "$WORK/turn_A51-Skirt" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a51.json" A38="$WORK/mirror_A38-Cuffs" A50="$WORK/turned_A50-Headdress" A51="$WORK/turned_A51-Skirt" --camera \
+  --box skirt:full=90,210,334,390 --box skirt:profilebody=90,210,334,390 --box skirt:mprofile=90,210,334,390 --box skirt:rear=90,210,334,390
+$PY $HERE/swingcheck.py A50="$WORK/Kurumi-A50-Headdress.glb=$WORK/swing_A50-Headdress" A51="$WORK/Kurumi-A51-Skirt.glb=$WORK/swing_A51-Skirt" \
+  --report "$WORK/swing_a51.json"
+$PY $HERE/skincheck.py A51="$WORK/turn_A51-Skirt" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A51-Skirt.jpg" grid "裙子" "A50＝平滑的環貼參考圖；A51＝逐褶描線的布料，貼圖重畫" \
+  "q45=左前 45°,q315=右前 45°,q135=左後 45°,mside=右側,high=斜上方,low=斜下方" \
+  A50="$WORK/skirt_A50-Headdress" A51="$WORK/skirt_A51-Skirt"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A51-Swing.jpg" grid "走路、跑步、跳躍時的裙子" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "walk_q=走路,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_b=急轉 背面,top_q=上升,fall_q=下降,crouch_q=蹲下緩衝" \
+  A50="$WORK/swing_A50-Headdress" A51="$WORK/swing_A51-Skirt"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A51-Reference.jpg" $HERE/spring_skirtfolds.json "裙子和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A50="$WORK/skirt_A50-Headdress" A51="$WORK/skirt_A51-Skirt"

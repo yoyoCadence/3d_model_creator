@@ -2,7 +2,7 @@
 
 Usage: python swingcheck.py name=model.glb=springcheck_dir ... [--report r.json]
 
-Reads the dumps of springcheck.cjs (spring_swing.json: "A39 skirt" and "A40 legs"). Per moment:
+Reads the dumps of springcheck.cjs (spring_swing.json: "A39 skirt" and "A40 legs", from A51 on also its mesh with the tiers, as an extra mesh). Per moment:
 - hem: how far the hem has risen from the first dump, less what the waistband has: median, lowest and highest over 36
   directions (px of the turnaround, 1/801 of the height);
 - through: vertices of the legs (and of the shorts on them, A43) that lie outside the outermost tier at their own height and direction, and how far (px).
@@ -14,7 +14,8 @@ import numpy as np
 
 from glbedit import Glb
 
-TIERS = (4, 5, 6)  # pieces of the mesh "A39 skirt": over, red, under
+# mesh with the tiers, its pieces: over, red, under; the waistband
+WHERE = [('A51 skirt tiers', (6, 8, 10), 0), ('A39 skirt', (4, 5, 6), 1)]
 args = sys.argv[1:]
 out = None
 if '--report' in args:
@@ -32,8 +33,9 @@ report = {}
 for a in args:
     name, model, folder = a.split('=')
     g = Glb(model)
-    F = np.array(g.view(g.mesh('A39 skirt')['primitives'][0]['indices'])).reshape(-1, 3).astype(int)
-    piece = g.pieces('A39 skirt')
+    mesh, TIERS, band = next(w for w in WHERE if g.mesh(w[0]))
+    F = np.array(g.view(g.mesh(mesh)['primitives'][0]['indices'])).reshape(-1, 3).astype(int)
+    piece = g.pieces(mesh)
     faces = F[np.isin(piece[F[:, 0]], TIERS)]
     hem = piece == TIERS[-1]
     a = g.mesh('A39 skirt')['primitives'][0]['attributes']
@@ -41,9 +43,9 @@ for a in args:
     shorts = (np.array(g.view(a['WEIGHTS_0'])) * np.isin(np.array(g.view(a['JOINTS_0'])), thigh)).sum(1) > 0.5
     first = None
     for key, dump in json.load(open(folder + '/springcheck.json'))['dumps'].items():
-        P, L = (np.reshape(dump[m], (-1, 3)) for m in ('A39 skirt', 'A40 legs'))
-        L = np.vstack([L, P[shorts]])
-        c = P[piece == 1].mean(0)  # the waistband
+        P, L, X = (np.reshape(dump[m], (-1, 3)) for m in (mesh, 'A40 legs', 'A39 skirt'))
+        L = np.vstack([L, X[shorts]])
+        c = P[piece == band].mean(0)  # the waistband
         low = np.array([P[hem][sector(P[hem], c) == k][:, 1].min() for k in range(B)])
         first = low - c[1] if first is None else first
         up = (low - c[1] - first) * 801
