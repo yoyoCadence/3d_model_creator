@@ -1,7 +1,7 @@
 """A47: the hair in front and beside the face as clumps traced from the drawing. They replace the strands of the v30 head
 ('Forelock 00') and the locks of A28.
 
-Usage: python bangs.py turnaround.png in.glb out.glb [--spec bangs.json] [--atlas a.png] [--trace t.png] [--rigid]
+Usage: python bangs.py turnaround.png in.glb out.glb [--spec bangs.json] [--changes bangs_a48.json] [--atlas a.png] [--trace t.png] [--rigid]
 
 Every clump is traced in the front view: a line with a half width. The depth comes from an envelope around the forehead.
 The head in the drawn side view is turned towards the viewer by about 20 degrees (`turn`): the far lock, which seems to
@@ -36,8 +36,11 @@ ap.add_argument('--rigid', action='store_true', help='everything on the head bon
 ap.add_argument('--name', default='A47 front hair')
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
+ap.add_argument('--changes', help='{clump: {key: value}} on top of the spec')
 args = ap.parse_args()
 spec = json.load(open(args.spec))
+for name, change in (json.load(open(args.changes)) if args.changes else {}).items():
+    next(c for c in spec['clumps'] if c['name'] == name).update(change)
 ref, loaded = refviews.load(args.ref)
 g = Glb(args.src)
 off = np.array([args.dx, 0, args.dz])

@@ -1291,3 +1291,21 @@ $PY $HERE/skincheck.py A47="$WORK/turn_A47-Bangs" --max 50 --box 0,0,640,500
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A47-Bangs.jpg" grid "前髮與臉旁的髮束" "A46＝v30 的前髮與 A28 的髮束；A47＝照參考圖描的髮束" \
   "f0=正面,f45=左前 45°,f70=左前 70°（參考圖側面的角度）,f90=左側,f315=右前 45°,run=跑步,turn=轉身" \
   A46="$WORK/bangs_A46-Back" A47="$WORK/bangs_A47-Bangs"
+
+# 46. A48: the features of the face as drawn (features.py; features.json): eye outlines, lashes, lids with their blink, brows,
+#     the closed smile, chin, iris pictures and skin. Five clumps of step 45 are a little too wide over the eyes: bangs_a48.json.
+$PY $HERE/bangs.py "$REF" "$WORK/Kurumi-A46-Back.glb" "$WORK/a48_bangs.glb" --changes $HERE/bangs_a48.json
+$PY $HERE/features.py "$REF" "$WORK/a48_bangs.glb" "$WORK/Kurumi-A48-Face.glb" --paint "$WORK/a48_paint"
+a32 A48-Face
+eval34 "$WORK/eval_a48.json" A38="$WORK/mirror_A38-Cuffs" A47="$WORK/mirror_A47-Bangs" A48="$WORK/mirror_A48-Face" --camera \
+  --box hair:full=150,40,274,150 --box features:full=184,65,240,104
+for m in A47-Bangs A48-Face; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/face48_$m" "$SB" $HERE/spring_face48.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/headturn_$m" "$SB" $HERE/spring_headturn.json &
+done; wait
+$PY $HERE/headturn.py "$REF" A47="$WORK/headturn_A47-Bangs" A48="$WORK/headturn_A48-Face" --out "$WORK/a48_headturn.json"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A48-Face.glb" "$WORK/turn_A48-Face" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A48="$WORK/turn_A48-Face" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A48-Face.jpg" grid "五官" "A47＝v30 的五官；A48＝照參考圖描的眼、眉、嘴與膚色" \
+  "f0=正面,half=半眨眼,shut=閉眼,f45=左前 45°,f70=左前 70°,f315=右前 45°,bust=半身" \
+  A47="$WORK/face48_A47-Bangs" A48="$WORK/face48_A48-Face"
