@@ -1040,3 +1040,36 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A37-Ribbons.jpg" grid "髮束與�
   A36="$WORK/ribbons_A36-Sleeves" A37="$WORK/ribbons_A37-Ribbons"
 node $HERE/springcheck.cjs "$WORK/Kurumi-A37-Ribbons.glb" "$WORK/turn_A37-Ribbons" "$SB" $HERE/spring_turn.json
 $PY $HERE/skincheck.py A37="$WORK/turn_A37-Ribbons" --max 50
+# 36. A38: the lower sleeves. Below the elbow the generated arm bulges out of the drawn outline (the side view prints the
+#     red bow of the waist on it), the cuff is torn and slivers of the generated wrist show. cuff.py --tube lofts the sleeve
+#     down to the wrist from its outline in the front and the side view (on top of A36's tube) and drops the generated hand,
+#     --mask adds the lacing and the cuff to the pixels kept out of the bake, and the last call adds the wrist band, the
+#     dark and the red ruffle, seven cords per arm that lie on the sleeve, and the wrist inside the cuff.
+$PY $HERE/cuff.py "$REF" "$WORK/a36_fit.glb" "$WORK/a38_fit.glb" --tube
+$PY $HERE/cuff.py "$REF" --mask "$WORK/a38_mask.png" --mask-add "$WORK/a36_mask.png"
+bodychain "$WORK/a38" "$WORK/a38_mask.png" "$WORK/a38_fit.glb" --nearest-fill 0.715 0.80 0.066 --fill-blend 0.002 \
+  --fill-box 0.664 0.76 0.066 0.16 --fill-line 0.0961 0.7189 0.61 -0.79 --fill-cloth 0.728 0.0605
+$PY $HERE/lace.py "$REF" "$WORK/a38_nb.glb" "$WORK/a38_lace.glb" --hem 0.001 --turn 904 914 --overlap 0.002
+$PY $HERE/straps.py "$REF" "$WORK/a38_lace.glb" "$WORK/a38_straps.glb" --passes 3 --sink 6
+$PY $HERE/sleeve.py "$REF" "$WORK/a38_straps.glb" "$WORK/a38_sleeve.glb"
+$PY $HERE/cuff.py "$REF" "$WORK/a38_sleeve.glb" "$WORK/a38_cuff.glb" --report "$WORK/a38_cuff.json"
+$PY $HERE/dangle.py "$WORK/a38_cuff.glb" "$WORK/Kurumi-A38-Cuffs.glb"
+a32 A37-Ribbons & a32 A38-Cuffs; wait $!
+eval34 "$WORK/eval_a38.json" A36="$WORK/mirror_A36-Sleeves" A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs" \
+  --box foreL:full=285,209,362,306 --box foreR:full=62,209,139,306 --box foreL:rear=68,209,143,306 \
+  --box foreR:rear=281,209,356,306 --box foreL:profilebody=190,209,256,306 --box foreR:mprofile=190,209,256,306
+for m in A37-Ribbons A38-Cuffs; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/cuff_$m" "$SB" $HERE/spring_cuff.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A38-Cuffs.glb" "$WORK/dangle_A38-Cuffs" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A38-Cuffs.glb" "$WORK/turn_A38-Cuffs" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A38-Cuffs.glb" A38="$WORK/dangle_A38-Cuffs" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A38="$WORK/turn_A38-Cuffs" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A38-Cuffs.jpg" grid "前臂、綁帶與袖口" "SpringBones 跑 5 秒後" \
+  "L0=左臂正面,L45=左臂 45°,L90=左側,L135=左後 45°,L180=左臂背面,R0=右臂正面,R-90=右側,R-135=右後 45°" \
+  A37="$WORK/cuff_A37-Ribbons" A38="$WORK/cuff_A38-Cuffs"
+zoom38() {
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A38-$1.jpg" zoom "前臂：$3" "左＝參考圖；A37、A38＝對位後" $2 $4 \
+    A37="$WORK/mirror_A37-Ribbons" A38="$WORK/mirror_A38-Cuffs"
+}
+zoom38 Side profilebody 左側 160,190,284,306; zoom38 Front full 正面左臂 250,190,374,306; zoom38 Back rear 背面左臂 50,190,174,306
