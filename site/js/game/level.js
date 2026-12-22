@@ -3,6 +3,7 @@
 // Characters are vertical capsules: a circle of `radius` in XZ spanning [feet, feet + height].
 import * as THREE from 'three';
 import { loadGLTF, NO_OUTLINE } from '../viewer.js';
+import { lavaMaterial } from './lava.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
@@ -79,12 +80,23 @@ export class Level {
     this.boundsR = data.bounds_r;
     this.spawns = data.spawns;
     this.theme = data.theme || null;  // sky / lights / fog for the game (build_level.py --theme); none = the default look
+    // lava (theme.lava.y: its surface): wherever the heightmap is lower than that. It is solid to stand on - the
+    // game burns whoever does (main.js _lava)
+    this.lavaY = this.theme?.lava?.y ?? null;
+    this.lavaMats = [];
     scene.traverse((o) => {
       if (!o.isMesh) return;
+      if (/^lava/.test(o.material.name)) {
+        o.material.dispose();
+        o.material = lavaMaterial(/fall/.test(o.material.name));
+        this.lavaMats.push(o.material);
+        o.castShadow = o.receiveShadow = false;
+        return;
+      }
       o.material.userData.outlineParameters = NO_OUTLINE;
       o.receiveShadow = !/far|fire/.test(o.material.name);
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
-      o.castShadow = !/ground|far|fire/.test(o.material.name);
+      o.castShadow = !/ground|far|fire|rim|rune/.test(o.material.name);
     });
     // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
     this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));
@@ -99,8 +111,39 @@ export class Level {
     return false;
   }
 
-  // bilinear ground height; rows run along z, columns along x, both from -size/2
+  // nothing but lava under (x, z) for someone whose feet are at `feet` (a bridge above it counts as dry)
+  isLava(x, z, feet = 50) {
+    return this.lavaY !== null && this.bed(x, z) < this.lavaY && this.groundAt(x, z, feet, 0.36, 0) <= this.lavaY + 0.01;
+  }
+
+  // is (x, z) dry and open, with `clear` metres of the same all round it?
+  isDry(x, z, clear = 0.6) {
+    if (this.lavaY === null) return true;
+    if (Math.hypot(x, z) > this.boundsR - 1 || this.isLava(x, z)) return false;
+    for (let k = 0; k < 8; k++) if (this.isLava(x + Math.cos(k * 0.785) * clear, z + Math.sin(k * 0.785) * clear)) return false;
+    return !this.solidAt(x, this.groundAt(x, z, 50, 0, 0) + 0.7, z, Math.min(clear, 0.5));
+  }
+
+  // the nearest such place to (x, z): [x, z]
+  drySpot(x, z, clear = 0.6) {
+    for (let r = 0; r < 9; r += 0.35) {
+      const n = r ? Math.ceil(r * 8) : 1;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+        if (this.isDry(px, pz, clear)) return [px, pz];
+      }
+    }
+    return [this.spawns.player[0], this.spawns.player[2]];
+  }
+
+  // ground height as something to stand on: the terrain, or the lava over it
   terrain(x, z) {
+    const g = this.bed(x, z);
+    return this.lavaY !== null && g < this.lavaY ? this.lavaY : g;
+  }
+
+  // bilinear height of the heightmap; rows run along z, columns along x, both from -size/2
+  bed(x, z) {
     const n = this.res, h = this.size / 2;
     const fx = THREE.MathUtils.clamp((x + h) / this.cell, 0, n - 1.0001);
     const fz = THREE.MathUtils.clamp((z + h) / this.cell, 0, n - 1.0001);
