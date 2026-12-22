@@ -1,0 +1,4 @@
+{"scale":1,"script":[{"reset":true},{"play":"TurnL"},{"step":4},{"shot":"turned","yaw":90,"y":0.82,"h":0.2},
+{"play":"TurnR"},{"step":4},{"shot":"turnedr","yaw":-90,"y":0.82,"h":0.2},
+{"play":"Idle"},{"step":3},{"shot":"f45","yaw":45,"y":0.82,"h":0.2},{"shot":"f135","yaw":135,"y":0.82,"h":0.2},{"shot":"f180","yaw":180,"y":0.82,"h":0.2},{"shot":"f225","yaw":-135,"y":0.82,"h":0.2},
+{"play":"Walk"},{"step":1.0,"vx":3.1},{"shot":"run","yaw":60,"y":0.82,"h":0.2}]}

@@ -1,0 +1,2 @@
+{"scale":1,"script":[{"reset":true},{"play":"TurnL"},{"step":4},{"shot":"profilebody","yaw":90},{"shot":"head","yaw":90,"y":0.9,"h":0.1},
+{"play":"TurnR"},{"step":4},{"shot":"mprofile","yaw":-90}]}
