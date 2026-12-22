@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.59](../../../../docs/muse-base/audit/kurumi-method-review.md#459-實驗-a61裙子黑色上層與袖口荷葉邊)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A62](../kurumi-a62/) 的 `Kurumi-A62-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A61-Hems.glb` | 完整模型，兩手張開。`A61 skirt tiers`、`A61 sleeves` 取代 A60 的 `A57 skirt tiers`、`A54 sleeves` |
@@ -64,7 +66,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 
 ## 還沒解決
 
-- 腰部的三層小荷葉邊太規則，側面最明顯（下一步）。
+- 腰部的三層小荷葉邊太規則，側面最明顯（[A62](../kurumi-a62/) 已重做）。
 - 遊戲畫面裡的皮膚偏白。
 
 ## 重建方式
