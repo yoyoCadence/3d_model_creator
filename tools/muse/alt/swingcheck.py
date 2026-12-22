@@ -5,14 +5,12 @@ Usage: python swingcheck.py name=model.glb=springcheck_dir ... [--report r.json]
 Reads the dumps of springcheck.cjs (spring_swing.json: "A39 skirt" and "A40 legs"). Per moment:
 - hem: how far the hem has risen from the first dump, less what the waistband has: median, lowest and highest over 36
   directions (px of the turnaround, 1/801 of the height);
-- through: leg vertices that lie outside the outermost tier at their own height and direction, and how far (px).
+- through: vertices of the legs (and of the shorts on them, A43) that lie outside the outermost tier at their own height and direction, and how far (px).
 """
 import json
 import sys
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
 from glbedit import Glb
 
@@ -34,16 +32,17 @@ report = {}
 for a in args:
     name, model, folder = a.split('=')
     g = Glb(model)
-    p = g.mesh('A39 skirt')['primitives'][0]
-    F = np.array(g.view(p['indices'])).reshape(-1, 3).astype(int)
-    n = g.d['accessors'][p['attributes']['POSITION']]['count']
-    E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
-    piece = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
+    F = np.array(g.view(g.mesh('A39 skirt')['primitives'][0]['indices'])).reshape(-1, 3).astype(int)
+    piece = g.pieces('A39 skirt')
     faces = F[np.isin(piece[F[:, 0]], TIERS)]
     hem = piece == TIERS[-1]
+    a = g.mesh('A39 skirt')['primitives'][0]['attributes']
+    thigh = [i for i, j in enumerate(g.d['skins'][0]['joints']) if g.d['nodes'][j]['name'].startswith('thigh.')]
+    shorts = (np.array(g.view(a['WEIGHTS_0'])) * np.isin(np.array(g.view(a['JOINTS_0'])), thigh)).sum(1) > 0.5
     first = None
     for key, dump in json.load(open(folder + '/springcheck.json'))['dumps'].items():
         P, L = (np.reshape(dump[m], (-1, 3)) for m in ('A39 skirt', 'A40 legs'))
+        L = np.vstack([L, P[shorts]])
         c = P[piece == 1].mean(0)  # the waistband
         low = np.array([P[hem][sector(P[hem], c) == k][:, 1].min() for k in range(B)])
         first = low - c[1] if first is None else first

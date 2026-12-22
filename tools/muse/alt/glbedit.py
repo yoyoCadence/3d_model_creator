@@ -4,6 +4,8 @@ import struct
 
 import numpy as np
 import trimesh
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 
 def linear(c):
@@ -76,6 +78,29 @@ class Glb:
         d['nodes'].append(dict(name=name, mesh=len(d['meshes']) - 1, skin=d['nodes'][bn].get('skin', 0)))
         parent = next((n for n in d['nodes'] if bn in n.get('children', [])), None)
         (parent['children'] if parent else d['scenes'][d.get('scene', 0)]['nodes']).append(len(d['nodes']) - 1)
+
+    def pieces(self, name):
+        """per vertex, the loose piece of the mesh it belongs to, numbered in the order of their first vertex"""
+        p = self.mesh(name)['primitives'][0]
+        n = self.d['accessors'][p['attributes']['POSITION']]['count']
+        F = np.array(self.view(p['indices'])).reshape(-1, 3).astype(int)
+        E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
+        return connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), directed=False)[1]
+
+    def grow(self, name, gone, add, faces):
+        """drop the vertices `gone` (mask, whole pieces) of a mesh and append others: add = {attribute: rows},
+        faces numbered from the old vertices on (old count = first new one); then pack()"""
+        p = self.mesh(name)['primitives'][0]
+        old = {k: np.array(self.view(i)) for k, i in p['attributes'].items()}
+        F = np.array(self.view(p['indices'])).reshape(-1, 3).astype(np.int64)
+        n, m = len(gone), len(add['POSITION'])
+        keep = np.r_[np.where(~gone)[0], np.arange(n, n + m)]
+        new_at = np.full(n + m, -1)
+        new_at[keep] = np.arange(len(keep))
+        F = new_at[np.vstack([F[~gone[F[:, 0]]], faces])]
+        for k, v in old.items():
+            p['attributes'][k] = self.add(np.concatenate([v, add[k].astype(v.dtype)])[keep], 34962, k == 'POSITION')
+        p['indices'] = self.add(F.astype('<u4').ravel(), 34963)
 
     def add_texture(self, name, jpeg):
         """repeats around (u), clamps at the ends (v)"""

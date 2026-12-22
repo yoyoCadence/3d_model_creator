@@ -1188,3 +1188,22 @@ T="遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m"
 grid42 Run "走路、跑步、急轉時的裙子" "$T；走 1.4 m/s、跑 5.2 m/s、轉身 600°/s" \
   "walk_q=走路,walk_s=走路 側面,walk_b=走路 背面,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_q=急轉,turn_b=急轉 背面"
 grid42 Jump "跳躍時的裙子" "$T" "top_q=上升,fall_q=下降,land_q=著地,crouch_q=蹲下緩衝"
+# 41. A43: what is under the skirt. In a jump (A42) the flat lid of A39 stayed behind as a black slab. petticoat.py puts dark
+#     shorts, a steep lid that follows the hem, and a dark inside of two tiers in its place, before the spring bones of step 40.
+$PY $HERE/petticoat.py "$WORK/Kurumi-A41-Boots.glb" "$WORK/a43_petticoat.glb"
+$PY $HERE/dangle.py "$WORK/a43_petticoat.glb" "$WORK/Kurumi-A43-Petticoat.glb" --spec $HERE/dangle_petticoat.json --report "$WORK/a43_dangle.json"
+a32 A43-Petticoat
+for m in A42-Swing A43-Petticoat; do
+  node $HERE/springcheck.cjs "$WORK/nohair_$m.glb" "$WORK/under_$m" "$SB" $HERE/spring_under.json &
+done
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/swing_A43-Petticoat" "$SB" $HERE/spring_swing.json; wait
+$PY $HERE/swingcheck.py A43="$WORK/Kurumi-A43-Petticoat.glb=$WORK/swing_A43-Petticoat" --report "$WORK/swing_a43.json" &
+eval34 "$WORK/eval_a43.json" A38="$WORK/mirror_A38-Cuffs" A42="$WORK/mirror_A42-Swing" A43="$WORK/mirror_A43-Petticoat" --camera; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/dangle_A43-Petticoat" "$SB" $HERE/spring_dangle.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A43-Petticoat.glb" "$WORK/turn_A43-Petticoat" "$SB" $HERE/spring_turn.json; wait
+$PY $HERE/danglecheck.py "$WORK/Kurumi-A43-Petticoat.glb" A43="$WORK/dangle_A43-Petticoat" --ref "$WORK/dangle_A36-Sleeves"
+$PY $HERE/skincheck.py A43="$WORK/turn_A43-Petticoat" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A43-Under.jpg" grid "跳躍與跑步時的裙底" \
+  "隱藏頭髮，遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "idle=站立,run=跑步,runb=跑步 背面,top=上升,fall=下降,fall90=下降 側面,fall180=下降 背面,land=著地" \
+  A42="$WORK/under_A42-Swing" A43="$WORK/under_A43-Petticoat"
