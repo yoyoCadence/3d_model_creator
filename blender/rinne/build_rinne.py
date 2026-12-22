@@ -830,6 +830,7 @@ def skin(ob, arm, bones, power=4.0, top=3):
 # above (the study's light field), cool shadow side, soft terminator, a little ambient occlusion.
 # ---------------------------------------------------------------------------------------------------
 KEY = Vector((-0.36, -0.9, 0.63)).normalized()
+BACK_KEY = Vector((-0.45, 0.72, 0.55)).normalized()
 
 
 def hemisphere(n, k=10):
@@ -844,7 +845,7 @@ def hemisphere(n, k=10):
     return out
 
 
-def bake_cel(ob, base, shadow_tint=(0.68, 0.71, 0.86), occluders=(), ao_reach=0.06, ao_floor=0.62):
+def bake_cel(ob, base, shadow_tint=(0.68, 0.71, 0.86), occluders=(), ao_reach=0.06, ao_floor=0.62, back=0.0):
     """Per-corner colour = base x two-tone key light (soft terminator) x ambient occlusion."""
     from mathutils.bvhtree import BVHTree
     me = ob.data
@@ -868,6 +869,10 @@ def bake_cel(ob, base, shadow_tint=(0.68, 0.71, 0.86), occluders=(), ao_reach=0.
         lam = n.dot(KEY)
         t = max(0.0, min(1.0, (lam + 0.02) / 0.22))
         t = t * t * (3 - 2 * t) * (0.25 if shadowed else 1.0)
+        if back:                                    # the hair's cool light from behind, so the back has form too
+            b = max(0.0, min(1.0, (n.dot(BACK_KEY) + 0.05) / 0.8))
+            hid = any(tr.ray_cast(p, BACK_KEY, 0.3)[0] is not None for tr in trees)
+            t = max(t, back * b * b * (3 - 2 * b) * (0.4 if hid else 1.0))
         vert_light[v.index] = (t, ao, n.z)
     for poly in me.polygons:
         for li in poly.loop_indices:

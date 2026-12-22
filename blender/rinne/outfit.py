@@ -80,6 +80,13 @@ class Figure:
                 rad = max(rad, (hit[0] - axis).dot(r))
         return rad
 
+    def torso_radius(self, axis, r):
+        """R21: the first surface met going out from the axis: the torso, never the arm hanging beside it."""
+        hit = self.trees[0].ray_cast(axis, r, 0.4)
+        while hit[0] is not None and hit[1].dot(r) <= 0:         # (an inner layer, seen from behind)
+            hit = self.trees[0].ray_cast(hit[0] + r * 0.0005, r, 0.4)
+        return (hit[0] - axis).dot(r) if hit[0] is not None else None
+
     def surface(self, p, d):
         """First hit along d from p (or None)."""
         best = None
@@ -272,7 +279,10 @@ def body_ring(fig, z, seg, lift):
     for k in range(seg):
         a = 2 * math.pi * k / seg
         r = Vector((math.sin(a), -math.cos(a), 0))
-        out.append(axis + r * (fig.radius(axis, r) + lift))
+        rad = fig.radius(axis, r)
+        if abs(math.cos(a)) < 0.62:                              # the flanks, where the upper arm is in the way
+            rad = min(rad, fig.torso_radius(axis, r) or rad)
+        out.append(axis + r * (rad + lift))
     return out
 
 
@@ -348,11 +358,44 @@ def skirt(fig, name, z_top, z_hem, flare, pleats, pleat_depth, lift, seg=192, ro
 # the capelet: navy, draped over the shoulders and sleeves from the collar base, open at the centre
 # front, a folded hem; silver embroidery painted along the hem and the front edges after the bake
 # ---------------------------------------------------------------------------------------------------
+CAPE_COLS = 168
 CAPE_OPEN = 0.20        # half-angle of the front opening (radians)
 
 
+def _folds():
+    """R21: the capelet's folds: (angle, half width, strength, start), irregular, soft over the bust where the
+    cloth is held out and deepest at the sides and back."""
+    import random
+    rnd = random.Random(2104)
+    out, a = [], CAPE_OPEN + 0.10
+    while a < 2 * math.pi - CAPE_OPEN - 0.08:
+        hw = rnd.uniform(0.075, 0.135)
+        taut = smooth((math.cos(a) - 0.1) / 0.5)
+        start = rnd.uniform(0.10, 0.42)
+        if 0.7 < a < 2.4:                                        # the braid lies on this shoulder
+            start = 0.68
+        out.append((a, hw, rnd.uniform(0.65, 1.0) * (1 - 0.85 * taut), max(start, 0.5 * taut)))
+        a += hw * rnd.uniform(1.75, 2.5)
+    return out
+
+
+def cape_fold(a, t):
+    """Height (0..1) and sideways slope (-1..1) of the folds at angle a, t = 0 neck .. 1 hem."""
+    h = d = 0.0
+    for c, hw, k, start in _FOLDS:
+        x = (a - c) / hw
+        if abs(x) < 1:
+            g = k * smooth((t - start) / (1.02 - start))
+            h += g * math.cos(math.pi / 2 * x) ** 2
+            d += -g * math.sin(math.pi * x)
+    return h, d
+
+
+_FOLDS = _folds()
+
+
 def capelet(fig):
-    cols, rows = 168, 30
+    cols, rows = CAPE_COLS, 30
     a0, a1 = CAPE_OPEN, 2 * math.pi - CAPE_OPEN
     colsets = []
     for k in range(cols):
@@ -368,7 +411,7 @@ def capelet(fig):
         col = []
         for j, z in enumerate(zs):
             t = j / (rows - 1)
-            ripple = 0.0025 * math.sin(a * 11) * smooth((t - 0.35) / 0.6)    # soft folds toward the hem
+            ripple = 0.0068 * cape_fold(a, t)[0]
             rr = max(env[j] + 0.0055 + 0.010 * smooth(t) ** 1.5 + ripple, top_r if j == 0 else 0)
             col.append(Vector((0.0, -0.02 if z < 0.80 else -0.014, z)) + r * rr)
         colsets.append(col)
@@ -473,7 +516,7 @@ def paint_trim(ob, base_hex, trim_hex, pick, pattern=None):
 # a fine top line, silver front edges) on navy; the corners keep only the baked light (baked colour /
 # base colour), multiplied with the texture by the unlit material.
 # ---------------------------------------------------------------------------------------------------
-CAPE_COLS = 168
+CAPE_HEAD = 1.6            # the texture's navy is this much brighter than the cloth: head room for lit folds
 CAPE_BAND = 0.020          # model units of height the texture's v spans above the hem
 CAPE_MOTIFS = 30
 
@@ -491,7 +534,7 @@ def cape_embroidery(ob):
         return 0.700 + 0.042 * smooth(math.cos(a))
     uv = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
     col = me.color_attributes["Col"]
-    base = [srgb_to_lin(int(NAVY[i:i + 2], 16) / 255) * 1.15 for i in (1, 3, 5)]
+    base = [srgb_to_lin(int(NAVY[i:i + 2], 16) / 255) * CAPE_HEAD for i in (1, 3, 5)]
     for poly in me.polygons:
         for li in poly.loop_indices:
             vi = me.loops[li].vertex_index
@@ -501,7 +544,11 @@ def cape_embroidery(ob):
             v = 0.0 if j >= rows - 2 else (co.z - hem_at(a)) / CAPE_BAND
             uv.data[li].uv = (k / (cols - 1), 0.01 + 0.98 * min(1.0, max(0.0, v)))
             c = col.data[li].color
-            col.data[li].color = tuple(min(1.0, c[i] / base[i]) for i in range(3)) + (c[3],)
+            h, d = cape_fold(a, min(1.0, j / (rows - 3)))
+            # lit flank, shaded flank with a fairly crisp edge, a dark valley between two folds
+            f = 1 + 0.75 * smooth((-d - 0.08) / 0.45) - 0.55 * smooth((d - 0.08) / 0.45)
+            f = f * (0.88 + 0.20 * min(1.0, h)) if j < rows - 2 else 0.8
+            col.data[li].color = tuple(min(1.0, c[i] / base[i] * f) for i in range(3)) + (c[3],)
     W, H = 4096, 256
     X = (np.arange(W) + 0.5) / W * C
     Y = (np.arange(H) + 0.5) / H * CAPE_BAND
@@ -539,7 +586,8 @@ def cape_embroidery(ob):
     m = np.clip(m + arms + tips + hub + diamond + edge, 0, 1)
     navy = np.array([int(NAVY[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     silver = np.array([int(SILVER[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-    navy_hi = np.array([min(1.0, lin_to_srgb(srgb_to_lin(c) * 1.15)) for c in navy])
+    navy_hi = np.array([min(1.0, lin_to_srgb(srgb_to_lin(c) * CAPE_HEAD)) for c in navy])
+    silver = np.array([min(1.0, lin_to_srgb(srgb_to_lin(c) * CAPE_HEAD / 1.15)) for c in silver])
     rgb = navy_hi + (silver - navy_hi) * m[..., None]
     im = bpy.data.images.new("Capelet embroidery", W, H, alpha=False)
     im.pixels.foreach_set(np.concatenate([rgb, np.ones((H, W, 1))], axis=-1).astype(np.float32).ravel())
@@ -550,6 +598,25 @@ def cape_embroidery(ob):
 def lin_to_srgb(c):
     c = max(0.0, c)
     return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def shade_pleats(ob, seg, pleats, low, high, rows=26):
+    """R21: knife pleats painted into the baked light: each pleat dark where it tucks under its neighbour and
+    lit toward its folded edge, stronger toward the hem."""
+    me = ob.data
+    col = me.color_attributes["Col"]
+    for poly in me.polygons:
+        ks = [me.loops[li].vertex_index % seg for li in poly.loop_indices]
+        wrap = max(ks) - min(ks) > seg / 2
+        ks = [k + seg if wrap and k < seg / 2 else k for k in ks]
+        n = math.floor(sum(ks) / len(ks) * pleats / seg)         # the pleat this face belongs to
+        for li, k in zip(poly.loop_indices, ks):
+            j = me.loops[li].vertex_index // seg
+            x = min(1.0, max(0.0, k * pleats / seg - n))
+            f = low + (high - low) * x ** 1.3
+            w = 0.35 + 0.65 * smooth(j / (rows - 1) / 0.5)
+            c = col.data[li].color
+            col.data[li].color = tuple(min(1.0, v * (1 + (f - 1) * w)) for v in c[:3]) + (c[3],)
 
 
 def textured_unlit(m, im):
@@ -669,11 +736,13 @@ def build(objs, arm, kit):
     }
     for name, ob in out.items():
         base, tint = paint[name]
-        bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob])
+        bake_cel(ob, base, shadow_tint=tint, occluders=[o for o in occl if o is not ob], back=0.75)
         unlit({"Corset": "Navy corset", "Skirt": "Navy pleats", "Petticoat": "Snow petticoat",
                "Collar": "Snow collar", "Placket": "Snow placket", "Buttons": "Silver buttons",
                "Corset lacing": "Silver lacing", "Capelet": "Navy capelet", "Cape clasp": "Ice clasp",
                "Corset piping": "Silver piping", "Corset piping low": "Silver piping"}.get(name, "Snow sleeve"), ob)
+    shade_pleats(out["Skirt"], 192, 28, 0.62, 1.75)
+    shade_pleats(out["Petticoat"], 192, 36, 0.86, 1.04)
     # silver trims painted over the bake: skirt hem line, capelet border embroidery and front edges
     hem_z = min(v.co.z for v in out["Skirt"].data.vertices)
     paint_trim(out["Skirt"], NAVY, SILVER, lambda co: 1.0 if co.z < hem_z + 0.0045 else 0.0)
