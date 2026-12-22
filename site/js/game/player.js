@@ -102,7 +102,8 @@ export class Player {
     this.vy = 0;
     this.yaw = yaw;
     this.grounded = true;
-    this.leaping = false;
+    this.leaping = this.hopping = false;
+    this.molten = false;
     this.bursting = false;
     this.plunging = this.charged = false;
     this.holdT = 0;
@@ -250,7 +251,12 @@ export class Player {
     const x0 = this.pos.x, z0 = this.pos.z;
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
-    L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
+    if (!(this.hopping && this.through)) L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
+    // opponents simply walking stop at the brink of lava; a blow, a dodge or a lunge does carry them in
+    if (this.team === 'foe' && this.grounded && this.state === 'move' && L.isLava(this.pos.x, this.pos.z, this.pos.y)) {
+      this.pos.x = x0;
+      this.pos.z = z0;
+    }
     const moved = Math.hypot(this.pos.x - x0, this.pos.z - z0) / Math.max(dt, 1e-4);
     if (this.grounded) {  // walls eat velocity: sliding along them keeps only the tangential part
       this.vel.x = (this.pos.x - x0) / Math.max(dt, 1e-4);
@@ -290,7 +296,7 @@ export class Player {
     if (this.state === 'dead') {  // topple backwards, lie still, sink away
       const t = this.stateT;
       this.tilt = (Math.PI / 2) * Math.min(1, Math.max(0, (t - 0.15) / 0.45)) ** 2;
-      this.sink = Math.max(0, t - 1.8) * 0.5;
+      this.sink = this.molten ? Math.max(0, t - 0.35) * 0.8 : Math.max(0, t - 1.8) * 0.5;  // (the lava takes them quickly)
       this.gone = t > 3.2;
     } else {
       this.sink = 0;
@@ -364,6 +370,23 @@ export class Player {
     this._set('air');
   }
 
+  // out of the lava: whatever was under way is dropped, a leap onto (x, z), `rise` metres above here (through =
+  // nothing stops it)
+  hopOut(x, z, rise = 0, through = false, vy = 7.5) {
+    const dx = x - this.pos.x, dz = z - this.pos.z, T = (vy + Math.sqrt(Math.max(1, vy * vy - 2 * PHYS.gravity * rise))) / PHYS.gravity;
+    this.plunging = this.charged = this.bursting = false;
+    this.skillVel = null;
+    this.skillMobile = this.lungeT = 0;
+    this.buf = null;
+    this.vel.set(dx / T, 0, dz / T);
+    this.vy = vy;
+    this.grounded = false;
+    this.leaping = this.hopping = true;
+    this.through = through;
+    this.a.anim.play('Jump', { from: JUMP.takeoff, speed: 0, fade: 0.05, hold: true });
+    this._set('air');
+  }
+
   // the hero's burst: spend the meter, crouch, leap straight up (main.js sends the shockwave on landing)
   _burst() {
     this.burst = 0;
@@ -389,10 +412,10 @@ export class Player {
   }
 
   _land() {
-    const impact = -this.vy, leap = this.leaping;
+    const impact = -this.vy, leap = this.leaping, hop = this.hopping;
     this.grounded = true;
     this.vy = 0;
-    this.leaping = false;
+    this.leaping = this.hopping = false;
     if (leap) this.vel.set(0, 0, 0);
     if (this.plunging) {  // the dive lands: main.js strikes round the spot, the move plays out from its blow
       this.plunging = false;
@@ -405,7 +428,7 @@ export class Player {
       this._set('attack');
       return;
     }
-    this.onLand?.(this, leap);
+    this.onLand?.(this, leap && !hop);  // (a hop out of the lava is nobody's slam)
     const anim = this.a.anim;
     if (this.state === 'attack' || this.state === 'hurt' || this.state === 'dead') return;
     this.hardLanding = impact > 12;

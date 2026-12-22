@@ -176,6 +176,11 @@ export class Sfx {
       case 'sizzle':  // a burn tick
         this._noise(t, { dur: 0.14, type: 'highpass', f0: 2600, f1: 4000, vol: 0.14 * v, attack: 0.01 });
         break;
+      case 'scald':  // into the lava and out again: a gulp, then a long fierce hiss
+        this._tone(t, { dur: 0.22, f0: 150, f1: 55, vol: 0.5 * v });
+        this._noise(t, { dur: 0.7, type: 'highpass', f0: 1800, f1: 3600, vol: 0.32 * v, attack: 0.02 });
+        this._noise(t, { dur: 0.35, type: 'lowpass', f0: 1200, f1: 300, vol: 0.35 * v, attack: 0.01 });
+        break;
       case 'ready':  // burst meter full: a rising shimmer
         [659, 880, 1319].forEach((f, i) => this._tone(t + i * 0.07, { dur: 0.45, type: 'sine', f0: f, f1: f * 1.01, vol: 0.12 * v }));
         break;
