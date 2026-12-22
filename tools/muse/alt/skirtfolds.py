@@ -1,0 +1,365 @@
+"""A51: the tiers of the skirt again, fold by fold (the method of A50, closed round the body).
+
+Usage: python skirtfolds.py turnaround.png in.glb out.glb [--spec skirtfolds.json] [--atlas a.png]
+
+A39 made each tier a nearly plain ring with the drawn picture on it: the painted folds and the hem did not belong
+together, two pictures met at 45 degrees, and the cloth stood out where its hem hangs lower. In the drawing it is the
+other way round, as it has to be for cloth of one length: what swings out hangs higher. Here the hem of a tier is a closed
+curve through the points where the drawn hem turns, the cloth hangs from a smooth ring to that hem, and its picture is
+painted: light on the folds, stitching, one lace band round the whole skirt.
+The bows, the corset, the belt and the petticoat of A43 stay. Weights are those of the tiers that are replaced.
+"""
+import argparse
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+from scipy.interpolate import PchipInterpolator
+from scipy.spatial import cKDTree
+
+import refviews
+from glbedit import Glb
+from rings import quads
+
+ap = argparse.ArgumentParser()
+ap.add_argument('ref')
+ap.add_argument('src')
+ap.add_argument('out')
+ap.add_argument('--spec', default=str(Path(__file__).with_name('skirtfolds.json')))
+ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
+ap.add_argument('--atlas')
+args = ap.parse_args()
+spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
+_, loaded = refviews.load(args.ref)
+views = refviews.edges(loaded)
+fv, sv = views['front'], views['side']
+S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
+g = Glb(args.src)
+OFF = np.array([-0.0028, 0, -0.044])
+body = np.array(g.view(g.mesh('A1 projected body')['primitives'][0]['attributes']['POSITION']), float) + OFF
+fx = {k: refviews.feet_x(loaded, k, body) for k in ('front', 'side')}
+x0 = (base['mirror'] / 2 - fv['cx']) / S + fx['front']
+UW = 4096
+MESH, NEW = 'A39 skirt', 'A51 skirt tiers'
+axis = lambda row, key: np.interp(row, base['axis']['row'], base['axis'][key])
+
+
+def unit(v):
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+# shapes: angle in degrees (0 front, 90 her left), half width in px, turnaround row
+def model(Q):
+    """-> mesh frame"""
+    a, r, row = np.radians(Q[..., 0]), Q[..., 1], Q[..., 2]
+    c = axis(row, 'side') - r * axis(row, 'ratio') * np.cos(a)
+    return np.stack([x0 + r * np.sin(a) / S, (fv['bot'] - row) / S, -((c - sv['cx']) / SS + fx['side'])], -1) - OFF
+
+
+def meander(turn, lean):
+    """half a fold as cloth lies: its direction swings evenly to `turn` degrees and back. Beyond 90 it hangs over.
+    -> functions s -> share of the way along the hem and across it; lean > 1: the bend comes late (a wide start)"""
+    t = np.linspace(0, 1, 401)
+    a = np.radians(turn) * np.sin(np.pi * t ** lean)
+    x, y = (np.r_[0, np.cumsum((f(a)[1:] + f(a)[:-1]) / 2)] for f in (np.cos, np.sin))
+    return lambda s: (np.interp(s, t, x / x[-1]), np.interp(s, t, y / y[-1]))
+
+
+def tier(t):
+    """-> function (u 0 .. 1 round the body from the first fold on, v 0 .. 1 from the top to the hem) -> angle, half width,
+    row; height in the fold (-1 .. 1)"""
+    pr = np.array(t['profile'], float)
+    arc = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]
+    row, wide = (PchipInterpolator(arc / arc[-1], pr[:, k]) for k in (0, 1))
+    if 'folds' in t:
+        F = np.array(t['folds'], float)  # outward and inward turns by turns: angle, row
+    else:  # regular, a little uneven: number, px that the hem goes up and down
+        n, lift = t['regular']
+        k = np.arange(2 * n)
+        a = (k + 0.28 * np.sin(2.4 * k + n)) * 180 / n
+        level = np.interp(np.abs((a + 180) % 360 - 180), *np.array(t['hem'], float).T) if 'hem' in t else pr[-1, 0]
+        F = np.stack([a, level + np.where(k % 2, 1, -1) * lift * (1 + 0.3 * np.sin(1.7 * k)) + t.get('sag', 0) * np.abs(np.cos(np.radians(a)))], -1)
+    n = len(F)
+    assert n % 2 == 0 and (np.diff(F[:, 0]) > 0).all(), t['name']
+    A, H = np.r_[F[:, 0], F[0, 0] + 360], np.r_[F[:, 1], F[0, 1]]
+    O = np.where(np.arange(n + 1) % 2, -t['in'], t['out'])
+    # a wide fold is a deep one, but not without end
+    gap = np.diff(A)
+    size = np.clip((gap + np.roll(gap, 1)) / 2 / np.median(gap), 0.6, 1.25) ** 0.7
+    O = O * np.r_[size, size[0]]
+    bends = [meander(t['turn'], t['lean']), meander(t['turn'], 1 / t['lean'])]
+    root = A[0] + (A - A[0]) * 1.0
+    even = np.linspace(A[0], A[0] + 360, n + 1)
+    root = root + (even - root) * t.get('even', 0.3)  # at the top the cloth is gathered evenly
+
+    def at(u, v):
+        k = u * n
+        i = np.clip(k.astype(int), 0, n - 1)
+        s = k - i
+        x, y = (np.where(i % 2 == 0, bends[0](s)[j], bends[1](s)[j]) for j in (0, 1))
+        top = root[i] + (root[i + 1] - root[i]) * s
+        hem = A[i] + (A[i + 1] - A[i]) * x
+        w = v ** t['gather']
+        out, low = O[i] + (O[i + 1] - O[i]) * y, H[i] + (H[i + 1] - H[i]) * y - pr[-1, 0]
+        deg = top + (hem - top) * v ** t.get('spread', 1.0)
+        return np.stack([deg, wide(v) + out * w, row(v) + low * v ** 1.5 + t.get('drop', 0) * np.maximum(np.cos(np.radians(deg)), 0)], -1), \
+            (1 - 2 * np.where(i % 2 == 0, y, 1 - y)) * w
+    return at, n
+
+
+def shade(at, h, sign):
+    """light on a tier, texel by texel, about 0 dark .. 1 bright; sign -1: seen from inside. The light turns with the
+    angle, as every view of the turnaround has it: from the upper left of whoever looks"""
+    u, v = np.meshgrid((np.arange(UW) + 0.5) / UW, (np.arange(h) + 0.5) / h)
+    e = 4e-4
+    Q, height = at(u, v)
+    n = unit(np.cross(model(at(u, np.minimum(v + 0.01, 1))[0]) - model(at(u, np.maximum(v - 0.01, 0))[0]),
+                      model(at((u + e) % 1, v)[0]) - model(at((u - e) % 1, v)[0])))
+    a = np.radians(Q[..., 0])
+    ahead, left = np.stack([np.sin(a), 0 * a, np.cos(a)], -1), np.stack([-np.cos(a), 0 * a, np.sin(a)], -1)
+    light = unit(0.75 * ahead + [0, 0.5, 0] + 0.3 * left)
+    s = 0.5 + 0.5 * sign * (n * light).sum(-1) + sign * spec['shadow'] * height
+    s = ndi.gaussian_filter1d(s, 5, axis=1, mode='wrap')
+    return u, v, s
+
+
+def rank(s, hidden=0.0):
+    """0 .. 1 by the share of the tier that is darker: with the stops of the drawing it gets the drawing's own tones.
+    hidden: share of the height that is under another tier and does not count"""
+    q = np.linspace(0, 1, 201)
+    return np.interp(s, np.quantile(s[int(hidden * len(s)):], q) + q * 1e-6, q)
+
+
+def ramp(x, stops):
+    p, c = [s[0] for s in stops], np.array([s[1] for s in stops], float)
+    return np.stack([np.interp(x, p, c[:, k]) for k in range(3)], -1)
+
+
+def over(img, colour, w):
+    return img + (np.array(colour, float) - img) * np.clip(w, 0, 1)[..., None]
+
+
+def cloth_px(at, h, v0):
+    """px along the cloth at the height v0 by texel column, and the whole length; px from the hem by texel"""
+    q = model(at(np.linspace(0, 1, UW + 1), np.full(UW + 1, v0))[0]) * S
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    u, v = np.meshgrid((np.arange(0, UW, 8) + 0.5) / UW, np.linspace(0, 1, 33))
+    d = np.linalg.norm(np.diff(model(at(u, v)[0]) * S, axis=0), axis=-1)
+    down = np.vstack([np.zeros(d.shape[1]), np.cumsum(d, 0)])
+    down = np.stack([np.interp((np.arange(h) + 0.5) / h, v[:, 0], c) for c in down.T], 1)
+    long = d.sum(0)
+    fine = lambda a: np.stack([np.interp(np.arange(UW), np.arange(0, UW, 8) + 4, r, period=UW) for r in a])
+    return (s[1:] + s[:-1]) / 2, s[-1], fine(long - down)
+
+
+def lace(img, s, whole, y, spec_):
+    """a lace band: s px along, y px down from its middle; outlined scallops, a net with holes, a solid line in the middle"""
+    n = round(whole / spec_['every'])
+    p = s * n / whole  # scallops
+    wave = lambda f, a: np.abs(np.sin(np.pi * (p * f + a)))
+    low = spec_['low'] * (0.62 + 0.38 * (1 - wave(1, 0)) ** 0.8) + 0.9 * wave(5, 0)
+    high = spec_['high'] * (0.62 + 0.38 * (1 - wave(1, 0.5)) ** 0.8) + 0.7 * wave(5, 0)
+    edge = np.where(y > 0, low - y, high + y)
+    inside = np.clip(edge / 0.5, 0, 1)
+    w = whole / n
+    q = (p % 1) * w - w / 2
+    # threads: two crossing nets and an oval flower in every scallop
+    a, b = p * w / 4.5 + y / 5, p * w / 4.5 - y / 5
+    net = np.minimum(np.abs((a + 0.5) % 1 - 0.5), np.abs((b + 0.5) % 1 - 0.5)) * 4
+    flower = np.abs(np.hypot(((q + w / 2) % w - w / 2) / 1.15, y - 0.5 * spec_['low']) - 0.24 * spec_['low'])
+    dots = np.hypot((q + w / 2) % w - w / 2, y - 0.5 * spec_['low'])
+    thread = np.maximum.reduce([np.clip(1.7 - net / 0.6, 0, 0.92), np.clip(1.8 - flower / 0.7, 0, 1), np.clip(1.9 - edge / 0.9, 0, 1),
+                                np.clip(1.6 - dots / 0.9, 0, 1), np.clip(2.6 - np.abs(y) / 1.0, 0, 1)])
+    img = over(img, img * [0.8, 0.72, 0.74], inside)
+    img = over(img, (46, 33, 37), inside * thread)
+    return over(img, (74, 60, 64), 0.5 * np.clip(1.3 - np.abs(np.abs(y) - 1.2) / 0.35, 0, 1))
+
+
+def belt(img, s, whole, y, high):
+    """red and black panels with red piping: s px along, y px up from the lower edge"""
+    n = round(whole / 34)
+    q = s * n / whole % 1 * whole / n
+    red, black = COLOURS['red'][4][1], (36, 28, 31)
+    box = lambda a, b: np.minimum(np.minimum(q - a, b - q), np.minimum(y - 4.5, high - 4.5 - y))
+    img = over(img, (112, 38, 50), (0.9 + box(1.5, 11.5)) * 1.0)
+    img = over(img, red, 0.9 * (box(1.5, 11.5) - 0.9) / 1.6)
+    img = over(img, (104, 34, 46), 1.5 - np.abs(box(14.5, 32)) / 0.6)
+    d = np.minimum(np.abs((q - 23.2) * 0.9 - (y - high / 2)), np.abs((q - 23.2) * 0.9 + (y - high / 2))) / 1.35
+    img = over(over(img, black, np.clip(1.6 - d / 0.8, 0, 1) * (box(14.5, 32) > 0)), (150, 52, 68), np.clip(1.3 - d / 0.5, 0, 1) * (box(14.5, 32) > 0))
+    for a in (2.2, high - 2.2):
+        img = over(over(img, black, 1.8 - np.abs(y - a) / 0.8), (164, 56, 72), 1.4 - np.abs(y - a) / 0.55)
+    return img
+
+
+COLOURS = {k: [(s[0], s[1:]) for s in v] for k, v in spec['colours'].items()}
+rng = np.random.default_rng(51)
+
+
+def paint(t, at, h):
+    u, v, s = shade(at, h, 1)
+    # creases where the cloth is gathered, dying away downwards
+    f = np.fft.rfftfreq(UW, 1 / UW)
+    crease = np.fft.irfft(np.fft.rfft(rng.normal(size=UW)) * (f > 20) * np.exp(-(f / 90) ** 2), UW)
+    s = s + t.get('crease', 0.07) * crease / crease.std() * (1 - v) ** 0.7
+    s = s - t.get('under', 0.3) * np.exp(-v / t.get('under_v', 0.12))  # shade of the tier above
+    img = ramp(rank(s, t.get('hidden', 0)) ** t.get('dark', 1), COLOURS[t['colour']])
+    along, whole, up = cloth_px(at, h, t.get('at', 0.8))
+    for px, wide, colour, much in t.get('lines', []):
+        img = over(img, colour, much * (1.5 - np.abs(up - px) / wide))
+    if t.get('belt'):
+        img = belt(img, along[None], whole, up, up[0] + 0.5)
+    if 'lace' in t:
+        k = t['lace']
+        img = lace(img, along[None], whole, k['up'] - up, k)
+    return img
+
+
+# --- what lies over a tier: by angle and row, the least half width of the bows and the tiers outside it -----------------
+prim = g.mesh(MESH)['primitives'][0]
+piece = g.pieces(MESH)
+old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
+AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
+cover = np.full((RN, AN), 999.0)
+CONE = -spec['slope'] * np.hypot(*np.mgrid[-1:2, -1:2] * np.array([1, 1.25])[:, None, None])
+
+
+def polar(P):
+    """mesh frame -> angle, half width, row"""
+    P = P + OFF
+    row = fv['bot'] - P[..., 1] * S
+    x = (P[..., 0] - x0) * S
+    z = (axis(row, 'side') - (sv['cx'] - (P[..., 2] + fx['side']) * SS)) / axis(row, 'ratio')
+    return np.stack([np.degrees(np.arctan2(x, z)), np.hypot(x, z), row], -1)
+
+
+def lay(Q):
+    """put points over what comes next"""
+    i, j = np.round(Q[..., 2] - R0).astype(int).ravel(), np.round(Q[..., 0] * 2).astype(int).ravel() % AN
+    ok = (i >= 0) & (i < RN)
+    m = np.full((RN, AN), 999.0)
+    np.minimum.at(m, (i[ok], j[ok]), Q[..., 1].ravel()[ok])
+    cover[:] = np.minimum(cover, ndi.minimum_filter(m, 3, mode=('nearest', 'wrap')))
+
+
+def ease():
+    """the least half width with its surroundings: it grows by `slope` px per px away from a cover"""
+    m = np.pad(cover, ((1, 1), (0, 0)), constant_values=999)
+    for _ in range(50):
+        m = ndi.grey_erosion(m, structure=CONE, mode='wrap')
+        m[[0, -1]] = 999
+    m = np.minimum(m[1:-1], 200)  # no steps where a fold of the tier outside ends
+    return ndi.gaussian_filter(np.minimum(m, ndi.gaussian_filter(m, 5, mode=('nearest', 'wrap'))), 1.5, mode=('nearest', 'wrap'))
+
+
+def under(Q, room):
+    """keep points inside what covers them, easing in around it; the layers of a fold stay in their order"""
+    lim = ndi.map_coordinates(eased, [np.clip(Q[..., 2] - R0, 0, RN - 1), Q[..., 0] * 2 % AN], order=1, mode='grid-wrap') - room
+    x = Q[..., 1] - lim
+    return np.stack([Q[..., 0], np.where(x > -SOFT, lim - SOFT ** 2 / (np.maximum(x, -SOFT) + 2 * SOFT), Q[..., 1]), Q[..., 2]], -1)
+
+
+idx = np.array(g.view(prim['indices'])).reshape(-1, 3)
+for k, limit in spec['tuck'].items():  # corset and belt end inside the ruffle between them
+    m = piece == int(k)
+    Q = polar(old['POSITION'][m].astype(float))
+    Q[:, 1] = np.minimum(Q[:, 1], np.interp(Q[:, 2], *np.array(limit, float).T, left=999))
+    old['POSITION'][m] = model(Q)
+for k in spec['over']:  # corners and middles of the faces
+    f = old['POSITION'][idx[piece[idx[:, 0]] == k]].astype(float)
+    lay(polar(np.concatenate([f.reshape(-1, 3), f.mean(1), *(0.5 * (f[:, a] + f[:, b]) for a, b in ((0, 1), (1, 2), (2, 0)))])))
+
+tiles, parts = [], []
+for t in spec['tiers']:
+    at, n = tier(t)
+    room, eased = t.get('room', 1.5), ease()
+    h = t['tex']
+    tiles.append((t['name'], paint(t, at, h)))
+    m = n * t['steps']
+    u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(0, 1, t['rows'] + 1))
+    parts.append((t['name'], under(at(np.where(u == 1, 0, u), v)[0], room), u, v, False, t))
+    # inside
+    _, _, s = shade(at, 24, -1)
+    tiles.append((t['name'] + ' inside', ramp(rank(s), COLOURS[t.get('inside', 'inside')])))
+    m = n * max(4, t['steps'] // 2)
+    u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, 4))
+    parts.append((t['name'] + ' inside', under(at(np.where(u == 1, 0, u), v)[0], room) - np.array([0, 0.4, 0]), u, v, True, t))
+    if t.get('covers', True):
+        lay(under(at(*np.meshgrid(np.arange(UW) / UW, np.linspace(0, 1, 120)))[0], room))
+
+# --- atlas --------------------------------------------------------------------------------------------------------------
+AH = sum(len(t) + 4 for _, t in tiles)
+AH += -AH % 16
+atlas, place, y = np.zeros((AH, UW, 3)), {}, 2
+for n, t in tiles:
+    atlas[y - 2:y + len(t) + 2] = np.pad(t, ((2, 2), (0, 0), (0, 0)), 'edge')
+    place[n] = (y, len(t))
+    y += len(t) + 4
+img = Image.fromarray(np.clip(atlas, 0, 255).round().astype(np.uint8))
+if args.atlas:
+    img.save(args.atlas)
+jpg = io.BytesIO()
+img.save(jpg, 'JPEG', quality=90)
+
+# --- weights of the tiers that go ---------------------------------------------------------------------------------------
+joints = sorted(set(old['JOINTS_0'].ravel()))
+dense = np.stack([(old['WEIGHTS_0'] * (old['JOINTS_0'] == j)).sum(1) for j in joints], 1)
+centre = model(np.array([[0, 0, 400.0]]))[0]
+
+
+def flat(P):
+    """unrolled: px round the skirt and down (stretched: what is at one height moves together)"""
+    a = np.arctan2(P[..., 0] - centre[0], (P[..., 2] - centre[2]) / 0.86)
+    return np.stack([np.sin(a) * 140, np.cos(a) * 140, P[..., 1] * S * 2], -1)
+
+
+V, F, UV, J, W = [], [], [], [], []
+for name, Q, u, v, flip, t in parts:
+    P = model(Q).reshape(-1, 3)
+    f = quads(Q.shape[0], Q.shape[1] - 1)
+    F.append((f[:, ::-1] if flip else f) + sum(map(len, V)))
+    V.append(P)
+    y0, h = place[name]
+    UV.append(np.stack([u, (y0 + v * h) / AH], -1).reshape(-1, 2))
+    src = np.isin(piece, t['old'])
+    d, i = cKDTree(flat(old['POSITION'][src].astype(float))).query(flat(P), k=8)
+    w = 1 / (d + 1.0) ** 2
+    w = (dense[src][i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+    top = np.argsort(-w, 1, kind='stable')[:, :4]
+    w = np.take_along_axis(w, top, 1)
+    w = np.where(w < 1e-4, 0, w)
+    J.append(np.where(w > 0, np.array(joints)[top], 0))
+    W.append(w / w.sum(1, keepdims=True))
+V, F, UV, J, W = (np.vstack(a) for a in (V, F, UV, J, W))
+
+# --- the rest of the old mesh, without the pictures that are not used any more ------------------------------------------
+gone = np.isin(piece, spec['drop'])
+used = old['TEXCOORD_0'][~gone]
+im = np.asarray(Image.open(io.BytesIO(g.image(MESH))).convert('RGB')).copy()
+rows = np.zeros(len(im), bool)
+for k in np.unique(piece[~gone]):
+    r = old['TEXCOORD_0'][piece == k][:, 1] * len(im)
+    rows[max(0, int(r.min()) - 4):int(r.max()) + 5] = True
+im[~rows] = im[rows].mean(0)
+pale = ndi.binary_dilation(im.min(-1) > 140, iterations=2) & rows[:, None]  # backdrop at the outlines of the bows
+im = im[tuple(ndi.distance_transform_edt(pale, return_distances=False, return_indices=True))]
+p = g.view(prim['attributes']['POSITION'], g.buf)
+p[:] = old['POSITION']
+del p
+b = io.BytesIO()
+Image.fromarray(im).save(b, 'JPEG', quality=93, subsampling=0)
+g.grow(MESH, gone, {k: v[:0] for k, v in old.items()}, np.zeros((0, 3), int))
+tex = g.d['materials'][g.mesh(MESH)['primitives'][0]['material']]['pbrMetallicRoughness']['baseColorTexture']
+tex['index'] = g.add_texture(MESH, b.getvalue())
+g.add_mesh(NEW, V, F, None, J, W, MESH, uv=UV, image=jpg.getvalue())
+# the folds come nearer to the legs than the old tiers: the capsules in the thighs (radius at the end of the name) grow
+for node in g.d['nodes']:
+    head, _, tail = node.get('name', '').rpartition('_')
+    if head.startswith('cap_in_Thigh') and tail.isdigit():
+        node['name'] = f"{head}_{int(tail) + spec['legs']}"
+g.pack()
+g.save(args.out)
+print(args.out, len(V), 'vertices,', len(F), 'faces, atlas', atlas.shape[:2], len(jpg.getvalue()) // 1024, 'KB; kept of the old mesh',
+      int((~gone).sum()), 'vertices,', len(b.getvalue()) // 1024, 'KB')

@@ -1357,3 +1357,29 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A50-Headdress.jpg" grid "頭飾" "
   A49="$WORK/headband_A49-Sides" A50="$WORK/headband_A50-Headdress"
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A50-Reference.jpg" $HERE/spring_headband.json "頭飾和參考圖比較" \
   "同一個取景範圍" front=front,side=side,mside=side:flip,back=back A50="$WORK/headband_A50-Headdress"
+
+# 49. A51: the tiers of the skirt again (skirtfolds.py; skirtfolds.json), as the headdress in step 48: closed hems through the
+#     drawn folds, painted cloth and lace, each tier kept inside the one over it. What swings out hangs higher (A39 had it the
+#     other way round). The corset, the bows and the petticoat of A43 stay; springs as before, thicker capsules in the thighs.
+$PY $HERE/skirtfolds.py "$REF" "$WORK/Kurumi-A50-Headdress.glb" "$WORK/Kurumi-A51-Skirt.glb"
+a32 A51-Skirt
+turned A51-Skirt &
+for m in A50-Headdress A51-Skirt; do
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/skirt_$m" "$SB" $HERE/spring_skirtfolds.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A50-Headdress.glb" "$WORK/swing_A50-Headdress" "$SB" $HERE/spring_swing.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A51-Skirt.glb" "$WORK/swing_A51-Skirt" "$SB" $HERE/spring_swing.json "A51 skirt tiers" &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A51-Skirt.glb" "$WORK/turn_A51-Skirt" "$SB" $HERE/spring_turn.json; wait
+eval34 "$WORK/eval_a51.json" A38="$WORK/mirror_A38-Cuffs" A50="$WORK/turned_A50-Headdress" A51="$WORK/turned_A51-Skirt" --camera \
+  --box skirt:full=90,210,334,390 --box skirt:profilebody=90,210,334,390 --box skirt:mprofile=90,210,334,390 --box skirt:rear=90,210,334,390
+$PY $HERE/swingcheck.py A50="$WORK/Kurumi-A50-Headdress.glb=$WORK/swing_A50-Headdress" A51="$WORK/Kurumi-A51-Skirt.glb=$WORK/swing_A51-Skirt" \
+  --report "$WORK/swing_a51.json"
+$PY $HERE/skincheck.py A51="$WORK/turn_A51-Skirt" --max 50 --box 0,0,640,500
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A51-Skirt.jpg" grid "裙子" "A50＝平滑的環貼參考圖；A51＝逐褶描線的布料，貼圖重畫" \
+  "q45=左前 45°,q315=右前 45°,q135=左後 45°,mside=右側,high=斜上方,low=斜下方" \
+  A50="$WORK/skirt_A50-Headdress" A51="$WORK/skirt_A51-Skirt"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A51-Swing.jpg" grid "走路、跑步、跳躍時的裙子" "遊戲的 SpringBones 與跑、跳動作，角色高 1.66 m" \
+  "walk_q=走路,run_q=跑步,run_s=跑步 側面,run_b=跑步 背面,turn_b=急轉 背面,top_q=上升,fall_q=下降,crouch_q=蹲下緩衝" \
+  A50="$WORK/swing_A50-Headdress" A51="$WORK/swing_A51-Skirt"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A51-Reference.jpg" $HERE/spring_skirtfolds.json "裙子和參考圖比較" "同一個取景範圍" \
+  front=front,side=side,mside=side:flip,back=back A50="$WORK/skirt_A50-Headdress" A51="$WORK/skirt_A51-Skirt"
