@@ -14,6 +14,7 @@ import { Fx, shockR } from './fx.js';
 import { Props, DROPS } from './props.js';
 import { Braziers } from './braziers.js';
 import { Nav } from './nav.js';
+import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
   { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', lod: 'assets/models/blender/anvil_lod1.glb', shading: 'pbr' },
@@ -359,6 +360,7 @@ export class Game {
     this.enemies = [];
     this.shocks = [];      // boss shockwave rings in flight
     this.shells = [];      // boss barrage shells on their way down
+    this.hunters = [];     // the witch queen's homing orbs in flight (boss.js)
     this.timers = [];      // skills' delayed effects: { t, fn, run }
     this.zones = [];       // skills' lingering effects: { update(dt) -> keep?, dispose() }
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
@@ -612,7 +614,10 @@ export class Game {
       const from = hand.clone().addScaledVector(fwd, 0.2);
       from.y = Math.max(from.y, A.root.position.y + A.height * 0.45);
       const target = att.team === 'hero' ? (att.aimTarget?.alive ? att.aimTarget : null) : this.player;
-      const dir = target ? target.a.bonePos('chest', 0.6).sub(from).normalize() : fwd;
+      // (a hunting orb close in front of the hero comes first)
+      const orb = att.team === 'hero' && this.hunters.map((o) => o.pos.clone().sub(from)).filter((v) => v.length() < 6 && v.dot(fwd) > 0.3 * v.length())
+        .sort((a, b) => a.length() - b.length())[0];
+      const dir = orb ? orb.normalize() : target ? target.a.bonePos('chest', 0.6).sub(from).normalize() : fwd;
       // opponents' shots are slow enough to read and sidestep (the aim line warned during the wind-up)
       const kind = att.team === 'hero' ? att.atk?.kind : null;
       const spec = att.team === 'hero' ? { ...ranged, tag: 'hero' }
@@ -630,6 +635,7 @@ export class Game {
             const u = this.props.at(p) || this.braziers.at(p);
             if (u && kind === 'charged') { this._struck(u, d); return null; }
             if (u) return u;
+            if (popHunters(this, (o) => o.distanceTo(p) < 0.55) && kind !== 'charged') return 'wall';
           }
           if (this.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
           const t = this.opponents(att).find((o) => Game.inBody(o, p, kind === 'charged' ? 0.3 : 0.12) && !pierced.has(o));
@@ -656,6 +662,10 @@ export class Game {
     }
     let landed = false;
     if (att.team === 'hero') {
+      landed = popHunters(this, (o) => {
+        const dx = o.x - att.pos.x, dz = o.z - att.pos.z, d = Math.hypot(dx, dz);
+        return d < reach + 0.9 && o.y < att.pos.y + A.height + 0.8 && (wide || d < 0.9 || (dx * fwd.x + dz * fwd.z) / d > -0.1);  // (generous: they are small and quick)
+      });
       for (const kind of this.props.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this._broke(kind); }
       if (this.braziers.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this.events.push({ type: 'topple', at: att.pos.clone() }); }
     }
@@ -1001,6 +1011,7 @@ export class Game {
     this.pending = null;
     this.shocks = [];
     this.shells = [];
+    this.hunters = [];
     this.nextSpecs = null;  // picked for the last run's hero: a new run (maybe another character) picks afresh
     this.timers = [];
     for (const z of this.zones) z.dispose?.();
@@ -1156,12 +1167,21 @@ export class Game {
     }).catch((e) => { this.summoning--; this.events.push({ type: 'error', message: e.message }); });
   }
 
+  // a boss special by name (ai.js): seconds it takes, or 0 when it cannot be done from here
+  bossMove(f, name) {
+    return { sweep, rush, star, hunt }[name](this, f);
+  }
+
+  // the special's name floats up off the boss
+  _cast(f, name) { this.events.push({ type: 'cast', name, at: f.a.bonePos('chest', 1.0) }); }
+
   // boss slam, step 1: crouch and mark the landing spot (Player.slam leaps when the wind-up ends)
   bossSlam(f, x, z, wind = 0.75) {
     [x, z] = this.level.drySpot(x, z, f.a.radius);  // (never into lava)
     f.slam(x, z, wind);
     const y = this.level.groundAt(x, z, f.pos.y + 1, 0.36, 0) + 0.04;
     f.mark = this.fx.target(new THREE.Vector3(x, y, z), f.a.radius + 0.9);
+    this._cast(f, '震地躍擊');
     this.events.push({ type: 'charge', at: f.pos.clone() });
   }
 
@@ -1188,6 +1208,7 @@ export class Game {
   // a slow ring of orbs out from her at knee height (rage: a second, offset ring 0.55 s behind)
   witchRing(f) {
     f.channel(WITCH.ringT + 0.25, f.a.move.name, 0.55);
+    this._cast(f, '星環');
     this.events.push({ type: 'charge', at: f.pos.clone() });
     const fire = (offset) => {
       if (!f.alive || this.mode !== 'play') return;
@@ -1238,6 +1259,7 @@ export class Game {
   witchPools(f) {
     const P = this.player, spots = [];
     f.channel(0.7, 'Wave', 1.1);
+    this._cast(f, '毒沼');
     for (let tries = 0; spots.length < WITCH.pools && tries < 200; tries++) {
       const r = spots.length ? 2.2 + Math.random() * 2.2 : 0.6, a = Math.random() * Math.PI * 2;
       const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
@@ -1290,6 +1312,7 @@ export class Game {
   bossBarrage(f) {
     const P = this.player, n = f.rage ? BOSS.rageShells : BOSS.shells, spots = [];
     f.channel(1.2, 'Wave', 1.2);
+    this._cast(f, '飛彈齊射');
     for (let tries = 0; spots.length < n && tries < 300; tries++) {
       const r = spots.length ? 2 + Math.random() * 4.5 : 0, a = Math.random() * Math.PI * 2;
       const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;

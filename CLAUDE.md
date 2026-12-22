@@ -56,9 +56,9 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
-遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／props／braziers／sfx／main），共用 `site/js/viewer.js`。
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與比較頁相同
-（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js），只產生輸入、和玩家共用控制器；場景 `LEVELS`（`game.setLevel(id)`，天空／燈光／霧／雪花／冰面 `ice` 來自 level JSON 的 `theme`，`_look()`；冰面打滑 `Level.onIce` ＋ player.js `ICE`），波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
+（`js/…`、`assets/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js；新招掃射光束／推進衝撞／六芒星陣／追魂法球在 `boss.js`，改完跑 `tools/render/boss_check.mjs <mecha|witch> [場景]`），只產生輸入、和玩家共用控制器；場景 `LEVELS`（`game.setLevel(id)`，天空／燈光／霧／雪花／冰面 `ice` 來自 level JSON 的 `theme`，`_look()`；冰面打滑 `Level.onIce` ＋ player.js `ICE`），波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
 熔岩場景：`lava.js`（著色器）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava> [ember|frost|magma] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
 形狀檢查：`render.html?...&debug=clay`（灰色標準材質，不看頂點色，凹凸一目了然）。
 物理檢查：彈簧骨**一定要在移動中量**：`tools/render/spring_probe.mjs probe.json`（遊戲比例＋世界位移，量擺角／截圖／輸出頂點）；角色進遊戲後跑 `tools/render/game_check.mjs <輸出夾> <id>…`（跑、轉、閃、跳、攻擊、技能，有錯回傳 1）。碰撞體名稱用 `col_soft…`／`cap_soft…` 就不會在靜止時推到布，可以做胖一點（布的鏈間距比手臂寬時必要）。長袍長裙裡的腿腳用 `cap_in_…`（只往外推、整條布鏈一起解；配方 `bc.COLLIDER.update(inside=True, …)`；範例見 `build_ink.py`；掛在裙外的飄帶用 `bc.COLLIDER["extra"]` 加只對它有效的碰撞體）；改完跑 `python3 tools/render/robe_check.py <glb> --clips Run:5.2,Walk:1.4,Idle:0,Jump:0`。名稱含 `_only<鏈名>`（可疊加，如 `cap_softArmL_onlycapelet_onlylock_40`）就只對那些鏈有效。

@@ -149,18 +149,44 @@ export class Brain {
   }
 }
 
+// specials in turn: every one of the list once in a random order, then over again, never the same twice running
+class Deck {
+  constructor(names, first = null) {
+    this.names = names;
+    this.left = first ? [first, ...this._mix(names.filter((n) => n !== first))] : this._mix(names);
+    this.last = null;
+  }
+
+  _mix(a) { return a.map((n) => [Math.random(), n]).sort((x, y) => x[0] - y[0]).map((x) => x[1]); }
+
+  // the next one that `works` right now (tried in turn; the ones passed over keep their place), or null
+  draw(works) {
+    for (let round = 0; round < 2; round++) {
+      const i = this.left.findIndex(works);
+      if (i >= 0) return (this.last = this.left.splice(i, 1)[0]);
+      // none of those left: the used ones come back, the last one at the very end
+      const back = this._mix(this.names.filter((n) => !this.left.includes(n) && n !== this.last));
+      this.left.push(...back, ...(this.last && !this.left.includes(this.last) ? [this.last] : []));
+    }
+    return null;
+  }
+}
+
 // The boss (a giant mecha): walks in to mid range and circles, fires its beam, and every few seconds uses a
-// special, alternating: it crouches and leaps onto the player's spot (the landing sends out a shockwave ring:
-// jump or dodge it; a player at its feet gets a stomp in place), or raises an arm and calls a barrage of
-// shells down around them (leave the red circles; a hugger gets free hits during the call, then must break off). Below half health it is enraged: specials come sooner, each slam is followed by
-// a second leap (not the stomp in place), the barrage is bigger. It never retreats or dodges, and blows do not stagger it (Player.armor).
+// special, one of a shuffled deck: it crouches and leaps onto the player's spot (the landing sends out a
+// shockwave ring: jump or dodge it; a player at its feet gets a stomp in place); raises an arm and calls a
+// barrage of shells down around them (leave the red circles; a hugger gets free hits during the call, then
+// must break off); swings a cutting beam across a wedge; charges down a lane (both in boss.js). Below half
+// health it is enraged: specials come sooner, each slam is followed by a second leap (not the stomp in
+// place), the barrage is bigger, the beam comes back, the charge is repeated. It never retreats or dodges,
+// and blows do not stagger it (Player.armor).
 export class BossBrain extends Brain {
   constructor(me, game) {
     super(me, game);
     this.slamCool = 2.5 + Math.random() * 1.5;
     this.sinceSlam = 9;
     this.cool = 1.5;
-    this.last = 'barrage';  // the first special is a slam, then they alternate
+    this.deck = new Deck(['slam', 'barrage', 'sweep', 'rush'], 'slam');
     this.chain = 0;         // follow-up leaps left in this slam (enraged: one)
     this.again = false;
   }
@@ -208,17 +234,21 @@ export class BossBrain extends Brain {
     }
     if (this.slamCool <= 0 && dist < 16) {
       const rest = (me.rage ? 3.5 + Math.random() * 1.5 : 5 + Math.random() * 2.5) * this.game.RD.rest;
-      if (this.last !== 'barrage') {  // right at its feet too: the first shell drops on the hugger
-        this.game.bossBarrage(me);
-        this.last = 'barrage';
-      } else {
+      let took = 0;
+      const pick = this.deck.draw((name) => {
+        if (name === 'slam') return true;
+        if (name === 'barrage') return true;  // right at its feet too: the first shell drops on the hugger
+        if (!this._clear(P) || (name === 'sweep' && (under || dist > 11))) return false;  // (a hugger is under the beam)
+        return (took = this.game.bossMove(me, name)) > 0;
+      }) || 'slam';
+      if (pick === 'barrage') this.game.bossBarrage(me);
+      if (pick === 'slam') {
         const at = under ? me.pos : P.pos;
         this.game.bossSlam(me, at.x, at.z);
-        this.last = 'slam';
         this.sinceSlam = 0;
         this.chain = me.rage && !under ? 1 : 0;  // a stomp in place is not chased by a second leap
       }
-      this.slamCool = rest;
+      this.slamCool = rest + took;
       this.cool = Math.max(this.cool, 1.4);
       return inp;
     }
@@ -239,14 +269,15 @@ export class BossBrain extends Brain {
 
 // The witch queen (the second boss, a giant 方塊魔女): a caster who keeps 6-9 m away, circling. In turn she
 // throws a slow ring of orbs out all round her (slip through a gap, jump it, dodge), marks poison pools round
-// the hero, and fires bolts between them; anyone who gets in close is left behind by a blink (and the blink
-// comes now and then anyway). Enraged below half health (main.js _phase): a second ring, quicker spells.
+// the hero, crosses three lanes of light on them, or sends homing orbs (both in boss.js), and fires bolts
+// between them; anyone who gets in close is left behind by a blink (and the blink comes now and then anyway).
+// Enraged below half health (main.js _phase): a second ring, a second star, more orbs, quicker spells.
 export class WitchBrain extends Brain {
   constructor(me, game) {
     super(me, game);
     this.cool = 1.2;
-    this.spell = 3 + Math.random();      // seconds to the next ring / pools
-    this.next = Math.random() < 0.5 ? 'ring' : 'pools';
+    this.spell = 3 + Math.random();      // seconds to the next spell
+    this.deck = new Deck(['ring', 'pools', 'star', 'hunt']);
     this.blinkCool = 4;
     this.close = 0;                      // seconds the hero has been inside 3.5 m
   }
@@ -273,9 +304,10 @@ export class WitchBrain extends Brain {
       return inp;
     }
     if (this.spell <= 0 && dist < 16) {
-      if (this.next === 'ring') this.game.witchRing(me);
-      else this.game.witchPools(me);
-      this.next = this.next === 'ring' ? 'pools' : 'ring';
+      const pick = this.deck.draw(() => true);
+      if (pick === 'ring') this.game.witchRing(me);
+      else if (pick === 'pools') this.game.witchPools(me);
+      else this.game.bossMove(me, pick);
       this.spell = (4.5 + Math.random() * 2) * quick;
       this.cool = Math.max(this.cool, 1.3);
       return inp;
