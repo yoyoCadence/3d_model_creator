@@ -1,7 +1,7 @@
 // 餘燼遺跡 Ember Ruins — third-person game prototype on the comparison page's characters and the
 // blender/build_level.py level. Rendering, sky, input and the frame loop live here.
 import * as THREE from 'three';
-import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { Outline } from '../outline.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
@@ -361,7 +361,7 @@ export class Game {
     }
     this.fx = new Fx(scene);
     // one outline pass for everyone: toon / ink materials carry their own thickness and colour
-    this.outline = new OutlineEffect(r);
+    this.outline = new Outline(r);
     this.enemies = [];
     this.shocks = [];      // boss shockwave rings in flight
     this.shells = [];      // boss barrage shells on their way down

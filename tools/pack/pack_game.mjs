@@ -29,7 +29,7 @@ const LOD = {
   rinne_lod1: { from: 'assets/models/rinne/rinne.glb', err: 0.0008, attr: 0.04, tex: 1024 },
   'kurumi-game_lod1': { from: 'assets/models/muse/kurumi-game.glb', err: 0.0012, attr: 0.04, tex: 1024 },
 };
-const FULL = { rinne: { err: 0.00012 }, 'kurumi-game': { err: 0.00012 }, cuberanger: {}, witch: {}, other: { err: 0.0002 } };
+const FULL = { rinne: { err: 0.00012 }, 'kurumi-game': { err: 0.00012 }, cuberanger: {}, witch: {}, other: { err: 0.0002, cloth: true } };   // cloth: leave it alone, see loose()
 // (a fifth of a millimetre: not to be seen. The voxel two are light already, and all hard steps between bones)
 const EYE = /ocular|iris|eyelid|lash|clock/i;   // actor.js gives these materials no outline
 
@@ -112,7 +112,7 @@ const compose = (t, [x, y, z, w], s) => [(1 - 2 * (y * y + z * z)) * s[0], 2 * (
   2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0,
   2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1];
 
-function simplify(p, err, weigh, bent, flags = ['ErrorAbsolute', 'Prune', 'Permissive']) {
+function simplify(p, err, weigh, bent, lock = null, flags = ['ErrorAbsolute', 'Prune', 'Permissive']) {
   const stride = 8 + POSES * 3, A = new Float32Array(p.count * stride), P = p.attrs.POSITION.a, N = p.attrs.NORMAL?.a, C = p.attrs.COLOR_0, T = p.attrs.TEXCOORD_0;
   const J = p.attrs.JOINTS_0?.a, W = p.attrs.WEIGHTS_0?.a, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < p.count; i++) {
@@ -127,8 +127,15 @@ function simplify(p, err, weigh, bent, flags = ['ErrorAbsolute', 'Prune', 'Permi
   }
   // (the simplifier measures in units of the mesh's longest side; so must the poses)
   const side = Math.max(...hi.map((v, k) => v - lo[k])) || 1, w = [0.25, 0.25, 0.25, 1, 1, 1, 1, 1].map((v) => v * weigh).concat(new Array(POSES * 3).fill(0.6 / side));
-  const [idx] = MeshoptSimplifier.simplifyWithAttributes(p.idx, P, 3, A, stride, w, null, 0, err, flags);
+  const [idx] = MeshoptSimplifier.simplifyWithAttributes(p.idx, P, 3, A, stride, w, lock, 0, err, flags);
   return compact({ ...p, idx });
+}
+
+// which vertices hang from cloth chains: thin cloth has a lining millimetres behind it, and either would come through the
+// other if it lost its folds
+function loose(p, skin) {
+  const on = skin.listJoints().map((j) => /^spring_(skirt|robe|cloth|cape|sleeve|scarf)/.test(j.getName())), J = p.attrs.JOINTS_0.a, W = p.attrs.WEIGHTS_0.a;
+  return Uint8Array.from({ length: p.count }, (_, i) => [0, 1, 2, 3].reduce((s, e) => s + (on[J[i * 4 + e]] ? W[i * 4 + e] : 0), 0) > 0.03 ? 1 : 0);
 }
 
 function compact(p) {
@@ -173,7 +180,7 @@ function toPrim(doc, p) {
 }
 
 // skinned bodies: simplify every part, then one mesh per look
-function body(doc, { err = 0, attr = 0.02 } = {}) {
+function body(doc, { err = 0, attr = 0.02, cloth = false } = {}) {
   const nodes = doc.getRoot().listNodes().filter((n) => n.getMesh() && n.getSkin()), groups = new Map();
   const memo = new Map(), bent = (n) => memo.get(n.getSkin()) || (memo.set(n.getSkin(), poses(n.getSkin())), memo.get(n.getSkin()));
   let before = 0, after = 0, parts = 0;
@@ -187,8 +194,8 @@ function body(doc, { err = 0, attr = 0.02 } = {}) {
     const c = p.attrs.COLOR_0;   // no part here is see-through by vertex colour: alpha goes
     if (c && c.n === 4 && m.getAlphaMode() === 'OPAQUE') p.attrs.COLOR_0 = { n: 3, a: c.a.filter((_, i) => i % 4 < 3) };
     // (eyes and face are painted vertex by vertex: left alone, in a LOD thinned only where the paint allows)
-    if (err && !FACE.test(m.getName())) p = simplify(p, err, attr, bent(node));
-    else if (err > 0.0005) p = simplify(p, 0.0004, 0.25, bent(node), ['ErrorAbsolute']);
+    if (err && !FACE.test(m.getName())) p = simplify(p, err, attr, bent(node), cloth ? loose(p, node.getSkin()) : null);
+    else if (err > 0.0005) p = simplify(p, 0.0004, 0.25, bent(node), null, ['ErrorAbsolute']);
     if (!p.idx.length) continue;
     after += p.idx.length / 3;
     const key = [look(doc, m), morphs(doc, node), doc.getRoot().listSkins().indexOf(node.getSkin()), Object.keys(p.attrs).filter((k) => !/COLOR/.test(k)).sort().join()].join('|');
@@ -211,9 +218,74 @@ function body(doc, { err = 0, attr = 0.02 } = {}) {
   return `meshes ${parts} -> ${groups.size}, tris ${before} -> ${after}`;
 }
 
+// What lies between a texture's islands (black, mostly) seeps into the seams as the picture gets smaller with distance:
+// dots along every seam. Fill it with the colours next to it.
+async function fillGaps(doc) {
+  const uses = new Map();   // texture -> [[uv array, indices]]
+  for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const m = prim.getMaterial();
+    if (!m) continue;
+    const infos = [m.getBaseColorTextureInfo(), m.getNormalTextureInfo(), m.getMetallicRoughnessTextureInfo(), m.getEmissiveTextureInfo(), m.getOcclusionTextureInfo()];
+    used(m).forEach((t, i) => {
+      const uv = t && prim.getAttribute(`TEXCOORD_${infos[i].getTexCoord()}`);
+      if (!uv) return;
+      if (!uses.has(t)) uses.set(t, new Map());
+      uses.get(t).set(uv, prim.getIndices().getArray());
+    });
+  }
+  let n = 0;
+  for (const [t, sets] of uses) {
+    const { data, info: { width: w, height: h, channels: c } } = await sharp(Buffer.from(t.getImage())).raw().toBuffer({ resolveWithObject: true });
+    const has = new Uint8Array(w * h);
+    let tiles = false;
+    for (const [acc, idx] of sets) {
+      const uv = arr(acc);
+      for (let i = 0; i < idx.length && !tiles; i += 3) {
+        const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [uv[idx[i + k] * 2] * w - 0.5, uv[idx[i + k] * 2 + 1] * h - 0.5]);
+        if (Math.min(ax, bx, cx) < -2 || Math.max(ax, bx, cx) > w + 1 || Math.min(ay, by, cy) < -2 || Math.max(ay, by, cy) > h + 1) { tiles = true; break; }
+        const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), e = 0.5 / Math.max(Math.abs(area), 1e-9);
+        const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx)));
+        const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy)));
+        // (half a texel of slack: what a seam's own edge touches is painted too)
+        const slack = [Math.hypot(cx - bx, cy - by), Math.hypot(ax - cx, ay - cy), Math.hypot(bx - ax, by - ay)].map((l) => -l * e - 1e-6);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const u = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / area, v = ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / area;
+          if (u >= slack[0] && v >= slack[1] && 1 - u - v >= slack[2]) has[y * w + x] = 1;
+        }
+      }
+    }
+    if (tiles) continue;   // (a repeating pattern has no gaps)
+    // down: averages of what is painted; up: gaps take the colour of the level below
+    const levels = [{ w, h, a: Float32Array.from(data), k: Float32Array.from(has) }];
+    { const L = levels[0]; for (let i = 0; i < w * h; i++) if (!has[i]) for (let q = 0; q < c; q++) L.a[i * c + q] = 0; }
+    while (Math.max(levels.at(-1).w, levels.at(-1).h) > 1) {
+      const A = levels.at(-1), W = Math.max(1, A.w >> 1), H = Math.max(1, A.h >> 1), a = new Float32Array(W * H * c), k = new Float32Array(W * H);
+      for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
+        const i = y * A.w + x, o = Math.min(H - 1, y >> 1) * W + Math.min(W - 1, x >> 1);
+        if (A.k[i]) { k[o] += A.k[i]; for (let q = 0; q < c; q++) a[o * c + q] += A.a[i * c + q] * A.k[i]; }
+      }
+      for (let i = 0; i < W * H; i++) if (k[i]) { for (let q = 0; q < c; q++) a[i * c + q] /= k[i]; k[i] = 1; }
+      levels.push({ w: W, h: H, a, k });
+    }
+    for (let l = levels.length - 2; l >= 0; l--) {
+      const A = levels[l], B = levels[l + 1];
+      for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
+        const i = y * A.w + x, o = Math.min(B.h - 1, y >> 1) * B.w + Math.min(B.w - 1, x >> 1);
+        if (!A.k[i]) for (let q = 0; q < c; q++) A.a[i * c + q] = B.a[o * c + q];
+      }
+    }
+    for (let i = 0; i < w * h; i++) if (!has[i]) for (let q = 0; q < Math.min(c, 3); q++) data[i * c + q] = Math.round(levels[0].a[i * c + q]);
+    t.setImage(await sharp(data, { raw: { width: w, height: h, channels: c } }).png({ compressionLevel: 1 }).toBuffer()).setMimeType('image/png');
+    n++;
+  }
+  return n ? `gaps filled in ${n} textures` : '';
+}
+
 async function pack(src, out, cut, tex) {
   const doc = await io.read(path.join(ROOT, src)), log = [], level = src.startsWith('assets/level/');
   doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
+  const filled = await fillGaps(doc);
+  if (filled) log.push(filled);
   if (doc.getRoot().listAnimations().length) log.push(clips(doc));
   if (doc.getRoot().listSkins().length) log.push(body(doc, cut));
   await doc.transform(

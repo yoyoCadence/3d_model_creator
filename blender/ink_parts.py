@@ -124,7 +124,7 @@ def decal(name, head, upper, lower, mat, off=0.0006, n=16, m=4, thick=None):
         x, z = np.array([a[0] for a in q]), np.array([a[1] for a in q])
         P = head.at(x, z, off)
         if thick is not None:                            # a little body in the middle: lids, lips
-            P[:, 1] -= thick * math.sin(math.pi * k) * np.sin(np.pi * np.arange(n + 1) / n) ** 0.5
+            P[:, 1] -= thick * math.sin(math.pi * k) * np.sqrt(np.clip(np.sin(np.pi * np.arange(n + 1) / n), 0, 1))
         rows.append(P)
     obj = grid_mesh(name, rows, mat)
     obj["texel"] = 1.6
@@ -420,8 +420,12 @@ def band(name, field, path, width, mat, lift=0.003, thick=0.003, across=4, rim=N
         obj.data.flip_normals()
     if rim is not None:
         obj.data.materials.append(rim)
-    bc.solidify(obj, thick, rim_mat_offset=1 if rim is not None else None).offset = 1
-    bc.apply_modifiers(obj)
+    if bc.DETAIL < 1 and rim is None:                    # a coarser model: the outer face alone, at its full height
+        for v in obj.data.vertices:
+            v.co += v.normal * thick
+    else:
+        bc.solidify(obj, thick, rim_mat_offset=1 if rim is not None else None).offset = 1
+        bc.apply_modifiers(obj)
     obj["cloth"] = True
     bc.shade(obj, True, 50)
     return obj
