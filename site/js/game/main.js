@@ -17,23 +17,23 @@ import { Nav } from './nav.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
-  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/models/blender/anvil.glb', lod: 'assets/models/blender/anvil_lod1.glb', shading: 'pbr' },
-  { id: 'verdant', name: '翠羽・萊拉', role: '秘法遊俠', group: '奇幻', url: 'assets/models/blender/verdant.glb', lod: 'assets/models/blender/verdant_lod1.glb', shading: 'pbr' },
-  { id: 'sora', name: '蒼嵐・ソラ', role: '風之弓手', group: '動漫', url: 'assets/models/anime-blender/sora.glb', lod: 'assets/models/anime-blender/sora_lod1.glb', shading: 'toon' },
-  { id: 'kai', name: '緋槍・カイ', role: '炎之槍士', group: '動漫', url: 'assets/models/anime-blender/kai.glb', lod: 'assets/models/anime-blender/kai_lod1.glb', shading: 'toon' },
-  { id: 'pudding', name: '布丁', role: '甜點魔法少女', group: 'Q版', url: 'assets/models/chibi/pudding.glb', lod: 'assets/models/chibi/pudding_lod1.glb', shading: 'pbr' },
-  { id: 'cocoa', name: '可可', role: '巧克力小騎士', group: 'Q版', url: 'assets/models/chibi/cocoa.glb', lod: 'assets/models/chibi/cocoa_lod1.glb', shading: 'pbr' },
-  { id: 'ironhawk', name: '鐵鷹 MK-II', role: '重裝機甲', group: '機甲', url: 'assets/models/mecha/ironhawk.glb', lod: 'assets/models/mecha/ironhawk_lod1.glb', shading: 'pbr' },
-  { id: 'nightowl', name: '夜梟 RX-9', role: '隱形狙擊機', group: '機甲', url: 'assets/models/mecha/nightowl.glb', lod: 'assets/models/mecha/nightowl_lod1.glb', shading: 'pbr' },
-  { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/models/voxel/cuberanger.glb', shading: 'pbr' },
-  { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/models/voxel/witch.glb', shading: 'pbr' },
-  { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/models/ink/mobai.glb', lod: 'assets/models/ink/mobai_lod1.glb', shading: 'ink' },
-  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/models/ink/qinglian.glb', lod: 'assets/models/ink/qinglian_lod1.glb', shading: 'ink', stands: 1.7 },
+  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/game/blender/anvil.glb', lod: 'assets/game/blender/anvil_lod1.glb', shading: 'pbr' },
+  { id: 'verdant', name: '翠羽・萊拉', role: '秘法遊俠', group: '奇幻', url: 'assets/game/blender/verdant.glb', lod: 'assets/game/blender/verdant_lod1.glb', shading: 'pbr' },
+  { id: 'sora', name: '蒼嵐・ソラ', role: '風之弓手', group: '動漫', url: 'assets/game/anime-blender/sora.glb', lod: 'assets/game/anime-blender/sora_lod1.glb', shading: 'toon' },
+  { id: 'kai', name: '緋槍・カイ', role: '炎之槍士', group: '動漫', url: 'assets/game/anime-blender/kai.glb', lod: 'assets/game/anime-blender/kai_lod1.glb', shading: 'toon' },
+  { id: 'pudding', name: '布丁', role: '甜點魔法少女', group: 'Q版', url: 'assets/game/chibi/pudding.glb', lod: 'assets/game/chibi/pudding_lod1.glb', shading: 'pbr' },
+  { id: 'cocoa', name: '可可', role: '巧克力小騎士', group: 'Q版', url: 'assets/game/chibi/cocoa.glb', lod: 'assets/game/chibi/cocoa_lod1.glb', shading: 'pbr' },
+  { id: 'ironhawk', name: '鐵鷹 MK-II', role: '重裝機甲', group: '機甲', url: 'assets/game/mecha/ironhawk.glb', lod: 'assets/game/mecha/ironhawk_lod1.glb', shading: 'pbr' },
+  { id: 'nightowl', name: '夜梟 RX-9', role: '隱形狙擊機', group: '機甲', url: 'assets/game/mecha/nightowl.glb', lod: 'assets/game/mecha/nightowl_lod1.glb', shading: 'pbr' },
+  { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/game/voxel/cuberanger.glb', shading: 'pbr' },
+  { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/game/voxel/witch.glb', shading: 'pbr' },
+  { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/game/ink/mobai.glb', lod: 'assets/game/ink/mobai_lod1.glb', shading: 'ink' },
+  { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/game/ink/qinglian.glb', lod: 'assets/game/ink/qinglian_lod1.glb', shading: 'ink', stands: 1.7 },
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from
   // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
-  { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/models/muse/kurumi-game.glb', lod: 'assets/models/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
+  { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/game/muse/kurumi-game.glb', lod: 'assets/game/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
     note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v21），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
-  { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/models/rinne/rinne.glb', lod: 'assets/models/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
+  { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/game/rinne/rinne.glb', lod: 'assets/game/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
     outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
 
@@ -109,9 +109,9 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 // the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look;
 // 熔淵祭壇 is a map of its own, blender/build_magma.py). warn: added to the first wave's banner
 export const LEVELS = {
-  ember: { name: '餘燼遺跡', file: 'assets/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
-  frost: { name: '霜月古城', file: 'assets/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
-  magma: { name: '熔淵祭壇', file: 'assets/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
+  ember: { name: '餘燼遺跡', file: 'assets/game/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
+  frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
+  magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -310,16 +310,22 @@ class Input {
   }
 }
 
+// how much is drawn (game.html's 畫質): pixels per point on a desktop screen / in the hand, texels of the sun's shadow
+const QUALITY = {
+  auto: { res: 2, hand: 1.5, shadow: 2048 },
+  high: { res: 2, hand: 2, shadow: 2048 },
+  low: { res: 1, hand: 1, shadow: 1024 },
+};
+const SEEN = new THREE.Vector3();
+
 // ------------------------------------------------------------------------------------------------
 export class Game {
   constructor(canvas, hud) {
     this.canvas = canvas;
     this.hud = hud;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true }));
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    // slow GPU / dense screen: render fewer pixels rather than drop frames (game.html can turn this off)
-    this.autoRes = true;
-    this.res = { max: r.getPixelRatio(), min: Math.min(r.getPixelRatio(), 0.75), sum: 0, n: 0, slow: 0 };
+    this.quality = 'auto';
+    this.res = { max: 1, min: 0.75, sum: 0, n: 0, slow: 0 };   // (setQuality below)
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -336,7 +342,6 @@ export class Game {
 
     const sun = (this.sun = new THREE.DirectionalLight('#ffd9a8', 3.0));
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 90 });
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0005;
@@ -374,8 +379,8 @@ export class Game {
     this.mode = 'idle';
     this.time = 0;
     this.clock = new THREE.Clock();
-    this.resize();
-    addEventListener('resize', () => this.resize());
+    this.setQuality('auto');
+    addEventListener('resize', () => { this.resize(); if (this.player && !this.running) this.render(); });
   }
 
   resize() {
@@ -570,7 +575,7 @@ export class Game {
 
   async setCharacter(id, progress, keep = null) {
     const spec = ROSTER.find((c) => c.id === id) || ROSTER[0];
-    const actor = await Actor.load(spec, (n) => progress('char', n));
+    const actor = await Actor.load(spec, (n) => progress('char', n), (this.quality === 'low' && spec.lod) || undefined);
     const prev = this.player;
     if (prev) prev.a.dispose();
     this.spec = spec;
@@ -1096,6 +1101,7 @@ export class Game {
     Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
+      this._warm(actors);
     }).catch((e) => this.events.push({ type: 'error', message: e.message }));
     // download the following wave while this one is fought
     this.nextSpecs = k + 1 < this.waveTotal ? this._pickWave(k + 1) : null;
@@ -1451,7 +1457,7 @@ export class Game {
       }
       const think = e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt);
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
-      e.a.update(dt, e.animSpeed, L, this.time);
+      e.a.update(dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
       if (e.mark && (!e.alive || e.state !== 'charge' && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
@@ -1545,7 +1551,7 @@ export class Game {
     for (const m of this.level.lavaMats) m.uniforms.time.value = this.time;
     this.fx.update(dt);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
-    const c = p.a.root.position, texel = 30 / 2048;
+    const c = p.a.root.position, texel = 30 / this.sun.shadow.mapSize.x;
     const sx = Math.round(c.x / texel) * texel, sz = Math.round(c.z / texel) * texel;
     this.sun.target.position.set(sx, c.y, sz);
     this.sun.position.set(sx, c.y, sz).addScaledVector(SUN_DIR, 40);
@@ -1557,31 +1563,67 @@ export class Game {
     this.outline.render(this.scene, this.camera);
   }
 
-  // frame-time watch: two 1.5 s windows in a row under ~45 fps -> a quarter less pixel density (down to 0.75);
-  // never raised again in the session, so it cannot see-saw against a 60 Hz cap. Hitches (> 0.25 s: a tab
-  // switch, a shader compile when a wave lands) are ignored
+  // 'high': every pixel of the screen (up to 2x) and sharp shadows, whatever it costs. 'low': one pixel per point,
+  // coarser shadows, and the hero as the light model the opponents use. 'auto': starts high (a phone a little lower)
+  // and gives ground only when frames run late, see _perf.
+  setQuality(q) {
+    this.quality = q in QUALITY ? q : 'auto';
+    const Q = QUALITY[this.quality], hand = globalThis.matchMedia?.('(pointer: coarse)').matches;
+    const max = Math.min(devicePixelRatio || 1, hand ? Q.hand : Q.res);
+    Object.assign(this.res, { max, min: Math.min(max, 0.75), sum: 0, n: 0, slow: 0 });
+    this._shadows(hand ? Math.min(Q.shadow, Q.hand > 1.5 ? 2048 : 1024) : Q.shadow);
+    this.renderer.setPixelRatio(max);
+    this.resize();
+    if (this.player && !this.running) this.render();   // (a new size wipes the picture behind the menu)
+  }
+
+  _shadows(size) {
+    const S = this.sun.shadow;
+    if (S.mapSize.x === size) return;
+    S.mapSize.set(size, size);
+    S.map?.dispose();
+    S.map = null;      // three makes a new one at the next frame
+  }
+
+  // frame-time watch: two 1.5 s windows in a row under ~45 fps -> first the shadows get coarser, then a quarter less
+  // pixel density each time (down to 0.75); never raised again by itself, so it cannot see-saw against a 60 Hz cap.
+  // Hitches (> 0.25 s: a tab switch, a shader compile when a wave lands) are ignored
   _perf(raw) {
     const R = this.res;
-    if (!this.autoRes || raw > 0.25) return;
+    if (this.quality !== 'auto' || raw > 0.25) return;
     R.sum += raw;
     R.n++;
     if (R.sum < 1.5) return;
     const slow = R.sum / R.n > 1 / 45;
     R.sum = R.n = 0;
     R.slow = slow ? R.slow + 1 : 0;
+    if (R.slow < 2) return;
+    R.slow = 0;
     const pr = this.renderer.getPixelRatio();
-    if (R.slow >= 2 && pr > R.min) {
-      R.slow = 0;
+    if (this.sun.shadow.mapSize.x > 1024) this._shadows(1024);
+    else if (pr > R.min) {
       this.renderer.setPixelRatio(Math.max(R.min, pr - 0.25));
       this.resize();
     }
   }
 
-  // full pixel density again (the setting turned back on, or off)
-  resetRes() {
-    Object.assign(this.res, { sum: 0, n: 0, slow: 0 });
-    this.renderer.setPixelRatio(this.res.max);
-    this.resize();
+  // may any of this body show in the picture? (generous: a miss would let its cloth stand still in view)
+  _onScreen(f) {
+    const at = SEEN.copy(f.pos);
+    at.y += f.a.height * 0.5;
+    const r = f.a.height * 1.2, cam = this.camera;
+    at.applyMatrix4(cam.matrixWorldInverse);
+    if (at.z > r) return false;
+    const h = Math.tan(cam.fov * Math.PI / 360) * -at.z, w = h * cam.aspect;
+    return Math.abs(at.x) < w + r * 1.5 && Math.abs(at.y) < h + r * 1.5;
+  }
+
+  // a wave's materials and textures go to the GPU while the banner is up, not in the frame they appear
+  _warm(actors) {
+    for (const a of actors) {
+      a.root.traverse((o) => { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (o.material?.[k]) this.renderer.initTexture(o.material[k]); });
+      this.renderer.compile(a.root, this.camera, this.scene);
+    }
   }
 
   stop() { this.running = false; }
@@ -1598,7 +1640,9 @@ export class Game {
       const inp = this.input.read();
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
-      for (let i = 0; i < n; i++) this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false });
+      // (the opponents' cloth moves once a frame: a second slice only comes when the machine is late already)
+      for (let i = 0; i < n; i++) { this.extra = i > 0; this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false }); }
+      this.extra = false;
       this.render();
       this.hud?.(this);
       requestAnimationFrame(loop);
