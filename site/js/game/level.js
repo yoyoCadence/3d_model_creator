@@ -1,4 +1,4 @@
-// Gameplay geometry of the level (assets/level/level.json, written by blender/build_level.py):
+// Gameplay geometry of the level (assets/game/level/*.json, packed from what blender/build_level.py writes):
 // a heightmap for the ground plus simple cylinders / rotated boxes for everything solid.
 // Characters are vertical capsules: a circle of `radius` in XZ spanning [feet, feet + height].
 import * as THREE from 'three';
