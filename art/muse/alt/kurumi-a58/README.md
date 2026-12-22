@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.56](../../../../docs/muse-base/audit/kurumi-method-review.md#456-實驗-a58襪口與靴子的緞帶尾後腦重畫)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A59](../kurumi-a59/) 的 `Kurumi-A59-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A58-Back.glb` | 完整模型。A57 加上 8 條緞帶尾的彈簧骨，後腦（`A46 back hair`）換貼圖並加頸後短髮 |
@@ -61,7 +63,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 
 ## 還沒解決
 
-- 頭側蝴蝶結的緞帶貼圖斑駁（下一步）。
+- 頭側蝴蝶結的緞帶貼圖斑駁（[A59](../kurumi-a59/) 已重做）。
 - 手比參考圖小一點，燧發槍的槍柄從手背穿出來。
 - 左後、右後 45° 的黑色上層有一段下擺偏低。
 
