@@ -1,6 +1,6 @@
 # 狂三 A28：臉旁垂下的髮束與緞帶，從三視圖描出來
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.26](../../../docs/muse-base/audit/kurumi-method-review.md#426-實驗-a28臉旁垂下的髮束與緞帶從三視圖描出來)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.26](../../../../docs/muse-base/audit/kurumi-method-review.md#426-實驗-a28臉旁垂下的髮束與緞帶從三視圖描出來)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 成品 `Kurumi-A28-Locks.glb`：在 A27 上加一個網格 `A28 face locks`，其他部分不變。
 

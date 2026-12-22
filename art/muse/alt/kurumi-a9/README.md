@@ -1,6 +1,6 @@
 # 狂三 A9：頸部改成放樣曲面，顏色投影自三視圖
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.8](../../../docs/muse-base/audit/kurumi-method-review.md#48-實驗-a9頸部改成放樣曲面顏色投影自三視圖)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.8](../../../../docs/muse-base/audit/kurumi-method-review.md#48-實驗-a9頸部改成放樣曲面顏色投影自三視圖)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A2 起，v30 的頭和 A1 的身體之間一直用 `hybrid.py` 加的一圈「頸帶」接起來（§4.1）。A8 的近景裡，這圈頸帶是最明顯的破綻：
 

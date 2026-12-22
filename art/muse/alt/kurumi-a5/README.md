@@ -1,6 +1,6 @@
 # 狂三 A5：v30 頭部重新上色（部分成功）
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.4](../../../docs/muse-base/audit/kurumi-method-review.md#44-實驗-a5v30-頭部重新上色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.4](../../../../docs/muse-base/audit/kurumi-method-review.md#44-實驗-a5v30-頭部重新上色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A2 到 A4 的頭部都直接沿用 v30，頭部色差約 18，A1 只有約 8。A5 想看的是：保留 v30 的頭部網格、骨架和臉，只把頭髮與頭飾改從三視圖取色，能縮小多少差距。
 

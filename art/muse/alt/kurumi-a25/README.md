@@ -1,6 +1,6 @@
 # 狂三 A25：眼睛旁的黃褐色塊；逐頂點投影臉色（不採用）
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.23](../../../docs/muse-base/audit/kurumi-method-review.md#423-實驗-a25眼睛旁的黃褐色塊逐頂點投影臉色不採用)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.23](../../../../docs/muse-base/audit/kurumi-method-review.md#423-實驗-a25眼睛旁的黃褐色塊逐頂點投影臉色不採用)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A25 接在 A24（臉部膚色）之後，處理臉部周圍的兩件事：
 

@@ -60,6 +60,10 @@ ap.add_argument('--exclude', default=None, help='mask PNG of reference pixels ne
 ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A22)')
 ap.add_argument('--mirror-gain', type=float, default=1.0, help='weight factor of the mside view (A22)')
 ap.add_argument('--fallback-hair', action='store_true', help='refill non-hair source colours before the fallback (A25)')
+ap.add_argument('--fallback-max-l', type=float, default=None,
+                help='--fallback-hair: anything lighter is not hair (A30: hair mixed with the backdrop)')
+ap.add_argument('--fallback-red-below', type=float, default=None,
+                help='--fallback-hair: below this height red (a* > 14) is not hair either (A30: ribbon tails)')
 args = ap.parse_args()
 
 ref, views = refviews.load(args.ref, exclude=args.exclude,
@@ -83,6 +87,10 @@ if args.fallback_hair:
     from skimage.color import rgb2lab
     clab = rgb2lab(col[None])[0]
     known = ~(((clab[:, 2] > 15) & (clab[:, 1] < clab[:, 2])) | ((clab[:, 0] > 55) & (clab[:, 1] < 25)))
+    if args.fallback_max_l is not None:
+        known &= clab[:, 0] < args.fallback_max_l
+    if args.fallback_red_below is not None:
+        known &= ~((clab[:, 1] > 14) & (V[:, 1] < args.fallback_red_below))
     print('fallback-hair: refill %d of %d source colours' % ((~known).sum(), len(col)))
     e = trimesh.Trimesh(V, F, process=False).edges_unique
     A = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])),

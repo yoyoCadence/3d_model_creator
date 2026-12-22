@@ -1,6 +1,6 @@
 # 狂三 A8：先把 A1 擬合到三視圖剪影，再削切
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.7](../../../docs/muse-base/audit/kurumi-method-review.md#47-實驗-a8先把-a1-擬合到三視圖剪影再削切)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.7](../../../../docs/muse-base/audit/kurumi-method-review.md#47-實驗-a8先把-a1-擬合到三視圖剪影再削切)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A7 用剪影削切 A1 頭髮，背面和側面的輪廓已經比 v30 準，但還有兩個問題：
 

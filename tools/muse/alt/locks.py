@@ -37,7 +37,7 @@ Each entry of the spec (locks.json) is one lock or ribbon tail, built on both si
 Everything else in the file is unchanged; the locks are one new mesh (--name, default 'A28 face locks') with its
 own material, so the tool can run twice on one file with different specs.
 --debug writes the tracks (centre green or blue, edges yellow) over the head of the front and side views.
---mask writes the tracked runs of both views, grown by --mask-grow px, as a turnaround-sized mask: the pixels the new
+--mask writes the tracked runs of both views, grown by --mask-grow px (rows from --mask-from down), as a turnaround-sized mask: the pixels the new
 mesh now carries, for refviews.load(exclude=) of the body bake (A29: the ribbon tails are no longer painted on the
 chest). --export writes the new mesh in the model frame as a PLY (tuck.py: make room for it in the body).
 """
@@ -79,6 +79,7 @@ ap.add_argument('--parent', default='head', help='joint, or ROOT,TIP joints blen
 ap.add_argument('--name', default='A28 face locks', help='name of the new mesh, node and material')
 ap.add_argument('--mask', default=None, help='write the tracked pixels (both views) to this mask PNG')
 ap.add_argument('--mask-grow', type=int, default=2, help='--mask: dilation, px')
+ap.add_argument('--mask-from', type=int, default=0, help='--mask: only rows from here down (A30: below the bow)')
 ap.add_argument('--mask-add', default=None, help='--mask: also the non-zero pixels of this mask (handmask.py)')
 ap.add_argument('--export', default=None, help='write the new mesh (model frame) to this PLY')
 ap.add_argument('--report', default=None)
@@ -230,6 +231,11 @@ for lk in spec:
         mark(ft)
         f_col = run_colour(ft, mask)
         r0, r1 = min(f_rows[0], s_rows[0]), max(f_rows[-1], s_rows[-1])
+        if 'root' in lk:  # A30: from this point (the knot of the bow) to the first tracked row
+            (rs, rsw), (rf, rfw) = [(lk['root'][k], lk['root'].get('width', 4)) for k in ('side', side)]
+            s_rows, s_c, s_w = np.r_[rs[1], s_rows], np.r_[rs[0], s_c], np.r_[rsw, s_w]
+            f_rows, f_c, f_w = np.r_[rf[1], f_rows], np.r_[rf[0], f_c], np.r_[rfw, f_w]
+            r0 = min(r0, rs[1], rf[1])
         r0 -= lk.get('root_extend', 0)  # held straight up from the first tracked row, into the hair
         rows = np.arange(r0, r1 + 1, args.step)
         if rows[-1] != r1:
@@ -401,6 +407,7 @@ if args.export:
 if args.mask:
     from scipy.ndimage import binary_dilation
     m = binary_dilation(tracked, iterations=args.mask_grow) if args.mask_grow else tracked
+    m[:args.mask_from] = False
     if args.mask_add:
         m |= np.asarray(Image.open(args.mask_add).convert('L')) > 127
     Image.fromarray((m * 255).astype(np.uint8)).save(args.mask)

@@ -1,6 +1,6 @@
 # 狂三 A27：臉對準後，改用逐頂點投影的臉色
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.25](../../../docs/muse-base/audit/kurumi-method-review.md#425-實驗-a27臉對準後改用逐頂點投影的臉色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.25](../../../../docs/muse-base/audit/kurumi-method-review.md#425-實驗-a27臉對準後改用逐頂點投影的臉色)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 成品 `Kurumi-A27-FaceProject.glb`：只改臉、眼瞼、耳朵的頂點色，其餘和 A26 相同。
 

@@ -1,6 +1,6 @@
 # 狂三 A13：生成種子的差異
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.11](../../../docs/muse-base/audit/kurumi-method-review.md#411-實驗-a13生成種子的差異)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.11](../../../../docs/muse-base/audit/kurumi-method-review.md#411-實驗-a13生成種子的差異)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 A1 只跑了一個種子（1234），A2–A12 的每一步也都只在這一個形狀上量過。A13 回答三個問題：
 

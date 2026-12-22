@@ -1,6 +1,6 @@
 # 狂三 A2：v30 的頭＋A1 的身體
 
-這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.1](../../../docs/muse-base/audit/kurumi-method-review.md#41-實驗-a2v30-的頭a1-的身體)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
+這不是 GPT agent 的 v 系列，而是審查用的替代製程樣本，說明見[製程審查 §4.1](../../../../docs/muse-base/audit/kurumi-method-review.md#41-實驗-a2v30-的頭a1-的身體)。本樣本為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
 ![同一張三視圖、同一套量測](Kurumi-A2-Compare.jpg)
 
