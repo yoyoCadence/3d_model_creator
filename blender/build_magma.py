@@ -404,18 +404,14 @@ def island(M):
         objs.append(frustum("pylon", p + Vector((0, 0, 0.36)), 0.49, 0.36, h, "obsidian", M, a))
         bl.add_cyl(p.x, p.y, 0.56, 0, h + 0.4)
         inn = Vector((-math.cos(a), -math.sin(a), 0))
-        for face in (inn, -inn, inn.cross(Vector((0, 0, 1))), -inn.cross(Vector((0, 0, 1)))):   # runes on all four faces
-            for j in range(2 if broken else 4):
-                z = 0.8 + j * 0.62
-                w = 0.49 - 0.13 * (z - 0.36) / h + 0.002
-                q = p + face * w + Vector((0, 0, z))
-                yaw = math.atan2(face.y, face.x)
-                kind = (k * 3 + j) % 4
-                bars = (((0, 0, 0.022, 0.17),), ((0, 0, 0.022, 0.17), (0.055, 0.06, 0.05, 0.02)), ((0, 0.1, 0.09, 0.02), (0, -0.02, 0.02, 0.12)),
-                        ((-0.06, 0, 0.02, 0.15), (0.06, 0, 0.02, 0.15), (0, 0, 0.06, 0.02)))[kind]
-                for dx, dz, hx, hz in bars:
-                    t = Vector((-math.sin(yaw), math.cos(yaw), 0))
-                    objs.append(plate(q + t * dx + Vector((0, 0, dz)), (0.012, hx, hz), M, (0, 0, yaw)))
+        for i, face in enumerate((inn, -inn, inn.cross(Vector((0, 0, 1))), -inn.cross(Vector((0, 0, 1))))):          # an inscription on all four faces
+            t = Vector((-face.y, face.x, 0))
+            at = lambda x, z, d, f=face, t=t: p + f * (0.49 - 0.13 * (z - 0.36) / h + d) + t * x + Vector((0, 0, z))        # noqa: E731
+            n = 2 if broken else 4
+            top = 0.52 + n * 0.62
+            for j in range(n):
+                objs.append(glyph(GLYPHS[(k * 3 + i * 5 + j * 2) % len(GLYPHS)], lambda x, z, d, at=at, j=j: at(x * 0.40, 0.84 + j * 0.62 + z * 0.44, d), M))
+            objs.append(glyph([[(-0.215, 0.56), (-0.215, top)], [(0.215, 0.56), (0.215, top)], [(-0.215, 0.56), (0.0, 0.50), (0.215, 0.56)]] + ([] if broken else [[(-0.215, top), (0.0, top + 0.07), (0.215, top)]]), at, M, width=0.016))
         if not broken:                                       # a gilded cap with a coal glowing on it
             objs.append(paint([rounded_box("pylon_cap", p + Vector((0, 0, h + 0.42)), (0.44, 0.44, 0.07), M["brass"], 0.02, 2, rot=rot)], None, 1, 1)[0])
             if k % 2 == 0:
@@ -465,6 +461,64 @@ def plate(center, half, M, rot):
     o = rounded_box("rune", center, half, M["rune"], 0, 1, rot=rot)
     for mod in list(o.modifiers):
         o.modifiers.remove(mod)
+    ba.tint(o, 0.06, 0.06)
+    return o
+
+
+def _arc(cx, cz, rx, rz, a0, a1, n=8):
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cz + rz * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+# the script of the altar: strokes in a box of -0.5 .. 0.5 each way (a stroke of one point is a dot)
+GLYPHS = [
+    [[(0.0, -0.5), (0.0, 0.5)], [(0.0, 0.20), (0.16, 0.30), (0.34, 0.50)], [(0.0, -0.10), (-0.16, 0.0), (-0.34, 0.20)], [(0.22, -0.28)]],                      # a branch in flower
+    [_arc(0, 0.02, 0.40, 0.42, -240, 60, 12), [(0.0, 0.02)], [(-0.20, -0.5), (0.20, -0.5)]],                                                                   # a sun over the ground
+    [[(-0.36, 0.42), (0.0, 0.06), (0.36, 0.42)], [(-0.36, 0.08), (0.0, -0.28), (0.36, 0.08)], [(0.0, 0.40)], [(0.0, -0.50)]],                                    # wings
+    [[(0.0, 0.52), (0.20, 0.16), (0.30, -0.14), (0.16, -0.42), (-0.14, -0.44), (-0.32, -0.20), (-0.22, 0.10), (-0.04, 0.22)], [(0.0, -0.20), (0.02, 0.0)]],      # a flame
+    [_arc(0, -0.16, 0.42, 0.52, 25, 155, 8), _arc(0, 0.16, 0.42, 0.52, -155, -25, 8), [(0.0, 0.0)], [(0.0, 0.40), (0.0, 0.54)], [(0.0, -0.40), (0.0, -0.54)]],    # an eye
+    [[(0.24, 0.50), (-0.06, 0.40), (-0.22, 0.20), (0.0, 0.0), (0.22, -0.20), (0.06, -0.40), (-0.24, -0.50)], [(0.24, 0.12)], [(-0.24, -0.12)]],                   # a snake between two stones
+    [[(-0.38, -0.46), (0.0, 0.46), (0.38, -0.46)], [(-0.12, -0.46), (0.0, -0.14), (0.12, -0.46)], [(-0.36, 0.36), (-0.24, 0.22)], [(0.36, 0.36), (0.24, 0.22)]],     # the mountain
+    [_arc(-0.10, 0.0, 0.34, 0.46, 70, 290, 10), [(0.02, 0.50), (0.02, -0.50)], [(0.02, 0.10), (0.36, 0.24)], [(0.02, -0.14), (0.36, -0.14)]],                       # a drawn bow
+]
+
+
+def glyph(strokes, at, M, width=0.045):
+    """A glowing sign cut of tapering strokes; at(x, z, d) -> the place on the stone, d out from it."""
+    bm = bmesh.new()
+
+    def slab(ring):                                          # an outline (x, z), raised a little off the stone
+        up, low = [bm.verts.new(at(x, z, 0.014)) for x, z in ring], [bm.verts.new(at(x, z, -0.004)) for x, z in ring]
+        return up, low
+    a, b, c = at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)
+    sx, sz = (b - a).length, (c - a).length                  # the box's sides in metres
+    for P in strokes:
+        if len(P) == 1:                                      # a dot: a small lozenge
+            (x, z), w = P[0], 0.95 * width
+            up, low = slab([(x + w / sx, z), (x, z + w / sz), (x - w / sx, z), (x, z - w / sz)])
+            bm.faces.new(up)
+            for i in range(4):
+                bm.faces.new((up[i], low[i], low[(i + 1) % 4], up[(i + 1) % 4]))
+            continue
+        Q = [Vector((x * sx, z * sz)) for x, z in P]
+        rows, long = [], sum((q - p).length for p, q in zip(Q, Q[1:]))
+        run = 0.0
+        for i, q in enumerate(Q):
+            run += (q - Q[i - 1]).length if i else 0.0
+            d = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized()
+            w = 0.5 * width * (0.45 + 0.75 * math.sin(math.pi * min(0.92, max(0.10, run / long))) ** 0.7)          # thin where the chisel came in and went out
+            n = Vector((-d.y, d.x)) * w
+            rows.append([((q + n).x / sx, (q + n).y / sz), ((q - n).x / sx, (q - n).y / sz)])
+        L, R = [r[0] for r in rows], [r[1] for r in rows]
+        up, low = slab(L + R[::-1])
+        m = len(rows)
+        for i in range(m - 1):
+            bm.faces.new((up[i], up[i + 1], up[2 * m - 2 - i], up[2 * m - 1 - i]))
+        for i in range(2 * m):
+            bm.faces.new((up[i], low[i], low[(i + 1) % (2 * m)], up[(i + 1) % (2 * m)]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh_from_bmesh("rune", bm)
+    set_mat(o, M["rune"])
+    shade(o, False)
     ba.tint(o, 0.06, 0.06)
     return o
 
@@ -583,11 +637,9 @@ def dais(M):
     shade(blade, False)
     ba.tint(blade, 1, 1, False)
     objs.append(blade)
-    for side in (-1, 1):                                     # runes down the fuller, both faces
+    for side in (-1, 1):                                     # an inscription down the fuller, both faces
         for j in range(8):
-            z = 0.5 + j * 0.62
-            q = place((0, side * 0.158, z))
-            objs.append(plate(q, (0.037 + 0.04 * (j % 3 == 1), 0.012, 0.155), M, (math.radians(-7), math.radians(4), 0)))
+            objs.append(glyph(GLYPHS[(j * 3 + 1) % len(GLYPHS)], lambda x, z, d, j=j: place((x * 0.23, side * (0.158 + d), 0.5 + j * 0.62 + z * 0.42)), M, width=0.040))
     e = (math.radians(-7), math.radians(4), 0)
     guard = [box("guard", place((0, 0, 6.15)), (1.25, 0.2, 0.14), "stone_dark", M, 0.05, e, segs=2)]
     for sx in (-1, 1):

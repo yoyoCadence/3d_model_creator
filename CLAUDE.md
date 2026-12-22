@@ -34,7 +34,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | Shap-E（文生 3D） | `tools/free_ai/shap_e_local.py` | `pip install git+https://github.com/openai/shap-e` |
 | AI 模型後處理 | `blender/postprocess_ai.py` | 減面 + UV + 高模→低模烘焙 + 骨架（`--pose` 用 ViTPose 關節） |
 | 姿勢偵測 | `tools/free_ai/pose_keypoints.py` | ViTPose（Apache-2.0）→ `<char>_pose.json` |
-| 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
+| 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
 | 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換配色＋松樹＋冰晶，`theme` 寫進 JSON） |
 | 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`）；改完跑 `level_check.mjs` 三種模式 |

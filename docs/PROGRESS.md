@@ -1030,9 +1030,18 @@ Artifact 發布狀態（2026-12-02）：
     - **打包** `pack_game.mjs`：(1) 綁在布料骨鏈上的頂點鎖住不減——之前雙層布料內外層減法不同，墨白袍子跑步時會破；(2) 貼圖空白處填滿鄰近顏色：遠看接縫不滲黑，而且 WebP 小很多，角色與場景合計 28.5 → 20.5 MB
     - 陷阱：無頭 Chromium（SwiftShader）開多重取樣時，網格邊上會有規律的小黑點，**原始模型也有**；那是軟體繪圖器的假象，關掉 `antialias` 就消失，不要去修模型
     - 對照圖 `assets/renders/anime-blender/sora_rebuild_before_after.jpg`
+81. [x] 段落 111：**緋槍：整個人重做**，熔淵石碑與巨劍換上真正的銘文
+    - 新檔 `blender/build_kai.py`（指令不變：`build_anime.py -- --char kai`）：往後梳的刺蝟頭＋長馬尾與緞帶、挑染；深色長槍騎兵外套（緋紅胸甲布、雙排釦、盤釦、金繩）、立領、左肩三層護肩與護臂、火翼背紋、火焰下襬的兩片長襬、腰帶與飾帶、鋼膝甲長靴；長槍有槍穗、金色火焰角與波浪槍刃
+    - **長槍能在手裡滑動**：骨頭 `spear`（`bc.EXTRA_BONES`，掛在 `hand.R` 下）。站著時槍尾拄地、另一手叉腰；跑步時平握；突刺是雙手後拉，再單手滑槍刺到底，槍身走右腋下不穿過身體。命中影格 15（0.625 秒）
+    - 舊的 `anime_head`／`anime_eye`／`hair_cap` 等從 `build_anime.py` 移除；那裡只剩 `strand`、`ribbon`、`face_y`（Q 版和水墨還在用）
+    - 數字：103,138 面（遊戲內 88,663）、LOD1 19,915、LOD2 13,941；14 條布料與頭髮骨鏈；`robe_check` 腿穿出 0 %；glTF 0 錯誤
+    - 卡通渲染的輪廓光改成帶布料本身的顏色（`toonMaterial`）：深色衣服邊緣不再有一圈灰光，淺色不變
+    - 選角畫面：`kai` 加 `stands: 1.84`，槍尖高過頭也不會把人縮小
+    - **熔淵銘文**：`build_magma.py` 的 `GLYPHS`（八個字：開花的枝、地上的日、翼、火、眼、兩石間的蛇、山、拉開的弓）＋`glyph()`（粗細有變化的鑿刻筆畫）。八根石碑四面都有，外加邊框，巨劍血槽兩面也是；地形與碰撞 JSON 不變
+    - 對照圖 `assets/renders/anime-blender/kai_rebuild_before_after.jpg`、`assets/renders/game/magma_runes_before_after.jpg`
 
 待辦（下一步建議）：
-- 舊做法（球和管子拼成）的角色還有 `kai`（動漫，用 `anime_parts.py`）、`anvil`、`verdant`：可用 `sdf.py`／`ink_parts.py` 逐一重做
+- 舊做法（球和管子拼成）的角色剩 `anvil`、`verdant`：可用 `sdf.py`／`ink_parts.py`／`anime_parts.py` 逐一重做
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

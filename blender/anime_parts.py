@@ -121,10 +121,10 @@ def face_sheet(L, n=1024):
     U, W = p.grid()
     x, z = (U - 0.5) * 2 * FACE_SPAN, (W - 0.5) * 2 * FACE_SPAN - 0.10
     ax = np.abs(x)
-    p.lay(0.62 * np.exp(-(((ax - 0.205) / 0.075) ** 2 + ((z + 0.205) / 0.045) ** 2) ** 1.0), L["blush"])
+    p.lay(0.62 * L.get("blush_k", 1) * np.exp(-(((ax - 0.205) / 0.075) ** 2 + ((z + 0.205) / 0.045) ** 2) ** 1.0), L["blush"])
     for k in (-1, 0, 1):                                    # three short hatches: the drawn blush of the genre
         d = np.abs((ax - 0.205 - 0.028 * k) - 0.35 * (z + 0.205))
-        p.lay(0.42 * np.clip(1.6 - d / 0.0028, 0, 1) * np.clip(4 - np.abs(z + 0.205) / 0.0055, 0, 1), L["hatch"])
+        p.lay(0.42 * L.get("blush_k", 1) * np.clip(1.6 - d / 0.0028, 0, 1) * np.clip(4 - np.abs(z + 0.205) / 0.0055, 0, 1), L["hatch"])
     p.lay(0.55 * np.exp(-((ax - L["x"]) / (0.95 * L["w"])) ** 4 - ((z - L["z"] - 0.95 * L["up"]) / 0.028) ** 2), L["lid"])         # upper lid
     p.lay(0.50 * np.exp(-(x / 0.014) ** 2 - ((z + 0.228) / 0.008) ** 2), L["nose"])                                              # under the nose
     p.lay(0.55 * np.exp(-(x / 0.004) ** 2) * np.exp(-((z + 0.205) / 0.010) ** 2), "#FFFFFF")                                    # and the light on it
@@ -196,7 +196,7 @@ def eyes(head, M, L):
         lash = [(lash[0][0] - 0.004, lash[0][1] - 0.006)] + [(x, z + 0.30 * k) for x, z in lash[1:]] + [(outer[0] + L["wing"], outer[1] + 0.35 * L["wing"])]
         o = ip.stroke(f"lash{sx}", head, [(sx * x, z) for x, z in lash], [0.12 * k, 0.55 * k, 0.85 * k, 1.0 * k, 1.05 * k, 1.2 * k, 1.35 * k, 1.1 * k, 0.04 * k], M["lash"], off=0.0018, n=28)
         out.append(tag(o))
-        for (u0, dx, dz, wd) in ((0.93, 0.030, 0.030, 0.55), (0.985, 0.040, 0.006, 0.50)):       # two spikes at the outer corner
+        for (u0, dx, dz, wd) in ((0.93, 0.030, 0.030, 0.55), (0.985, 0.040, 0.006, 0.50))[:L.get("spikes", 2)]:       # two spikes at the outer corner
             q = up(u0)
             out.append(tag(ip.stroke(f"spike{sx}{u0}", head, [(sx * q[0], q[1] + 0.2 * k), (sx * (q[0] + 0.6 * dx), q[1] + 0.2 * k + 0.45 * dz), (sx * (q[0] + dx), q[1] + 0.2 * k + dz)],
                                      [0.95 * k, wd * k, 0.02 * k], M["lash"], off=0.0017, n=8)))
