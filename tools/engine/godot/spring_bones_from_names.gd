@@ -11,6 +11,7 @@ extends Node
 	"hair": {"stiffness": 1.2, "drag": 0.4, "gravity": 0.3},
 	"cloth": {"stiffness": 0.6, "drag": 0.3, "gravity": 0.9},
 	"skirt": {"stiffness": 1.6, "drag": 0.5, "gravity": 0.4},
+	"robe": {"stiffness": 2.2, "drag": 0.5, "gravity": 0.8},
 	"cape": {"stiffness": 1.4, "drag": 0.45, "gravity": 0.5},
 }
 @export var joint_radius := 0.02
