@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代實驗 A53（Claude）：[kurumi-a53](../art/muse/alt/kurumi-a53/)（成品 `Kurumi-A53-Corset.glb`；新網格 `A53 corset` 取代 `A34 bust lace`、`A1 projected body` 的馬甲與 `A39 skirt` 的馬甲下緣，後者只剩短褲）。`armpit.py` 切開黏在一起的手臂與軀幹；`corset.py`＋`corset.json` 把馬甲做成一整圈曲面，分片線從圖面讀出，綁繩與領口蕾絲是立體的，腰部權重改成 64 px 漸變（舊的跑步時會折出硬摺）。馬甲範圍 ΔE 變差 1.5–2.1（舊貼圖就是參考圖像素），改善在 45°、腋下與動作中。審查 §4.51、run.sh 第 51 步。下一步（A54）：肩帶（A32）與袖子貼圖重畫，之後是減面的遊戲版。
 - 狂三替代實驗 A52（Claude）：[kurumi-a52](../art/muse/alt/kurumi-a52/)（成品 `Kurumi-A52-Bows.glb`；新網格 `A52 bows`）。腰部前後蝴蝶結從平面剪影改成有前後兩片的布料：`bows.py`＋`bows.json`（控制點網，正面圖讀形狀、側面圖讀深度），黑邊另做，貼圖重畫。正面、背面的蝴蝶結範圍 ΔE 變差約 4，側面持平，改善在 45° 與動作中；面數增加約 4.8 萬。`swingcheck.py` 增加蝴蝶結沉入裙子的比例。審查 §4.50、run.sh 第 50 步。下一步（A53）：馬甲重做，之後是減面的遊戲版與實測。
 - 狂三替代實驗 A51（Claude）：[kurumi-a51](../art/muse/alt/kurumi-a51/)（成品 `Kurumi-A51-Skirt.glb`；新網格 `A51 skirt tiers`，馬甲與蝴蝶結仍在 `A39 skirt`）。裙子各層與腰帶逐褶重做：`skirtfolds.py`＋`skirtfolds.json`；A39 的褶子凹凸方向做反了，已改正；貼圖重畫，45° 沒有接縫。裙子範圍 ΔE 變差 4–5.5（舊貼圖就是參考圖像素），改善在 45° 與動作中；跑跳時腿部穿出 0 個頂點。`swingcheck.py` 支援新網格。審查 §4.49、run.sh 第 49 步。下一步（A52）：前後蝴蝶結重做，之後是減面的遊戲版與實測。
 - 狂三替代實驗 A50（Claude）：[kurumi-a50](../art/muse/alt/kurumi-a50/)（成品 `Kurumi-A50-Headdress.glb`；網格 `A50 headdress` 取代 `A44 headdress`）。頭飾重做：`headband.py`＋`headband.json` 逐褶描線，布料會翻折；黑蕾絲、交叉綁帶與明暗重畫，不再投影參考圖。破洞、條紋、帽簷狀的前緣都消失。頭飾範圍 ΔE 變差 0.5–2.2，因為舊貼圖就是參考圖像素；改善在 45° 與近看。`refboard.py` 可輸出參考圖與模型同框的近景對照。審查 §4.48、run.sh 第 48 步。下一步（A51）：襪口、靴子與裙子緞帶尾的彈簧骨；之後是減面的遊戲版與實測。
