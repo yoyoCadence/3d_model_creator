@@ -856,9 +856,15 @@ Artifact 發布狀態（2026-12-02）：
     - 斗篷陷進身體：跑步 6.0% → 0.5%、跳躍 8.0% → 2.5%；數字與未解決的小地方見 `art/original/rinne/README.md` R18
     - 14 位角色全部跑過 `game_check.mjs`；其他有物理的角色用 `spring_probe.mjs` 回歸過
     - 對照 `art/original/rinne/r18/Rinne-r18-Capelet.jpg`；遊戲版、對手版、卡片已更新。下一步候選：後髮髮絲層次、辮子近肩處的皺折
+63. [x] 段落 93：**璃音 R19：後髮髮絲層次＋辮子重做**
+    - `blender/rinne/hair.py`：後上方背光 `BACK_KEY`；`strands()`／`strand_image()` 逐綹畫髮絲貼圖（光環、亮暗面、冰藍髮尾）；底層髮幕 72 → 160 欄；
+      辮子改平滑座標框＋真正三股交錯，並從後髮底下穿出
+    - `blender/rinne/game.py`：對手版的脖子與領子不減面（以前裡層會戳出來）
+    - 對照 `art/original/rinne/r19/Rinne-r19-BackHair.jpg`；遊戲版、對手版、卡片已更新，`game_check.mjs` 與 glTF 驗證通過
+    - 下一步候選：前髮／鬢髮也換成逐綹貼圖（目前與後髮的細節有落差）、耳後露出的後頸、布料（斗篷／裙子）的皺褶與質感
 
 待辦（下一步建議）：
-- 原創女角璃音：後髮髮絲層次、辮子近肩處的皺折，見 art/original/rinne/README.md
+- 原創女角璃音：前髮與鬢髮的髮絲細節、耳後露出的後頸、布料質感，見 art/original/rinne/README.md
 - 更多首領招式，或第三張場景（`THEMES` 加一組即可，碰撞共用）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
   角色各自的第二招（需重建 GLB 動作）
