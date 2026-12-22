@@ -1,4 +1,4 @@
-"""Read a GLB, view and append accessors, add skinned vertex-coloured meshes, write it back (used by lace.py)."""
+"""Read a GLB, view and append accessors, add skinned vertex-coloured or textured meshes, write it back (used by lace.py)."""
 import json
 import struct
 
@@ -43,22 +43,64 @@ class Glb:
         self.d['accessors'].append(acc)
         return len(self.d['accessors']) - 1
 
-    def add_mesh(self, name, P, F, C, J, W, beside):
-        """skinned, unlit, vertex-coloured (sRGB in, linear out) mesh next to the node of the mesh `beside`"""
+    def add_mesh(self, name, P, F, C, J, W, beside, uv=None, image=None):
+        """skinned, unlit, vertex-coloured (sRGB in, linear out) mesh next to the node of the mesh `beside`;
+        with uv and image (JPEG bytes) textured, C None"""
         d = self.d
         assert self.mesh(name) is None, 'the input already has ' + name
         N = np.asarray(trimesh.Trimesh(P, F, process=False).vertex_normals)
         d['materials'].append({'name': name, 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}},
                                'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0, 'roughnessFactor': 1}})
         prim = dict(attributes=dict(POSITION=self.add(P.astype('<f4'), 34962, True), NORMAL=self.add(N.astype('<f4'), 34962),
-                                    COLOR_0=self.add(np.c_[linear(C), np.ones(len(P))].astype('<f4'), 34962),
+                                    **({} if C is None else dict(COLOR_0=self.add(np.c_[linear(C), np.ones(len(P))].astype('<f4'), 34962))),
                                     JOINTS_0=self.add(J.astype('u1'), 34962), WEIGHTS_0=self.add(W.astype('<f4'), 34962)),
                     indices=self.add(F.astype('<u4').ravel(), 34963), material=len(d['materials']) - 1)
+        if image is not None:
+            d['materials'][-1]['pbrMetallicRoughness']['baseColorTexture'] = dict(index=self.add_texture(name, image))
+            prim['attributes']['TEXCOORD_0'] = self.add(uv.astype('<f4'), 34962)
         d['meshes'].append(dict(name=name, primitives=[prim]))
         bn = next(i for i, n in enumerate(d['nodes']) if 'mesh' in n and d['meshes'][n['mesh']]['name'] == beside)
         d['nodes'].append(dict(name=name, mesh=len(d['meshes']) - 1, skin=d['nodes'][bn].get('skin', 0)))
         parent = next((n for n in d['nodes'] if bn in n.get('children', [])), None)
         (parent['children'] if parent else d['scenes'][d.get('scene', 0)]['nodes']).append(len(d['nodes']) - 1)
+
+    def add_texture(self, name, jpeg):
+        """repeats around (u), clamps at the ends (v)"""
+        d = self.d
+        self.buf.extend(bytes(-len(self.buf) % 4))
+        d['bufferViews'].append(dict(buffer=0, byteOffset=len(self.buf), byteLength=len(jpeg)))
+        self.buf.extend(jpeg)
+        d.setdefault('images', []).append(dict(name=name, mimeType='image/jpeg', bufferView=len(d['bufferViews']) - 1))
+        d.setdefault('samplers', []).append(dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=33071))
+        d.setdefault('textures', []).append(dict(sampler=len(d['samplers']) - 1, source=len(d['images']) - 1))
+        return len(d['textures']) - 1
+
+    def pack(self):
+        """drop the accessors, buffer views and bytes that nothing refers to any more"""
+        d = self.d
+        spots = [(o, k) for m in d['meshes'] for p in m['primitives'] for o, k in
+                 [(p, 'indices')] + [(q, k) for q in [p['attributes']] + p.get('targets', []) for k in q]]
+        spots += [(s, k) for a in d.get('animations', []) for s in a['samplers'] for k in ('input', 'output')]
+        spots += [(s, 'inverseBindMatrices') for s in d.get('skins', []) if 'inverseBindMatrices' in s]
+        spots = [(o, k) for o, k in spots if k in o]
+        assert not any('sparse' in a for a in d['accessors']), 'sparse accessors'
+        keep = sorted({o[k] for o, k in spots})
+        new = {i: n for n, i in enumerate(keep)}
+        for o, k in spots:
+            o[k] = new[o[k]]
+        d['accessors'] = [d['accessors'][i] for i in keep]
+        views = d['accessors'] + [i for i in d.get('images', []) if 'bufferView' in i]
+        order = sorted({v['bufferView'] for v in views})
+        buf, moved = bytearray(), []
+        for i in order:
+            bv = d['bufferViews'][i]
+            buf.extend(bytes(-len(buf) % 4))
+            a = bv.get('byteOffset', 0)
+            moved.append(dict(bv, byteOffset=len(buf)))
+            buf.extend(self.buf[a:a + bv['byteLength']])
+        for v in views:
+            v['bufferView'] = order.index(v['bufferView'])
+        d['bufferViews'], self.buf = moved, buf
 
     def save(self, path):
         self.buf.extend(bytes(-len(self.buf) % 4))
