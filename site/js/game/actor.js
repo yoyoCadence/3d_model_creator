@@ -3,13 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF, SpringBones, makeFaceRig, updateFaceRig, toonMaterial, inkMaterial, withFlash, legLength,
-  LOCO, BASE_CLIPS, NO_OUTLINE } from '../viewer.js';
-
-// outline per material (one OutlineEffect renders toon and ink characters side by side)
-const OUTLINE = {
-  toon: { thickness: 0.0035, color: [0.12, 0.08, 0.1] },
-  ink: { thickness: 0.0065, color: [0.05, 0.05, 0.06] },
-};
+  LOCO, BASE_CLIPS, NO_OUTLINE, LINE } from '../viewer.js';
 
 // a steady colour mixed in after lighting (uTint.a = strength): the enraged boss glows red, a burning hero
 // orange. Applied before the hit flash so a flash still reads white on top of it.
@@ -206,7 +200,7 @@ export class Actor {
       if (shading === 'toon') o.material = toonMaterial(m, o.isSkinnedMesh && o.geometry.attributes._facemask ? this.faceRig : null);
       else if (shading === 'ink') o.material = inkMaterial(m);
       const eye = /ocular|iris|eyelid|lash|clock/i.test(m.name || '');
-      o.material.userData.outlineParameters = own && !eye ? own : OUTLINE[shading] || NO_OUTLINE;
+      o.material.userData.outlineParameters = own && !eye ? own : LINE[shading] || NO_OUTLINE;
       withTint(o.material, this.tint);
       withFlash(o.material, this.flash);
     });

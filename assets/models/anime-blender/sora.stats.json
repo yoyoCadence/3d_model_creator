@@ -1,9 +1,9 @@
 {
   "character": "sora",
-  "vertices": 15006,
-  "triangles": 28872,
-  "bones": 19,
-  "spring_chains": 13,
+  "vertices": 53379,
+  "triangles": 104042,
+  "bones": 20,
+  "spring_chains": 26,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Shoot"
   ],
-  "height_m": 1.616,
-  "build_seconds": 66.5,
+  "height_m": 1.623,
+  "build_seconds": 121.0,
   "hits": {
     "Shoot": {
       "hit": 1.0
     }
   },
-  "glb_bytes": 3298988
+  "glb_bytes": 12387016
 }

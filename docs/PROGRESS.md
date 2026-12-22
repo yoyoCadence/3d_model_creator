@@ -1016,8 +1016,20 @@ Artifact 發布狀態（2026-12-02）：
     - 載入：`viewer.js` 遇到壓縮檔才載入解碼器；不能跑 WebAssembly 的環境改用純 JavaScript 版（已測）
     - 檢查：新工具 `tools/render/perf_check.mjs [場景] [主角] [對手,…]`；14 個角色新舊畫面逐一比對、`game_check` 14 人、`level_check story` 2 場、glTF 29 檔 0 錯誤。對照圖 `assets/renders/game/pack_before_after.jpg`（上舊下新）
 
+80. [x] 段落 110：**蒼嵐：整個人重做**，順便換掉描邊、修掉打包的兩個缺點
+    - 新檔 `blender/anime_parts.py`（動漫角色共用工具，緋槍下一個用）：`AnimeHead`（動漫比例的頭）、`eyes`／`paint_eye`（畫出來的虹膜、瞳孔、反光）、`face_sheet`、`strand_sheet`＋`lock`（畫好髮絲與天使環的髮束）、`Figure`（一體的身體距離場，`shell()` 直接從身體長出合身衣物、`weights()` 綁骨）、`pleated`（刀褶裙）、`tape`（緞帶）、`open_hand`，以及擺姿勢用的 `reach`（雙骨 IK）、`turn`、`on`
+    - 新檔 `blender/build_sora.py`：藍髮鮑伯＋大緞帶、泡泡袖襯衫、綁帶馬甲、單邊護胸與箭帶、雙層百褶裙（風紋）、深藍褲襪、翼飾白靴、長圍巾、右手喇叭袖、左手護臂、羽翼反曲弓、箭筒。指令不變：`build_anime.py -- --char sora`
+    - **弓弦真的會拉開**：弦中段和搭上的箭綁在新骨頭 `nock`（`bc.EXTRA_BONES`），平時縮到看不見；`Shoot` 是抽箭、舉弓、拉滿到臉頰、放箭，命中影格 24 不變。走、跑、跳都拿著弓
+    - 數字：104,042 面（遊戲內 89,804）、LOD1 19,946、LOD2 14,075。`robe_check`：腿穿出 跑 0.9 %（最差 4.9 %）、走／站／跳 0 %。glTF 0 錯誤、`game_check`、`level_check story` ember／magma 通關
+    - LOD：`--detail 0.45 --tris 20000 --tex 1024`、`--detail 0.22 --tris 14000 --tex 512`。薄殼內襯只留邊緣兩圈、飾帶在 LOD 只留外面，預算才能留給臉
+    - 動漫角色的基本色貼圖改存 PNG（`STYLE["lossless"]`）：JPEG 會在平塗色塊邊緣留下雜色點
+    - **描邊**：新檔 `site/js/outline.js` 取代 three 的 OutlineEffect。線寬以公尺為上限（遠處自動變細），描邊外殼往後退，皺褶、飾帶、髮絲不再被描成雜點，輪廓線照舊；只畫需要描的網格，燈光設定不變所以不會重查著色器。粗細在 `viewer.js` 的 `LINE`
+    - **打包** `pack_game.mjs`：(1) 綁在布料骨鏈上的頂點鎖住不減——之前雙層布料內外層減法不同，墨白袍子跑步時會破；(2) 貼圖空白處填滿鄰近顏色：遠看接縫不滲黑，而且 WebP 小很多，角色與場景合計 28.5 → 20.5 MB
+    - 陷阱：無頭 Chromium（SwiftShader）開多重取樣時，網格邊上會有規律的小黑點，**原始模型也有**；那是軟體繪圖器的假象，關掉 `antialias` 就消失，不要去修模型
+    - 對照圖 `assets/renders/anime-blender/sora_rebuild_before_after.jpg`
+
 待辦（下一步建議）：
-- 舊做法（球和管子拼成）的角色還有 `sora`、`kai`（動漫）、`anvil`、`verdant`：可用 `sdf.py`／`ink_parts.py` 逐一重做
+- 舊做法（球和管子拼成）的角色還有 `kai`（動漫，用 `anime_parts.py`）、`anvil`、`verdant`：可用 `sdf.py`／`ink_parts.py` 逐一重做
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

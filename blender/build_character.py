@@ -208,6 +208,10 @@ SPRINGS = {}
 COLLIDER = {"scale": 1.25, "torso": 1.15, "inside": False, "foot": 0.05, "shin": 0, "extra": []}
 
 
+# bones beyond the shared 19 that a character's own clips move (a bowstring): name -> (head, tail, parent)
+EXTRA_BONES = {}
+
+
 def spring(name, pts, parent):
     SPRINGS[name] = dict(pts=[Vector(p[:3]) for p in pts], parent=parent)
     return f"spring:{name}"
@@ -497,6 +501,10 @@ def build_armature(J, R=None):
             # A-pose arms get a tilted roll-0 frame; pin local Z to world +Y so that
             # Z rotations always raise/lower the arm sideways and X swings it fore/aft.
             b.align_roll(Vector((0, 1, 0)))
+    for name, (h, t, parent) in EXTRA_BONES.items():
+        b = eb.new(name)
+        b.head, b.tail = Vector(h), Vector(t)
+        b.parent = eb[parent]
     for name, sp in SPRINGS.items():  # secondary-motion chains, each closed by a non-deforming end bone
         pts, prev = sp["pts"], eb[sp["parent"]]
         for i in range(len(pts) - 1):
@@ -1247,7 +1255,7 @@ def tidy_uv(obj, size, least=4.0):
 def bake_textures(obj, size, out_dir, char_id):
     sc = bpy.context.scene
     sc.cycles.samples = 1
-    sc.render.bake.margin = 8
+    sc.render.bake.margin = max(8, size // 32)          # (what lies between the islands shows along the seams from afar)
     sc.render.bake.use_clear = True
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
@@ -1345,9 +1353,10 @@ def bake_textures(obj, size, out_dir, char_id):
             arr = a
         arr[..., 3] = 1.0
         img.pixels.foreach_set(np.clip(arr, 0, 1).astype(np.float32).ravel())
-        p = os.path.join(out_dir, f"{char_id}_{name}.png")
+        jpg = STYLE.get("lossless") and name != "basecolor"  # flat cel colours stay PNG: JPEG leaves coloured specks beside every edge
+        p = os.path.join(out_dir, f"{char_id}_{name}.{'jpg' if jpg else 'png'}")
         img.filepath_raw = p
-        img.file_format = "PNG"
+        img.file_format = "JPEG" if jpg else "PNG"
         img.save()
         paths[name] = p
     return paths
@@ -1459,21 +1468,24 @@ def main():
 
     # 1) rig: armature + auto weights for the body, rigid weights for props
     arm = build_armature(J, R)
-    for b in arm.data.bones:  # the body is auto-weighted to the 19 core bones only
-        if b.name.startswith("spring_"):
-            b.use_deform = False
     body = parts[0][0]
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True)
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    body.parent = None
-    body.modifiers.clear()
-    for b in arm.data.bones:
-        if b.name.startswith("spring_") and not b.name.endswith("_end"):
-            b.use_deform = True
-    for obj, bone in parts[1:]:
+    if parts[0][1] is None:
+        for b in arm.data.bones:  # the body is auto-weighted to the 19 core bones only
+            if b.name.startswith("spring_") or b.name in EXTRA_BONES:
+                b.use_deform = False
+        bpy.ops.object.select_all(action="DESELECT")
+        body.select_set(True)
+        arm.select_set(True)
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        body.parent = None
+        body.modifiers.clear()
+        for b in arm.data.bones:
+            if (b.name.startswith("spring_") and not b.name.endswith("_end")) or b.name in EXTRA_BONES:
+                b.use_deform = True
+    for obj, bone in parts:
+        if bone is None:
+            continue
         if isinstance(bone, str) and bone.startswith("spring:"):
             spring_weights(obj, bone[len("spring:"):].split(","))
         elif bone != "skinned":                          # ("skinned": the part brings its own weights)
@@ -1560,7 +1572,7 @@ def main():
     has_normal_map = any(n.type == "NORMAL_MAP" for n in mat.node_tree.nodes)                 # (tangents are dead weight without one)
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=True,
                               export_animations=True, export_animation_mode="ACTIONS",
-                              export_skins=True, export_yup=True, export_image_format="JPEG", export_jpeg_quality=90, export_tangents=has_normal_map,
+                              export_skins=True, export_yup=True, export_image_format="AUTO" if STYLE.get("lossless") else "JPEG", export_jpeg_quality=90, export_tangents=has_normal_map,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
     print(f"[{args.char}] tangents repaired: {fix_glb_tangents(out_glb)}")

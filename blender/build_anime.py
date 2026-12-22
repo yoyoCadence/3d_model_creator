@@ -26,7 +26,7 @@ import build_character as bc  # noqa: E402
 from build_character import (build_body, cyl_between, ellipsoid, idle_keys, key_rot, link,  # noqa: E402
                              make_mat, mirror_joints, rounded_box, set_mat, shade, solidify, subsurf, torus)
 
-bc.STYLE.update(gradient=(0.93, 1.04), ao_in_albedo=0.12, normal_map=False)
+bc.STYLE.update(gradient=(0.93, 1.04), ao_in_albedo=0.12, normal_map=False, lossless=True)
 
 
 # ----------------------------------------------------------------------------------------
@@ -216,152 +216,6 @@ def anime_mats(H, hair, hair2, iris, extra):
 
 
 # ----------------------------------------------------------------------------------------
-# 蒼嵐・ソラ (Sora) - wind archer
-# ----------------------------------------------------------------------------------------
-
-def recipe_sora():
-    H = 1.62
-    J = mirror_joints({
-        "hips": (0, 0, 0.86), "spine": (0, 0, 0.98), "chest": (0, 0, 1.12),
-        "neck": (0, 0, 1.28), "head": (0, 0, 1.32), "head_top": (0, 0, 1.60),
-        "shoulder.L": (0.115, 0, 1.235), "elbow.L": (0.265, 0.01, 1.03),
-        "wrist.L": (0.365, -0.02, 0.84), "hand_end.L": (0.395, -0.03, 0.77),
-        "hip.L": (0.072, 0, 0.82), "knee.L": (0.084, -0.015, 0.46),
-        "ankle.L": (0.09, 0.015, 0.075), "toe.L": (0.09, -0.10, 0.02),
-    })
-    R = {"hips": (0.115, 0.085), "spine": (0.088, 0.07), "chest": (0.108, 0.08), "neck": 0.036,
-         "shoulder": 0.043, "elbow": 0.032, "wrist": 0.026, "hip": 0.068, "knee": 0.046,
-         "ankle": 0.032, "toe": 0.028}
-    M = anime_mats(H, "#3E4F86", "#9FD3F0", "#3FB6C9", {
-        "leggings": ("#283456", 0.75, 0.0, 0.0), "white": ("#F5F3EE", 0.7, 0.0, 0.0),
-        "sky": ("#5DB8E6", 0.6, 0.0, 0.0), "gold": ("#E2BC58", 0.38, 0.85, 0.0),
-        "wind": ("#6FF0E0", 0.2, 0.0, 2.0), "boot": ("#EDEBE6", 0.55, 0.0, 0.0),
-    })
-    parts = [(build_body(J, R, M["leggings"]), None)]
-    hc, hr = Vector((0, -0.004, 1.43)), (0.102, 0.108, 0.118)
-    add_angel_ring(M["hair"], hc.z + hr[2] - 0.03)
-    parts.append((anime_head(hc, hr, M["skin"]), "head"))
-    for sx in (-1, 1):
-        parts += anime_eye(hc, hr, sx, M, size=1.05)
-        parts.append((ellipsoid(f"ear{sx}", hc + Vector((0.098 * sx, 0.005, -0.012)), (0.012, 0.018, 0.026), M["skin"], 10, 8), "head"))
-    parts += face_details(hc, hr, M, blush=True)
-
-    # --- hair: cap, bangs, side locks, bob, ahoge, ribbon
-    parts.append((hair_cap(hc, hr, M["hair"]), "head"))
-    top = hc.z + hr[2]
-    for i in range(7):
-        x0 = -0.078 + i * 0.026
-        sway = 0.008 * (1 if i % 2 else -1)
-        parts.append((strand(f"bang{i}", [
-            (x0 * 0.5, hc.y - 0.03, top - 0.005, 0.02),
-            (x0 * 1.05, hc.y - hr[1] * 1.08, hc.z + 0.075, 0.019),
-            (x0 * 1.12 + sway, hc.y - hr[1] * 1.06, hc.z + 0.035, 0.011),
-            (x0 * 1.15 + sway * 1.5, hc.y - hr[1] * 1.0, hc.z + 0.005 - 0.01 * (i % 3 == 1), 0.0)],
-            M["hair"]), "head"))
-    for sx in (-1, 1):
-        parts.append((strand(f"sidelock{sx}", [
-            (0.08 * sx, hc.y - 0.04, hc.z + 0.07, 0.022), (0.106 * sx, hc.y - 0.055, hc.z - 0.04, 0.02),
-            (0.104 * sx, hc.y - 0.05, hc.z - 0.15, 0.014), (0.098 * sx, hc.y - 0.04, hc.z - 0.23, 0.0)],
-            M["hair"]), "head"))
-        parts.append((strand(f"sidelock_tip{sx}", [  # two-tone tips
-            (0.103 * sx, hc.y - 0.049, hc.z - 0.17, 0.0125), (0.098 * sx, hc.y - 0.04, hc.z - 0.232, 0.0)],
-            M["hair2"]), "head"))
-    for k in range(9):
-        a = math.radians(15 + k * 18.75)
-        ca, sa = math.cos(a), math.sin(a)
-        parts.append((strand(f"bob{k}", [
-            (0.55 * hr[0] * ca, hc.y + 0.55 * hr[1] * sa, top - 0.01, 0.03),
-            (1.1 * hr[0] * ca, hc.y + 1.12 * hr[1] * sa, hc.z + 0.01, 0.032),
-            (1.2 * hr[0] * ca, hc.y + 1.18 * hr[1] * sa, hc.z - 0.09, 0.022),
-            (1.28 * hr[0] * ca, hc.y + 1.15 * hr[1] * sa, hc.z - 0.13 - 0.02 * (k % 2), 0.0)],
-            M["hair" if k % 3 else "hair2"]), "head"))
-    parts.append((strand("ahoge", [(0, hc.y - 0.01, top, 0.012), (0.0, hc.y - 0.035, top + 0.05, 0.01),
-                                   (0.02, hc.y + 0.01, top + 0.075, 0.005), (0.035, hc.y + 0.03, top + 0.06, 0.0)],
-                         M["hair"]), "head"))
-    bow_c = hc + Vector((0, hr[1] * 1.05, 0.015))
-    for sx in (-1, 1):
-        parts.append((ellipsoid(f"ribbon_loop{sx}", bow_c + Vector((0.055 * sx, 0.01, 0.012)), (0.055, 0.016, 0.034),
-                                M["sky"], 16, 10, rot=(0, 0.35 * sx, 0)), "head"))
-        rp = [bow_c + Vector((0.01 * sx, 0.012, -0.01)), bow_c + Vector((0.04 * sx, 0.03, -0.12)), bow_c + Vector((0.06 * sx, 0.045, -0.24))]
-        parts.append((ribbon(f"ribbon_tail{sx}", rp, [0.035, 0.03, 0.026], (0, 1, 0), M["sky"], rim=M["gold"]),
-                      bc.spring(f"clothRibbon{'LR'[sx > 0]}", rp, "head")))
-    parts.append((ellipsoid("ribbon_knot", bow_c + Vector((0, 0.018, 0.0)), (0.018, 0.014, 0.018), M["gold"], 12, 8), "head"))
-
-    # --- outfit
-    parts += [
-        (ellipsoid("blouse", (0, -0.004, 1.13), (0.122, 0.09, 0.15), M["white"], 28, 18), "chest"),
-        (torus("collar", (0, 0, 1.255), 0.052, 0.014, M["sky"], scale=(1, 0.9, 1)), "chest"),
-        (ellipsoid("wind_gem", (0, -0.062, 1.235), (0.014, 0.01, 0.017), M["wind"], 8, 6), "chest"),
-        (torus("belt", (0, 0, 0.935), 0.11, 0.016, M["gold"], scale=(1, 0.8, 1.0)), "hips"),
-    ]
-    bodice = cyl_between("bodice", (0, 0, 0.93), (0, 0, 1.1), 0.106, 0.112, M["sky"], 24)
-    for v in bodice.data.vertices:
-        v.co.y = v.co.y * 0.8 - 0.004
-    parts.append((bodice, "spine"))
-    for nm, z0, z1, r0, r1, mat, open_front in (("skirt_in", 0.70, 0.94, 0.20, 0.112, M["white"], False),
-                                                ("skirt_out", 0.76, 0.95, 0.215, 0.118, M["sky"], True)):
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=False, segments=36, radius1=r0, radius2=r1, depth=z1 - z0)
-        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, (z0 + z1) / 2))
-        if open_front:
-            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.12], context="FACES")
-        for v in bm.verts:  # pleats
-            a = math.atan2(v.co.y, v.co.x)
-            k = (z1 - v.co.z) / (z1 - z0)
-            v.co.x += 0.008 * math.cos(a) * math.sin(a * 14) * k
-            v.co.y = v.co.y * 0.85 + 0.008 * math.sin(a) * math.sin(a * 14) * k
-        sk = bc.mesh_from_bmesh(nm, bm)
-        set_mat(sk, mat, [M["gold"]])
-        solidify(sk, 0.008, rim_mat_offset=1)
-        subsurf(sk, 1)
-        bc.apply_modifiers(sk)
-        shade(sk, True, 180)
-        parts.append((sk, bc.radial_springs("skirt", 0.92, 0.7, 0.13, 0.21, n=10, segs=2, parent="hips", yscale=0.85)))
-    for s, sx in (("L", 1), ("R", -1)):
-        el, wr = Vector(J[f"elbow.{s}"]), Vector(J[f"wrist.{s}"])
-        sl = cyl_between(f"sleeve.{s}", el.lerp(wr, 0.1), wr + (wr - el).normalized() * 0.04, 0.036, 0.062, M["white"], 20, cap=False)
-        sl.data.materials.append(M["sky"])
-        solidify(sl, 0.006, rim_mat_offset=1)
-        bc.apply_modifiers(sl)
-        parts += [
-            (sl, f"forearm.{s}"),
-            (ellipsoid(f"puff.{s}", Vector(J[f"shoulder.{s}"]) + Vector((0.03 * sx, 0, -0.005)), (0.05, 0.05, 0.042), M["white"], 18, 12), f"upper_arm.{s}"),
-            (ellipsoid(f"hand.{s}", (wr + Vector(J[f"hand_end.{s}"])) / 2, (0.026, 0.022, 0.04), M["skin"], 14, 10), f"hand.{s}"),
-            (cyl_between(f"boot.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.07)), Vector(J[f"ankle.{s}"]) + Vector((0, 0, -0.02)),
-                         0.05, 0.038, M["boot"], 18), f"shin.{s}"),
-            (torus(f"boot_cuff.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.07)), 0.05, 0.009, M["gold"]), f"shin.{s}"),
-            (rounded_box(f"boot_foot.{s}", Vector(J[f"ankle.{s}"]) + Vector((0, -0.035, -0.04)), (0.036, 0.085, 0.034),
-                         M["boot"], 0.025, 3), f"foot.{s}"),
-        ]
-    # scarf: around the neck and streaming behind the left shoulder
-    parts.append((torus("scarf_wrap", (0, 0.004, 1.275), 0.055, 0.02, M["sky"], scale=(1, 0.95, 0.8)), "chest"))
-    sp = [(0.03, 0.05, 1.27), (0.11, 0.12, 1.22), (0.2, 0.2, 1.1), (0.27, 0.27, 0.95), (0.3, 0.32, 0.8)]
-    parts.append((ribbon("scarf_tail", sp, [0.07, 0.075, 0.07, 0.062, 0.05], (0.6, -0.8, 0.2), M["sky"], rim=M["white"]),
-                  bc.spring("clothScarf", sp, "chest")))
-    # bow in the left hand
-    gx, gy = 0.385, -0.025
-    parts.append((strand("bow", [(gx, gy + 0.11, 1.24, 0.008), (gx, gy - 0.02, 1.06, 0.012), (gx, gy - 0.005, 0.81, 0.016),
-                                 (gx, gy - 0.02, 0.56, 0.012), (gx, gy + 0.11, 0.38, 0.008)], M["white"]), "hand.L"))
-    parts.append((cyl_between("bowstring", (gx, gy + 0.115, 1.235), (gx, gy + 0.115, 0.385), 0.0015, 0.0015, M["gold"], 6), "hand.L"))
-    parts.append((ellipsoid("bow_gem", (gx, gy - 0.025, 0.81), (0.012, 0.01, 0.02), M["wind"], 8, 6), "hand.L"))
-    for k, z in enumerate((1.2, 0.42)):
-        parts.append((ellipsoid(f"bow_tip{k}", (gx, gy + 0.11, z), (0.012, 0.012, 0.03), M["gold"], 8, 6), "hand.L"))
-    return J, R, M, parts, H, {"Idle": idle_keys, "Shoot": sora_shoot_keys}
-
-
-@bc.hit(24)  # arrow released after the hold (22) + flight
-def sora_shoot_keys(arm):
-    P = arm.pose.bones
-    seq = [(1, 0, 0, 0), (12, -75, -10, 30), (22, -80, -12, 34), (34, 0, 0, 0)]
-    for f, ua, fa, ch in seq:
-        key_rot(P["upper_arm.L"], f, x=ua * 0.2, z=ua * -0.9)
-        key_rot(P["forearm.L"], f, x=fa)
-        key_rot(P["upper_arm.R"], f, x=ua * 0.5, z=ua * 0.5)
-        key_rot(P["chest"], f, z=ch * 0.5)
-        key_rot(P["head"], f, z=-ch * 0.4)
-
-
-# ----------------------------------------------------------------------------------------
 # 緋槍・カイ (Kai) - flame spearman
 # ----------------------------------------------------------------------------------------
 
@@ -495,6 +349,8 @@ def kai_thrust_keys(arm):
         key_rot(P["chest"], f, z=ch * 0.6, x=-abs(ch) * 0.2)
         key_rot(P["upper_arm.L"], f, x=-ua * 0.3)
 
+
+from build_sora import recipe_sora  # noqa: E402
 
 bc.RECIPES.update(sora=recipe_sora, kai=recipe_kai)
 
