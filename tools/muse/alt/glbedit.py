@@ -29,7 +29,7 @@ class Glb:
         dt = np.dtype({5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']])
         n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
         return np.lib.stride_tricks.as_strided(
-            np.frombuffer(bytes(self.buf) if mem is None else mem, dt,
+            np.frombuffer(bytes(self.buf) + bytes(-len(self.buf) % 4) if mem is None else mem, dt,
                           offset=bv.get('byteOffset', 0) + a.get('byteOffset', 0)),
             (a['count'], n), (bv.get('byteStride', 0) or dt.itemsize * n, dt.itemsize))
 
@@ -124,12 +124,12 @@ class Glb:
         p['indices'] = self.add(F.astype('<u4').ravel(), 34963)
 
     def drop(self, name):
-        """take a mesh out, with its node and the materials that only it used; then pack()"""
+        """take a mesh out, with its node (if it has one) and the materials that only it used; then pack()"""
         d = self.d
         m = next(i for i, x in enumerate(d['meshes']) if x['name'] == name)
-        n = next(i for i, x in enumerate(d['nodes']) if x.get('mesh') == m)
-        assert not d['nodes'][n].get('children'), name + ' has nodes below it'
-        del d['meshes'][m], d['nodes'][n]
+        n = next((i for i, x in enumerate(d['nodes']) if x.get('mesh') == m), len(d['nodes']))
+        assert not d['nodes'][n:n + 1] or not d['nodes'][n].get('children'), name + ' has nodes below it'
+        del d['meshes'][m], d['nodes'][n:n + 1]
         less = lambda i, k: i - (i > k)
         for x in d['nodes']:
             if 'mesh' in x:
@@ -171,9 +171,20 @@ class Glb:
         d.setdefault('textures', []).append(dict(sampler=len(d['samplers']) - 1, source=len(d['images']) - 1))
         return len(d['textures']) - 1
 
-    def pack(self):
-        """drop the accessors, buffer views and bytes that nothing refers to any more"""
+    def pack(self, textures=False):
+        """drop the accessors, buffer views and bytes that nothing refers to any more; textures=True (A55): textures,
+        images and samplers too, which older steps left in the file"""
         d = self.d
+        if textures:
+            def refs(x):  # every {'index': texture} of the materials
+                for k, v in x.items():
+                    if isinstance(v, dict):
+                        if k.endswith('Texture'):
+                            yield v
+                        yield from refs(v)
+            self._keep('textures', [(r, 'index') for m in d['materials'] for r in refs(m)])
+            self._keep('images', [(t, 'source') for t in d['textures']])
+            self._keep('samplers', [(t, 'sampler') for t in d['textures'] if 'sampler' in t])
         spots = [(o, k) for m in d['meshes'] for p in m['primitives'] for o, k in
                  [(p, 'indices')] + [(q, k) for q in [p['attributes']] + p.get('targets', []) for k in q]]
         spots += [(s, k) for a in d.get('animations', []) for s in a['samplers'] for k in ('input', 'output')]
@@ -197,6 +208,13 @@ class Glb:
         for v in views:
             v['bufferView'] = order.index(v['bufferView'])
         d['bufferViews'], self.buf = moved, buf
+
+    def _keep(self, kind, spots):
+        """only the entries of d[kind] that spots (object, key) refer to, renumbered"""
+        keep = sorted({o[k] for o, k in spots})
+        for o, k in spots:
+            o[k] = keep.index(o[k])
+        self.d[kind] = [self.d[kind][i] for i in keep]
 
     def save(self, path):
         self.buf.extend(bytes(-len(self.buf) % 4))

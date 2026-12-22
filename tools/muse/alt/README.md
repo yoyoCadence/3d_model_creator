@@ -66,15 +66,21 @@
 | `chains.py` | `bangs.py`、`headside.py` 共用：給定垂下後的形狀，算出彈簧骨的靜止姿勢與綁定矩陣 |
 | `bows.py`／`bows.json`／`spring_bows.json` | A52：腰部的蝴蝶結。`net` 是控制點網 `[離中線 px, 列, 側面圖的欄]`，只寫她左邊，右邊自動鏡射；`trim` 是沿布邊的黑色皺褶（`way` 是布面座標的路徑）；`pleats` 是結附近的皺褶。`--atlas` 輸出貼圖並列出各片的尺寸 |
 | `armpit.py` | A53：切開生成身體黏在一起的手臂與軀幹（`corset.json` 的 `arm pit`：兩條線之間的楔形），補上有圓邊的皮膚，腋下的深色斑點換成最近的膚色 |
-| `corset.py`／`corset.json`／`spring_corset.json`／`spring_corsetmove.json` | A53：馬甲與領口蕾絲。`lines` 是分片線（正面 px、側面欄、背面 px，依列排列），`neck`／`lobes` 是領口與蕾絲花瓣，`bend` 是臀到胸的權重漸變範圍；`--atlas` 輸出貼圖 |
+| `corset.py`／`corset.json`／`spring_corset.json`／`spring_corsetmove.json` | A53：馬甲與領口蕾絲。`lines` 是分片線（正面 px、側面欄、背面 px，依列排列），`neck`／`lobes` 是領口與蕾絲花瓣，`bend` 是臀到胸的權重漸變範圍；`--atlas` 輸出貼圖；`--piping` 是背面紅色滾邊開始的角度與淡入寬度（A55 用 `78,28`） |
 | `armweights.py` | A54：重算胸到上臂的骨架權重。`armsleeve.json` 的 `shoulder`：肩帶以內固定跟胸、袖口以下固定跟上臂，中間解曲面上的調和函數 |
 | `armsleeve.py`／`armsleeve.json`／`spring_arm.json`／`spring_armmove.json` | A54：整條袖子。座標是沿手臂往下的 t、往外的 u、往前的 w（px），只寫她的左手，右手鏡射；`flounces` 是四層荷葉邊，`cords` 是綁繩（側面圖的欄、列、離布的高度），`bend` 是上臂到前臂的權重範圍；`--atlas` 輸出貼圖 |
+| `bust.py`／`bust.json` | A55：脖子、肩膀、胸口、背與上臂的皮膚，做成一整片平滑曲面，顏色只取自皮膚像素，權重一起解（不再需要 `armweights.py`）。第二個參數是切馬甲之前的身體。`top`、`arm`、`pit` 是肩膀、手臂、腋下縫的輪廓；`sink` 是皮膚退到馬甲內側的 px |
+| `yoke.py`／`yoke.json`／`spring_yoke.json`／`spring_yokemove.json` | A55：項圈（帶子、兩層荷葉邊、蝴蝶結）與肩帶。貼著 `bust.py` 的皮膚走，權重取自皮膚；蝴蝶結尾沿用舊零件的彈簧骨。`--atlas` 輸出貼圖 |
+| `gamebuild.py` | A56：做出遊戲要的 GLB。加入現役遊戲版的動作與槍、貼圖併成一張、反算色調曲線（`--tone 曝光,亮度`）、布料只畫正面、把重合的外層與裡層推開（`--apart`） |
+| `gamepack.sh` | A56：用遊戲的打包程式減面並打包，放進遊戲的一份複本（`tree/`）。需要 `PACK_DIR`；不寫入 repo |
+| `gameshot.mjs`／`game_moves.json`／`game_ref.json` | A56：在遊戲裡操作角色並拍近照，可選玩家版或對手版與場景。需要 `THREE_DIR` |
+| `sidecheck.mjs` | A56：只畫正面時，每個網格會露出多少破洞（要用打包前的模型） |
 | `skirtfolds.py`／`skirtfolds.json`／`spring_skirtfolds.json` | A51：裙子各層。`folds` 是下擺轉折點（角度、列），瓣與谷輪流；`regular` 是規則的荷葉邊。`out`、`in` 是凹凸的 px，`turn`、`lean`、`gather` 同 `headband.json`；`over` 是壓在外面的蝴蝶結。`dark`、`hidden` 調整明暗的對應。`--atlas` 輸出貼圖 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
-| `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`drop(名稱)` 移除整個網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |
+| `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`drop(名稱)` 移除整個網格，`pack()` 清掉沒用到的資料（`textures=True` 連沒用到的貼圖一起清）；新工具請用它，不要再複製舊腳本裡的同一段 |
 | `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停；`spring_close.json` 近景、`spring_motion.json` 動作近景、`spring_views.json` 裙子與頭部的 0／45／90／135／180° 近景、`spring_hands.json` 兩隻手的近景、`spring_tie.json` 兩條馬尾根部的近景、`spring_mirror.json` 三視圖加右側 yaw −90°／−45°／−135°、`spring_anim.json` Wave／Walk／Idle），輸出截圖、骨位置與頂點；截圖可用 `x`、`z` 把鏡頭對準偏離中軸的地方（角色座標）；第 5 個參數可多傾印幾個網格（如 `A15 tail clumps`）。`springs.js` 和遊戲一樣做色彩管理（A16 起）：混合模型的 COLOR_0 是線性值，`plain.js` 那種原樣輸出會畫得太暗。`spring_head.json`（A23）是頭部左右 45°／90°／135° 近景，A24 也用它比臉；`spring_face.json`（A25）是臉部近景：正面、左前 60°、左側、右前 60°；`spring_bust.json`、`spring_chest.json`（A29 上胸近景）（A28）是頭到胸口：正面、左前 45°、左側、右前 45° |
 | `springstats.py` | 從 `springcheck.cjs` 的輸出算馬尾尾端位移、網格拉伸、馬尾與身體的最近距離；`--mesh` 可用逗號列出多個頭髮網格，`--min-edge` 略過靜止時過短的邊 |
 | `springboard.py` | A14／A15 比較圖：`settle`（靜止時，各狀態的三視圖）、`motion`（動作影格）、`grid`（每列一個模型、每欄一張截圖）、`zoom`（A18：對位後的評分畫面局部放大，綠線是參考圖的深色遮罩輪廓；畫面 `mprofile` 會先左右翻轉，A22）；`--title=`、`--sub=` 換標題 |
