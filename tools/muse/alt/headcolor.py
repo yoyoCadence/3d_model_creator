@@ -1,7 +1,7 @@
 """A5: recolour the v30 hair and headpiece of a hybrid GLB from the turnaround, keeping v30's geometry, rig and face.
 
 Usage: python headcolor.py turnaround.png hybrid.glb out.glb [--views front,side,back] [--parts hair,headpiece]
-       [--power 4] [--dx -0.0028 --dz -0.044]
+       [--power 4] [--hair-max-a 14 --hair-max-b 10] [--dx -0.0028 --dz -0.044]
 
 The v30 head was coloured by hand (and its roses and collar came from other references), so its colour error stays
 near 18 dE while the A1 head, projected from the turnaround, is near 8. Here the hair and headpiece vertices take
@@ -36,6 +36,8 @@ ap.add_argument('--power', type=float, default=4, help='view weight facing**powe
 ap.add_argument('--dx', type=float, default=-0.0028)
 ap.add_argument('--dz', type=float, default=-0.044)
 ap.add_argument('--hair-max-l', type=float, default=45, help='hair accepts pixels with CIELAB L* below this')
+ap.add_argument('--hair-max-a', type=float, default=None, help='hair also rejects redder pixels (bonnet, bow; A30)')
+ap.add_argument('--hair-max-b', type=float, default=None, help='hair also rejects yellower pixels (skin in shade; A30)')
 ap.add_argument('--mirror', default=None, help='mirrormask.py mask of the side pixels mside skips (A23)')
 args = ap.parse_args()
 PARTS = {'hair': {'Rounded scalp hair.001', 'Forelock 00', 'Tail 00'},
@@ -101,6 +103,10 @@ for name, p, P, F in prims:
         L, a = lab[:, 0], lab[:, 1]
         if name in PARTS['hair']:
             ok = L < args.hair_max_l
+            if args.hair_max_a is not None:
+                ok &= a < args.hair_max_a
+            if args.hair_max_b is not None:
+                ok &= lab[:, 2] < args.hair_max_b
         else:  # headpiece: red and black cloth, never skin (light and only mildly red)
             ok = (L < 60) | (a > 25)
         w1 = w1 * ok
