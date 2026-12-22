@@ -205,6 +205,10 @@ const SPRING_PRESETS = {
   cape: { stiffness: 3.0, drag: 0.35, gravity: 0.45, hit: 0.025, wind: 0.48, limit: 45 },
   // a short shoulder cape lying on the body (Rinne): stiff, lies close (small hit), flutters at the hem only
   capelet: { stiffness: 4.2, drag: 0.36, gravity: 0.35, hit: 0.012, wind: 0.20, limit: 26 },
+  // the bag of a wide sleeve (Qing Lian): hangs from the forearm wherever it goes, turned right over by a raised arm
+  sleeve: { stiffness: 1.3, drag: 0.44, gravity: 1.7, hit: 0.012, wind: 0.30, limit: 50 },
+  // a light scarf hung over the arm: next to no shape of its own
+  scarf: { stiffness: 0.5, drag: 0.30, gravity: 1.5, hit: 0.015, wind: 0.42, limit: 70 },
 };
 const STEP = 1 / 60;
 const TMP = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -273,7 +277,23 @@ export class SpringBones {
     for (const c of this.colliders) c.only = [...c.bone.name.matchAll(/_only([A-Za-z0-9]+)/g)].map((m) => `spring_${m[1]}`);
     this.acc = 0;
     this.needsReset = true;
-    this.seen = new THREE.Matrix4();   // the root's placement at the last simulated step
+    this.seen = new THREE.Matrix4();   // where the body stood and faced at the last simulated step
+    this.hips = root.getObjectByName('hips') || null;
+    if (this.hips) {
+      root.updateMatrixWorld(true);
+      this.hipsY = root.worldToLocal(this.hips.getWorldPosition(new THREE.Vector3())).y;
+      this.hipsRest = root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.hips.getWorldQuaternion(new THREE.Quaternion())).invert();
+    }
+  }
+
+  // Where the body is and which way it faces: the root, plus what a clip does with the hips on the spot - turning them (a
+  // spinning dance twisted a skirt to shreds while only the root's own turning was carried) or lifting them (a jump).
+  _placement() {
+    const at = this.root.matrixWorld.clone();
+    if (!this.hips) return at;
+    const q = this.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.hips.getWorldQuaternion(new THREE.Quaternion())).multiply(this.hipsRest);
+    const yaw = 2 * Math.atan2(q.y, q.w), p = this.root.worldToLocal(this.hips.getWorldPosition(new THREE.Vector3()));
+    return at.multiply(new THREE.Matrix4().makeTranslation(p.x, p.y - this.hipsY, p.z)).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeTranslation(-p.x, 0, -p.z));
   }
 
   get active() { return this.joints.length > 0; }
@@ -289,7 +309,7 @@ export class SpringBones {
       j.len = j.cur.distanceTo(j.bone.getWorldPosition(j.prev));
       j.prev.copy(j.cur);
     }
-    this.seen.copy(this.root.matrixWorld);
+    this.seen.copy(this._placement());
     this.needsReset = false;
   }
 
@@ -299,9 +319,11 @@ export class SpringBones {
   // velocity is left in (a third of preset.wind at a walk, most of it at a run, never more), so a run trails more
   // than a walk, and starting, stopping and turning still swing.
   _carry(time) {
-    const now = this.root.matrixWorld;
+    const now = this._placement();
+    this.spin = 0;
     if (now.equals(this.seen)) return;
     const delta = now.clone().multiply(this.seen.invert()), move = new THREE.Vector3();
+    this.spin = 2 * Math.atan2(move.fromArray(delta.elements, 8).x, delta.elements[10] + move.length()) / time;   // rad/s, about the vertical
     for (const j of this.joints) {
       move.copy(j.cur).applyMatrix4(delta).sub(j.cur);
       const v = move.length() / time, w = j.preset.wind * j.preset.stiffness * j.len / j.preset.drag;
@@ -388,6 +410,8 @@ export class SpringBones {
     for (const c of this.colliders) { c.bone.getWorldPosition(c.p); c.end?.getWorldPosition(c.q); c.k = c.bone.getWorldScale(tail).x; }
     if (this.wraps.length) this._wrap();
     const seg = new THREE.Line3(), near = new THREE.Vector3();
+    const spun = this.hips && Math.abs(this.spin) > 2.5 ? Math.min(0.55 * this.spin * this.spin, 22) : 0;
+    const axis = spun ? this.hips.getWorldPosition(new THREE.Vector3()) : null;
     for (const j of this.joints) {
       const { bone, preset } = j;
       bone.quaternion.copy(j.rest);
@@ -401,6 +425,10 @@ export class SpringBones {
         .addScaledVector(tail.subVectors(j.cur, j.prev), 1 - preset.drag)
         .addScaledVector(dir, j.lifted ? 0 : preset.stiffness * dt * len);   // (cloth lying on a leg is held there)
       if (!j.lifted) next.y -= preset.gravity * dt * len;
+      if (spun && !j.lifted) {                       // a twirl throws skirts and hair outward
+        tail.subVectors(j.cur, axis).setY(0);
+        next.addScaledVector(tail, spun * dt * len);
+      }
       next.sub(head);
       const most = THREE.MathUtils.degToRad(j.lifted ? 120 : preset.limit);   // (a robe lifted by a leg bends as far as it must)
       const clamp = () => {

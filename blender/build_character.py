@@ -20,6 +20,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 import time
 
 import bmesh
@@ -50,6 +51,9 @@ def reset_scene() -> None:
 def link(obj):
     bpy.context.scene.collection.objects.link(obj)
     return obj
+
+
+DETAIL = 1.0  # --detail: under 1 the recipes that can (ink_parts, sdf) build a coarser model (a level of detail)
 
 
 def apply_modifiers(obj) -> None:
@@ -1106,6 +1110,140 @@ def verdant_cast_keys(arm):
 # texture bake (Cycles): albedo, roughness, metallic, emission via EMIT trick + AO
 # ----------------------------------------------------------------------------------------
 
+class UvIslands:
+    """Which triangles hang together on the texture. uv: (loops, 2); tri: loop numbers by face; isle: island number by face."""
+
+    def __init__(self, obj):
+        me = self.me = obj.data
+        n = self.n = len(me.polygons)
+        uv = np.empty(len(me.loops) * 2)
+        me.uv_layers.active.data.foreach_get("uv", uv)
+        self.uv = uv = uv.reshape(-1, 2)
+        start, vert, edge = np.empty(n, int), np.empty(len(me.loops), int), np.empty(len(me.loops), int)
+        me.polygons.foreach_get("loop_start", start)
+        me.loops.foreach_get("vertex_index", vert)
+        me.loops.foreach_get("edge_index", edge)
+        self.tri = tri = start[:, None] + np.arange(3)   # (the mesh is triangles by now)
+        a, b, c = (uv[tri[:, k]] for k in range(3))
+        self.area = np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])) / 2
+        root = list(range(n))
+
+        def find(i):
+            while root[i] != i:
+                root[i] = root[root[i]]
+                i = root[i]
+            return i
+        seen, self.near = {}, [[] for _ in range(n)]
+        for f in range(n):
+            for k in range(3):
+                i, j = tri[f, k], tri[f, (k + 1) % 3]
+                ends = {vert[i]: uv[i], vert[j]: uv[j]}
+                if edge[i] in seen:
+                    g, other = seen[edge[i]]
+                    self.near[f].append(g)
+                    self.near[g].append(f)
+                    if all(np.abs(ends[v] - other[v]).max() < 1e-5 for v in ends if v in other):
+                        root[find(f)] = find(g)
+                else:
+                    seen[edge[i]] = (f, ends)
+        self.isle = np.array([find(f) for f in range(n)])
+
+    def write(self):
+        self.me.uv_layers.active.data.foreach_set("uv", self.uv.ravel())
+
+
+def pack(I, margin):
+    """Islands laid out as boxes on a skyline, tallest first (Blender's own packer crashed on these or wasted the page).
+    margin: space round an island, as a fraction of the page."""
+    isle = np.unique(I.isle, return_inverse=True)[1]
+    n = isle.max() + 1
+    lo, hi = np.full((n, 2), np.inf), np.full((n, 2), -np.inf)
+    for c in range(3):
+        np.minimum.at(lo, isle, I.uv[I.tri[:, c]])
+        np.maximum.at(hi, isle, I.uv[I.tri[:, c]])
+    size = hi - lo
+    turn = size[:, 0] > size[:, 1]                       # all upright
+    box = np.where(turn[:, None], size[:, ::-1], size)
+    order = np.lexsort((-box[:, 0], -box[:, 1]))
+    W = 1024                                             # columns of the skyline
+
+    def lay(scale):
+        w = np.maximum(np.ceil((box[:, 0] * scale + 2 * margin) * W).astype(int), 1)
+        h = box[:, 1] * scale + 2 * margin
+        sky, at, top = np.zeros(W), np.zeros((n, 2)), 0.0
+        for i in order:
+            if w[i] > W:
+                return None, 9.0
+            high = np.lib.stride_tricks.sliding_window_view(sky, w[i]).max(1)
+            x = int(high.argmin())
+            at[i] = x / W + margin, high[x] + margin
+            sky[x:x + w[i]] = high[x] + h[i]
+            top = max(top, high[x] + h[i])
+            if top > 1:
+                break
+        return at, top
+    a, b, best = 0.0, 1.2 / math.sqrt((box[:, 0] * box[:, 1]).sum()), None
+    for _ in range(9):
+        k = (a + b) / 2
+        at, top = lay(k)
+        if top <= 1:
+            a, best = k, (k, at)
+        else:
+            b = k
+    k, at = best
+    for c in range(3):
+        q = (I.uv[I.tri[:, c]] - lo[isle]) * k
+        t = turn[isle]
+        q[t] = np.stack([size[isle, 1][t] * k - q[t, 1], q[t, 0]], axis=1)
+        I.uv[I.tri[:, c]] = q + at[isle]
+
+
+def share_texels(obj, tex):
+    """Parts may ask for more (or less) than their share of the texture: obj["texel"] = 1.6 -> face attribute -> bigger islands."""
+    at = obj.data.attributes.get("texel")
+    if at is None:
+        return
+    k = np.empty(len(obj.data.polygons))
+    at.data.foreach_get("value", k)
+    k[k <= 0] = 1.0                                      # (parts that said nothing)
+    I = UvIslands(obj)
+    before = I.area.sum()
+    count = np.maximum(np.bincount(I.isle, minlength=I.n), 1)
+    scale = (np.bincount(I.isle, weights=k, minlength=I.n) / count)[I.isle]
+    for c in range(3):
+        I.uv[I.tri[:, c]] *= scale[:, None]
+    pack(I, 1.5 / tex)
+    I.write()
+    print(f"  texture used: {before * 100:.0f} % -> {UvIslands(obj).area.sum() * 100:.0f} %, {len(np.unique(I.isle))} islands")
+
+
+def tidy_uv(obj, size, least=4.0):
+    """UV islands too small for the bake to hit (slivers left by a reduced mesh) came out as black specks: they borrow a spot
+    in the middle of a neighbouring face. least: pixels."""
+    I = UvIslands(obj)
+    n, uv, tri, area = I.n, I.uv, I.tri, I.area * size * size
+    total = np.bincount(I.isle, weights=area, minlength=n)[I.isle]
+    todo, fixed = [f for f in range(n) if total[f] < least], 0
+    mat = np.empty(n, int)
+    I.me.polygons.foreach_get("material_index", mat)
+    good = total >= least
+    for _ in range(4):
+        left = []
+        for f in todo:
+            g = [x for x in I.near[f] if good[x] and mat[x] == mat[f]]
+            if g:
+                best = max(g, key=lambda x: area[x])
+                uv[tri[f]] = uv[tri[best]].mean(0) + (uv[tri[best]] - uv[tri[best]].mean(0)) * 0.05
+                fixed += 1
+                good[f] = True
+                area[f] = 0
+            else:
+                left.append(f)
+        todo = left
+    I.write()
+    print(f"  tiny UV islands: {fixed} faces moved onto a neighbour, {len(todo)} left")
+
+
 def bake_textures(obj, size, out_dir, char_id):
     sc = bpy.context.scene
     sc.cycles.samples = 1
@@ -1279,19 +1417,45 @@ def add_blink_shape_key(obj):
 RECIPES = {"anvil": recipe_anvil, "verdant": recipe_verdant}  # extended by build_anime.py etc.
 
 
+def reduce_parts(objs, budget, small=40, least=0.12):
+    """Decimate the parts to a budget of triangles altogether; thin cloth (obj["cloth"]) and small parts stay as they are."""
+    size = {o: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
+    free = [o for o in objs if not o.get("cloth") and size[o] > small]
+    fixed = sum(size.values()) - sum(size[o] for o in free)
+    share = lambda o, r: max(r, least, small / size[o])  # noqa: E731
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        r = (lo + hi) / 2
+        lo, hi = (r, hi) if fixed + sum(size[o] * min(1, share(o, r)) for o in free) < budget else (lo, r)
+    for o in free:
+        if share(o, lo) < 1:
+            m = o.modifiers.new("dec", "DECIMATE")
+            m.ratio, m.use_collapse_triangulate = share(o, lo), True
+            apply_modifiers(o)
+    print(f"  reduced to {lo:.2f}: {sum(size.values())} -> {sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)} triangles, {fixed} of them cloth and small parts")
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--char", required=True, choices=sorted(RECIPES))
     ap.add_argument("--out", required=True)
     ap.add_argument("--tex", type=int, default=2048)
+    ap.add_argument("--detail", type=float, default=1.0, help="level of detail: build with fewer steps (0.4 = LOD1). Thin cloth keeps "
+                    "both its walls alike this way; reduced afterwards they came through each other")
+    ap.add_argument("--tris", type=int, default=0, help="and reduce the solid parts until the whole has this many triangles")
     args = ap.parse_args(argv)
+    global DETAIL
+    DETAIL = args.detail
+    sys.modules.setdefault("build_character", sys.modules[__name__]).DETAIL = args.detail
 
     t0 = time.time()
     reset_scene()
     J, R, M, parts, H, actions = RECIPES[args.char]()
     actions = with_base_clips(actions)
     print(f"[{args.char}] built {len(parts)} parts in {time.time() - t0:.1f}s")
+    if args.tris:
+        reduce_parts([o for o, _ in parts], args.tris)
 
     # 1) rig: armature + auto weights for the body, rigid weights for props
     arm = build_armature(J, R)
@@ -1312,10 +1476,13 @@ def main():
     for obj, bone in parts[1:]:
         if isinstance(bone, str) and bone.startswith("spring:"):
             spring_weights(obj, bone[len("spring:"):].split(","))
-        else:
+        elif bone != "skinned":                          # ("skinned": the part brings its own weights)
             rigid_group(obj, bone)
 
     # 2) join into a single mesh
+    if any("texel" in obj for obj, _ in parts):
+        for obj, _ in parts:
+            obj.data.attributes.new("texel", "FLOAT", "FACE").data.foreach_set("value", np.full(len(obj.data.polygons), obj.get("texel", 1.0)))
     bpy.ops.object.select_all(action="DESELECT")
     for obj, _ in parts:
         obj.select_set(True)
@@ -1335,12 +1502,15 @@ def main():
     bpy.ops.mesh.quads_convert_to_tris()  # game mesh = triangles; also required for exported tangents
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    share_texels(mesh_obj, args.tex)
 
     # 4) bake -> one texture set
     out_glb = os.path.abspath(args.out)
-    tex_dir = os.path.join(os.path.dirname(out_glb), "textures")
+    lod = bool(args.tris) or args.detail < 1
+    tex_dir = tempfile.mkdtemp() if lod else os.path.join(os.path.dirname(out_glb), "textures")
     t = time.time()
     paths = bake_textures(mesh_obj, args.tex, tex_dir, args.char)
+    tidy_uv(mesh_obj, args.tex)                          # (after the bake: moved before it they would be painted over each other)
     print(f"[{args.char}] bake done in {time.time() - t:.1f}s")
     emit_strength = max(CHANNELS[m.name]["emit_strength"] for m in mesh_obj.data.materials)
     mat = final_material(args.char, paths, max(1.0, emit_strength))
@@ -1387,15 +1557,16 @@ def main():
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
     mesh_obj.select_set(True)
+    has_normal_map = any(n.type == "NORMAL_MAP" for n in mat.node_tree.nodes)                 # (tangents are dead weight without one)
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=True,
                               export_animations=True, export_animation_mode="ACTIONS",
-                              export_skins=True, export_yup=True, export_image_format="JPEG", export_jpeg_quality=90, export_tangents=True,
+                              export_skins=True, export_yup=True, export_image_format="JPEG", export_jpeg_quality=90, export_tangents=has_normal_map,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
     print(f"[{args.char}] tangents repaired: {fix_glb_tangents(out_glb)}")
     stats["hits"] = clip_extras(actions)
     stats["glb_bytes"] = os.path.getsize(out_glb)
-    with open(out_glb.replace(".glb", ".stats.json"), "w") as f:
+    with open(os.devnull if lod else out_glb.replace(".glb", ".stats.json"), "w") as f:
         json.dump(stats, f, indent=2)
     bpy.ops.wm.save_as_mainfile(filepath=out_glb.replace(".glb", ".blend"))
     print("STATS", json.dumps(stats))

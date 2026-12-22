@@ -41,6 +41,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
+| 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | 四種新風格（程序化） | `build_chibi.py`／`build_mecha.py`／`build_voxel.py`／`build_ink.py` | `--char pudding|cocoa`、`ironhawk|nightowl`、`cuberanger|witch`、`mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
