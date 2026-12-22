@@ -1,0 +1,59 @@
+{
+ "points": 96,
+ "mean_before": 7.37,
+ "mean_after": 0.08,
+ "per_feature_mean_and_max": {
+  "before": {
+   "red panel 1, inner edge": [
+    -3.3,
+    5.9
+   ],
+   "red panel 1, outer edge": [
+    -5.0,
+    8.5
+   ],
+   "red panel 2, inner edge": [
+    -7.0,
+    9.7
+   ],
+   "red panel 2, outer edge": [
+    -9.8,
+    14.3
+   ],
+   "band on the cup": [
+    -11.4,
+    24.5
+   ],
+   "strap, inner edge": [
+    -7.3,
+    20.2
+   ]
+  },
+  "after": {
+   "red panel 1, inner edge": [
+    0.1,
+    1.2
+   ],
+   "red panel 1, outer edge": [
+    0.0,
+    0.1
+   ],
+   "red panel 2, inner edge": [
+    0.0,
+    0.2
+   ],
+   "red panel 2, outer edge": [
+    0.1,
+    0.6
+   ],
+   "band on the cup": [
+    0.1,
+    0.3
+   ],
+   "strap, inner edge": [
+    0.2,
+    0.9
+   ]
+  }
+ }
+}

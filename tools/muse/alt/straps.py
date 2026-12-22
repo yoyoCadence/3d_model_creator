@@ -2,7 +2,7 @@
 
 Usage: python straps.py turnaround.png in.glb out.glb [--spec straps.json] [--arch 0.001] [--pleat 0.0015]
        [--pleat-length 0.0065] [--band 0.3] [--thickness 0.0008] [--clearance 0.003] [--max-tuck 0.009]
-       [--tuck-radius 0.012] [--passes 1] [--report r.json]
+       [--tuck-radius 0.012] [--passes 1] [--sink 0] [--report r.json]
        python straps.py turnaround.png in.glb --mask mask.png [--mask-add other.png]
 
 The turnaround draws a narrow band over each shoulder with a pleated ruffle along its outer edge. In the A1 mesh the
@@ -48,6 +48,7 @@ ap.add_argument('--pleat-length', type=float, default=0.0065)
 ap.add_argument('--band', type=float, default=0.3)
 ap.add_argument('--tuck-radius', type=float, default=0.012)
 ap.add_argument('--passes', type=int, default=1, help='measure and tuck again (A33 uses 3)')
+ap.add_argument('--sink', type=int, default=0, help='rows the front end goes on behind the lace (A35 uses 6)')
 ap.add_argument('--axis', type=float, nargs=2, default=[-0.02, 0.765], metavar=('Z', 'Y'), help='axis of the rays')
 ap.add_argument('--columns', type=int, default=13)
 ap.add_argument('--step', type=float, default=0.0008, help='distance of the cross-sections')
@@ -200,6 +201,9 @@ for side in 'RL':
         sd = np.array(spec['side_' + k], float)
         e = np.stack([np.stack([to_x(k, ex), (views[k]['bot'] - r - 0.5) * pxs, -to_x('side', np.interp(r, sd[:, 0], sd[:, c]))], 1)
                       for ex, c in ((ei, 1), (eo, 2))], 1)
+        if k == 'front' and args.sink:  # straight on at the slope of the last rows; the width stays
+            go = (e[-1] - e[-5]) / 4 * [0, 1, 1]
+            e = np.concatenate([e, e[-1] + go * np.arange(1, args.sink + 1)[:, None, None]])
         E.append(e[::-1] if k == 'front' else e)
         rows_.append((r, ei, eo))
     a, b = E[0][-1], E[1][0]

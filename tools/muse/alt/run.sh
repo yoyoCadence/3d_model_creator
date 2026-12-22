@@ -973,3 +973,21 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A34-Lace.jpg" grid "胸前蕾絲�
   "l0=正面,l45=左前 45°,l90=左側,lm45=右前 45°,lm90=右側,l180=背面" A33="$WORK/lace_A33-Choker" A34="$WORK/lace_A34-Lace"
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A34-Bodice.jpg" grid "上身（頭髮隱藏）" "SpringBones 跑 5 秒後" \
   "b0=正面,b45=左前 45°,b90=左側,b135=左後 45°,b180=背面,bm45=右前 45°" A33="$WORK/bodice_A33-Choker" A34="$WORK/bodice_A34-Lace"
+# 33. A35: the depth of the bust. The silhouette fit sees only outlines, so the generated bust stayed a box: stripes that
+#     the front and the side view both show disagree by 7 px on average (up to 24). twoview.py moves the front of the torso
+#     back to where both views put them and smooths the fused lace ridge away; then the chain of step 32 again. bake.py
+#     --fill-blend: hardly any vertex colour on slopes. lace.py --turn: the front tables now hold up to column 904.
+$PY $HERE/twoview.py "$REF" "$WORK/a29_fit.glb" "$WORK/a35_fit.glb" --report "$WORK/a35_depth.json" \
+  --sections "$WORK/Kurumi-A35-Sections.png"
+bodychain "$WORK/a35" "$WORK/a34_mask.png" "$WORK/a35_fit.glb" --nearest-fill 0.715 0.80 0.066 --fill-blend 0.002
+$PY $HERE/lace.py "$REF" "$WORK/a35_nb.glb" "$WORK/a35_lace.glb" --hem 0.001 --turn 904 914 --overlap 0.002
+$PY $HERE/straps.py "$REF" "$WORK/a35_lace.glb" "$WORK/Kurumi-A35-Bust.glb" --passes 3 --sink 6
+a32 A35-Bust
+views34 A35-Bust
+eval34 "$WORK/eval_a35.json" A33="$WORK/mirror_A33-Choker" A34="$WORK/mirror_A34-Lace" A35="$WORK/mirror_A35-Bust"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A35-Bust.glb" "$WORK/turn_A35-Bust" "$SB" $HERE/spring_turn.json
+$PY $HERE/skincheck.py A35="$WORK/turn_A35-Bust" --max 50
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A35-Lace.jpg" grid "胸前（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "l0=正面,l45=左前 45°,l90=左側,lm45=右前 45°,lm90=右側,l180=背面" A34="$WORK/lace_A34-Lace" A35="$WORK/lace_A35-Bust"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A35-Bodice.jpg" grid "上身（頭髮隱藏）" "SpringBones 跑 5 秒後" \
+  "b0=正面,b45=左前 45°,b90=左側,b135=左後 45°,b180=背面,bm45=右前 45°" A34="$WORK/bodice_A34-Lace" A35="$WORK/bodice_A35-Bust"
