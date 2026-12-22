@@ -74,8 +74,10 @@
 | `gamebuild.py` | A56：做出遊戲要的 GLB。加入現役遊戲版的動作與槍、貼圖併成一張、反算色調曲線（`--tone 曝光,亮度`）、布料只畫正面、把重合的外層與裡層推開（`--apart`） |
 | `gamepack.sh` | A56：用遊戲的打包程式減面並打包，放進遊戲的一份複本（`tree/`）。需要 `PACK_DIR`；不寫入 repo |
 | `gameshot.mjs`／`game_moves.json`／`game_ref.json` | A56：在遊戲裡操作角色並拍近照，可選玩家版或對手版與場景。需要 `THREE_DIR` |
-| `sidecheck.mjs` | A56：只畫正面時，每個網格會露出多少破洞（要用打包前的模型） |
+| `sidecheck.mjs` | A56：只畫正面時，每個網格會露出多少破洞（要用 `gamebuild.py` 的輸出，減面後網格已併成一個；`tree` 要是真的複本，不能用連結） |
 | `skirtfolds.py`／`skirtfolds.json`／`spring_skirtfolds.json` | A51：裙子各層。`folds` 是下擺轉折點（角度、列），瓣與谷輪流；`regular` 是規則的荷葉邊。`out`、`in` 是凹凸的 px，`turn`、`lean`、`gather` 同 `headband.json`；`over` 是壓在外面的蝴蝶結。`dark`、`hidden` 調整明暗的對應。`--atlas` 輸出貼圖 |
+| `skirthem.json` | A57：`skirtfolds.py --spec skirthem.json`，換掉 A51 的各層。`trace` 是逐點描的下擺（視圖、欄、列，可加往外的 px；欄可以往回走）；`swing`、`level` 決定沒寫深度的點往外多少；`only` 讓一層只出現在兩側；`lace.petals` 是花瓣狀的蕾絲 |
+| `skinwash.py` | A57：去掉大腿皮膚貼圖上的直條，保留上下與繞腿的明暗 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
