@@ -108,6 +108,62 @@ export class Fx {
     return item;
   }
 
+  // a marked area of any shape draped over the ground: at(u, v) -> [x, z] for u, v in 0..1, h(x, z) its height;
+  // nu x nv cells, `edge` [du, dv] the outline's width. It fills along u over `grow` seconds: a countdown that
+  // also shows which way the danger will come. Returns the item (set .life = 0 to remove it)
+  area(origin, grow, at, h, nu, nv, edge, color = '#ff3b24', fill = 1) {
+    const patch = (u0, u1, v0, v1, n, m, opacity) => {
+      const pos = [], idx = [];
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+        const [x, z] = at(u0 + ((u1 - u0) * i) / n, v0 + ((v1 - v0) * j) / m);
+        pos.push(x - origin.x, h(x, z) - origin.y, z - origin.z);
+        if (i && j) { const a = i * (m + 1) + j, b = a - m - 1; idx.push(b - 1, a - 1, b, b, a - 1, a); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      return new THREE.Mesh(geo, flat(color, opacity));
+    };
+    const [du, dv] = edge, obj = new THREE.Group();
+    obj.add(patch(0, 1, 0, 1, nu, nv, 0.12 * fill), patch(0, 1, 0, 1, nu, nv, 0.24 * fill),
+      patch(0, 1, 0, dv, nu, 1, 0.85), patch(0, 1, 1 - dv, 1, nu, 1, 0.85), patch(0, du, 0, 1, 1, nv, 0.85), patch(1 - du, 1, 0, 1, 1, nv, 0.85));
+    obj.position.copy(origin);
+    this.scene.add(obj);
+    const item = { kind: 'area', obj, t: 0, life: Infinity, grow, nu, row: nv * 6 };
+    obj.children[1].geometry.setDrawRange(0, 0);
+    this.items.push(item);
+    return item;
+  }
+
+  // a wall of light standing on the line through `c` at `yaw`, L metres to each side, fading over `life` seconds
+  curtain(c, yaw, L, up, life, color, h) {
+    // colour: white-hot at the foot, `color` above, fading out at a ragged top
+    const n = 28, pos = [], col = [], idx = [], C = new THREE.Color(color);
+    for (let i = 0; i <= n; i++) {
+      const l = L * ((2 * i) / n - 1), x = c.x + Math.sin(yaw) * l, z = c.z + Math.cos(yaw) * l, y = h(x, z) - c.y;
+      const top = up * (0.75 + 0.25 * Math.sin(i * 2.4) * Math.sin(i * 5.1));
+      for (const [dy, k, white] of [[0, 0.95, 0.75], [top * 0.35, 0.6, 0.15], [top, 0, 0]]) {
+        pos.push(x - c.x, y + dy, z - c.z);
+        col.push(C.r + (1 - C.r) * white, C.g + (1 - C.g) * white, C.b + (1 - C.b) * white, k);
+      }
+      if (i) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a - 3; idx.push(b, a, b + 1, b + 1, a, a + 1); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    geo.setIndex(idx);
+    const mat = flat('#ffffff', 1);  // (not additive: over sunlit stone that only burns out to white)
+    mat.vertexColors = true;
+    const obj = new THREE.Mesh(geo, mat);
+    obj.position.copy(c);
+    this.scene.add(obj);
+    this.items.push({ kind: 'curtain', obj, t: 0, life });
+    for (let i = -3; i <= 3; i++) {
+      const x = c.x + (Math.sin(yaw) * L * i) / 3.3, z = c.z + (Math.cos(yaw) * L * i) / 3.3;
+      this.sparks(new THREE.Vector3(x, h(x, z) + 0.3, z), color, 8, 1.1);
+    }
+  }
+
   // a flat coloured disc (or ring) on the ground fading out over `life` seconds (the hero's skill areas)
   decal(at, r, life, color, { ring = false, opacity = 0.35 } = {}) {
     const obj = new THREE.Mesh(ring ? new THREE.RingGeometry(r * 0.82, r, 48) : new THREE.CircleGeometry(r, 48), flat(color, opacity));
@@ -195,6 +251,14 @@ export class Fx {
         f.obj.children[0].material.opacity = 0.85 * k;
         f.obj.children[1].material.opacity = 0.12 + 0.12 * Math.min(1, f.t / 0.7);
         if (f.grow) f.obj.children[1].scale.setScalar(Math.max(0.01, Math.min(1, f.t / f.grow)));
+      } else if (f.kind === 'area') {
+        const k = 0.8 + 0.2 * Math.sin(f.t * 18);
+        for (let i = 2; i < 6; i++) f.obj.children[i].material.opacity = 0.85 * k;
+        f.obj.children[1].geometry.setDrawRange(0, Math.round(f.nu * Math.min(1, f.t / f.grow)) * f.row);
+      } else if (f.kind === 'curtain') {
+        const u = f.t / f.life;
+        f.obj.material.opacity = (1 - u) ** 1.5;
+        f.obj.scale.y = 0.4 + 0.6 * Math.min(1, u * 7);
       } else if (f.kind === 'decal') {  // fade in quickly, hold, fade out over the last quarter
         f.obj.material.opacity = f.base * Math.min(1, f.t * 6, (f.life - f.t) / (f.life * 0.25));
       } else if (f.kind === 'fall') {

@@ -1,5 +1,5 @@
 // Play a level headless and report trouble (exit 1). One mode per process, so run them side by side:
-//   THREE_DIR=/tmp/web/node_modules/three node tools/render/level_check.mjs <mode> [level] [hero]
+//   THREE_DIR=/tmp/web/node_modules/three node tools/render/level_check.mjs <mode> [level] [hero] [mecha|witch]
 //   story  a simple bot plays all the waves and the boss through (its opponents start at 40 % health; the bot is
 //          healed when low): ends with "won", no page errors, no boss standing in lava
 //   chase  two opponents walk to a hero standing still in five places: each must be there (or, waiting
@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const [mode = 'story', level = 'magma', hero = 'kai'] = process.argv.slice(2);
+const [mode = 'story', level = 'magma', hero = 'kai', boss = ''] = process.argv.slice(2);
 const srv = spawn('node', [path.join(HERE, 'shoot.mjs'), '/dev/null', '--serve'], { env: process.env });
 const url = await new Promise((r) => srv.stdout.on('data', (d) => r(String(d).trim())));
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -25,7 +25,7 @@ await page.addInitScript((l) => localStorage.setItem('ember.level', l), level);
 await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
 
-const out = await page.evaluate(async ([mode, hero]) => {
+const out = await page.evaluate(async ([mode, hero, boss]) => {
   const g = window.__game, D = 1 / 60, still = () => ({ x: 0, y: 0 }), tick = () => new Promise((r) => setTimeout(r, 0));
   g.stop(); await g.setCharacter(hero, () => {}); g.reset();
   const p = g.player, L = g.level, ev = {}, res = { mode, hero, level: g.levelId, bad: [] };
@@ -34,7 +34,7 @@ const out = await page.evaluate(async ([mode, hero]) => {
   const step = (inp) => {
     for (const e of g.enemies) if (e.grounded) was.set(e, `${e.state}${e.a.move ? ` (${e.a.move.name})` : ''} v ${e.vel.x.toFixed(1)},${e.vel.z.toFixed(1)} from ${e.pos.x.toFixed(1)},${e.pos.z.toFixed(1)}`);
     g.step(D, inp);
-    for (const e of g.events.splice(0)) { const k = e.type + (e.team ? `:${e.team}` : ''); ev[k] = (ev[k] || 0) + 1; }
+    for (const e of g.events.splice(0)) { const k = e.type + (e.team ? `:${e.team}` : e.type === 'cast' ? `:${e.name}` : ''); ev[k] = (ev[k] || 0) + 1; }
   };
   const wave = async () => { g.newRun(); while (!g.enemies.length) { step(still()); await tick(); } };
 
@@ -75,8 +75,9 @@ const out = await page.evaluate(async ([mode, hero]) => {
     }
   }
   if (mode === 'story') {
-    g.newRun(); let t = 0, heals = 0, bossWet = 0; const start = performance.now(), own = g.nav && new g.nav.constructor(L);
-    let landed = 0, hits = 0;                  // nothing has landed for a while (a wall between?): go right up to them
+    g.newRun(); if (boss) g.bossKind = boss; let t = 0, heals = 0, bossWet = 0; const start = performance.now(), own = g.nav && new g.nav.constructor(L);
+    let landed = 0, hits = 0, walkT = 0, roundT = 0, side = 1;  // nothing has landed for a while (a wall between?): go right up to them
+    const walkP = p.pos.clone();
     while (t < 600 && g.mode === 'play' && performance.now() - start < 70000) {
       const E = g.enemies.filter((e) => e.alive).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
       let inp = still(); g.cam.yaw = 0;
@@ -86,21 +87,25 @@ const out = await page.evaluate(async ([mode, hero]) => {
         if (d > (p.ranged ? (t - landed > 5 ? 2 : 8) : g.reach(p) + E.a.radius * 0.6)) {
           inp = { x: dx / d, y: -dz / d };
           if (own && !own.dry(p.pos.x, p.pos.z, dx / d, dz / d, d)) { own.update(D, E.pos); const r = own.route(p.pos.x, p.pos.z); if (r) inp = { x: r[0], y: -r[1] }; }
-        } else { inp.attack = Math.random() < 0.3; inp.skill = Math.random() < 0.02; inp.ult = true; }
+        } else { inp.attack = Math.random() < 0.3; inp.skill = Math.random() < 0.02; inp.ult = p.burst >= 100; }
         if (E.state === 'attack' && d < 4 && Math.random() < 0.03) inp.dodge = true;
       }
+      // walking into something for a second (a pillar in the way): round it, to either side
+      if (inp.x || inp.y) { if ((walkT += D) > 1) { if (p.pos.distanceTo(walkP) < 0.6) { roundT = 0.9; side = Math.random() < 0.5 ? 1 : -1; } walkT = 0; walkP.copy(p.pos); } } else walkT = 0;
+      if ((roundT -= D) > 0 && !inp.attack) [inp.x, inp.y] = [-inp.y * side + inp.x * 0.3, inp.x * side + inp.y * 0.3];
       if (p.hp < 35) { p.hp = 100; heals++; }
       for (const e of g.enemies) if (!e.softened && e.alive) { e.softened = true; e.hp *= 0.4; }
       step(inp); t += D;
       for (const e of g.enemies) if (e.boss && e.alive && e.grounded && L.isLava(e.pos.x, e.pos.z, e.pos.y)) bossWet++;
       if (Math.round(t * 60) % 60 === 0) await tick();
     }
+    if (g.mode !== 'won') res.stuck = { at: p.pos.toArray().map((v) => +v.toFixed(1)), state: p.state, foes: g.enemies.map((e) => [e.a.spec.id, e.state, ...e.pos.toArray().map((v) => +v.toFixed(1))]) };
     Object.assign(res, { end: g.mode, seconds: Math.round(t), heals, bossWet, kills: g.stats.kills, events: ev });
     if (g.mode !== 'won' || bossWet > 6) res.bad.push({ end: g.mode, wave: g.wave, bossWet, left: g.enemies.filter((e) => e.alive).map((e) => [e.a.spec.id, Math.round(e.hp), e.state]) });
   }
   if (falls.length) res.falls = falls;
   return res;
-}, [mode, hero]);
+}, [mode, hero, boss]);
 console.log(JSON.stringify({ ...out, errors }));
 await browser.close(); srv.kill();
 process.exit(out.bad.length || errors.length ? 1 : 0);
