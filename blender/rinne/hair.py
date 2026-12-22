@@ -26,6 +26,8 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import ribbon
+
 PAL = dict(high="#ffffff", light="#e5eaf4", mid="#b4bcd3", shadow="#7c85a7", deep="#4d5578")
 RIBBON = "#2f63b8"
 KEY = Vector((-0.36, -0.9, 0.63)).normalized()
@@ -625,7 +627,7 @@ def side_locks(body, rnd):
 BRAID_PATH, BRAID_FREE_FROM = [], None
 
 
-def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0.056):
+def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.69, lane_x=0.056):
     """R15: let the braid hang. The hand-placed path held it out as a stiff rod over the shoulder, its end
     floating in front of the bust. A small position-based rope: the root (behind the ear) and the next
     point are pinned, every other point falls under gravity, keeps its length, resists sharp bends, and
@@ -669,9 +671,9 @@ def drape_rope(body, path, n=56, steps=260, radius=0.0135, length=0.80, lane_x=0
     return pts
 
 
-def braid(body, sheet, ribbon_sheet):
-    """One low braid behind her left ear, over the left shoulder and down the front, tied with a ribbon
-    and ending in a short tuft."""
+def braid(body, sheet):
+    """One low braid behind her left ear, over the left shoulder and down the front, ending in a
+    tuft. Returns where to tie the ribbon: (point, direction of the braid, outward)."""
     # over the shoulder close to the neck (across the collarbone), so it hangs down the front of the chest
     ctrl = [Vector(p) for p in ((0.050, 0.034, 0.874), (0.062, 0.012, 0.838), (0.068, -0.028, 0.804),
                                 (0.062, -0.078, 0.778), (0.056, -0.132, 0.738), (0.054, -0.150, 0.692),
@@ -729,32 +731,37 @@ def braid(body, sheet, ribbon_sheet):
             c, out, tan = centre[j].lerp(centre[j + 1], t), outs[j].lerp(outs[j + 1], t), tans[j].lerp(tans[j + 1], t)
             lat = tan.cross(out).normalized()
             ph = s * 2 * math.pi * turns + strand * 2 * math.pi / 3
-            slim = 1 - 0.28 * s
+            slim = (1 - 0.28 * s) * (1 - 0.45 * smooth((s - 0.93) / 0.07))        # drawn together under the ribbon
             path.append(c + lat * (math.sin(ph) * 0.0082 * slim) + out * (math.sin(2 * ph) * 0.0042 * slim))
-        sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.70,
-                    tip_pow=2.4, root_pinch=0.7, wrap=0.0, outward=frame_out, atlas=FRONT["braid"])
+        sheet.clump(body, path, width=0.0088, thick=0.0066, seg=12, rings=fine, index=300 + strand, tip=0.955,
+                    tip_pow=2.0, root_pinch=0.7, wrap=0.0, outward=frame_out, atlas=FRONT["braid"])
     end = centre[-1]
     tan = (centre[-1] - centre[-4]).normalized()
-    lat = tan.cross(Vector((0, -1, 0))).normalized()
-    for i, off in enumerate((-0.0045, 0.0, 0.0045)):
-        tuft = [end + lat * off * s + tan * 0.04 * s + Vector((off * 0.7 * s, 0, 0)) for s in (0, 0.33, 0.66, 1.0)]
-        sheet.clump(body, tuft, width=0.010, thick=0.0045, seg=10, rings=12, index=310 + i, tip=0.3, root_pinch=1.0)
-    bow(ribbon_sheet, body, end + tan * 0.004, tan)
-
-
-def bow(sheet, body, at, tan):
-    """A ribbon bow: two full loops and two tails, flat bands."""
-    out = body.normal_at(at)
-    out = (out - tan * out.dot(tan)).normalized()
+    out = Vector((0, -1, 0)) - tan * -tan.y
+    out.normalize()
     lat = tan.cross(out).normalized()
-    for side in (-1, 1):
-        loop = [at + lat * side * 0.019 * math.sin(math.pi * s) + out * 0.005 * math.sin(math.pi * s) -
-                tan * 0.007 * math.sin(2 * math.pi * s) * 0.5 for s in [i / 10 for i in range(11)]]
-        sheet.clump(body, loop, width=0.009, thick=0.0013, seg=8, rings=16, index=400, tip=0.99, root_pinch=1.0,
-                    wrap=0.1, outward=lambda c, o=out: o)
-        tail = [at + lat * side * 0.006 * s + tan * 0.034 * s for s in (0, 0.5, 1.0)]
-        sheet.clump(body, tail, width=0.0075, thick=0.0012, seg=8, rings=8, index=401, tip=0.85, root_pinch=1.0,
-                    wrap=0.1, outward=lambda c, o=out: o)
+    # R23: the tuft is a brush of pointed locks round the braid's axis (it was three flat boards)
+    for i in range(11):
+        a = 2 * math.pi * (i + 0.5) / 8 if i < 8 else 2 * math.pi * (i - 8) / 3
+        belly, long = (0.0082, 0.044 + 0.006 * math.sin(2.7 * i + 1)) if i < 8 else (0.0032, 0.053)
+        rad = lat * math.cos(a) + out * math.sin(a)
+        path = [end - tan * 0.004 + tan * long * s + rad * (0.0030 + (belly - 0.0030) * math.sin(math.pi * min(1.0, s / 0.92)) ** 0.8 * (1 - 0.35 * s)
+                                                           + 0.0022 * max(0.0, s - 0.75) / 0.25 * math.sin(3.1 * i)) for s in (q / 10 for q in range(11))]
+        sheet.clump(body, path, width=0.0056, thick=0.0030, seg=10, rings=14, index=310 + i, tip=0.42, tip_pow=1.5, root_pinch=0.6,
+                    wrap=0.25, outward=lambda c, r=rad: r, atlas=FRONT["braid"])
+    return end, tan, out
+
+
+def braid_ribbon(tie):
+    """Ice-blue silk with a silver hem, wound round the braid's end and tied in front."""
+    end, tan, out = tie
+    bm = bmesh.new()
+    lat = tan.cross(out).normalized()
+    ribbon.wrap_band(bm, end - tan * 0.001, tan, -out, 0.0098, 0.0058)
+    ribbon.bow(bm, end - tan * 0.001 + out * 0.0100, lat, -tan, out, size=1.05)
+    ob = ribbon.to_mesh(bm, "Braid ribbon")
+    ribbon.paint(ob, hexrgb(RIBBON), hexrgb("#cfd7e6"), KEY)
+    return ob
 
 
 def on_hair(body, hair_objs, azim, elev, lift=0.0025):
@@ -1169,8 +1176,7 @@ def build(objs, arm, unlit):
     fringe_ob, fringe_data = fringe(body, rnd)
     side_sheets = side_locks(body, rnd)
     br = Sheet("Braid")
-    rib = Sheet("Braid ribbon")
-    braid(body, br, rib)
+    tie = braid(body, br)
     parts = {"Hair mass": (mass, mass_data, False), "Bangs": (fringe_ob, fringe_data, False)}
     for ob, data in side_sheets:
         parts[ob.name] = (ob, data, False)
@@ -1191,11 +1197,10 @@ def build(objs, arm, unlit):
         ob.data.materials.append(mats[kind or inner])
         skin_hair(ob, arm)
         out[name] = ob
-    ribbon = rib.mesh()
-    paint_flat(ribbon, RIBBON)
-    unlit("Ice blue ribbon", ribbon)
-    skin_hair(ribbon, arm)
-    out["Braid ribbon"] = ribbon
+    bow = braid_ribbon(tie)
+    unlit("Ice blue ribbon", bow)
+    skin_hair(bow, arm)
+    out["Braid ribbon"] = bow
     orn = crescent(body, [o for o in objs_only if o is not mass])
     paint_ornament(orn)
     unlit("Ice crescent", orn)

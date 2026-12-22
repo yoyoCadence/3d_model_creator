@@ -38,7 +38,7 @@ P = arm.pose.bones
 
 # ---- opponents: lighter hair and outfit ---------------------------------------------------------------
 if LOD1:
-    keep = ("Head", "Eyes", "Eyelids", "Ears", "Hand", "Leg", "Buttons", "Cape clasp", "Corset", "Crescent",
+    keep = ("Head", "Eyes", "Eyelids", "Ears", "Hand", "Leg", "Buttons", "Cape clasp", "Corset", "Crescent", "Braid ribbon",
             "Neck", "Collar")       # (a thinned neck lets the layers under it through)
     for ob in list(bpy.context.scene.objects):
         if ob.type != "MESH" or ob.name.startswith(keep) or ob.data.shape_keys or len(ob.data.polygons) < 800:
