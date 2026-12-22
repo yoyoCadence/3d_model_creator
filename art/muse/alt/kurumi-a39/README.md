@@ -54,4 +54,4 @@
 
 ## 重建方式
 
-`tools/muse/alt/run.sh` 第 37 步，輸入是第 36 步的 `Kurumi-A38-Cuffs.glb`，並設定 `REFVIEWS_FEET`。尺寸都在 `tools/muse/alt/skirt.json`，改完重跑 `skirt.py` 約 10 秒，`--atlas` 可輸出貼圖檢查。
+`tools/muse/alt/run.sh` 第 37 步，輸入是第 36 步的 `Kurumi-A38-Cuffs.glb`，並設定 `REFVIEWS_FEET`。尺寸都在 `tools/muse/alt/skirt.json`，改完重跑 `skirt.py` 約 15 秒，`--atlas` 可輸出貼圖檢查。

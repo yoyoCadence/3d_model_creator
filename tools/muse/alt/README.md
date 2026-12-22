@@ -50,8 +50,10 @@
 | `dangle.py`／`dangle.json`／`danglecheck.py`／`spring_dangle.json`／`spring_ribbons.json` | A37：為垂下的零件（臉旁髮束、各處緞帶尾）加彈簧骨鏈與碰撞體，靜止形狀不變。新的垂帶只要在 `dangle.json` 加一行。`danglecheck.py` 量動作中的擺幅與穿模深度，`--ref` 給不會動的版本當基準 |
 | `cuff.py`／`cuff.json`／`spring_cuff.json` | A38：前臂與袖口。`--tube` 接在 `sleeve.py --tube` 之後，把手肘以下換成平滑管子；`--mask` 輸出綁帶與袖口的像素；不加模式則在 `sleeve.py` 之後加上腕帶、兩層荷葉邊、立體綁帶與手腕，荷葉邊會自動避開手。`spring_cuff.json` 是前臂的十個近景 |
 | `skirt.py`／`skirt.json`／`spring_skirt.json` | A39：腰與裙子。直接改成品 GLB（不必重烤）：刪掉生成的裙子，加上八層環狀面、前後蝴蝶結與大腿。`skirt.json` 開頭的 `comment` 說明每個欄位；`--atlas` 輸出貼圖、`--report` 輸出下緣追蹤與貼圖覆蓋率。`spring_skirt.json` 是八個方向加八個走路時刻的截圖 |
+| `legs.py`／`legs.json`／`spring_legs.json` | A40：裙襬到靴口的腿。直接改成品 GLB：四層環狀面、吊襪帶、襪口蝴蝶結，權重依骨架直接寫。`legs.json` 開頭的 `comment` 說明欄位。`spring_legs.json` 是八個方向的近景加八個走路時刻 |
+| `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
-| `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |
+| `glbedit.py` | 讀寫 GLB、加入有權重與頂點色（或貼圖，`add_texture`＋`uv`）的網格，`instead=` 取代既有網格，`pack()` 清掉沒用到的資料；新工具請用它，不要再複製舊腳本裡的同一段 |
 | `springs.js`／`springcheck.cjs` | 在無頭 Chromium 用遊戲自己的 `SpringBones` 跑動作腳本（`spring_*.json`：走路、轉身、奔跑、煞停；`spring_close.json` 近景、`spring_motion.json` 動作近景、`spring_views.json` 裙子與頭部的 0／45／90／135／180° 近景、`spring_hands.json` 兩隻手的近景、`spring_tie.json` 兩條馬尾根部的近景、`spring_mirror.json` 三視圖加右側 yaw −90°／−45°／−135°、`spring_anim.json` Wave／Walk／Idle），輸出截圖、骨位置與頂點；截圖可用 `x`、`z` 把鏡頭對準偏離中軸的地方（角色座標）；第 5 個參數可多傾印幾個網格（如 `A15 tail clumps`）。`springs.js` 和遊戲一樣做色彩管理（A16 起）：混合模型的 COLOR_0 是線性值，`plain.js` 那種原樣輸出會畫得太暗。`spring_head.json`（A23）是頭部左右 45°／90°／135° 近景，A24 也用它比臉；`spring_face.json`（A25）是臉部近景：正面、左前 60°、左側、右前 60°；`spring_bust.json`、`spring_chest.json`（A29 上胸近景）（A28）是頭到胸口：正面、左前 45°、左側、右前 45° |
 | `springstats.py` | 從 `springcheck.cjs` 的輸出算馬尾尾端位移、網格拉伸、馬尾與身體的最近距離；`--mesh` 可用逗號列出多個頭髮網格，`--min-edge` 略過靜止時過短的邊 |
 | `springboard.py` | A14／A15 比較圖：`settle`（靜止時，各狀態的三視圖）、`motion`（動作影格）、`grid`（每列一個模型、每欄一張截圖）、`zoom`（A18：對位後的評分畫面局部放大，綠線是參考圖的深色遮罩輪廓；畫面 `mprofile` 會先左右翻轉，A22）；`--title=`、`--sub=` 換標題 |
