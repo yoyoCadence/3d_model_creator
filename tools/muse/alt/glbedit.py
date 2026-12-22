@@ -37,7 +37,7 @@ class Glb:
         self.buf.extend(bytes(-len(self.buf) % 4))
         self.d['bufferViews'].append(dict(buffer=0, byteOffset=len(self.buf), byteLength=arr.nbytes, target=target))
         self.buf.extend(arr.tobytes())
-        ct = {np.dtype('<f4'): 5126, np.dtype('<u4'): 5125, np.dtype('u1'): 5121}[arr.dtype]
+        ct = {np.dtype('<f4'): 5126, np.dtype('<u4'): 5125, np.dtype('<u2'): 5123, np.dtype('u1'): 5121}[arr.dtype]
         acc = dict(bufferView=len(self.d['bufferViews']) - 1, componentType=ct, count=len(arr),
                    type='SCALAR' if arr.ndim == 1 else f'VEC{arr.shape[1]}')
         if bounds:
@@ -101,6 +101,34 @@ class Glb:
         for k, v in old.items():
             p['attributes'][k] = self.add(np.concatenate([v, add[k].astype(v.dtype)])[keep], 34962, k == 'POSITION')
         p['indices'] = self.add(F.astype('<u4').ravel(), 34963)
+
+    def put(self, name, attrs, F):
+        """other vertices {attribute: rows} and faces for a mesh; vertices that no face uses go. Then pack(). A mesh with
+        morph targets keeps its vertices in their order (rows may go, none may come)"""
+        p = self.mesh(name)['primitives'][0]
+        use, F = np.unique(F, return_inverse=True)
+        for k, v in attrs.items():
+            if k == 'NORMAL':
+                size = np.linalg.norm(v, axis=1, keepdims=True)
+                v = np.where(size > 0, v / np.maximum(size, 1e-30), [0, 1, 0]).astype('<f4')
+            assert v.dtype.itemsize * v.shape[1] % 4 == 0, 'rows of %s are not a multiple of 4 bytes' % k
+            old = self.d['accessors'][p['attributes'][k]]
+            p['attributes'][k] = self.add(np.ascontiguousarray(v[use]), 34962, k == 'POSITION')
+            if old.get('normalized'):
+                self.d['accessors'][-1]['normalized'] = True
+        for t in p.get('targets', []):
+            for k, i in list(t.items()):
+                v = np.array(self.view(i))
+                assert len(v) == len(attrs['POSITION'])
+                t[k] = self.add(np.ascontiguousarray(v[use]), 34962, k == 'POSITION')
+        p['indices'] = self.add(F.astype('<u4').ravel(), 34963)
+
+    def image(self, name):
+        """bytes of the base colour picture of a mesh"""
+        d = self.d
+        t = d['materials'][self.mesh(name)['primitives'][0]['material']]['pbrMetallicRoughness']['baseColorTexture']['index']
+        bv = d['bufferViews'][d['images'][d['textures'][t]['source']]['bufferView']]
+        return bytes(self.buf[bv.get('byteOffset', 0):][:bv['byteLength']])
 
     def add_texture(self, name, jpeg):
         """repeats around (u), clamps at the ends (v)"""
