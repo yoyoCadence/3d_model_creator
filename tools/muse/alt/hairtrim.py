@@ -1,25 +1,28 @@
 """A30: cut out of the A1 hair what is a separate mesh by now: hair in front of the bonnet, fused ribbon tails, scraps.
 
-Usage: python hairtrim.py turnaround.png in.glb out.glb --ribbons mask.png [--margin 1] [--keep-red -1] [--sigma 3]
+Usage: python hairtrim.py turnaround.png in.glb out.glb --ribbons mask.png [--margin 1] [--push-to 98 --squash 0.1] [--sigma 3]
        [--ribbon-tol 2] [--ribbon-from 98] [--bow bow.json] [--neck 0.065,0.843] [--parts front,ribbons,neck] [--min-faces 70]
        [--report r.json]
   in.glb     a hybrid GLB before locks.py adds the face locks; only the mesh 'A1 hair' changes
-  --ribbons  the pixels of the ribbon tails (locks.py --only "ribbon tail a,ribbon tail b" --mask)
+  --ribbons  the pixels of the ribbon tails (redmask.py, rows 98-165)
 
 The A1 hair is one generated shell. Beside the face it fuses the side hair, the bonnet frill and the bow's ribbon tails
 into one lump, which close-ups show as torn red and black patches; the v30 bangs and the A28 locks and ribbons already
 draw all of these except the bonnet and the bow. The cuts:
 - front: in the side view the bonnet frill, the bow and its tails are one connected red region. Per row, everything of
-  the A1 hair further forward than the front edge of that region (minus --margin px, smoothed by --sigma rows) goes;
-  below the tails the last edge holds, and above the row where the frill reaches furthest forward nothing is cut (that
-  is the bonnet itself). With --keep-red PX >= 0 what the front view draws red within PX stays (leaves loose
-  scraps; off). Both sides of the head use the drawn left side (as A22);
-- ribbons: hair that projects, in the front view, outside the figure without the ribbon tails by more than
+  the A1 hair further forward than the front edge of that region (minus --margin px, smoothed by --sigma rows) goes:
+  above row --push-to it is pushed back to that edge (its depth in front is scaled by --squash), so the front view,
+  which does not see depth, keeps its frill and hair and shows no gaps; below it is cut away;
+  hair that the front view shows outside the bonnet and bow (with --bow: the twin-tail roots) is split off along that
+  outline and pushed behind the bow instead; below the tails the last edge holds, and above the row where the frill reaches furthest forward nothing is cut (that
+  is the bonnet itself).  Both sides of the head use the drawn left side (as A22);
+- ribbons: hair that projects, in the front or back view, outside the figure without the ribbon tails by more than
   --ribbon-tol px at the rows of the tails (carve.py kept it: the tails were part of the figure); from row
   --ribbon-from, the lower edge of the bow, which stays, and only as far back as the tails reach in the side view
   (the twin-tail roots are right behind them);
-- bow (only with --bow bow.json, the outlines bow.py lofts): hair that projects into the loops in the side view (grown
-  by --bow-grow px) and lies further out than --bow-x: the generated bow, which bow.py replaces;
+- bow (only with --bow bow.json, the outlines bow.py lofts; done first): the generated bow, which bow.py replaces: hair
+  further out than --bow-x that projects into the 'cut' outline in the side view, or into the loops (grown by
+  --bow-grow px) in the front view;
 - neck: |x| < X below height Y (torn pieces of the lace collar; neck.py draws the collar).
 The cuts split the triangles along the boundary (linear in the signed distance; UVs, normals and weights are
 interpolated, joints taken from the nearer end), so the edge is smooth. Pieces under --min-faces faces left over are
@@ -44,7 +47,8 @@ ap.add_argument('glb')
 ap.add_argument('out')
 ap.add_argument('--ribbons', required=True)
 ap.add_argument('--margin', type=float, default=1)
-ap.add_argument('--keep-red', type=float, default=-1)
+ap.add_argument('--push-to', type=int, default=98, help='0: cut only')
+ap.add_argument('--squash', type=float, default=0.1)
 ap.add_argument('--sigma', type=float, default=3)
 ap.add_argument('--ribbon-tol', type=float, default=2)
 ap.add_argument('--ribbon-from', type=int, default=98)
@@ -138,64 +142,92 @@ def clip(V, F, C, f):
     return V, np.vstack(keep), C
 
 
-rep = dict(faces_in=len(F))
-if 'front' in parts:
-    lab = rgb2lab(np.clip(ref, 0, 1))
-    red = (lab[..., 1] >= 18) & (lab[..., 0] < 62)
-    x0, x1 = refviews.SEG['side']
+def px_of(k, V):
+    return refviews.to_px(views, k, V, refviews.feet_x(views, k, fit))[:2]
+
+
+def main_red(k, rows):
+    """largest connected red region of view k above row `rows`: bonnet and bow (not the red eye)"""
+    x0, x1 = refviews.SEG[k]
     seg = np.zeros_like(red)
-    seg[:200, x0:x1] = red[:200, x0:x1]  # head rows: the sleeves and skirt are red too
-    comp, _ = ndi.label(seg, np.ones((3, 3)))
+    seg[:rows, x0:x1] = red[:rows, x0:x1]
+    comp, _ = ndi.label(ndi.binary_opening(seg) if k == 'front' else seg, np.ones((3, 3)))
     size = np.bincount(comp.ravel())
     size[0] = 0
-    big = comp == size.argmax()  # bonnet, bow and tails
-    rows = np.where(big.any(1))[0]
-    edge = ndi.gaussian_filter1d(big[rows].argmax(1).astype(float), args.sigma, mode='nearest')
-    px, py, _ = refviews.to_px(views, 'side', V, refviews.feet_x(views, 'side', fit))
-    brim = rows[int(edge.argmin())]
-    f = np.maximum(px - (np.interp(py, rows, edge) - args.margin), brim - py)
-    if args.keep_red >= 0:
-        fr = np.zeros_like(red)
-        x0, x1 = refviews.SEG['front']
-        fr[:args.ribbon_from, x0:x1] = red[:args.ribbon_from, x0:x1]
-        fr = ndi.binary_opening(fr)
-        lb, _ = ndi.label(fr, np.ones((3, 3)))
-        size = np.bincount(lb.ravel())
-        size[0] = 0
-        fr = lb == size.argmax()  # not the red eye
-        sd = ndi.distance_transform_edt(~fr) - ndi.distance_transform_edt(fr)
-        qx, qy, _ = refviews.to_px(views, 'front', V, refviews.feet_x(views, 'front', fit))
-        f = np.maximum(f, args.keep_red - refviews.bilinear(sd[..., None], qx, qy)[:, 0])
-    V, F, C = clip(V, F, C, f)
+    return comp == size.argmax()
+
+
+def push_back(V, f):
+    """move the vertices with f < 0 (px in front of their target in the side view) back to the target"""
+    V = V.copy()
+    V[:, 2] += np.minimum(f, 0) * (1 - args.squash) / s  # image right in the side view = -z
+    return V
+
+
+rep = dict(faces_in=len(F))
+s = views['side']['bot'] - views['side']['top']
+lab = rgb2lab(np.clip(ref, 0, 1))
+red = (lab[..., 1] >= 18) & (lab[..., 0] < 62)
+bow = json.load(open(args.bow)) if args.bow else None
+big = main_red('side', 200)  # head rows: the sleeves and skirt are red too
+rows = np.where(big.any(1))[0]
+edge = ndi.gaussian_filter1d(big[rows].argmax(1).astype(float), args.sigma, mode='nearest') - args.margin
+brim = rows[int(edge.argmin())]
+OUT = None
+if 'front' in parts and bow:  # the twin-tail roots: a part of their own, behind the bow
+    fr = main_red('front', args.ribbon_from)
+    y = np.where(fr.any(1))[0]
+    lo, hi = fr[y].argmax(1), fr.shape[1] - 1 - fr[y][:, ::-1].argmax(1)
+    (px, py), (qx, _) = px_of('side', V), px_of('front', V)
+    f = np.maximum(np.interp(py, y, lo) - qx, qx - np.interp(py, y, hi)) - args.margin
+    f = np.minimum(f, np.maximum(py - bow['knot']['side'][1], np.interp(py, rows, edge) - px))
+    f = np.minimum(f, np.minimum(args.push_to - py, py - brim))
+    OUT = clip(V, F, C, f)
+    V, F, C = clip(V, F, C, -f)
+    OUT = (push_back(OUT[0], px_of('side', OUT[0])[0] - max(p[0] for p in bow['cut'])),) + OUT[1:]
+    rep['tail roots'] = dict(faces=len(OUT[1]))
+if bow:
+    def outside(k, polygons):
+        """px outside (positive) the polygons drawn in view k, for the current vertices"""
+        im = Image.new('L', (ref.shape[1], ref.shape[0]))
+        for p in polygons:
+            ImageDraw.Draw(im).polygon([tuple(q) for q in p], fill=255)
+        m = np.asarray(im) > 0
+        return refviews.bilinear((ndi.distance_transform_edt(~m) - ndi.distance_transform_edt(m))[..., None],
+                                 *px_of(k, V))[:, 0]
+
+    V, F, C = clip(V, F, C, np.maximum(outside('side', [bow['cut']]), (args.bow_x - np.abs(V[:, 0])) * s))
+    # what the front view paints with the bow, down to the rear edge of its loops
+    f = outside('front', [lobe[q] for lobe in bow['lobes'].values() for q in 'LR']) - args.bow_grow
+    f = np.maximum(f, px_of('side', V)[0] - max(p[0] for p in bow['cut']))
+    V, F, C = clip(V, F, C, np.maximum(f, (args.bow_x - np.abs(V[:, 0])) * s))
+    rep['bow'] = dict(faces=len(F))
+if 'front' in parts:
+    px, py = px_of('side', V)
+    f = np.maximum(px - np.interp(py, rows, edge), brim - py)
+    V = push_back(V, np.where(py < args.push_to, f, 0))
+    V, F, C = clip(V, F, C, np.where(py < args.push_to, np.maximum(f, 0.01), f))
     rep['front'] = dict(rows=[int(brim), int(rows[-1])], edge_px={int(r): round(float(e), 1)
-                                                                    for r, e in zip(rows[::10], edge[::10])}, faces=len(F))
+                                                                  for r, e in zip(rows[::10], edge[::10])}, faces=len(F))
+if OUT:
+    F = np.vstack([F, OUT[1] + len(V)])
+    V, C = np.vstack([V, OUT[0]]), np.vstack([C, OUT[2]])
 if 'ribbons' in parts:
     dist = np.abs(ref - np.median(ref[:, :20], 1)[:, None, :]).sum(2) * 255
     rib = np.asarray(Image.open(args.ribbons).convert('L')) > 127
-    x0, x1 = refviews.SEG['front']
+    x0, x1 = refviews.SEG['side']
     rr = np.where(rib[:, x0:x1].any(1))[0]
     rr = rr[rr >= args.ribbon_from]
-    fig = ndi.binary_opening(dist > 36, iterations=1) & ~rib
-    sd = ndi.distance_transform_edt(~fig) - ndi.distance_transform_edt(fig)  # px outside the figure without the tails
-    px, py, _ = refviews.to_px(views, 'front', V, refviews.feet_x(views, 'front', fit))
-    f = args.ribbon_tol - refviews.bilinear(sd[..., None], px, py)[:, 0]
-    sx, _, _ = refviews.to_px(views, 'side', V, refviews.feet_x(views, 'side', fit))
-    x0, x1 = refviews.SEG['side']
     back = x0 + np.where(rib[rr[0]:rr[-1], x0:x1].any(0))[0].max()
-    f = np.maximum(f, np.maximum(np.maximum(rr[0] - py, py - rr[-1]), sx - back))
-    V, F, C = clip(V, F, C, f)
-    rep['ribbons'] = dict(rows=[int(rr[0]), int(rr[-1])], back_px=int(back), faces=len(F))
-if args.bow:
-    im = Image.new('L', (ref.shape[1], ref.shape[0]))
-    for lobe in json.load(open(args.bow))['lobes'].values():
-        ImageDraw.Draw(im).polygon([tuple(p) for p in lobe['side']], fill=255)
-    bm = np.asarray(im) > 0
-    sd = ndi.distance_transform_edt(~bm) - ndi.distance_transform_edt(bm)
-    px, py, _ = refviews.to_px(views, 'side', V, refviews.feet_x(views, 'side', fit))
-    s = views['side']['bot'] - views['side']['top']
-    V, F, C = clip(V, F, C, np.maximum(refviews.bilinear(sd[..., None], px, py)[:, 0] - args.bow_grow,
-                                       (args.bow_x - np.abs(V[:, 0])) * s))
-    rep['bow'] = dict(faces=len(F))
+    for k in ('front', 'back'):
+        fig = ndi.binary_opening(dist > 36, iterations=1) & ~rib
+        sd = ndi.distance_transform_edt(~fig) - ndi.distance_transform_edt(fig)  # px outside the figure without the tails
+        px, py, _ = refviews.to_px(views, k, V, refviews.feet_x(views, k, fit))
+        f = args.ribbon_tol - refviews.bilinear(sd[..., None], px, py)[:, 0]
+        sx, _, _ = refviews.to_px(views, 'side', V, refviews.feet_x(views, 'side', fit))
+        f = np.maximum(f, np.maximum(np.maximum(rr[0] - py, py - rr[-1]), sx - back))
+        V, F, C = clip(V, F, C, f)
+        rep['ribbons ' + k] = dict(rows=[int(rr[0]), int(rr[-1])], back_px=int(back), faces=len(F))
 if 'neck' in parts:
     X, Y = map(float, args.neck.split(','))
     V, F, C = clip(V, F, C, np.maximum(np.abs(V[:, 0]) - X, V[:, 1] - Y))

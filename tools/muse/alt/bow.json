@@ -1,4 +1,4 @@
-{"note": "A30 bow outlines in turnaround pixels [x, y]. L = character's left (image right in the front view, the side view), R = character's right. knot: centre and radii. boxes: where front/back pixels belong to the bow (x0, y0, x1, y1).",
+{"note": "A30 bow outlines in turnaround pixels [x, y]. L = character's left (image right in the front view, the side view), R = character's right. knot: centre and radii. cut: side-view outline of the fused bow hairtrim.py removes. boxes: where front/back pixels belong to the bow (x0, y0, x1, y1).",
  "name": "A30 bow",
  "lobes": {
   "front": {"side": [[951,71],[943,75],[938,80],[933,87.5],[938,91.5],[945,97],[947.5,93],[950,86],[952,77]],
@@ -7,5 +7,6 @@
   "back": {"side": [[957,71],[963,72],[970,75],[977,80],[981.5,85.5],[978,90],[971,96],[968,93],[962,86],[957,78]],
            "L": [[402,71],[409,73],[415,77],[419,82],[418,87],[415,92],[413,93],[412,88],[408,81],[404,75]],
            "R": [[290,71],[282,73],[273,78],[268,83],[269,87],[272,92],[275,94.5],[278,93],[278,88],[282,82],[288,76]]}},
+ "cut": [[948,69],[935,80],[931,88],[944,100],[949,107],[969,107],[973,99],[984,86],[975,75],[960,69]],
  "knot": {"side": [954.5,72.5,4,3.5], "L": [401.5,72.5,3.5,3.5], "R": [290.5,72.5,3.5,3.5]},
  "boxes": {"front": [[266,68,293,97],[398,68,421,97]], "back": [[1505,67,1530,97],[1612,67,1643,97]]}}

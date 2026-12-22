@@ -231,6 +231,11 @@ for lk in spec:
         mark(ft)
         f_col = run_colour(ft, mask)
         r0, r1 = min(f_rows[0], s_rows[0]), max(f_rows[-1], s_rows[-1])
+        if 'root' in lk:  # A30: from this point (the knot of the bow) to the first tracked row
+            (rs, rsw), (rf, rfw) = [(lk['root'][k], lk['root'].get('width', 4)) for k in ('side', side)]
+            s_rows, s_c, s_w = np.r_[rs[1], s_rows], np.r_[rs[0], s_c], np.r_[rsw, s_w]
+            f_rows, f_c, f_w = np.r_[rf[1], f_rows], np.r_[rf[0], f_c], np.r_[rfw, f_w]
+            r0 = min(r0, rs[1], rf[1])
         r0 -= lk.get('root_extend', 0)  # held straight up from the first tracked row, into the hair
         rows = np.arange(r0, r1 + 1, args.step)
         if rows[-1] != r1:
