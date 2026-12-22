@@ -13,6 +13,9 @@ views meet, flat ruffles with smeared folds, lacing that lies on the sleeve like
 - lacing: cords that stand off the sleeve; bow: ribbons between the drawn outline and its hole, front view and side view.
 Weights: by the distance down the arm (upper arm to forearm over the elbow; for the skin above see armweights.py); every
 ribbon of the bow keeps those of the old one, with its spring bones.
+
+A61 (--spec cuffhem.json) is a spec "from" another one with some values changed: it takes the place of the mesh `bows`, and
+a ruffle with "trace" follows the drawn hem point by point, with folds that lie over each other.
 """
 import argparse
 import io
@@ -22,7 +25,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial import cKDTree
 from skimage.color import rgb2lab
 
@@ -41,13 +44,19 @@ ap.add_argument('--skirt', default=str(here.with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec, bow, base = (json.load(open(p)) for p in (args.spec, args.upper, args.skirt))
+if 'from' in spec:  # another spec with other values; "change" = by the name of the flounce
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    whole['flounces'] = {k: {**q, **spec['change'].get(k, {})} for k, q in whole['flounces'].items()}
+    whole['colours'].update(spec.pop('colours', {}))
+    spec = {**whole, **spec}
 ref, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv, bv = (views[k] for k in ('front', 'side', 'back'))
 S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
 g = Glb(args.src)
 OFF = np.array([-0.0028, 0, -0.044])
-BODY, BOWS, NEW, TEX = 'A1 projected body', 'A36 sleeve bows', spec['name'], spec['texels']
+BODY, BOWS = spec.get('skin', 'A1 projected body'), spec.get('bows', 'A36 sleeve bows')
+NEW, TEX = spec['name'], spec['texels']
 body = np.array(g.view(g.mesh(BODY)['primitives'][0]['attributes']['POSITION']), float) + OFF
 fx = {k: refviews.feet_x(loaded, k, body) for k in ('front', 'side')}
 MID = base['mirror'] / 2
@@ -222,8 +231,73 @@ tiles['end', 0] = np.tile(np.array(COL['dark'], float), (8, 8, 1))
 
 
 # --- ruffles ------------------------------------------------------------------------------------------------------------
+def ring(r, deg):
+    a = np.abs((deg + 180) % 360 - 180)
+    tt = np.array(r['t'], float)
+    x = PchipInterpolator(tt[:, 0], tt[:, 1])(a)
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    return np.stack([x, sum(r['u']) / 2 + (r['u'][1] - r['u'][0]) / 2 * c, r['wc'] + r['w'] * s], -1)
+
+
+def traced(q):
+    """the same for an edge that is drawn point by point: trace = [angle, t, px outwards], also back under itself"""
+    T = np.array(q['trace'], float)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([T, T[:1] + [360, 0, 0]]), axis=0) * [0.5, 1, 1], axis=1))]
+    s /= s[-1]
+    T[:, 0] -= 360 * s[:-1]
+    hem = CubicSpline(s, np.vstack([T, T[:1]]), bc_type='periodic')
+    root = lambda a: ndi.gaussian_filter1d(hem(np.arange(1024) / 1024)[:, 0], 25, mode='wrap')[np.round(a * 1024).astype(int) % 1024] * (1 - q['even'])
+    grid_ = root(np.arange(1024) / 1024)
+    most = np.abs(T[:, 2]).max()
+
+    def at(a, v):
+        a, v = np.broadcast_arrays(a % 1, np.clip(v, 0, 1))
+        d, t_, o = np.moveaxis(hem(a), -1, 0)
+        top = np.interp(a, np.arange(1024) / 1024, grid_, period=1)
+        deg = top + (d - top) * v ** q.get('spread', 0.8) + 360 * a
+        w = v ** q['gather']
+        p0, p1, p2 = (ring(r, deg) for r in q['rings'])
+        z = v[..., None]
+        P = p0 * (1 - z) ** 2 + 2 * (2 * p1 - (p0 + p2) / 2) * z * (1 - z) + p2 * z ** 2
+        out = out_of(np.radians(deg))
+        P = P + out * (o * w)[..., None]
+        P[..., 0] += (t_ - ring(q['rings'][2], d + 360 * a)[..., 0]) * v ** 1.5
+        return P, o / most * w, out
+    return at
+
+
+def inside_of(at, outer, room):
+    """keep a ruffle inside another one, easing out again below its edge"""
+    A_, T_0, step = 360, 108, 0.5
+    P = outer(*np.meshgrid(np.arange(3000) / 3000, np.linspace(0, 1, 160)))[0]
+    middle = lambda t: np.interp(t, [112, 124, 136], [-7.5, -10.5, -12.5])
+    far = lambda P: (np.degrees(np.arctan2(P[..., 2] + 2, P[..., 1] - middle(P[..., 0]))) % 360, np.hypot(P[..., 1] - middle(P[..., 0]), P[..., 2] + 2))
+    m = np.full((120, A_), 99.0)
+    d, r = far(P)
+    np.minimum.at(m, (np.clip(((P[..., 0] - T_0) / step).astype(int), 0, 119), d.astype(int) % A_), r)
+    m = ndi.minimum_filter(m, (3, 3), mode=('nearest', 'wrap'))
+    cone = -0.9 * np.hypot(*np.mgrid[-1:2, -1:2] * np.array([0.5, 0.45])[:, None, None])
+    for _ in range(40):
+        m = ndi.grey_erosion(np.pad(m, ((1, 1), (0, 0)), constant_values=99), structure=cone, mode='wrap')[1:-1]
+    m = ndi.gaussian_filter(np.minimum(m, 60), 1.5, mode=('nearest', 'wrap'))
+
+    def kept(a, v):
+        P, lift, out = at(a, v)
+        d, r = far(P)
+        x = r - (ndi.map_coordinates(m, [np.clip((P[..., 0] - T_0) / step - 0.5, 0, 119), d - 0.5], order=1, mode='grid-wrap') - room)
+        s = 1.5  # soft
+        r_ = np.where(x > -s, r - x - s ** 2 / (np.maximum(x, -s) + 2 * s), r)
+        k = (r_ / np.maximum(r, 1e-6))[..., None]
+        c = np.stack([P[..., 0], middle(P[..., 0]), 0 * r - 2], -1)
+        return c + (P - c) * k * [1, 1, 1] + [0, 0, 0], lift, out
+    return kept
+
+
 def flounce(q):
     """-> function (a 0 .. 1 round the arm, v 0 .. 1 root to edge) -> point, height in the fold, direction out"""
+    if 'trace' in q:
+        at = traced(q)
+        return inside_of(at, flounce(spec['flounces'][q['within'][0]]), q['within'][1]) if 'within' in q else at
     n = q['folds'][0] * 2
     k = np.arange(n)
     A = q['folds'][1] + (k + 0.42 * np.sin(2.4 * k + n)) * 360 / n
@@ -241,14 +315,6 @@ def flounce(q):
 
     bends = [puff, lambda s: tuple(1 - z for z in puff(1 - s))]
     R = q['rings']
-
-    def ring(r, deg):
-        a = np.abs((deg + 180) % 360 - 180)
-        tt = np.array(r['t'], float)
-        x = PchipInterpolator(tt[:, 0], tt[:, 1])(a)
-        c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
-        return np.stack([x, sum(r['u']) / 2 + (r['u'][1] - r['u'][0]) / 2 * c, r['wc'] + r['w'] * s], -1)
-
     sign = np.sign(R[2]['t'][0][1] - R[0]['t'][0][1])
 
     def at(a, v):
@@ -294,8 +360,10 @@ for name, q in spec['flounces'].items():
     inner = 0.75 * light(-n, -out) - 0.2 * lift
     inner = ndi.gaussian_filter1d(inner, 3, axis=1, mode='wrap')
     dark = ramp(0.45 * rank(inner), COL[q['colour']]) * (0.55 + 0.35 * v)[..., None]
+    if 'lining' in q:
+        dark = ramp(rank(inner), COL[q['lining']])
     tiles[name, 0], tiles[name + ' in', 0] = img, dark[::2, ::2]
-    na, nv = q['folds'][0] * 2 * 9, max(5, int(high / 3))
+    na, nv = q.get('columns', q['folds'][0] * 2 * 9), max(5, int(high / 3))
     a, v = np.meshgrid(np.linspace(0, 1, na + 1), np.linspace(0, 1, nv + 1))
     P, _, out = at(a, v)
     P[:, -1] = P[:, 0]
@@ -475,9 +543,12 @@ names = [g.d['nodes'][i].get('name', '') for i in g.d['skins'][0]['joints']]
 read = lambda m: {k: np.array(g.view(i)) for k, i in g.mesh(m)['primitives'][0]['attributes'].items()}
 skin, old = read(BODY), read(BOWS)
 lo, hi = spec['bend']
-piece = g.pieces(BOWS)
-OLD_PIECES = [('loop', k) for k in bow['loops']] + [('tail', k) for k in bow['tails']] + [('knot', 0)]  # as sleeve.py wrote them, her left first
-assert piece.max() + 1 == 2 * len(OLD_PIECES)
+if BOWS == 'A36 sleeve bows':
+    piece = g.pieces(BOWS)
+    OLD_PIECES = [('loop', k) for k in bow['loops']] + [('tail', k) for k in bow['tails']] + [('knot', 0)]  # as sleeve.py wrote them, her left first
+    assert piece.max() + 1 == 2 * len(OLD_PIECES)
+else:  # a mesh of this script: the same ribbons
+    piece = None
 joints = sorted(set(old['JOINTS_0'][old['WEIGHTS_0'] > 0]) | {names.index(n + s) for n in ('upper_arm', 'forearm') for s in ('.L', '.R')})
 dense = lambda d: np.stack([(d['WEIGHTS_0'] * (d['JOINTS_0'] == j)).sum(1) for j in joints], 1)
 V, F, UV, W = [], [], [], []
@@ -516,7 +587,11 @@ for side, s in ((1, '.L'), (-1, '.R')):
         F.append(f + sum(map(len, V[:-1])))
         UV.append(np.stack([(x_ + p['u'] * tw) / AW, (y_ + p['v'] * th) / AH], -1).reshape(-1, 2))
         Q = P.reshape(-1, 3)
-        if p['weight'] == 'bow':
+        if p['weight'] == 'bow' and piece is None:
+            d, i = cKDTree(was).query(Q)
+            assert d.max() < 0.02, (p['name'], d.max())
+            w = dense(old)[i]
+        elif p['weight'] == 'bow':
             of = piece == OLD_PIECES.index(p['name'][:2]) + (0 if side > 0 else len(OLD_PIECES))  # from the same ribbon only
             d, i = cKDTree(was[of]).query(Q, k=8)
             k = 1 / (d + 0.5) ** 2
@@ -539,11 +614,12 @@ W = w4 / w4.sum(1, keepdims=True)
 prim = g.mesh(BODY)['primitives'][0]
 B = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int)
 gone = np.zeros(len(B), bool)
-for side in (1, -1):
+for side in (1, -1) if spec['body'] else ():
     q = local(skin['POSITION'], side)
     inside = (q[:, 0] > spec['body'][0]) & (q[:, 0] < spec['body'][1]) & (q[:, 1] > -38) & (q[:, 1] < 24) & (np.abs(q[:, 2]) < 28)
     gone |= inside[B].all(1)
-g.put(BODY, skin, B[~gone])
+if gone.any():
+    g.put(BODY, skin, B[~gone])
 g.add_mesh(NEW, V, F, None, J, W, BOWS, uv=UV, image=jpg.getvalue(), instead=BOWS)
 for name in spec['drop']:
     if g.mesh(name):
