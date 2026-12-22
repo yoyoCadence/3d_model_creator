@@ -692,6 +692,13 @@ def braid(body, sheet, ribbon_sheet):
         centre = [body.push_out(p, 0.0112, axis=True, shell=False) if i < over else p for i, p in enumerate(centre)]
     for _ in range(4):
         centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 if i < over + 4 else centre[i] for i in range(1, 89)] + [centre[-1]]
+    # and the whole rope once more, so the relaxed part runs on into the hanging part without a corner
+    for _ in range(3):
+        for _ in range(10):
+            centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, 89)] + [centre[-1]]
+        centre = [body.push_out(p, 0.0105, axis=True, shell=False) for p in centre]
+    for _ in range(3):
+        centre = [centre[0]] + [(centre[i - 1] + centre[i] * 2 + centre[i + 1]) / 4 for i in range(1, 89)] + [centre[-1]]
     centre = resample(centre, 90)
     global BRAID_PATH
     BRAID_PATH = [p.copy() for p in centre]           # the braid's centre line (springs.py)
@@ -702,9 +709,9 @@ def braid(body, sheet, ribbon_sheet):
     # R19: one smooth frame along the braid. Each strand used to take its direction from the body under it
     # (jumping at every fold) and was wider than the braid itself, which read as crumpled paper.
     tans = [(centre[min(n - 1, j + 1)] - centre[max(0, j - 1)]).normalized() for j in range(n)]
-    outs = [body.normal_at(c, shell=False) for c in centre]
-    for _ in range(30):
-        outs = [((outs[max(0, j - 1)] + outs[j] * 2 + outs[min(n - 1, j + 1)]) / 4).normalized() for j in range(n)]
+    # (R22: "out" is away from the middle of the chest, which turns slowly all along the path; the cloth's own
+    # normals flip at the capelet's hem and wrung the braid there)
+    outs = [(c - Vector((0.0, 0.01, 0.74))).normalized() for c in centre]
     outs = [(o - t * o.dot(t)).normalized() for o, t in zip(outs, tans)]
     total = sum((b - a).length for a, b in zip(centre, centre[1:]))
     turns = total / 0.056                                  # a lobe every 0.019 on each side
@@ -765,45 +772,90 @@ def on_hair(body, hair_objs, azim, elev, lift=0.0025):
     return best[0] + n * lift, n
 
 
+ORNAMENT = {1: "#3c5fb4", 2: "#79c6f4", 3: "#2f86dc", 4: "#1b3fae", 5: "#5f78b4"}   # part -> colour (see crescent)
+
+
 def crescent(body, hair_objs):
-    """Her hair ornament: an ice-crystal crescent moon with a deep blue stone, on the right side."""
-    root, n = on_hair(body, hair_objs, -70, 36, lift=0.004)
-    bm = bmesh.new()
-    seg = 28
-    ring_out, ring_in = [], []
-    for i in range(seg + 1):
-        a = math.radians(60 + 240 * i / seg)              # outer arc, thick middle at 180 deg
-        b = math.radians(75 + 210 * i / seg)
-        ring_out.append(Vector((math.cos(a) * 0.019, math.sin(a) * 0.019)))
-        ring_in.append(Vector((0.0075, 0)) + Vector((math.cos(b) * 0.0155, math.sin(b) * 0.0155)))
+    """Her hair ornament (R22): a cut-ice crescent with a raised ridge and a silver rim, a blue stone in a
+    bezel, three crystal shards behind it and three ice drops on fine chains. It sits further forward and is
+    turned toward the front (it was a flat plate at her temple, seen edge-on from the front)."""
+    root, n = on_hair(body, hair_objs, -50, 38, lift=0.0035)
+    n = (n + Vector((0.10, -0.42, -0.05))).normalized()
     lat = n.cross(Vector((0, 0, 1))).normalized()
     up = lat.cross(n).normalized()
-    layers = []
-    for depth in (0.0, 0.0028):
-        lay = []
-        for po, pi_ in zip(ring_out, ring_in):
-            for q in (po, pi_):
-                lay.append(bm.verts.new(root + n * depth + lat * q.x + up * q.y))
-        layers.append(lay)
-    for L in layers:
-        for i in range(seg):
-            bm.faces.new((L[2 * i], L[2 * i + 2], L[2 * i + 3], L[2 * i + 1]))
-    for i in range(seg):
-        for a_, b_ in ((2 * i, 2 * i + 2), (2 * i + 3, 2 * i + 1)):
-            bm.faces.new((layers[0][a_], layers[0][b_], layers[1][b_], layers[1][a_]))
-    gem = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.0042)
-    for v in gem["verts"]:
-        v.co = root + n * 0.005 + lat * -0.006 + v.co
+    bm = bmesh.new()
+    part = bm.faces.layers.int.new("part")
+
+    def P(x, y, d):
+        return root + lat * x + up * y + n * d
+
+    def face(vs, p):
+        f = bm.faces.new(vs)
+        f[part] = p
+    seg = 22
+    R, r2, off = 0.0205, 0.0160, 0.0078
+    rows = []
+    for i in range(seg + 1):
+        a, b = math.radians(58 + 244 * i / seg), math.radians(75 + 210 * i / seg)
+        po = Vector((math.cos(a) * R, math.sin(a) * R))
+        pi_ = Vector((off + math.cos(b) * r2, math.sin(b) * r2))
+        mid = po.lerp(pi_, 0.42)
+        thick = min(1.0, (po - pi_).length / 0.0115)
+        rows.append([bm.verts.new(P(po.x, po.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, 0.0012 + 0.0052 * thick)),
+                     bm.verts.new(P(pi_.x, pi_.y, 0.0012)), bm.verts.new(P(mid.x, mid.y, -0.0012))])
+    for i, (A, B) in enumerate(zip(rows, rows[1:])):
+        face((A[0], B[0], B[1], A[1]), 2)
+        face((A[1], B[1], B[2], A[2]), 3)
+        face((A[2], B[2], B[3], A[3]), 3)
+        face((A[3], B[3], B[0], A[0]), 2)
+
+    def tube(pts, rad, p, sides=5):
+        rings = []
+        for i, c in enumerate(pts):
+            t = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+            s = t.cross(n if abs(t.dot(n)) < 0.9 else up).normalized()
+            q = s.cross(t)
+            rings.append([bm.verts.new(c + (s * math.cos(2 * math.pi * k / sides) + q * math.sin(2 * math.pi * k / sides)) * rad) for k in range(sides)])
+        for A, B in zip(rings, rings[1:]):
+            for k in range(sides):
+                face((A[k], A[(k + 1) % sides], B[(k + 1) % sides], B[k]), p)
+
+    def crystal(c, axis, side, length, width, p, tail=0.35):
+        """A six-sided crystal along axis: a long point one way, a short one the other."""
+        side = (side - axis * side.dot(axis)).normalized()
+        other = axis.cross(side)
+        belt = [bm.verts.new(c + (side * math.cos(math.pi * k / 3) + other * math.sin(math.pi * k / 3)) * width) for k in range(6)]
+        a, b = bm.verts.new(c + axis * length), bm.verts.new(c - axis * length * tail)
+        for k in range(6):
+            face((belt[k], belt[(k + 1) % 6], a), p if k % 2 else 2)
+            face((belt[(k + 1) % 6], belt[k], b), p if k % 2 else 2)
+    tube([P(math.cos(a) * (R + 0.0004), math.sin(a) * (R + 0.0004), 0.0012) for a in (math.radians(58 + 244 * i / 28) for i in range(29))], 0.0009, 1)
+    for ang, ln in ((142, 0.0130), (172, 0.0165), (204, 0.0125)):             # shards fanning out behind the arc
+        d = lat * math.cos(math.radians(ang)) + up * math.sin(math.radians(ang))
+        crystal(root + d * 0.0185 - n * 0.0004, d, n, ln, 0.0026, 3, tail=0.5)
+    gem_at = Vector((-0.0008, 0.0))
+    tube([P(gem_at.x + math.cos(a) * 0.0056, gem_at.y + math.sin(a) * 0.0056, 0.0030) for a in (2 * math.pi * i / 18 for i in range(19))], 0.0010, 1)
+    for i in range(10):                                                       # the stone: a faceted cabochon
+        a0, a1 = 2 * math.pi * i / 10, 2 * math.pi * (i + 1) / 10
+        ring = [[bm.verts.new(P(gem_at.x + math.cos(a) * q, gem_at.y + math.sin(a) * q, d)) for a in (a0, a1)]
+                for q, d in ((0.0052, 0.0030), (0.0036, 0.0062))]
+        face((ring[0][0], ring[0][1], ring[1][1], ring[1][0]), 4)
+        face((ring[1][0], ring[1][1], bm.verts.new(P(gem_at.x, gem_at.y, 0.0068))), 3)
+    # drops hanging over the hair from the lower horn: each point laid on the hair's own surface
+    for az, drop, size in ((-55.5, 9.0, 0.8), (-50.5, 13.5, 1.0), (-45.5, 9.5, 0.8)):
+        horn = P(math.cos(math.radians(250 + (az + 50) * 5)) * R, math.sin(math.radians(250 + (az + 50) * 5)) * R, 0.0012)
+        chain = [horn]
+        for i in range(1, 5):
+            chain.append(on_hair(body, hair_objs, az, 21.5 - drop * i / 4, lift=0.0032)[0])
+        tube(chain, 0.0006, 5, sides=4)
+        end, out_n = on_hair(body, hair_objs, az, 21.5 - drop - 3.2, lift=0.0042)
+        crystal(end, (end - chain[-1]).normalized(), out_n, 0.0080 * size, 0.0030 * size, 3, tail=0.55)
     me = bpy.data.meshes.new("Crescent ornament")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new("Crescent ornament", me)
     bpy.context.scene.collection.objects.link(ob)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
     return ob
 
 
@@ -903,16 +955,15 @@ def paint_ornament(ob):
     if "Col" not in me.color_attributes:
         me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     col = me.color_attributes["Col"]
-    crystal, stone = hexrgb("#8fd0f5"), hexrgb("#2f6fd0")   # ice-crystal crescent (reads against silver hair)
-    gem_start = len(me.vertices) - 162
-    for poly in me.polygons:
+    part = me.attributes["part"]
+    for poly in me.polygons:                                # cut facets: one light per face, with a glint
+        n, base = poly.normal, hexrgb(ORNAMENT[part.data[poly.index].value])
+        t = smooth((n.dot(KEY) + 0.25) / 1.0)
+        k = 0.50 + 0.52 * t
+        glint = 0.45 * smooth((n.dot(KEY) - 0.90) / 0.08)
         for li in poly.loop_indices:
-            vi = me.loops[li].vertex_index
-            n = me.vertices[vi].normal
-            t = smooth((n.dot(KEY) + 0.05) / 0.3)
-            base = stone if vi >= gem_start else crystal
-            k = 0.55 + 0.45 * t + (0.25 if t > 0.9 else 0)
-            col.data[li].color = (min(1, base[0] * k), min(1, base[1] * k), min(1, base[2] * k), 1.0)
+            col.data[li].color = tuple(min(1.0, b * k + (1 - b * k) * glint) for b in base) + (1.0,)
+    me.attributes.remove(part)
 
 
 # ---------------------------------------------------------------------------------------------------
