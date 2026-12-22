@@ -2,6 +2,8 @@
 
 Usage: python locks.py turnaround.png in.glb out.glb [--spec locks.json] [--only NAME,..] [--sides L,R]
        [--degree 4] [--degree-width 3] [--seg 10] [--step 2] [--colour project|run] [--report r.json] [--debug d.png]
+       [--name 'A28 face locks'] [--parent head | --parent neck,chest] [--mask m.png --mask-grow 2 --mask-add h.png]
+       [--export l.ply]
 
 The drawing frames the face with dark locks that hang from the temples past the jaw to the choker, and with the two
 red ribbon tails of each tail bow. The A-series hair has neither: the A1 hair is a generated shell whose locks are
@@ -28,9 +30,16 @@ Each entry of the spec (locks.json) is one lock or ribbon tail, built on both si
 - colour (--colour project): per vertex, the class pixels of the drawing around its projection in the front and
   side views (normalised convolution, --sigma), weighted by facing^2, plus the ring's median colour at --prior;
   'run': the median only. Unlit, like the rest of the model;
-- skin: weight 1 on the head bone (the locks end at the choker, the ribbons hang from the head).
-Everything else in the file is unchanged; the locks are one new mesh 'A28 face locks' with its own material.
+- skin: weight 1 on the head bone (the locks end at the choker, the ribbons hang from the head); --parent A,B blends
+  from bone A at the root to bone B at the tip (A29: the choker ribbon tails, from the neck to the chest they lie on);
+- slope_width (spec, A29): a run cuts a slanted strand obliquely, so its width is the strand's width / cos(slope);
+  with this key the tracked widths are multiplied by cos(atan(d centre / d row)) of the fitted track.
+Everything else in the file is unchanged; the locks are one new mesh (--name, default 'A28 face locks') with its
+own material, so the tool can run twice on one file with different specs.
 --debug writes the tracks (centre green or blue, edges yellow) over the head of the front and side views.
+--mask writes the tracked runs of both views, grown by --mask-grow px, as a turnaround-sized mask: the pixels the new
+mesh now carries, for refviews.load(exclude=) of the body bake (A29: the ribbon tails are no longer painted on the
+chest). --export writes the new mesh in the model frame as a PLY (tuck.py: make room for it in the body).
 """
 import argparse
 import json
@@ -66,7 +75,12 @@ ap.add_argument('--prior', type=float, default=0.15, help='project: weight of th
 ap.add_argument('--min-cover', type=float, default=0.3)
 ap.add_argument('--dx', type=float, default=-0.0028, help='rig offset of the skinned meshes (hybrid.py)')
 ap.add_argument('--dz', type=float, default=-0.044)
-ap.add_argument('--parent', default='head')
+ap.add_argument('--parent', default='head', help='joint, or ROOT,TIP joints blended along each lock')
+ap.add_argument('--name', default='A28 face locks', help='name of the new mesh, node and material')
+ap.add_argument('--mask', default=None, help='write the tracked pixels (both views) to this mask PNG')
+ap.add_argument('--mask-grow', type=int, default=2, help='--mask: dilation, px')
+ap.add_argument('--mask-add', default=None, help='--mask: also the non-zero pixels of this mask (handmask.py)')
+ap.add_argument('--export', default=None, help='write the new mesh (model frame) to this PLY')
 ap.add_argument('--report', default=None)
 ap.add_argument('--debug', default=None, help='write the tracks over the turnaround to this image')
 args = ap.parse_args()
@@ -119,7 +133,7 @@ def track(mask, seed, rows):
     return out
 
 
-def smooth_track(t):
+def smooth_track(t, slope=False):
     ys = np.array(sorted(t))
     c = np.array([t[y][0] for y in ys])
     w = np.array([t[y][1] for y in ys], float)
@@ -128,10 +142,13 @@ def smooth_track(t):
         P = np.polynomial.Polynomial
         dc = min(args.degree, max(1, len(ys) // 12))
         dw = min(args.degree_width, max(1, len(ys) // 12))
-        return rows, P.fit(ys, c, dc)(rows), P.fit(ys, w, dw)(rows)
-    c, w = np.interp(rows, ys, c), np.interp(rows, ys, w)
-    return rows, gaussian_filter1d(c, args.smooth, mode='nearest'), gaussian_filter1d(w, args.smooth * 1.5,
-                                                                                         mode='nearest')
+        c, w = P.fit(ys, c, dc)(rows), P.fit(ys, w, dw)(rows)
+    else:
+        c, w = np.interp(rows, ys, c), np.interp(rows, ys, w)
+        c, w = gaussian_filter1d(c, args.smooth, mode='nearest'), gaussian_filter1d(w, args.smooth * 1.5, mode='nearest')
+    if slope:  # the run is a horizontal cut through a slanted strand
+        w = w * np.cos(np.arctan(np.gradient(c)))
+    return rows, c, w
 
 
 def run_colour(t, mask):
@@ -171,7 +188,7 @@ def add(arr, target, kind=None):
     return len(d['accessors']) - 1
 
 
-assert not any(me['name'] == 'A28 face locks' for me in d['meshes']), 'the input already has the locks'
+assert not any(me['name'] == args.name for me in d['meshes']), 'the input already has ' + args.name
 off = np.array([args.dx, 0, args.dz])
 skinned = {n['mesh'] for n in d['nodes'] if 'mesh' in n and 'skin' in n}
 body = next(read(me['primitives'][0]['attributes']['POSITION']) + (off if mi in skinned else 0)
@@ -189,18 +206,28 @@ def to_model(k, px, py):
 # --- build ---
 dbg = Image.fromarray((ref * 255).astype(np.uint8)) if args.debug else None
 dd = ImageDraw.Draw(dbg) if dbg else None
-P_all, F_all, C_all, report = [], [], [], {}
+P_all, F_all, C_all, U_all, report = [], [], [], [], {}
+tracked = np.zeros(ref.shape[:2], bool)  # --mask
+
+
+def mark(t):
+    for y, (_, _, s0, e0) in t.items():
+        tracked[y, s0:e0] = True
+
+
 sides = args.sides.split(',')
 for lk in spec:
     mask = CLASSES[lk['class']]
     st = track(mask, lk['side']['seed'], lk['side']['rows'])
     assert st, 'no side track for ' + lk['name']
-    s_rows, s_c, s_w = smooth_track(st)
+    s_rows, s_c, s_w = smooth_track(st, lk.get('slope_width', False))
+    mark(st)
     s_col = run_colour(st, mask)
     for side in sides:
         ft = track(mask, lk['front'][side]['seed'], lk['front'][side]['rows'])
         assert ft, f"no front track for {lk['name']} {side}"
-        f_rows, f_c, f_w = smooth_track(ft)
+        f_rows, f_c, f_w = smooth_track(ft, lk.get('slope_width', False))
+        mark(ft)
         f_col = run_colour(ft, mask)
         r0, r1 = min(f_rows[0], s_rows[0]), max(f_rows[-1], s_rows[-1])
         r0 -= lk.get('root_extend', 0)  # held straight up from the first tracked row, into the hair
@@ -293,6 +320,7 @@ for lk in spec:
         P_all.append(P)
         F_all.append(np.array(F) + base)
         C_all.append(np.vstack([vcol, cols[:1]]))
+        U_all.append(np.r_[np.repeat(np.arange(n) / max(1, n - 1), args.seg), 0.0])  # 0 at the root, 1 at the tip
         key = f"{lk['name']} {side}"
         report[key] = dict(rows=[int(r0), int(r1)], front_rows=[int(f_rows[0]), int(f_rows[-1])],
                            side_rows=[int(s_rows[0]), int(s_rows[-1])], root=C[0].round(4).tolist(),
@@ -328,27 +356,33 @@ N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 skin = d['skins'][0]
 names = [d['nodes'][j]['name'] for j in skin['joints']]
 J = np.zeros((len(P), 4), 'u1')
-J[:, 0] = names.index(args.parent)
 W = np.zeros((len(P), 4), '<f4')
+bones = args.parent.split(',')
+J[:, 0] = names.index(bones[0])
 W[:, 0] = 1
-d['materials'].append({'name': 'A28 face locks', 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}},
+if len(bones) > 1:  # root bone -> tip bone along each lock
+    u = np.concatenate(U_all)
+    J[:, 1] = names.index(bones[1])
+    W[:, 1] = u * u * (3 - 2 * u)
+    W[:, 0] = 1 - W[:, 1]
+d['materials'].append({'name': args.name, 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}},
                        'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0,
                                                 'roughnessFactor': 1}})
 prim = dict(attributes=dict(POSITION=add((P - off).astype('<f4'), 34962, 'POSITION'), NORMAL=add(N.astype('<f4'), 34962),
                             COLOR_0=add(np.c_[col, np.ones(len(P))].astype('<f4'), 34962),
                             JOINTS_0=add(J, 34962), WEIGHTS_0=add(W, 34962)),
             indices=add(F.astype('<u4').ravel(), 34963), material=len(d['materials']) - 1)
-d['meshes'].append(dict(name='A28 face locks', primitives=[prim]))
+d['meshes'].append(dict(name=args.name, primitives=[prim]))
 hair_node = next(i for i, n in enumerate(d['nodes']) if n.get('mesh') is not None
                  and d['meshes'][n['mesh']]['name'] == 'A1 hair')
-d['nodes'].append(dict(name='A28 face locks', mesh=len(d['meshes']) - 1, skin=d['nodes'][hair_node].get('skin', 0)))
+d['nodes'].append(dict(name=args.name, mesh=len(d['meshes']) - 1, skin=d['nodes'][hair_node].get('skin', 0)))
 new = len(d['nodes']) - 1
 parent = next((i for i, n in enumerate(d['nodes']) if hair_node in n.get('children', [])), None)
 if parent is not None:
     d['nodes'][parent]['children'].append(new)
 else:
     d['scenes'][d.get('scene', 0)]['nodes'].append(new)
-print('locks: %d vertices, %d faces' % (len(P), len(F)))
+print('%s: %d vertices, %d faces' % (args.name, len(P), len(F)))
 
 buf.extend(bytes(-len(buf) % 4))
 d['buffers'] = [dict(byteLength=len(buf))]
@@ -360,4 +394,14 @@ with open(args.out, 'wb') as fh:
     fh.write(struct.pack('<II', len(buf), 0x004E4942) + bytes(buf))
 if args.report:
     json.dump(report, open(args.report, 'w'), indent=1)
+if args.export:
+    import trimesh
+    trimesh.Trimesh(P, F, process=False).export(args.export)
+if args.mask:
+    from scipy.ndimage import binary_dilation
+    m = binary_dilation(tracked, iterations=args.mask_grow) if args.mask_grow else tracked
+    if args.mask_add:
+        m |= np.asarray(Image.open(args.mask_add).convert('L')) > 127
+    Image.fromarray((m * 255).astype(np.uint8)).save(args.mask)
+    print('mask: %d px -> %s' % (m.sum(), args.mask))
 print(args.out)
