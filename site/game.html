@@ -283,7 +283,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <div class="load-text" id="loadText">場景 0.0 MB</div>
     </section>
     <section id="pick" hidden>
-      <p id="pickLead">對手分三波從城門、石台、斷牆和樹林躍入遺跡。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。</p>
+      <p id="pickLead">對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。</p>
       <div class="roster" id="roster" role="group" aria-label="選擇角色"></div>
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="howto" id="howto"></div>
@@ -370,10 +370,10 @@ const progress = (k, n) => {
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
 let mode = store.get('ember.mode') === 'endless' ? 'endless' : 'story';
 let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
-const LEVEL_SHORT = { ember: '遺跡', frost: '古城' };
+const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵' };
 const MODES = { story: '關卡', endless: '無盡' };
 const LEAD = {
-  story: '對手分三波從城門、石台、斷牆和樹林躍入遺跡。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
+  story: '對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
   endless: '無盡模式：對手一波比一波多、一波比一波強，每五波登場一次首領，看你能撐到第幾波。波與波之間會回一些血，陶罐、木箱和火盆也會補回來。',
 };
 // normal story keeps the older, plain keys; others add @difficulty and @endless
@@ -516,7 +516,7 @@ const hud = (game) => {
     if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
-      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲${e.k === 1 && game.levelId === 'frost' ? '・小心結冰的水窪' : ''}`);
+      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`);
       sfx.play('wave');
     }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
@@ -539,6 +539,10 @@ const hud = (game) => {
     else if (e.type === 'ready') { floatNumber(game, p.a.bonePos('chest', 0.9), '爆發就緒', 'burn'); sfx.play('ready'); }
     else if (e.type === 'burst') { floatNumber(game, e.at, '爆發！', 'big'); sfx.play('burst'); }
     else if (e.type === 'topple') hear(game, 'topple', e.at);
+    else if (e.type === 'scald') {
+      floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `熔岩 ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
+      hear(game, 'scald', e.at);
+    }
     else if (e.type === 'burn') { floatNumber(game, e.at, e.dmg, 'burn'); hear(game, 'sizzle', e.at, '', 0.6); }
     else if (e.type === 'pickup') {
       floatNumber(game, e.at, e.kind === 'heal' ? '+20' : '燃燒！', e.kind === 'heal' ? 'heal' : 'burn');

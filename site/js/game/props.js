@@ -66,6 +66,7 @@ export class Props {
       const off = (a.type === 'cyl' ? a.r : Math.max(a.hx, a.hz)) + 0.55 + R() * 0.5;
       const x = a.x + Math.cos(ang) * off, z = a.z + Math.sin(ang) * off;
       const g = L.groundAt(x, z, 10, 0, 0);
+      if (!L.isDry(x, z, 0.6)) continue;
       if (Math.hypot(x, z) > 21 || Math.abs(g - L.terrain(x, z)) > 0.12) continue;          // on the ground, not a ledge
       if (Math.abs(L.terrain(x + 0.4, z) - L.terrain(x - 0.4, z)) > 0.15) continue;          // flat enough
       if (L.solidAt(x, g + 0.5, z, 0.4)) continue;                                            // room to stand
@@ -183,8 +184,10 @@ export class Props {
     obj.position.copy(at);
     this.scene.add(obj);
     // pops up and lands a little to the side
-    const a = this.rand() * Math.PI * 2;
-    this.orbs.push({ kind, obj, vel: new THREE.Vector3(Math.cos(a) * 1.4, 4.2, Math.sin(a) * 1.4), t: 0, life: 20, rest: false });
+    const a = this.rand() * Math.PI * 2, vel = new THREE.Vector3(Math.cos(a) * 1.4, 4.2, Math.sin(a) * 1.4);
+    const [x, z] = this.level.drySpot(at.x + vel.x * 0.65, at.z + vel.z * 0.65);  // (~0.65 s in the air)
+    if (x !== at.x + vel.x * 0.65 || z !== at.z + vel.z * 0.65) vel.set((x - at.x) / 0.65, 4.2, (z - at.z) / 0.65);  // out of the lava
+    this.orbs.push({ kind, obj, vel, t: 0, life: 20, rest: false });
   }
 
   _dropOrb(o) {
