@@ -31,7 +31,37 @@ from build_character import (build_body, cyl_between, ellipsoid, idle_keys, key_
 bc.STYLE.update(gradient=(0.95, 1.03), ao_in_albedo=0.25, normal_map=False, coat=0.0)
 
 
-def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, amp=0.016, seg=64, yscale=0.85, slit_deg=None):
+def cone_point(a, z, z_top, z_bot, r_top, r_bot, folds=9, amp=0.016, yscale=0.85, off=0.0):
+    """The point of a robe_cone's cloth at angle a and height z, `off` outside it (ribbons lying on a skirt)."""
+    k = min(1.0, max(0.0, (z_top - z) / (z_top - z_bot)))
+    r = (r_top + (r_bot - r_top) * k) * (1 + amp * 6 * math.sin(a * folds + 0.7) * k ** 1.5) + off
+    return Vector((r * math.cos(a), r * math.sin(a) * yscale, z))
+
+
+def smooth_path(pts, n):
+    """n + 1 points evenly along a Catmull-Rom curve through pts (three-point ribbons bend like cardboard)."""
+    P = [Vector(p) for p in pts]
+    P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        for s in range(16):
+            t = s / 16
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    out.append(P[-2])
+    L = [0.0]
+    for p, q in zip(out, out[1:]):
+        L.append(L[-1] + (q - p).length)
+    res, j = [], 0
+    for i in range(n + 1):
+        s = L[-1] * i / n
+        while j < len(L) - 2 and L[j + 1] < s:
+            j += 1
+        res.append(out[j].lerp(out[j + 1], min(1.0, max(0.0, (s - L[j]) / max(1e-9, L[j + 1] - L[j])))))
+    return res
+
+
+def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, amp=0.016, seg=64, yscale=0.85, slit_deg=None, fold_z=None, hidden=None):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=False, segments=seg, radius1=r_bot, radius2=r_top, depth=z_top - z_bot)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, (z_top + z_bot) / 2))
@@ -40,14 +70,16 @@ def robe_cone(name, z_top, z_bot, r_top, r_bot, mat, rim, slit=None, folds=9, am
         hw, ys = slit
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) < hw and
                                    f.calc_center_median().y * ys > 0 and f.calc_center_median().z < z_top - 0.12], context="FACES")
+    def off(f):  # degrees from the front
+        c = f.calc_center_median()
+        return abs(math.degrees(math.atan2(c.x, -c.y)))
+    if hidden:  # (degrees from the front, height): beyond and above these another layer covers it - no cloth to poke through
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if off(f) > hidden[0] and f.calc_center_median().z > hidden[1]], context="FACES")
     if slit_deg:  # front opening along the cone's own columns: straight edges (the test above leaves steps)
-        def off(f):
-            c = f.calc_center_median()
-            return abs(math.degrees(math.atan2(c.x, -c.y)))
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if off(f) < slit_deg and f.calc_center_median().z < z_top - 0.12], context="FACES")
     for v in bm.verts:
         a = math.atan2(v.co.y, v.co.x)
-        k = min(1.0, max(0.0, (z_top - v.co.z) / (z_top - z_bot)))
+        k = min(1.0, max(0.0, (z_top - v.co.z) / (z_top - (z_bot if fold_z is None else fold_z))))  # (fold_z: a shorter layer over a longer one)
         r = 1 + amp * 6 * math.sin(a * folds + 0.7) * k ** 1.5  # deepening folds toward the hem
         v.co.x *= r
         v.co.y *= r * yscale
@@ -349,8 +381,8 @@ def umbrella(prefix, base, d, M, R=0.46, length=0.86, gores=16):
         cyl_between(f"{prefix}_handle", base - d * 0.1, base + d * 0.06, 0.013, 0.013, M["dark"], 12),
         ellipsoid(f"{prefix}_finial", apex + d * 0.04, (0.016, 0.016, 0.016), M["red"], 12, 8),
     ]
-    out.append(strand(f"{prefix}_tassel", [(*(base - d * 0.1), 0.004), (*(base - d * 0.1 + Vector((0.0, 0.01, -0.06))), 0.008),
-                                         (*(base - d * 0.1 + Vector((0.005, 0.015, -0.13))), 0.0)], M["red"]))
+    out.append(strand(f"{prefix}_tassel", [(*(base - d * 0.1), 0.004), (*(base - d * 0.1 + Vector((0.0, 0.005, -0.035))), 0.007),
+                                         (*(base - d * 0.1 + Vector((0.002, 0.008, -0.075))), 0.0)], M["red"]))
     return out
 
 
@@ -426,11 +458,18 @@ def recipe_qinglian():
     parts.append((hair_cap(hc, hr, M["ink"], face_open=0.06), "head"))
     top = hc.z + hr[2]
     for sx in (-1, 1):
-        for k in range(4):
-            x0 = 0.008 * sx + 0.02 * k * sx
-            parts.append((strand(f"part{sx}{k}", [(x0 * 0.4, -0.05, top + 0.004, 0.018), (x0 * 1.7 + 0.01 * sx, -hr[1] * 1.02, hc.z + 0.075, 0.016),
-                                                  (x0 * 2.5 + 0.03 * sx, -hr[1] * 0.8, hc.z + 0.02, 0.0)], M["ink"]), "head"))
-        parts.append((strand(f"lock{sx}", [(0.065 * sx, -0.065, hc.z + 0.06, 0.014), (0.088 * sx, -0.075, hc.z - 0.04, 0.012),
+        for k in range(6):  # combed from the centre parting round the temple to behind the ear, lying on the head
+            path = []
+            for t in range(9):
+                u = t / 8
+                az = math.radians(3 + 99 * u ** 0.9) * sx                        # from the front towards the side
+                el = math.radians(56 + 5.5 * k - (80 - 8 * k) * u ** 1.7)         # and down
+                s = 1.10 + 0.012 * math.sin(math.pi * u)
+                p = hc + Vector((hr[0] * s * math.sin(az) * math.cos(el), -hr[1] * s * math.cos(az) * math.cos(el), hr[2] * s * math.sin(el)))
+                path.append((*p, 0.013 * (1 - 0.6 * u ** 3)))
+            parts.append((strand(f"part{sx}{k}", path, M["ink"]), "head"))
+        parts.append((strand(f"lock{sx}", [(0.03 * sx, -0.07, hc.z + 0.098, 0.004), (0.058 * sx, -0.079, hc.z + 0.07, 0.011),
+                                           (0.081 * sx, -0.074, hc.z + 0.02, 0.013), (0.09 * sx, -0.074, hc.z - 0.05, 0.012),
                                            (0.09 * sx, -0.07, hc.z - 0.16, 0.009), (0.1 * sx, -0.06, hc.z - 0.3, 0.0)], M["ink"]), "head"))
     bun = hc + Vector((0, 0.035, hr[2] + 0.03))
     parts += [
@@ -447,9 +486,9 @@ def recipe_qinglian():
         p1 = p0 + Vector((0.01, -0.005, -0.06 - 0.025 * k))
         parts.append((strand(f"buyao{k}", [(*p0, 0.0015), (*p1, 0.0015)], M["red"]), "head"))
         parts.append((ellipsoid(f"buyao_bead{k}", p1, (0.005, 0.005, 0.006), M["jade"] if k % 2 else M["red"], 8, 6), "head"))
-    back = [(0.0, 0.08, bun.z - 0.03, 0.05), (0.0, 0.12, hc.z - 0.04, 0.06), (0.0, 0.13, hc.z - 0.25, 0.055),
+    back = [(0.0, 0.0, bun.z - 0.045, 0.012), (0.0, 0.07, bun.z - 0.06, 0.05), (0.0, 0.12, hc.z - 0.04, 0.06), (0.0, 0.13, hc.z - 0.25, 0.055),
             (0.01, 0.12, hc.z - 0.48, 0.04), (0.02, 0.11, hc.z - 0.62, 0.0)]
-    hair_ch = [bc.spring("hairC", back[1:], "head")]
+    hair_ch = [bc.spring("hairC", back[2:], "head")]
     for sx in (-1, 1):
         hp = [(0.04 * sx, 0.07, hc.z + 0.02, 0.03), (0.06 * sx, 0.11, hc.z - 0.15, 0.035),
               (0.065 * sx, 0.1, hc.z - 0.4, 0.02), (0.06 * sx, 0.09, hc.z - 0.55, 0.0)]
@@ -470,9 +509,13 @@ def recipe_qinglian():
                          [0.026, 0.026, 0.022], (0, -1, 0.2), M["wash"], thickness=0.004), "chest"))
     parts.append((ribbon("collar_over", [(0.05, -0.052, 1.37), (0.0, -0.097, 1.28), (-0.06, -0.098, 1.215)],
                          [0.028, 0.028, 0.024], (0, -1, 0.2), M["wash"], thickness=0.004), "chest"))
-    skirt = bc.radial_springs("skirt", 0.95, 0.05, 0.17, 0.33, n=12, segs=4, parent="hips", yscale=0.85)
-    parts.append((robe_cone("skirt_inner", 1.2, 0.03, 0.125, 0.33, M["grey"], M["wash"], folds=11, amp=0.012), skirt))
-    parts.append((robe_cone("skirt_outer", 1.21, 0.3, 0.13, 0.3, M["white"], M["wash"], slit=(0.07, -1), folds=9, amp=0.014), skirt))
+    # two layers with the same folds, the over-skirt just outside the under-skirt (different folds cut through each other);
+    # the legs stay inside at a run (cap_in_ capsules, dense chains: see recipe_mobai)
+    bc.COLLIDER.update(scale=1.7, inside=True, foot=0.09, shin=0.095)
+    skirt = bc.radial_springs("robe", 0.95, 0.13, 0.17, 0.325, n=16, segs=5, parent="hips", yscale=0.85)
+    under, over = (1.2, 0.115, 0.122, 0.322), (1.21, 0.355, 0.134, 0.297)
+    parts.append((robe_cone("skirt_inner", *under, M["grey"], M["wash"], folds=11, amp=0.012, hidden=(32, 0.5)), skirt))
+    parts.append((robe_cone("skirt_outer", *over, M["white"], M["wash"], slit_deg=15.0, folds=11, amp=0.012, fold_z=0.115), skirt))
     parts += [
         (torus("sash", (0, 0, 1.19), 0.128, 0.02, M["red"], scale=(1, 0.8, 1.2)), "chest"),
         (ellipsoid("sash_knot", (0.0, -0.11, 1.19), (0.022, 0.014, 0.02), M["red"], 12, 8), "chest"),
@@ -480,10 +523,10 @@ def recipe_qinglian():
     for sx in (-1, 1):
         parts.append((ellipsoid(f"sash_loop{sx}", (0.035 * sx, -0.112, 1.2), (0.03, 0.01, 0.018), M["red"], 12, 8, rot=(0, 0.4 * sx, 0)),
                       "chest"))
-        p0 = Vector((0.012 * sx, -0.122, 1.18))  # tails ride on the outer skirt's surface
-        tp = [p0, p0 + Vector((0.02 * sx, -0.055, -0.25)), p0 + Vector((0.035 * sx, -0.1, -0.55)), p0 + Vector((0.03 * sx, -0.13, -0.75))]
-        parts.append((ribbon(f"sash_tail{sx}", tp, [0.022, 0.022, 0.02, 0.018], (0, -1, 0), M["red"], thickness=0.003),
-                      bc.spring(f"clothSash{'LR'[sx > 0]}", tp, "hips")))
+        # the tails lie on the skirt and move with its cloth (on chains of their own they sank into it)
+        tp = [cone_point(math.radians(-90 + sx * (3.5 + 3.5 * u)), 1.18 - (0.72 + 0.04 * sx) * u, *over, folds=11, amp=0.012, off=0.012 + 0.006 * u)
+              for u in (i / 14 for i in range(15))]
+        parts.append((ribbon(f"sash_tail{sx}", tp, [0.022] * 15, (0, -1, 0), M["red"], thickness=0.003), skirt))
     for s, sx in (("L", 1), ("R", -1)):
         sh, el, wr = Vector(J[f"shoulder.{s}"]), Vector(J[f"elbow.{s}"]), Vector(J[f"wrist.{s}"])
         parts += [
@@ -504,16 +547,39 @@ def recipe_qinglian():
         el = Vector(J[f"elbow.{s}"])
         pts = [el + Vector((0.0, 0.03, 0.0)), el + Vector((0.07 * sx, 0.06, -0.25)), el + Vector((0.1 * sx, 0.1, -0.55)),
                el + Vector((0.13 * sx, 0.16, -0.85))]
-        parts.append((ribbon(f"pibo_end.{s}", pts, [0.05, 0.055, 0.055, 0.05], (sx, 0.4, 0), M["grey"], thickness=0.003, rim=M["wash"]),
-                      bc.spring(f"clothPibo{s}", pts, f"forearm.{s}")))
+        parts.append((ribbon(f"pibo_end.{s}", smooth_path(pts, 14), [0.052] * 15, (sx, 0.4, 0), M["grey"], thickness=0.003, rim=M["wash"]),
+                      bc.spring(f"robePibo{s}", smooth_path(pts, 5), f"forearm.{s}")))
+        hip, kn, an = (J[f"{j}.{s}"] for j in ("hip", "knee", "ankle"))         # the skirt over that leg, as the scarf feels it
+        bc.COLLIDER["extra"] += [(f"softSkirtUp{s}_onlyrobePibo", f"thigh.{s}", hip, kn, 0.17), (f"softSkirtLow{s}_onlyrobePibo", f"shin.{s}", kn, an, 0.18)]
+    bc.COLLIDER["extra"].append(("softSkirt_onlyrobePibo", "hips", (0, 0, 0.9), (0, 0.02, 0.45), 0.24))
     # --- oil-paper umbrella over the right shoulder, red lotus in the left hand
     hb = Vector(J["hand_end.R"]) + Vector((0.0, -0.01, 0.03))
-    parts += [(o, "hand.R") for o in umbrella("umbrella", hb, (0.12, 0.32, 1.0), M)]
+    parts += [(o, "hand.R") for o in umbrella("umbrella", hb, (-0.3, 0.36, 1.0), M)]
     lh = Vector(J["hand_end.L"]) + Vector((0.0, -0.02, 0.02))
     top_l = lh + Vector((0.01, -0.09, 0.13))
     parts.append((cyl_between("lotus_stem", lh + Vector((0, 0.01, -0.03)), top_l, 0.004, 0.004, M["jade"], 8), "hand.L"))
     parts += [(o, "hand.L") for o in lotus("lotus", top_l, (0.1, -0.5, 1.0), M, scale=1.0)]
-    return J, R, M, parts, H, {"Idle": idle_keys, "Wave": lambda arm: bc.wave_keys(arm, side="L"), "Dance": qinglian_dance_keys}
+    return J, R, M, parts, H, {"Idle": idle_keys, "Walk": qinglian_walk_keys, "Run": qinglian_run_keys,
+                            "Wave": lambda arm: bc.wave_keys(arm, side="L"), "Dance": qinglian_dance_keys}
+
+
+def _hold_umbrella(arm, frames, x, fore, sway):
+    """The umbrella arm keeps still in a gait: swung like the other one it carries the canopy down behind her hips."""
+    for f, ph in bc._cycle(frames):
+        s, c = math.sin(ph), math.cos(ph)
+        key_rot(arm.pose.bones["upper_arm.R"], f, x=x - sway * s, z=-2)
+        key_rot(arm.pose.bones["forearm.R"], f, x=fore - sway * 0.5 * c)
+        key_rot(arm.pose.bones["hand.R"], f, x=0)
+
+
+def qinglian_walk_keys(arm):
+    bc.walk_keys(arm)
+    _hold_umbrella(arm, 24, 2, -4, 3)
+
+
+def qinglian_run_keys(arm):
+    bc.run_keys(arm)
+    _hold_umbrella(arm, 16, 0, -8, 4)
 
 
 @bc.hit(21)  # open sleeve sweeps the front a quarter into the turn
