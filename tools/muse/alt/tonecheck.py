@@ -7,8 +7,9 @@ least `--in` px around it and both pictures show the same kind of cloth there (r
 
 Usage: python tonecheck.py turnaround.png model.glb workdir springs.bundle.js [--by mesh|piece] [--mesh "A41 boots"] [--csv out.csv]
 Table: part, view, kind, px; L = median lightness (drawing, model), spread = L between 10 % and 90 % (drawing, model), a, b (drawing,
-model), score = px x difference in lightness: what a correction could win. The head of the drawn side view is turned: give the output
-of headpose.py and --turn (without it the parts on the head are compared at the wrong places in the side view).
+model), fine = standard deviation of L in detail finer than two px (drawing, model), score = px x difference in lightness: what a
+correction could win. The head of the drawn side view is turned: give the output of headpose.py and --turn (without it the parts on
+the head are compared at the wrong places in the side view).
 """
 import argparse
 import csv
@@ -110,29 +111,35 @@ for view in VIEW:
         if args.mesh and not name.startswith(args.mesh):
             continue
         here_ = safe & grid & (part == p)
+        box = tuple(slice(max(0, s.start - 9 * step), s.stop + 9 * step) for s in ndi.find_objects(here_.astype(int))[0]) if here_.any() else None
         for c, colour in enumerate(('black', 'red', 'skin')):
             m = here_ & (B == c)
             ok = m & (A == c)
             if ok.sum() < 40:
                 continue
             a, b = draw[ok], mine[ok]
+            fine = []  # what is left when the light and dark over more than two px are taken away
+            for picture, K in ((draw, A), (mine, B)):
+                own = (part[box] == p) & (K[box] == c)
+                even = ndi.gaussian_filter(picture[box][..., 0] * own, 2 * k) / np.maximum(ndi.gaussian_filter(1.0 * own, 2 * k), 1e-6)
+                fine.append((picture[box][..., 0] - even)[ok[box]].std())
             rows[name, colour, view] = (int(ok.sum()), ok.sum() / m.sum(), *(f(x[:, 0]) for f in (np.median, lambda y: np.ptp(np.percentile(y, [10, 90]))) for x in (a, b)),
                                         *(np.median(x[:, j]) for j in (1, 2) for x in (a, b)),
-                                        np.corrcoef(a[:, 0], b[:, 0])[0, 1], np.linalg.norm(a - b, axis=1).mean())
+                                        np.corrcoef(a[:, 0], b[:, 0])[0, 1], np.linalg.norm(a - b, axis=1).mean(), *fine)
 total = {}
 for (n, c, v), r in rows.items():
     total[n, c] = total.get((n, c), 0) + r[0]
 score = {k: sum(r[0] * abs(r[3] - r[2]) for (n, c, v), r in rows.items() if (n, c) == k) for k in total}
-print(f"{'part':34s}{'kind':6s}{'view':6s}{'px':>6s} same |  L draw  mine  diff | spread draw mine |  a draw mine |  b draw mine | corr  dE | score")
+print(f"{'part':34s}{'kind':6s}{'view':6s}{'px':>6s} same |  L draw  mine  diff | spread draw mine |  a draw mine |  b draw mine | corr  dE | fine draw mine | score")
 for n, c in sorted(total, key=lambda k: -score[k]):
     if total[n, c] < args.least:
         continue
     for v in VIEW:
         if (n, c, v) in rows:
             x = rows[n, c, v]
-            print(f'{n[:33]:34s}{c:6s}{v:6s}{x[0]:6d} {x[1]:4.2f} | {x[2]:6.1f}{x[3]:6.1f}{x[3] - x[2]:+6.1f} | {x[4]:9.1f}{x[5]:6.1f} |{x[6]:6.1f}{x[7]:6.1f}  |{x[8]:6.1f}{x[9]:6.1f}  |{x[10]:5.2f}{x[11]:5.1f} |{x[0] * abs(x[3] - x[2]):7.0f}')
+            print(f'{n[:33]:34s}{c:6s}{v:6s}{x[0]:6d} {x[1]:4.2f} | {x[2]:6.1f}{x[3]:6.1f}{x[3] - x[2]:+6.1f} | {x[4]:9.1f}{x[5]:6.1f} |{x[6]:6.1f}{x[7]:6.1f}  |{x[8]:6.1f}{x[9]:6.1f}  |{x[10]:5.2f}{x[11]:5.1f} | {x[12]:9.1f}{x[13]:5.1f} |{x[0] * abs(x[3] - x[2]):7.0f}')
 if args.csv:
     with open(args.csv, 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['part', 'kind', 'view', 'px', 'same', 'L_drawing', 'L_model', 'spread_drawing', 'spread_model', 'a_drawing', 'a_model', 'b_drawing', 'b_model', 'corr', 'dE'])
+        w.writerow(['part', 'kind', 'view', 'px', 'same', 'L_drawing', 'L_model', 'spread_drawing', 'spread_model', 'a_drawing', 'a_model', 'b_drawing', 'b_model', 'corr', 'dE', 'fine_drawing', 'fine_model'])
         w.writerows([n, c, v, x[0], *(round(float(y), 3) for y in x[1:])] for (n, c, v), x in rows.items())

@@ -1,0 +1,15 @@
+{"comment": "A71, for tonefit.py: fine detail (folds, strands). much 0 = nothing from the places of the drawing; crisp = how much of the part's own detail finer than `over` px; strands = fine hairs (widths: px, strength in L; long: px along the hair); grow = more texels; soft = px by which the pictures are evened before they are compared; before = pieces that come back from the version before (--before)",
+ "soft": 0.25,
+ "meshes": {
+  "A53 corset": {"much": 0, "crisp": {"black": 2, "red": 2}},
+  "A67 sleeves": {"much": 0, "crisp": {"black": 1.6, "red": 1.6}},
+  "A40 legs": {"much": 0, "crisp": {"black": 1.4, "red": 1.4}},
+  "A41 boots": {"much": 0, "crisp": {"black": 1.5, "red": 1.5}},
+  "A69 skirt tiers": {"much": 0, "crisp": {"black": 2.0, "red": 2.0}},
+  "A70 bows": {"much": 0, "crisp": {"black": 1.7, "red": 1.7}},
+  "A59 side bows": {"much": 0, "crisp": {"black": 2.0, "red": 2.0}},
+  "A65 headdress": {"much": 0, "crisp": {"red": 1.8}},
+  "A47 front hair": {"kinds": ["black"], "blur": 0.35, "smooth": [2, 25], "limit": 12, "grow": [2, 1], "most_fine": 14, "strands": {"long": 35, "widths": [[1.2, 3.0], [2.4, 2.4]]}},
+  "A46 back hair": {"much": 0, "crisp": {"black": 1.5}},
+  "A45 tails": {"blur": 0.35, "kinds": ["black"], "smooth": [2, 30], "limit": 12, "not": ["side"], "crisp": {"black": 1.2}, "strands": {"long": 45, "widths": [[1.2, 2.8], [2.4, 2.0]]}, "grow": [2, 1], "most_fine": 12},
+  "A65 yoke": {"before": [5, 6], "much": 0}}}
