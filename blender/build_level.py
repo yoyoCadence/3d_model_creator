@@ -191,7 +191,7 @@ def arena(st):
     columns(st, rng)
 
 
-def slab(st, rng, r0, r1, a0, a1, z0, z1, crack, soil=0.0):
+def slab(st, rng, r0, r1, a0, a1, z0, z1, crack, soil=0.0, dim=1.0):
     g = 0.014
     P = sc.sector(r0 + g, r1 - g, a0 + g / r1, a1 - g / r1, 2)
     pieces = [P]
@@ -200,7 +200,7 @@ def slab(st, rng, r0, r1, a0, a1, z0, z1, crack, soil=0.0):
         pieces = sc.split(P, P.mean(0) + (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)), (math.cos(a), math.sin(a)), 0.005)
         if rng.random() < 0.4:
             pieces = sc.split(pieces[0], pieces[0].mean(0), (math.sin(a) + 0.4, -math.cos(a)), 0.005) + pieces[1:]
-    tone = rng.uniform(0.80, 1.0)
+    tone = rng.uniform(0.80, 1.0) * dim
     for Q in pieces:
         t = (rng.uniform(-0.004, 0.004), rng.uniform(-0.004, 0.004))
         c = Q.mean(0)

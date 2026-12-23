@@ -4,10 +4,11 @@ The scans are Poly Haven's (https://polyhaven.com, CC0: free for any use, no cre
 blender/textures/README.md). Their own colour is taken out (each is divided by its blurred self and set to one level of grey, a
 little of the hue stays), so that a level's palette lives in its vertex colours and one texture serves sandstone, basalt and ice-blue.
 
-Usage: python3 tools/scene/detail_textures.py            # downloads the 1k scans once into /tmp/polyhaven
+Usage: python3 tools/scene/detail_textures.py [names]    # downloads the 1k scans once into /tmp/polyhaven
 """
 import json
 import os
+import sys
 import urllib.request
 
 import numpy as np
@@ -22,6 +23,7 @@ SETS = {
     "strata": ("cliff_side", 0.70, 0.75, 0.35, 1.1),
     "sand": ("gravelly_sand", 0.76, 1.30, 0.40, 1.4),
     "snow": ("snow_02", 0.93, 0.22, 0.30, 1.2),
+    "cinder": ("rock_ground", 0.70, 0.95, 0.40, 1.5),
     "timber": ("rough_wood", 0.68, 0.95, 0.40, 1.2),
     "bark": ("pine_bark", 0.70, 0.90, 0.40, 1.2),
 }
@@ -47,7 +49,10 @@ def blur(a, sigma):
     return np.real(np.fft.ifft2(np.fft.fft2(a, axes=(0, 1)) * (f[0][:, None] * f[1][None])[..., None], axes=(0, 1)))
 
 
+only = sys.argv[1:]
 for name, (asset, level, contrast, hue, relief) in SETS.items():
+    if only and name not in only:
+        continue
     a = scan(asset, "Diffuse")
     lum = a @ [0.30, 0.59, 0.11]
     r = lum / blur(lum[..., None], 60)[..., 0]
