@@ -75,6 +75,12 @@ def edges(views):
     return {k: dict(v, **{q: v[q] + 0.5 for q in ('top', 'bot', 'cx')}) for k, v in views.items()}
 
 
+def placed(views):
+    """A77: edges(views) with cx = the column where the origin of the model is (to_px: cx - feet_x), for comparing a whole picture of
+    the model with the drawing. In the side view that is 1.8 px beside the middle of the boots."""
+    return {k: dict(v, cx=v['cx'] - feet_x(views, k, np.zeros((1, 3))) * (v['bot'] - v['top'])) for k, v in edges(views).items()}
+
+
 def project(P, k):
     """x (image right), y (up), depth (larger = nearer) for view k."""
     a = np.radians(YAW[k])

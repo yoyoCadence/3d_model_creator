@@ -36,6 +36,7 @@ ap.add_argument('--in', dest='inner', type=float, default=1.5)
 ap.add_argument('--least', type=int, default=150)
 ap.add_argument('--turn', action='store_true', help='play the clip TurnL of headpose.py for the side view: its head is turned by 20 degrees')
 ap.add_argument('--fit', action='store_true', help='for tonefit.py: --turn, the side from the right too, and where every textured mesh hangs')
+ap.add_argument('--placed', action='store_true', help='A77: the views as the parts were placed (refviews.placed); without it the side view is 1.8 px beside')
 ap.add_argument('--csv')
 args = ap.parse_args()
 args.turn |= args.fit
@@ -79,7 +80,7 @@ assert not any(j.wait() for j in jobs)
 
 # --- compare -------------------------------------------------------------------------------------------------------------
 _, views = refviews.load(args.ref)
-views = refviews.edges(views)
+views = refviews.placed(views) if args.placed else refviews.edges(views)
 ref = Image.open(args.ref).convert('RGB')
 rows = {}
 for view in VIEW:

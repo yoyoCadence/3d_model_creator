@@ -105,6 +105,7 @@
 | `nape.py`、`browshade.py`、`framecheck.py` | A74：臉的四周與後頸。`nape.py` 換掉後髮下緣的三角形、加上沿下顎輪廓的髮束、重畫後髮下方的髮絲、調整脖子與左下顎；`browshade.py` 依瀏海遮住的視野把陰影畫進臉的貼圖；`framecheck.py` 量額頭、臉、下顎旁、後頸和參考圖的色差 |
 | `wisps.py` | A75：瀏海的細髮。依 `wisps.json` 移動髮束的左右邊緣，並用參考圖正面的座標加上細髮束 |
 | `placecheck.py`、`skirtlining.json`、`tonelining.json` | A76：`placecheck.py` 列出每個部位在各視角和參考圖差幾 px；另兩個是裙子襯裡、蕾絲高度與深影的設定（`skirtfolds.py`、`tonefit.py`） |
+| `place.py`、`place.json` | A77：把指定的部位平移幾 px 到參考圖的位置，形狀與貼圖不變。`refviews.placed()` 是側面比對的正確基準（舊的差 1.8 px），`placecheck.py` 與 `refboard.py` 已改用，`tonecheck.py` 要加 `--placed` |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
