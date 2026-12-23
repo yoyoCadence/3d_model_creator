@@ -1,4 +1,4 @@
-// Comparison page: the reference drawing, the old model (v30) and the new one (A79) under one orthographic camera.
+// Comparison page: the reference drawing, the old model (v30) and the new one (A81) under one orthographic camera.
 // Units: heights of the figure, feet at y = 0, front at +Z, the figure's left at +X.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,7 +7,7 @@ import { SpringBones, fetchGLB, meshoptDecoder } from './viewer.js';
 
 const $ = (id) => document.getElementById(id), stage = $('stage');
 const S = { pair: 'ref-new', view: 'front', zoom: 'full', mode: 'split', clip: 'rest', mix: 0.5, spin: false, wire: false, still: false, hidden: new Set() };
-const NAMES = { ref: '原圖', new: '新版 A79', old: '舊版 v30' };
+const NAMES = { ref: '原圖', new: '新版 A81', old: '舊版 v30' };
 const PAIRS = { 'ref-new': '原圖｜新版', 'ref-old': '原圖｜舊版', 'old-new': '舊版｜新版', 'new-new': '只看新版' };
 const VIEWS = { front: ['正面', 0], side: ['側面', 90], back: ['背面', 180], fl: ['左斜前', 45], fr: ['右斜前', -45], bl: ['左斜後', 135], br: ['右斜後', -135] };
 const ZOOMS = { full: ['全身', 0.51, 1.12, 0.74], head: ['頭', 0.905, 0.25, 0.32], top: ['上身', 0.76, 0.42, 0.62], skirt: ['裙', 0.44, 0.40, 0.62], legs: ['腿', 0.17, 0.38, 0.36] };
@@ -15,7 +15,7 @@ const MODES = { split: '分割', fade: '疊影', blink: '閃爍' };
 const CLIPS = { rest: '靜止', Idle: '待機', Walk: '走路', Wave: '揮手', Blink: '眨眼' };
 const PARTS = [['頭與臉', /skull|Outer ear|eyelids|crimson eye|scalp/i], ['瀏海', /front hair/], ['後髮', /back hair/], ['雙馬尾', /tails/], ['頭飾', /headdress/], ['頭側蝴蝶結', /side bows/],
   ['項圈與肩帶', /yoke/], ['皮膚', /skin$/], ['馬甲', /corset/], ['袖子', /sleeves/], ['手', /hands/], ['腰部蝴蝶結', /70 bows/], ['裙子', /skirt tiers/], ['短褲', /39 skirt/], ['襪子', /legs/], ['靴子', /boots/]];
-const SCORES = [['正面', 8.72, 19.47, 0.805, 0.672], ['背面', 8.64, 20.69, 0.800, 0.665], ['左側', 10.37, 21.91, 0.836, 0.724], ['右側', 10.76, 23.10, 0.837, 0.724]];
+const SCORES = [['正面', 8.92, 19.47, 0.799, 0.672], ['背面', 8.71, 20.69, 0.798, 0.665], ['左側', 10.51, 21.91, 0.834, 0.724], ['右側', 10.87, 23.10, 0.835, 0.724]];
 
 // ---- scores
 const bars = (id, at, top, digits) => { $(id).innerHTML = SCORES.map((r) => `<div class="row"><span>${r[0]}</span><div>${[['n', r[at], '新版'], ['', r[at + 1], '舊版']]
