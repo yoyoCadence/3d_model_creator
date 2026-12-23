@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.61](../../../../docs/muse-base/audit/kurumi-method-review.md#461-實驗-a63乾淨的髮絲)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A67](../kurumi-a67/) 的 `Kurumi-A67-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A68](../kurumi-a68/) 的 `Kurumi-A68-Game.glb`，要換到遊戲請用那一版。**
 
 | 檔案 | 用途 |
 |---|---|
