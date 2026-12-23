@@ -5,7 +5,7 @@ import { Outline } from '../outline.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
-import { Actor, loadModel } from './actor.js';
+import { Actor, loadModel, keepModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
 import { SKILLS } from './skills.js';
 import { Brain, BossBrain, WitchBrain } from './ai.js';
@@ -196,7 +196,9 @@ class Input {
   constructor(canvas, cam) {
     this.keys = new Set();
     this.edge = new Set();
+    this.on = false;          // only while the game runs: on the cards Space and the arrow keys belong to the buttons and sliders
     this.walkToggle = false;
+    this.sprintOn = false;    // the touch 衝刺 button: stays on until pressed again
     this.cam = cam;
     this.canvas = canvas;
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
@@ -204,7 +206,7 @@ class Input {
       KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyG: 'wave', KeyC: 'walk' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
-      if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!this.on || !k || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
       if (k === 'shift') {  // a tap dodges at once; held on, it runs flat out (like a dash into a sprint)
         if (!e.repeat) this.edge.add('dodge');
@@ -300,7 +302,16 @@ class Input {
   }
 
   // HUD buttons (touch): one-shot actions, or held ones (sprint) while the finger stays down
-  press(name) { this.edge.add(name); }
+  press(name) { if (this.on) this.edge.add(name); }
+
+  // the game starts or stops: nothing pressed before it counts after it
+  turn(on) {
+    this.on = on;
+    this.keys.clear();
+    this.edge.clear();
+    this.stick = null;
+    this._drawStick();
+  }
   hold(name, on) { if (on) this.keys.add(name); else this.keys.delete(name); }
 
   lock() {
@@ -322,7 +333,7 @@ class Input {
     }
     const s = {
       x, y,
-      sprint: k.has('sprint'), walk: this.walkToggle,
+      sprint: k.has('sprint') || this.sprintOn, walk: this.walkToggle,
       jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'), skill: e.has('skill'),
       hold: k.has('attack'),  // attack button still down (J, the left button, the touch 招式 button)
     };
@@ -617,12 +628,16 @@ export class Game {
 
   async setCharacter(id, progress, keep = null) {
     const spec = ROSTER.find((c) => c.id === id) || ROSTER[0];
-    const actor = await Actor.load(spec, (n) => progress('char', n), (this.quality === 'low' && spec.lod) || undefined);
-    const prev = this.player;
+    const light = this.quality === 'low' && spec.lod;
+    const actor = await Actor.load(spec, (n) => progress('char', n), light || undefined);
+    if (!light) keepModel(spec.url);
+    const prev = this.player, was = prev && { alive: prev.alive, cd: prev.skillDef ? prev.skillCd / prev.skillDef.cd : 0 };
     if (prev) prev.a.dispose();
     this.spec = spec;
     this.scene.add(actor.root);
-    const p = (this.player = new Player(actor, this.level));
+    // (the fighter stays the same one: opponents, pools, shells and timers under way go on about it)
+    const p = (this.player = prev || new Player(actor, this.level));
+    if (prev) p.wear(actor);
     p.onHit = (f, clip) => this._onHit(f, clip);
     p.aim = (inp) => this._aim(inp);
     p.onLand = (f, leap, plunge) => { if (plunge) this._plungeHit(f); else if (leap && f.bursting) this._burst(f); };
@@ -631,10 +646,10 @@ export class Game {
     p.skillDef = SKILLS[spec.id] || null;
     p.onSkill = (f, def) => this._skill(f, def);
     const midRun = prev && this.mode === 'play';
-    if (midRun) [p.hp, p.burst] = [prev.hp, prev.burst];  // switching characters mid-run keeps the damage taken
-    const at = keep || (prev?.alive && prev.pos) || new THREE.Vector3(...this.level.spawns.player);
-    p.spawn(at.x, at.y, at.z, keep?.yaw ?? prev?.yaw ?? Math.PI);
-    if (midRun && !prev.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
+    if (prev) p.skillCd = midRun ? was.cd * (p.skillDef?.cd ?? 0) : 0;
+    const at = keep || (was?.alive && p.pos) || new THREE.Vector3(...this.level.spawns.player);
+    p.spawn(at.x, at.y, at.z, keep?.yaw ?? (prev ? p.yaw : Math.PI));
+    if (midRun && !was.alive) p.die(new THREE.Vector3(0, 0, 1), 0);
     this.cam.frame(actor.height);
     if (!prev && !keep) this.cam.snap(p);
     return spec;
@@ -947,7 +962,7 @@ export class Game {
     t.rage = true;
     t.speedScale *= 1.25;
     t.lead *= 0.85;
-    this.events.push({ type: 'enrage', name: t.a.spec.name, at: at.clone() });
+    this.events.push({ type: 'enrage', name: t.bossName || t.a.spec.name, at: at.clone() });
     this.fx.sparks(at, '#ff3b24', 50, 1.8);
     this._summon(BOSS.minions);
   }
@@ -1146,11 +1161,17 @@ export class Game {
     W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
     this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? (W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
-    Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
+    // (a download that fails is tried again: without its opponents the run could not go on)
+    const fetchThem = (n) => Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
       W.actors = actors;
       this._warm(actors);
-    }).catch((e) => this.events.push({ type: 'error', message: e.message }));
+    }).catch((e) => {
+      if (this.run !== run || this.pending !== W) return;
+      if (n === 1) this.events.push({ type: 'error', message: `${e.message}，重試中…` });
+      setTimeout(() => { if (this.run === run && this.pending === W) fetchThem(n + 1); }, Math.min(8000, 1200 * n));
+    });
+    fetchThem(1);
     // download the following wave while this one is fought
     this.nextSpecs = k + 1 < this.waveTotal ? this._pickWave(k + 1) : null;
     for (const c of this.nextSpecs || []) loadModel(c.lod || c.url).catch(() => {});
@@ -1585,7 +1606,7 @@ export class Game {
     if (this.mode === 'play') {
       this.stats.time += dt;
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
-      if (!this.pending && !this.summoning && this.enemies.every((e) => !e.alive)) {
+      if (p.alive && !this.pending && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
         this.clearT += dt;
         if (this.clearT > 1.4) { this.clearT = 0; this._queueWave(); }
       }
@@ -1684,11 +1705,15 @@ export class Game {
     }
   }
 
-  stop() { this.running = false; }
+  stop() {
+    this.running = false;
+    this.input?.turn(false);
+  }
 
   start() {
     if (this.running) return;
     this.running = true;
+    this.input.turn(true);
     this.clock.getDelta();
     const gen = (this.gen = (this.gen || 0) + 1);  // a stop() + start() within one frame must not leave two loops
     const loop = () => {

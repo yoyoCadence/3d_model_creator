@@ -26,6 +26,22 @@ export function loadModel(url, onProgress) {
   return CACHE.get(url);
 }
 
+// the player's own models are the big ones: the last few stay, one looked at longer ago gives its memory back
+// (chosen again, it comes out of the browser's cache)
+const KEEP = 3, recent = [];
+export function keepModel(url) {
+  if (recent.includes(url)) recent.splice(recent.indexOf(url), 1);
+  recent.unshift(url);
+  for (const old of recent.splice(KEEP)) {
+    const gone = CACHE.get(old);
+    CACHE.delete(old);
+    gone?.then(({ scene }) => scene.traverse((o) => {
+      o.geometry?.dispose();
+      for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v?.isTexture) v.dispose();
+    }));
+  }
+}
+
 // Jump clip landmarks (blender/build_character.py jump_keys, 24 fps): take-off f13, apex f19, falling f26,
 // touch-down ~f28, landing absorbed by f30, settled at f40
 export const JUMP = { takeoff: 13 / 24, apex: 19 / 24, fall: 26 / 24, touch: 28 / 24, end: 40 / 24 };
@@ -68,9 +84,6 @@ export class Animator {
     const clip = this.clips.get(name);
     if (!clip) return null;
     const key = 'clip:' + name;
-    if (this.shot?.key === key) {
-      this.w.set(key, Math.max(this.w.get(key) || 0, 0.999));  // restarting the same move: snap, no ghost
-    }
     this._fadeTo(key, fade);
     this.shot = { key, name, clip, t: from, speed, to: to ?? clip.duration, events: events.map((e) => ({ ...e })), hold, done: false };
     return this.shot;
