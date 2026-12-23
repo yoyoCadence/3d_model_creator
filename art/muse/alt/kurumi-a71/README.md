@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.69](../../../../docs/muse-base/audit/kurumi-method-review.md#469-實驗-a71細節的強度取自參考圖)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A77](../kurumi-a77/) 的 `Kurumi-A77-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A78](../kurumi-a78/) 的 `Kurumi-A78-Game.glb`，要換到遊戲請用那一版。**
 
 | 檔案 | 用途 |
 |---|---|

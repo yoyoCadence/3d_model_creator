@@ -106,6 +106,7 @@
 | `wisps.py` | A75：瀏海的細髮。依 `wisps.json` 移動髮束的左右邊緣，並用參考圖正面的座標加上細髮束 |
 | `placecheck.py`、`skirtlining.json`、`tonelining.json` | A76：`placecheck.py` 列出每個部位在各視角和參考圖差幾 px；另兩個是裙子襯裡、蕾絲高度與深影的設定（`skirtfolds.py`、`tonefit.py`） |
 | `place.py`、`place.json` | A77：把指定的部位平移幾 px 到參考圖的位置，形狀與貼圖不變。`refviews.placed()` 是側面比對的正確基準（舊的差 1.8 px），`placecheck.py` 與 `refboard.py` 已改用，`tonecheck.py` 要加 `--placed` |
+| `skirtplaced.json`、`toneplaced.json` | A78：用正確基準重取側面的明暗，前者給裙子（`skirtfolds.py`），後者給其他 10 個部位（`tonefit.py`） |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
