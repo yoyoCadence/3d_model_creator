@@ -173,9 +173,10 @@ export class Actor {
     this._materials(spec.shading, spec.outline);
     this.anim = new Animator(this.model, gltf.animations);
     this.springs = new SpringBones(this.model);
-    // signature move = the clip that is not one of the shared ones (Attack, Thrust, Shoot, Cast, ...)
-    // (Blink is a face clip, not a move: the Muse Kurumi carries one)
-    this.move = gltf.animations.find((c) => !BASE_CLIPS.includes(c.name) && c.name !== 'Blink') || null;
+    // signature move = the clip that is not one of the shared ones (Attack, Thrust, Shoot, Cast, ...); the other two strikes of
+    // the chain are Combo2 and Combo3 (the heavy one: also the charged blow and the plunge)
+    this.move = gltf.animations.find((c) => !BASE_CLIPS.includes(c.name)) || null;
+    this.strikes = [this.move, this.anim.clip('Combo2') || this.move, this.anim.clip('Combo3') || this.move];
     const walk = this.anim.clip('Walk'), run = this.anim.clip('Run');
     const walkStride = LOCO.Walk * this.leg, runStride = LOCO.Run * this.leg;
     const natWalk = walk ? walkStride / walk.duration : 1.4, natRun = run ? runStride / run.duration : 3;
@@ -244,6 +245,7 @@ export class Actor {
 
   // geometry and textures stay cached for the next copy; only per-instance materials go
   dispose() {
+    this.trail?.dispose();  // (trail.js; it lies in the scene, not on the body)
     this.root.removeFromParent();
     this.model.traverse((o) => o.material?.dispose());
     this.ring?.geometry.dispose();

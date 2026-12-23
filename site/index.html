@@ -176,7 +176,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
   <header class="top">
     <span class="eyebrow">餘燼遺跡競技場 · 角色開發紀錄</span>
     <h1 id="pageTitle">遊戲角色，多種免費做法</h1>
-    <p class="lede">十二個原創角色、六種美術風格（每種兩個）：奇幻 PBR、日系動漫（卡通渲染）、Q版潮玩、科幻機甲、體素、水墨武俠。奇幻與動漫組另用免費 AI 工具各做一次，放在同一套燈光下比較：誰還原得像、誰能直接進遊戲、要花多少時間。所有角色共用一套動作庫（待機、走、跑、跳、揮手、受擊）再加各自的招式，在競技場就能切換動作看綁定效果。</p>
+    <p class="lede">十二個原創角色、六種美術風格（每種兩個）：奇幻 PBR、日系動漫（卡通渲染）、Q版潮玩、科幻機甲、體素、水墨武俠。奇幻與動漫組另用免費 AI 工具各做一次，放在同一套燈光下比較：誰還原得像、誰能直接進遊戲、要花多少時間。所有角色共用一套動作庫（待機、走、跑、跳、揮手、受擊）再加各自的三段連擊，在競技場就能切換動作看綁定效果。</p>
     <div class="chips">
       <span class="chip crimson">鐵砧・布蘭 · 重裝先鋒</span>
       <span class="chip emerald">翠羽・萊拉 · 秘法遊俠</span>
@@ -194,8 +194,8 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
   <section id="stage" aria-labelledby="stage-h">
     <div class="sec-head">
       <span class="eyebrow">打光研究</span>
-      <h2 id="stage-h">競技場實景：同一場景、四種光、七種動作</h2>
-      <p class="muted">程序化角色放進競技場，切換燈光預設看材質反應、切換動作看骨架與綁定效果（所有角色共用同一套動作庫，「招式」是各角色專屬動作）；披風、裙襬、長髮與飄帶是即時物理（spring bones），跑跳時會甩動、被腿推開；選「走路／跑步」時整組角色會沿競技場繞圈（依腿長調整步頻，腳不打滑）；「對打」讓角色兩兩面對面輪流出招與受擊。動漫組用卡通渲染。拖曳旋轉、滾輪縮放。</p>
+      <h2 id="stage-h">競技場實景：同一場景、四種光、十種動作</h2>
+      <p class="muted">程序化角色放進競技場，切換燈光預設看材質反應、切換動作看骨架與綁定效果（所有角色共用同一套動作庫，「招式」與連段第二、三擊是各角色專屬動作）；披風、裙襬、長髮與飄帶是即時物理（spring bones），跑跳時會甩動、被腿推開；選「走路／跑步」時整組角色會沿競技場繞圈（依腿長調整步頻，腳不打滑）；「對打」讓角色兩兩面對面輪流出招與受擊。動漫組用卡通渲染。拖曳旋轉、滾輪縮放。</p>
     </div>
     <div class="stage">
       <div class="view" id="stageView"><canvas id="stageCanvas" aria-label="競技場 3D 預覽"></canvas><span class="hint">拖曳旋轉 · 滾輪縮放</span></div>
@@ -465,7 +465,7 @@ try {
     stage.setView(stage.viewKey);
   });
   const CLIPS = [['Idle', '待機 Idle'], ['Walk', '走路 Walk'], ['Run', '跑步 Run'], ['Jump', '跳躍 Jump'],
-    ['Wave', '揮手 Wave'], ['Hit', '受擊 Hit'], ['signature', '招式（各角色專屬）'], ['spar', '對打（輪流出招＋受擊）']];
+    ['Wave', '揮手 Wave'], ['Hit', '受擊 Hit'], ['signature', '招式（各角色專屬）'], ['Combo2', '連段第二擊'], ['Combo3', '連段第三擊'], ['spar', '對打（輪流出招＋受擊）']];
   makeSeg($('#stageClips'), CLIPS, 'Idle', (k) => { clipKey = k; stage.playCastClip(k); });
   setupRecorder(stage, (ext) => `arena-${castKey}-${clipKey}.${ext}`);
   stage.setPreset('sunset');

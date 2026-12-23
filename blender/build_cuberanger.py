@@ -528,23 +528,15 @@ def hit_keys(arm):
         take(arm, f, REST[0].lerp(Vector((-0.360, -0.200, 0.800)), k), REST[1].lerp(Vector((-0.55, 0.20, 0.90)), k))
 
 
-@bc.hit(14)  # the crystal bites the ground in front of him
-def swing_keys(arm):
-    """Off the shoulder, up on his toes, and down with everything he has."""
+def _strike(arm, seq):
+    """frame, drop, forward, twist (+ to his left), lean, hand and shaft (seen from the chest), left foot forward, right foot back, lamp out, and how far
+    the feet are drawn up"""
     P = arm.pose.bones
     J = {k: Vector(v) for k, v in JOINTS.items()}
-    #    f   drop   fwd   twist lean  hand (seen from the chest)      shaft                      left foot forward, right foot back, lamp out
-    seq = [(1, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14),
-           (6, 0.050, -0.04, -26, -4, (-0.360, 0.020, 0.900), (-0.25, 0.85, 0.35), 0.06, 0.02, 40),
-           (10, 0.000, 0.03, -20, -12, (-0.330, -0.060, 1.180), (-0.16, 0.62, 0.72), -0.05, 0.06, 65),
-           (12, 0.030, 0.10, 4, 8, (-0.290, -0.270, 1.060), (-0.02, -0.55, 0.85), -0.16, 0.10, 60),
-           (14, 0.105, 0.15, 24, 27, (-0.230, -0.330, 0.690), (0.10, -0.96, -0.36), -0.20, 0.13, 45),
-           (18, 0.110, 0.15, 25, 29, (-0.225, -0.325, 0.665), (0.10, -0.95, -0.42), -0.20, 0.13, 42),
-           (24, 0.050, 0.07, 12, 10, (-0.290, -0.240, 0.760), (-0.10, -0.40, 0.90), -0.10, 0.06, 26),
-           (31, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14)]
-    for f, drop, fwd, tn, lean, hand, shaft, fl, fr, out in seq:
+    for f, drop, fwd, tn, lean, hand, shaft, fl, fr, out, *up in seq:
+        ul, ur = up[0] if up else (0, 0)
         key_rot(P["hips"], f, y=tn * 0.3)
-        mp.stand(arm, J, f, drop=drop, fwd=-fwd, feet={"L": (fl, 0, 0), "R": (fr, 0, 24 if fr > 0.08 else 0)})
+        mp.stand(arm, J, f, drop=drop, fwd=-fwd, feet={"L": (fl, ul, 60 * ul), "R": (fr, ur, 110 * ur if ur else 24 if fr > 0.08 else 0)})
         key_rot(P["hips"], f, y=tn * 0.3, x=lean * 0.25)
         key_rot(P["spine"], f, y=tn * 0.3, x=lean * 0.45)
         key_rot(P["chest"], f, y=tn * 0.4, x=lean * 0.45)
@@ -553,5 +545,47 @@ def swing_keys(arm):
         take(arm, f, *(REST if hand is None else (hand, shaft)), pole=(-0.8, 0.3, -0.5))
 
 
+@bc.hit(14)  # the crystal bites the ground in front of him
+def swing_keys(arm):
+    """Off the shoulder, up on his toes, and down with everything he has."""
+    _strike(arm, [(1, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14),
+                  (6, 0.050, -0.04, -26, -4, (-0.360, 0.020, 0.900), (-0.25, 0.85, 0.35), 0.06, 0.02, 40),
+                  (10, 0.000, 0.03, -20, -12, (-0.330, -0.060, 1.180), (-0.16, 0.62, 0.72), -0.05, 0.06, 65),
+                  (12, 0.030, 0.10, 4, 8, (-0.290, -0.270, 1.060), (-0.02, -0.55, 0.85), -0.16, 0.10, 60),
+                  (14, 0.105, 0.15, 24, 27, (-0.230, -0.330, 0.690), (0.10, -0.96, -0.36), -0.20, 0.13, 45),
+                  (18, 0.110, 0.15, 25, 29, (-0.225, -0.325, 0.665), (0.10, -0.95, -0.42), -0.20, 0.13, 42),
+                  (24, 0.050, 0.07, 12, 10, (-0.290, -0.240, 0.760), (-0.10, -0.40, 0.90), -0.10, 0.06, 26),
+                  (31, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14)])
+
+
+@bc.hit(13)  # the crystal crosses his front
+def side_keys(arm):
+    """Backhand: hauled round from his left, the lamp swinging the other way."""
+    _strike(arm, [(1, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14),
+                  (5, 0.040, 0.00, 24, 6, (-0.170, -0.330, 0.820), (0.72, -0.60, -0.32), -0.04, 0.04, 36),
+                  (9, 0.065, -0.02, 38, 8, (-0.120, -0.330, 0.800), (0.94, 0.06, -0.34), -0.02, 0.07, 58),
+                  (11, 0.065, 0.05, 16, 8, (-0.180, -0.350, 0.850), (0.68, -0.72, -0.12), -0.10, 0.09, 62),
+                  (13, 0.050, 0.11, -12, 4, (-0.290, -0.310, 0.930), (-0.08, -0.99, 0.08), -0.17, 0.11, 66),
+                  (15, 0.040, 0.11, -32, -2, (-0.360, -0.150, 0.990), (-0.80, -0.48, 0.34), -0.17, 0.10, 70),
+                  (18, 0.030, 0.09, -40, -6, (-0.360, -0.020, 1.010), (-0.78, 0.42, 0.46), -0.14, 0.08, 60),
+                  (24, 0.020, 0.04, -14, -2, (-0.330, -0.160, 0.900), (-0.40, 0.10, 0.90), -0.05, 0.04, 32),
+                  (31, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14)])
+
+
+@bc.hit(19)  # boots and crystal hit the ground together
+def slam_keys(arm):
+    """Finisher: a great jump with the pick over his head, knees up, and down on top of it."""
+    _strike(arm, [(1, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14),
+                  (5, 0.110, -0.02, -20, 12, (-0.350, 0.000, 0.900), (-0.28, 0.82, 0.48), 0.02, 0.04, 40),
+                  (9, 0.115, -0.03, -28, -4, (-0.330, -0.040, 1.130), (-0.16, 0.74, 0.64), 0.02, 0.05, 62),
+                  (12, -0.100, 0.02, -22, -12, (-0.325, -0.060, 1.180), (-0.16, 0.70, 0.68), -0.02, 0.06, 72, (0.10, 0.12)),
+                  (15, -0.280, 0.08, -14, -14, (-0.320, -0.080, 1.190), (-0.14, 0.62, 0.76), -0.08, 0.10, 78, (0.42, 0.30)),
+                  (17, -0.140, 0.13, 8, 10, (-0.285, -0.280, 1.080), (-0.02, -0.48, 0.87), -0.16, 0.14, 62, (0.20, 0.14)),
+                  (19, 0.155, 0.17, 28, 34, (-0.225, -0.330, 0.660), (0.10, -0.93, -0.40), -0.24, 0.15, 42),
+                  (25, 0.150, 0.17, 27, 32, (-0.225, -0.328, 0.665), (0.10, -0.93, -0.38), -0.24, 0.15, 40),
+                  (31, 0.060, 0.08, 12, 12, (-0.290, -0.240, 0.760), (-0.10, -0.40, 0.90), -0.12, 0.07, 26),
+                  (39, 0.000, 0.00, 5, 0, None, None, 0.00, 0.00, 14)])
+
+
 SPEC = dict(joints=JOINTS, radii=RADII, mats=mats(), parts=parts, emit=1.6, lod_texels=4,
-            clips={"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Swing": swing_keys})
+            clips={"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Swing": swing_keys, "Combo2": side_keys, "Combo3": slam_keys})

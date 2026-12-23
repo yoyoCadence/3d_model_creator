@@ -6,6 +6,7 @@ from mathutils import Matrix, Vector
 
 import anime_parts as ap
 import build_character as bc
+import mecha_parts as mp  # noqa: E402
 import voxel_parts as vx
 from build_character import key_loc, key_rot
 from voxel_parts import Mat, Part, V
@@ -589,5 +590,52 @@ def cast_keys(arm):
         pb.keyframe_insert("scale", frame=f)
 
 
+def _swat(arm, seq):
+    """frame, low, turn (+ to her left), lean, forward, up; the broom (hand and way of its handle, as her chest sees them; its straw is the other end);
+    the flask arm (hand); left and right foot back and up"""
+    P = arm.pose.bones
+    J = {k: Vector(v) for k, v in JOINTS.items()}
+    for f, low, tn, lean, fwd, up, hand, way, fl, (bl, ul), (br, ur) in seq:
+        key_rot(P["hips"], f, y=tn * 0.35)
+        mp.stand(arm, J, f, drop=0.045 * low - up, fwd=-fwd, feet={"L": (bl, ul, 70 * ul), "R": (br, ur, 70 * ur)})
+        key_rot(P["hips"], f, y=tn * 0.35, x=lean * 0.2)
+        key_rot(P["spine"], f, y=tn * 0.3, x=lean * 0.4)
+        key_rot(P["chest"], f, y=tn * 0.35, x=lean * 0.4)
+        key_rot(P["head"], f, y=-tn * 0.8 + 3, x=-lean * 0.6, z=3)
+        take(arm, "R", f, hand, way)
+        take(arm, "L", f, FLASK[0] + Vector(fl), FLASK[1], pole=(0.8, 0.4, -0.4))
+
+
+@bc.hit(14)  # the straw goes by in front
+def sweep_keys(arm):
+    """The broom swung round like a bat, magic flying off the straw."""
+    side, still = Vector((0.03, 0.03, 0.05)), (0.0, 0.0)
+    _swat(arm, [(1, 0.0, -5, 0, 0.0, 0.0, BROOM[0], BROOM[1], (0, 0, 0), still, still),
+                (5, 0.6, -26, 2, -0.01, 0.0, (-0.320, -0.120, 0.880), (0.55, -0.40, 0.73), side, (-0.03, 0), (0.03, 0)),
+                (9, 0.8, -38, 2, -0.02, 0.0, (-0.330, -0.030, 0.900), (0.80, -0.55, 0.22), side * 1.5, (-0.04, 0), (0.05, 0)),
+                (12, 0.7, -8, 6, 0.04, 0.0, (-0.300, -0.200, 0.880), (0.62, 0.78, 0.05), side * 1.5, (-0.10, 0), (0.07, 0)),
+                (14, 0.7, 22, 9, 0.08, 0.0, (-0.200, -0.310, 0.860), (0.20, 0.97, 0.05), side * 2, (-0.13, 0), (0.09, 0)),
+                (17, 0.6, 42, 6, 0.08, 0.0, (-0.060, -0.330, 0.860), (-0.75, 0.60, 0.05), side * 2, (-0.13, 0), (0.09, 0)),
+                (22, 0.5, 40, 4, 0.07, 0.0, (-0.070, -0.325, 0.850), (-0.72, 0.60, 0.22), side * 1.5, (-0.11, 0), (0.07, 0)),
+                (28, 0.3, 14, 1, 0.03, 0.0, (-0.230, -0.240, 0.830), (-0.15, 0.10, 0.98), side, (-0.04, 0), (0.03, 0)),
+                (36, 0.0, -5, 0, 0.0, 0.0, BROOM[0], BROOM[1], (0, 0, 0), still, still)])
+
+
+@bc.hit(20)  # the straw comes down in front of her
+def swat_keys(arm):
+    """Finisher: a jump with the broom right back over her shoulder, and everything she has brewed goes into the swing."""
+    side, still = Vector((0.03, 0.03, 0.06)), (0.0, 0.0)
+    _swat(arm, [(1, 0.0, -5, 0, 0.0, 0.0, BROOM[0], BROOM[1], (0, 0, 0), still, still),
+                (5, 1.8, -20, 10, 0.0, 0.0, (-0.330, -0.090, 0.860), (0.10, -0.60, 0.79), side, (-0.02, 0), (0.04, 0)),
+                (9, 2.0, -30, 4, -0.02, 0.0, (-0.330, -0.030, 1.020), (0.24, -0.93, -0.28), side * 2, (-0.02, 0), (0.05, 0)),
+                (13, 0.0, -24, -12, 0.02, 0.17, (-0.320, -0.050, 1.120), (0.22, -0.90, -0.38), side * 2.5, (-0.04, 0.22), (0.10, 0.26)),
+                (16, 0.0, -14, -14, 0.06, 0.27, (-0.310, -0.090, 1.150), (0.18, -0.80, -0.57), side * 2.5, (-0.08, 0.36), (0.16, 0.38)),
+                (18, 0.0, 4, 8, 0.10, 0.15, (-0.270, -0.270, 1.080), (0.05, 0.30, -0.95), side * 2, (-0.14, 0.17), (0.16, 0.20)),
+                (20, 2.4, 22, 26, 0.13, 0.0, (-0.190, -0.330, 0.800), (0.0, 0.96, 0.28), side, (-0.18, 0), (0.14, 0)),
+                (26, 2.3, 21, 24, 0.13, 0.0, (-0.192, -0.328, 0.805), (0.0, 0.96, 0.30), side, (-0.18, 0), (0.14, 0)),
+                (32, 0.9, 6, 8, 0.05, 0.0, (-0.260, -0.250, 0.820), (-0.05, 0.35, 0.93), side * 0.5, (-0.07, 0), (0.06, 0)),
+                (40, 0.0, -5, 0, 0.0, 0.0, BROOM[0], BROOM[1], (0, 0, 0), still, still)])
+
+
 SPEC = dict(joints=JOINTS, radii=RADII, mats=mats(), parts=parts, emit=1.6, texels=7, lod_texels=3,
-            clips={"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Cast": cast_keys})
+            clips={"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Cast": cast_keys, "Combo2": sweep_keys, "Combo3": swat_keys})

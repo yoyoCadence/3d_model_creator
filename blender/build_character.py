@@ -816,6 +816,22 @@ def hit_keys(arm):
         key_loc(P["hips"], f, (0, -0.05 * L * k, -0.06 * L * k))
 
 
+def spin(arm, f0, f1, turns=1.0):
+    """The whole figure turned about its own axis between two frames of a move already keyed (+ = to the left), easing in and out: laid over the hips' yaw."""
+    P = arm.pose.bones["hips"]
+    act = arm.animation_data.action
+    cv = [act.fcurves.find('pose.bones["hips"].rotation_euler', index=i) for i in range(3)]
+    last = int(act.frame_range[1])
+    base = [[c.evaluate(f) for c in cv] for f in range(1, last + 1)]
+    for f, e in enumerate(base, 1):
+        t = min(1.0, max(0.0, (f - f0) / (f1 - f0)))
+        P.rotation_euler = (e[0], e[1] + 2 * math.pi * turns * (0.35 * t + 0.65 * t * t * (3 - 2 * t)), e[2])
+        P.keyframe_insert("rotation_euler", frame=f)
+    for c in cv:
+        for k in c.keyframe_points:
+            k.interpolation = "LINEAR"
+
+
 BASE_CLIPS = {"Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys}
 
 
@@ -1368,6 +1384,37 @@ def reduce_parts(objs, budget, small=40, least=0.12):
     print(f"  reduced to {lo:.2f}: {sum(size.values())} -> {sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)} triangles, {fixed} of them cloth and small parts")
 
 
+def animate(arm, actions):
+    """Key every move as an action of its own, stashed in the NLA so the exporter sees them all."""
+    arm.animation_data_create()
+    for name, fn in actions.items():
+        act = bpy.data.actions.new(name)
+        arm.animation_data.action = act
+        fn(arm)
+        act.use_fake_user = True
+        track = arm.animation_data.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, int(act.frame_range[0]), act)
+        track.mute = True
+        arm.animation_data.action = None
+    reset_pose(arm)
+
+
+def graft_clips(arm, actions, names, files):
+    """The named moves into finished GLBs of the same figure (glb_clips.py): seconds, where a build takes minutes."""
+    import glb_clips
+    actions = {k: fn for k, fn in actions.items() if k in names}
+    assert len(actions) == len(names), f"no such move: {set(names) - set(actions)}"
+    animate(arm, actions)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    tmp = os.path.join(tempfile.mkdtemp(), "clips.glb")
+    bpy.ops.export_scene.gltf(filepath=tmp, export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="ACTIONS", export_yup=True)
+    set_clip_extras(tmp, clip_extras(actions))
+    for f in files:
+        print(f"CLIPS {', '.join(names)} -> {f}: {glb_clips.graft(tmp, os.path.abspath(f), names)} tracks")
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -1377,7 +1424,10 @@ def main():
     ap.add_argument("--detail", type=float, default=1.0, help="level of detail: build with fewer steps (0.4 = LOD1). Thin cloth keeps "
                     "both its walls alike this way; reduced afterwards they came through each other")
     ap.add_argument("--tris", type=int, default=0, help="and reduce the solid parts until the whole has this many triangles")
+    ap.add_argument("--clips", default="", help="only these moves, comma-separated: put them into the (finished) files named by --out, comma-separated")
     args = ap.parse_args(argv)
+    if args.clips:                                       # (rough parts will do: they only place the bones)
+        args.detail = 0.3
     global DETAIL
     DETAIL = args.detail
     sys.modules.setdefault("build_character", sys.modules[__name__]).DETAIL = args.detail
@@ -1387,6 +1437,8 @@ def main():
     J, R, M, parts, H, actions = RECIPES[args.char]()
     actions = with_base_clips(actions)
     print(f"[{args.char}] built {len(parts)} parts in {time.time() - t0:.1f}s")
+    if args.clips:
+        return graft_clips(build_armature(J, R), actions, args.clips.split(","), args.out.split(","))
     for o, _ in parts:
         split_layers(o)
     if args.tris:
@@ -1468,18 +1520,7 @@ def main():
     mesh_obj.parent = arm
 
     # 6) animations as separate actions (stashed in NLA so the exporter sees them all)
-    arm.animation_data_create()
-    for name, fn in actions.items():
-        act = bpy.data.actions.new(name)
-        arm.animation_data.action = act
-        fn(arm)
-        act.use_fake_user = True
-        track = arm.animation_data.nla_tracks.new()
-        track.name = name
-        track.strips.new(name, int(act.frame_range[0]), act)
-        track.mute = True
-        arm.animation_data.action = None
-    reset_pose(arm)
+    animate(arm, actions)
 
     # 7) stats + export
     dg = bpy.context.evaluated_depsgraph_get()
