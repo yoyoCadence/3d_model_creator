@@ -1,9 +1,9 @@
 """A56: what the game's own packer (tools/pack/pack_game.mjs) needs from an A-series model, as one GLB.
 
-Usage: python gamebuild.py in.glb kurumi-game.glb out.glb [--clips Run,Jump,Hit,Pistol] [--root 0,0,0] [--atlas 4096,2048]
+Usage: python gamebuild.py in.glb game_v21.glb out.glb [--clips Run,Jump,Hit,Pistol] [--root 0,0,0] [--atlas 4096,2048]
        [--tone 1.0,0.85] [--apart 0.0004] [--gun flintlock.json]
 
-1. Clips and flintlock. kurumi-game.glb (blender/muse_game.py) has the same rig, bone for bone, so its clips are copied
+1. Clips and flintlock. game_v21.glb (the game file as of v21, without its meshes) has the same rig, bone for bone, so its clips are copied
    as they are, without a trip through Blender. Two things differ. The arms of the A-series hang a little further back
    (armpose.py, A18): each key of the upper arms gets that turn too, less of it the further the arm is raised, so that a
    pistol is still aimed straight. And the whole rig stands 4.4 cm back, where the drawing had it; --root puts it back

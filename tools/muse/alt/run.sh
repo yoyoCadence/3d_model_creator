@@ -1492,7 +1492,7 @@ $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A55-Reference.jpg" $HERE/spring_yoke.
 #     (three@0.170.0) and PACK_DIR (node_modules of tools/pack/pack_game.mjs). gamebuild.py adds the game's clips and pistol,
 #     one atlas, colours that survive the tone curve; gamepack.sh thins it and packs it with the game's packer.
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
-  $PY $HERE/gamebuild.py "$WORK/Kurumi-A55-Yoke.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a56_full.glb"
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A55-Yoke.glb" "$HERE/game_v21.glb" "$WORK/a56_full.glb"
   bash $HERE/gamepack.sh "$WORK/a56_full.glb" "$WORK/a56"        # game.glb = Kurumi-A56-Game.glb
   T=$WORK/a56/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a56_check" kurumi
@@ -1535,7 +1535,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A57-Swing.jpg" grid "走路、跑�
 $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A57-Reference.jpg" $HERE/spring_skirtfolds.json "裙子和參考圖比較" "同一個取景範圍" \
   front=front,side=side,mside=side:flip,back=back A55="$WORK/skirt_A55-Yoke" A57="$WORK/skirt_A57-Skirt"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
-  $PY $HERE/gamebuild.py "$WORK/Kurumi-A57-Skirt.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a57_full.glb"
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A57-Skirt.glb" "$HERE/game_v21.glb" "$WORK/a57_full.glb"
   bash $HERE/gamepack.sh "$WORK/a57_full.glb" "$WORK/a57"        # game.glb = Kurumi-A57-Game.glb
   T=$WORK/a57/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a57_check" kurumi
@@ -1567,7 +1567,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A58-Ribbons.jpg" grid "襪口與�
   "遊戲的 SpringBones 與走、跑、跳動作，角色高 1.66 m；A57 的緞帶尾固定在腿上" \
   "idle_q=站立,walk2_q=走路,run4_q=跑步,run4_s=跑步 側面,run7_q=跑步,fall_q=下降" A57="$WORK/legs_A57" A58="$WORK/legs_A58"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
-  $PY $HERE/gamebuild.py "$WORK/Kurumi-A58-Back.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a58_full.glb"
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A58-Back.glb" "$HERE/game_v21.glb" "$WORK/a58_full.glb"
   bash $HERE/gamepack.sh "$WORK/a58_full.glb" "$WORK/a58"        # game.glb = Kurumi-A58-Game.glb
   T=$WORK/a58/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a58_check" kurumi
@@ -1597,7 +1597,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Bows.jpg" grid "頭側蝴蝶�
 $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A59-Swing.jpg" grid "動作中" "遊戲的 SpringBones 與走、跑、跳動作，角色高 1.66 m" \
   "idle_q=站立,walk2_q=走路,run4_q=跑步,run4_s=跑步 側面,run4_b=跑步 背面,fall_q=下降" A58="$WORK/sidebow_A58" A59="$WORK/sidebow_A59"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
-  $PY $HERE/gamebuild.py "$WORK/Kurumi-A59-Bows.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a59_full.glb"
+  $PY $HERE/gamebuild.py "$WORK/Kurumi-A59-Bows.glb" "$HERE/game_v21.glb" "$WORK/a59_full.glb"
   bash $HERE/gamepack.sh "$WORK/a59_full.glb" "$WORK/a59"        # game.glb = Kurumi-A59-Game.glb
   T=$WORK/a59/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a59_check" kurumi
@@ -1623,7 +1623,7 @@ $PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A60-Hands.jpg" $HERE/spring_hands.jso
   "L0=front,L90=side,L180=back,R0=front" A59="$WORK/hand_A59" A60="$WORK/hand_A60"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/handshape.py "$REF" "$WORK/Kurumi-A59-Bows.glb" "$WORK/a60_grip.glb" --right grip
-  $PY $HERE/gamebuild.py "$WORK/a60_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a60_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a60_grip.glb" "$HERE/game_v21.glb" "$WORK/a60_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a60_full.glb" "$WORK/a60"        # game.glb = Kurumi-A60-Game.glb
   T=$WORK/a60/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a60_check" kurumi
@@ -1660,7 +1660,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A61-Turn.jpg" grid "裙子轉一�
   "L0=正面,L45=45°,L90=側面,L135=135°,L180=背面,L315=右 45°" A60="$WORK/hems_A60" A61="$WORK/hems_A61"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a61 "$WORK/a60_grip.glb" "$WORK/a61_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a61_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a61_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a61_grip.glb" "$HERE/game_v21.glb" "$WORK/a61_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a61_full.glb" "$WORK/a61"        # game.glb = Kurumi-A61-Game.glb
   T=$WORK/a61/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a61_check" kurumi
@@ -1688,7 +1688,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A62-Turn.jpg" grid "腰部轉一�
   "L0=正面,L45=45°,L90=側面,L135=135°,L180=背面,L315=右 45°" A61="$WORK/waist_A61" A62="$WORK/waist_A62"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/skirtfolds.py "$REF" "$WORK/a61_grip.glb" "$WORK/a62_grip.glb" --spec $HERE/waist.json
-  $PY $HERE/gamebuild.py "$WORK/a62_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a62_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a62_grip.glb" "$HERE/game_v21.glb" "$WORK/a62_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a62_full.glb" "$WORK/a62"        # game.glb = Kurumi-A62-Game.glb
   T=$WORK/a62/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a62_check" kurumi
@@ -1713,7 +1713,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A63-Turn.jpg" grid "頭髮轉一�
   "L0=正面,L45=45°,L90=側面,L135=135°,L225=右後 45°,L315=右 45°" A62="$WORK/hair_A62" A63="$WORK/hair_A63"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/hairpaint.py "$WORK/a62_grip.glb" "$WORK/a63_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a63_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a63_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a63_grip.glb" "$HERE/game_v21.glb" "$WORK/a63_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a63_full.glb" "$WORK/a63"        # game.glb = Kurumi-A63-Game.glb
   T=$WORK/a63/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a63_check" kurumi
@@ -1741,7 +1741,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A64-Turn.jpg" grid "頭飾轉一�
   "front=正面,q45=45°,q70=70°,q135=135°,q225=右後 45°,q315=右 45°" A63="$WORK/headfold_A63" A64="$WORK/headfold_A64"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/headband.py "$REF" "$WORK/a63_grip.glb" "$WORK/a64_grip.glb" --spec $HERE/headfold.json
-  $PY $HERE/gamebuild.py "$WORK/a64_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a64_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a64_grip.glb" "$HERE/game_v21.glb" "$WORK/a64_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a64_full.glb" "$WORK/a64"        # game.glb = Kurumi-A64-Game.glb
   T=$WORK/a64/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a64_check" kurumi
@@ -1775,7 +1775,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A65-Motion.jpg" grid "項圈與肩
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/yoke.py "$REF" "$WORK/a64_grip.glb" "$WORK/a65_gripyoke.glb" --spec $HERE/yokelace.json
   $PY $HERE/headband.py "$REF" "$WORK/a65_gripyoke.glb" "$WORK/a65_grip.glb" --spec $HERE/headlace.json
-  $PY $HERE/gamebuild.py "$WORK/a65_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a65_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a65_grip.glb" "$HERE/game_v21.glb" "$WORK/a65_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a65_full.glb" "$WORK/a65"        # game.glb = Kurumi-A65-Game.glb
   T=$WORK/a65/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a65_check" kurumi
@@ -1804,7 +1804,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A66-Motion.jpg" grid "蝴蝶結在
   "q45=站立 45°,qm45=站立 -45°,run1=跑步,run2=跑步 2,run2b=跑步 背面,jump=跳躍" A65="$WORK/waistbow_A65" A66="$WORK/waistbow_A66"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a66 "$WORK/a65_grip.glb" "$WORK/a66_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a66_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a66_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a66_grip.glb" "$HERE/game_v21.glb" "$WORK/a66_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a66_full.glb" "$WORK/a66"        # game.glb = Kurumi-A66-Game.glb
   T=$WORK/a66/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a66_check" kurumi
@@ -1828,7 +1828,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A67-Motion.jpg" grid "袖子在 45
   "q45=站立 45°,q135=站立 135°,run1=跑步,run2=跑步 2,wave_f=揮手,jump=跳躍" A66="$WORK/sleeveruffle_A66" A67="$WORK/sleeveruffle_A67"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/armsleeve.py "$REF" "$WORK/a66_grip.glb" "$WORK/a67_grip.glb" --spec $HERE/sleeveruffle.json
-  $PY $HERE/gamebuild.py "$WORK/a67_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a67_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a67_grip.glb" "$HERE/game_v21.glb" "$WORK/a67_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a67_full.glb" "$WORK/a67"        # game.glb = Kurumi-A67-Game.glb
   T=$WORK/a67/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a67_check" kurumi
@@ -1854,7 +1854,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A68-Motion.jpg" grid "裙子在 45
   "q45=站立 45°,q135=站立 135°,run1=跑步,run2=跑步 2,walk=走路,jump=跳躍" A67="$WORK/skirtshade_A67" A68="$WORK/skirtshade_A68"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/skirtfolds.py "$REF" "$WORK/a67_grip.glb" "$WORK/a68_grip.glb" --spec $HERE/skirtshade.json
-  $PY $HERE/gamebuild.py "$WORK/a68_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a68_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a68_grip.glb" "$HERE/game_v21.glb" "$WORK/a68_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a68_full.glb" "$WORK/a68"        # game.glb = Kurumi-A68-Game.glb
   T=$WORK/a68/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a68_check" kurumi
@@ -1884,7 +1884,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A69-Motion.jpg" grid "裙子在 45
   "q45=站立 45°,q135=站立 135°,run1=跑步,run2=跑步 2,walk=走路,jump=跳躍" A68="$WORK/skirtshade_A68" A69="$WORK/skirtshade_A69"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a69 "$WORK/a68_grip.glb" "$WORK/a69_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a69_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a69_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a69_grip.glb" "$HERE/game_v21.glb" "$WORK/a69_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a69_full.glb" "$WORK/a69"        # game.glb = Kurumi-A69-Game.glb
   T=$WORK/a69/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a69_check" kurumi
@@ -1918,7 +1918,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A70-Motion.jpg" grid "在 45° 與
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a70_bows "$WORK/a69_grip.glb" "$WORK/a70_bows_grip.glb"
   $PY $HERE/tonefit.py "$REF" "$WORK/a70_bows_grip.glb" "$WORK/a70_grip.glb" --ids "$WORK/a70_fit"
-  $PY $HERE/gamebuild.py "$WORK/a70_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a70_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a70_grip.glb" "$HERE/game_v21.glb" "$WORK/a70_full.glb" --gun $HERE/flintlock.json
   bash $HERE/gamepack.sh "$WORK/a70_full.glb" "$WORK/a70"        # game.glb = Kurumi-A70-Game.glb
   T=$WORK/a70/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a70_check" kurumi
@@ -1947,7 +1947,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A71-Motion.jpg" grid "在 45° 與
   "q45=站立 45°,q135=站立 135°,qm45=站立 -45°,run1=跑步,run2=跑步 2,jump=跳躍" A70="$WORK/fine_A70" A71="$WORK/fine_A71"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a71 "$WORK/a70_grip.glb" "$WORK/a71_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a71_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a71_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a71_grip.glb" "$HERE/game_v21.glb" "$WORK/a71_full.glb" --gun $HERE/flintlock.json
   for k in 70 71; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a71/game.glb = Kurumi-A71-Game.glb; both with the game of now
   T=$WORK/a71/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a71_check" kurumi
@@ -1978,7 +1978,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A72-Motion.jpg" grid "從後面看
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/tailroot.py "$WORK/a71_grip.glb" "$WORK/a72_grip0.glb"
   $PY $HERE/tonefit.py "$REF" "$WORK/a72_grip0.glb" "$WORK/a72_grip.glb" --ids "$WORK/a72_fit" --spec $HERE/tonetie.json
-  $PY $HERE/gamebuild.py "$WORK/a72_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a72_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a72_grip.glb" "$HERE/game_v21.glb" "$WORK/a72_full.glb" --gun $HERE/flintlock.json
   for k in 71 72; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a72/game.glb = Kurumi-A72-Game.glb; both with the game of now
   T=$WORK/a72/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a72_check" kurumi
@@ -2010,7 +2010,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A73-Motion.jpg" grid "從後面看
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   rear "$WORK/a72_grip.glb" "$WORK/a73_grip0.glb"
   $PY $HERE/tonefit.py "$REF" "$WORK/a73_grip0.glb" "$WORK/a73_grip.glb" --ids "$WORK/a73_fit" --spec $HERE/tonerear.json
-  $PY $HERE/gamebuild.py "$WORK/a73_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a73_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a73_grip.glb" "$HERE/game_v21.glb" "$WORK/a73_full.glb" --gun $HERE/flintlock.json
   for k in 72 73; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a73/game.glb = Kurumi-A73-Game.glb; both with the game of now
   T=$WORK/a73/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a73_check" kurumi
@@ -2039,7 +2039,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A74-Motion.jpg" grid "各角度與
   "f35=左前 35°,f325=右前 35°,b150=背後 150°,blink=眨眼,run1=跑步,run2=跑步 背後" A73="$WORK/frame_A73" A74="$WORK/frame_A74"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   frame "$WORK/a73_grip.glb" "$WORK/a74_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a74_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a74_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a74_grip.glb" "$HERE/game_v21.glb" "$WORK/a74_full.glb" --gun $HERE/flintlock.json
   for k in 73 74; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a74/game.glb = Kurumi-A74-Game.glb; both with the game of now
   T=$WORK/a74/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a74_check" kurumi
@@ -2066,7 +2066,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A75-Motion.jpg" grid "各角度與
   "f35=左前 35°,f325=右前 35°,b150=背後 150°,blink=眨眼,run1=跑步,run2=跑步 背後" A74="$WORK/frame_A74" A75="$WORK/frame_A75"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/wisps.py "$WORK/a74_grip.glb" "$WORK/a75_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a75_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a75_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a75_grip.glb" "$HERE/game_v21.glb" "$WORK/a75_full.glb" --gun $HERE/flintlock.json
   for k in 74 75; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a75/game.glb = Kurumi-A75-Game.glb; both with the game of now
   T=$WORK/a75/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a75_check" kurumi
@@ -2101,7 +2101,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A76-Motion.jpg" grid "裙子在 45
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a76 "$WORK/a75_grip.glb" "$WORK/a76_grip0.glb"
   $PY $HERE/tonefit.py "$REF" "$WORK/a76_grip0.glb" "$WORK/a76_grip.glb" --ids "$WORK/a76_fit" --spec $HERE/tonelining.json
-  $PY $HERE/gamebuild.py "$WORK/a76_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a76_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a76_grip.glb" "$HERE/game_v21.glb" "$WORK/a76_full.glb" --gun $HERE/flintlock.json
   for k in 75 76; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a76/game.glb = Kurumi-A76-Game.glb; both with the game of now
   T=$WORK/a76/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a76_check" kurumi
@@ -2135,7 +2135,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A77-Motion.jpg" grid "其他角度
   "h35=頭 35°,h215=頭 215°,q45=腰 45°,leg40=腿 −40°,run1=跑步,run2=跑步 背面" A76="$WORK/place_A76" A77="$WORK/place_A77"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/place.py "$WORK/a76_grip.glb" "$WORK/a77_grip.glb" --without "right hand"
-  $PY $HERE/gamebuild.py "$WORK/a77_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a77_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a77_grip.glb" "$HERE/game_v21.glb" "$WORK/a77_full.glb" --gun $HERE/flintlock.json
   for k in 76 77; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a77/game.glb = Kurumi-A77-Game.glb; both with the game of now
   T=$WORK/a77/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a77_check" kurumi
@@ -2172,7 +2172,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A78-Motion.jpg" grid "在 45° 與
   "q45=站立 45°,q135=站立 135°,qm45=站立 -45°,run1=跑步,run2=跑步 2,jump=跳躍" A77="$WORK/shades_A77" A78="$WORK/shades_A78"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a78 "$WORK/a75_grip.glb" "$WORK/a78_grip.glb" --without "right hand"
-  $PY $HERE/gamebuild.py "$WORK/a78_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a78_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a78_grip.glb" "$HERE/game_v21.glb" "$WORK/a78_full.glb" --gun $HERE/flintlock.json
   for k in 77 78; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a78/game.glb = Kurumi-A78-Game.glb; both with the game of now
   T=$WORK/a78/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a78_check" kurumi
