@@ -1,8 +1,8 @@
 {
   "character": "ironhawk",
-  "vertices": 18722,
-  "triangles": 36180,
-  "bones": 19,
+  "vertices": 44632,
+  "triangles": 82300,
+  "bones": 22,
   "spring_chains": 0,
   "materials": 1,
   "texture_size": 2048,
@@ -15,12 +15,12 @@
     "Hit",
     "Aim"
   ],
-  "height_m": 2.323,
-  "build_seconds": 66.0,
+  "height_m": 2.326,
+  "build_seconds": 316.8,
   "hits": {
     "Aim": {
-      "hit": 0.9583
+      "hit": 0.7083
     }
   },
-  "glb_bytes": 3775840
+  "glb_bytes": 11092360
 }

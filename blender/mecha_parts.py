@@ -1,7 +1,7 @@
 """Hard surfaces for the mechs (build_mecha.py): bevelled armour lofted through cut-cornered sections, with recessed panels, engraved seams and
 painted markings; louvres, nozzles, pistons, lenses, cables; a jointed fist round a handle.
 
-Everything is built in its own frame - x to the machine's left, y backward, z up - and set in place with At(). A part made here carries
+Everything is built in its own frame - x to the machine's left, y backward, z up - and set in place with At(). A part with bevels carries
 obj["hard"]: finish() gives it the normals of its large faces, so flats stay flat and only the bevels catch the light.
 """
 from __future__ import annotations
@@ -63,6 +63,8 @@ def hull(name, secs, mat, M=None, bevel=0.007, panels=(), seams=(), seg=2, sharp
     """
     fine = bc.DETAIL > 0.6
     seg = seg if fine else 1
+    if not fine and bevel < 0.0055:                          # (from afar only the big plates need one; made so, nothing has to be reduced)
+        bevel = 0.0
     mats = [mat]
 
     def slot(m):
@@ -132,21 +134,20 @@ def hull(name, secs, mat, M=None, bevel=0.007, panels=(), seams=(), seg=2, sharp
                         f.material_index, f[wear] = dark, 0.0
     bm.faces.layers.int.remove(tag)
     obj = bc.mesh_from_bmesh(name, bm)
-    obj.data.materials.clear()
-    for m in mats:
+    for m in mats:                                           # (Mesh.materials.clear() would set every face back to the first)
         obj.data.materials.append(m)
     if wall:
         bc.solidify(obj, wall).offset = -1
         bc.apply_modifiers(obj)
     bc.shade(obj, True, 30)
-    obj["hard"] = True
+    obj["hard"] = bevel > 0                                  # (without one its faces stay flat of themselves)
     if M is not None:
         obj.data.transform(M)
     return obj
 
 
 def plate(name, outline, thick, mat, M=None, bow=0.0, bevel=0.004, **k):
-    """A flat piece cut to `outline` [(x, z)], counter-clockwise as seen from the front (-y); it lies from y = 0 back to `thick`."""
+    """A flat piece cut to `outline` [(x, z)], counter-clockwise as seen from the front (-y): its face at y = 0, its back at `thick`."""
     P = [(x, z) for x, z in outline]
     o = hull(name, [(-thick, P), (0.0, P)], mat, None, bevel, **k)
     o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))      # its z (outward) becomes -y
@@ -222,6 +223,7 @@ def mark(obj, mat, centre, right, up, size, which=None, slot=0):
             f.material_index = k
             for i, a, b in zip(f.vertices, U, W):
                 at.data[i].vector = (a + 0.5, b + 0.5, 0.0)
+    obj["texel"] = max(1.5, obj.get("texel", 1.0))           # (lettering wants to be sharp)
     return obj
 
 
@@ -261,6 +263,8 @@ def rod(name, a, b, r, mat, n=16, chamfer=0.25):
     """A round bar with chamfered ends."""
     a, b = Vector(a), Vector(b)
     L, c = (b - a).length, chamfer * r
+    if bc.DETAIL < 0.6:
+        return cp.turned(name, [(0, 0.02 * r), (0, r), (L, r), (L, 0.02 * r)], a, mat, tuple(b - a), n=n, sharp=30)
     return cp.turned(name, [(0, 0.02 * r), (0, r - c), (c, r), (L - c, r), (L, r - c), (L, 0.02 * r)], a, mat, tuple(b - a), n=n, sharp=30)
 
 
@@ -268,8 +272,13 @@ def hinge(name, c, axis, r, w, M, cap="chrome", n=26):
     """A drum on its axle with a cap let into each end; w: half its width."""
     c, x = Vector(c), Vector(axis).normalized()
     prof = [(-w, 0.50 * r), (-w, 0.82 * r), (-0.86 * w, r), (-0.12 * w, r), (-0.09 * w, 0.93 * r), (0.09 * w, 0.93 * r), (0.12 * w, r), (0.86 * w, r), (w, 0.82 * r), (w, 0.50 * r)]
+    if bc.DETAIL < 0.6:
+        prof = [(-w, 0.50 * r), (-w, 0.86 * r), (-0.88 * w, r), (0.88 * w, r), (w, 0.86 * r), (w, 0.50 * r)]
     out = [cp.turned(name, prof, c, M["frame"], tuple(x), n=n, sharp=28)]
     for s in (-1, 1):
+        if bc.DETAIL < 0.6:
+            out.append(cp.turned(f"{name}_cap{s}", [(0.94 * w, 0.54 * r), (1.02 * w, 0.02 * r)], c, M[cap], tuple(x * s), n=n, sharp=30))
+            continue
         out.append(cp.turned(f"{name}_cap{s}", [(0.92 * w, 0.52 * r), (0.90 * w, 0.44 * r), (0.98 * w, 0.40 * r), (1.05 * w, 0.30 * r), (1.05 * w, 0.02 * r)], c, M[cap], tuple(x * s), n=max(8, n // 2), sharp=30))
     return out
 
@@ -282,7 +291,7 @@ def piston(name, a, b, r, M, sleeve=0.55, n=14):
     out = [cp.turned(name, [(0.0, 0.3 * r), (0.0, 0.85 * r), (0.1 * r, r), (k - 0.9 * r, r), (k - 0.85 * r, 1.18 * r), (k, 1.18 * r), (k + 0.05 * r, 0.6 * r)], a, M["frame"], tuple(d), n=n, sharp=30),
            cp.turned(name + "_rod", [(k - 0.5 * r, 0.56 * r), (L, 0.56 * r)], a, M["chrome"], tuple(d), n=n - 4)]
     side = d.cross(Vector((0, 1, 0.1)) if abs(d.y) < 0.8 else Vector((1, 0, 0))).normalized()
-    for p in (a, b):
+    for p in (a, b) if bc.DETAIL > 0.6 else ():
         out.append(rod(f"{name}_eye{0 if p is a else 1}", p - side * 1.15 * r, p + side * 1.15 * r, 1.05 * r, M["frame"], n=n - 2))
     return out
 
@@ -332,15 +341,57 @@ def louvre(name, M4, w, h, n, M, mat="frame", slat=None, depth=0.018, tilt=38):
     return out
 
 
-def bolts(name, M4, points, r, mat, n=8):
-    """Bolt heads standing on y = 0 of a frame, at (x, z)."""
+def bolts(name, obj, points, way, r, mat, n=8):
+    """Bolt heads seated on `obj`: each is dropped from a point along `way` until it meets the surface, and stands square to it."""
     if bc.DETAIL < 0.6:
         return []
-    out = []
-    ax = M4.to_3x3() @ Vector((0, -1, 0))
-    for k, (x, z) in enumerate(points):
-        out.append(cp.turned(f"{name}{k}", [(-0.2 * r, r), (0.38 * r, r), (0.55 * r, 0.80 * r), (0.55 * r, 0.42 * r), (0.30 * r, 0.36 * r), (0.30 * r, 0.02 * r)], M4 @ Vector((x, 0, z)), mat, tuple(ax), n=n, sharp=30))
+    from mathutils.bvhtree import BVHTree
+    me = obj.data
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(f.vertices) for f in me.polygons])
+    out, way = [], Vector(way).normalized()
+    for k, p in enumerate(points):
+        q, nrm, _, _ = tree.ray_cast(Vector(p), way)
+        if q is None:
+            continue
+        nrm = nrm if nrm.dot(way) < 0 else -nrm
+        out.append(cp.turned(f"{name}{k}", [(-0.3 * r, r), (0.38 * r, r), (0.55 * r, 0.80 * r), (0.55 * r, 0.42 * r), (0.30 * r, 0.36 * r), (0.30 * r, 0.02 * r)], q, mat, tuple(nrm), n=n, sharp=30))
     return out
+
+
+def lit(name, obj, points, way, w, mat, steps=6, lift=0.0012):
+    """A strip of light let into `obj`: the line through `points` is dropped along `way` onto the surface. w: its width."""
+    from mathutils.bvhtree import BVHTree
+    me = obj.data
+    tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(f.vertices) for f in me.polygons])
+    P, way, on = [Vector(p) for p in points], Vector(way).normalized(), []
+    steps = ip.fewer(steps, 2)
+    for a, b in zip(P, P[1:]):
+        for k in range(steps + (b is P[-1])):
+            q, n, _, _ = tree.ray_cast(a.lerp(b, k / steps), way)
+            if q is not None:
+                on.append((q, n if n.dot(way) < 0 else -n))
+    if len(on) < 2:
+        return []
+    bm, rows = bmesh.new(), []
+    for i, (q, n) in enumerate(on):
+        d = (on[min(i + 1, len(on) - 1)][0] - on[max(i - 1, 0)][0]).normalized()
+        x = d.cross(n).normalized() * 0.5 * w
+        rows.append([bm.verts.new(q + x - n * 0.002), bm.verts.new(q + x * 0.8 + n * lift), bm.verts.new(q - x * 0.8 + n * lift), bm.verts.new(q - x - n * 0.002)])
+    for a, b in zip(rows, rows[1:]):
+        for j in range(3):
+            bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+    bm.normal_update()
+    if sum(f.normal.dot(way) * f.calc_area() for f in bm.faces) > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    o = bc.mesh_from_bmesh(name, bm)
+    o.data.materials.append(mat)
+    bc.shade(o, True, 30)
+    return [o]
+
+
+def rows(M4, xs, zs, y=-0.3):
+    """Points of a frame, a grid of them out in front of it: what bolts() drops from."""
+    return [M4 @ Vector((x, y, z)) for x in xs for z in zs]
 
 
 def cable(name, pts, r, mat, n=24, sides=8, ribs=0):
@@ -354,6 +405,7 @@ def bellows(name, a, b, r, mat, folds=5, n=30, squash=1.0):
     """A folded rubber sleeve from a to b."""
     a, b = Vector(a), Vector(b)
     L = (b - a).length
+    folds = folds if bc.DETAIL > 0.6 else max(3, folds // 2)
     prof = []
     for k in range(folds):
         prof += [(L * (k + 0.10) / folds, 0.86 * r), (L * (k + 0.38) / folds, r), (L * (k + 0.62) / folds, r), (L * (k + 0.90) / folds, 0.86 * r)]
@@ -391,7 +443,6 @@ def fist(name, wrist, c, u, sx, M, r=0.024, size=1.0, shell="white", joint="fram
     def phalanx(nm, a, b, wide, thick, mat, away, taper=0.88):
         d = b - a
         L = d.length
-        s = lambda k, e: [(z * q) for z, q in ((e, k),)]                              # noqa: E731,F841
         q = [(-0.10 * L, cut(0.5 * wide, -0.5 * thick, 0.5 * thick, 0.22 * thick)), (0.86 * L, cut(0.5 * wide * taper, -0.5 * thick, 0.42 * thick, 0.22 * thick)), (1.06 * L, cut(0.5 * wide * taper * 0.86, -0.36 * thick, 0.34 * thick, 0.16 * thick))]
         return hull(nm, q, mat, At(a, d, away), bevel=0.0022, seg=1)
     turns = (32, 104, 172, 236)
@@ -402,7 +453,7 @@ def fist(name, wrist, c, u, sx, M, r=0.024, size=1.0, shell="white", joint="fram
         for i, (a, b) in enumerate(zip(P, P[1:])):
             mid = (a + b) / 2 - c - u * h
             out.append(phalanx(f"{name}_f{k}{i}", a, b, 0.88 * pitch * slim, t * (1.0 - 0.07 * i), M[shell] if i < 2 else M[joint], mid))
-        for i in (0, 1, 2):
+        for i in (0, 1, 2) if bc.DETAIL > 0.6 else (0,):
             out.append(rod(f"{name}_k{k}{i}", P[i] - u * 0.47 * pitch * slim, P[i] + u * 0.47 * pitch * slim, 0.50 * t, M[joint], n=10))
     # palm: from the wrist to the knuckles, a guard on its back
     K = at(turns[0], 0.0)
@@ -452,3 +503,47 @@ def stripes(p, box, colours, pitch=0.16, lean=1.0):
     p.lay(inside * 1.0, colours[0])
     e = 0.5 - np.abs(s - 0.5)
     p.lay(inside * np.clip((e - 0.25) * p.h * pitch * 0.7 + 0.5, 0, 1), colours[1])
+
+
+# ---- poses ---------------------------------------------------------------------------------------------------------------------------------------
+def level(arm, side, rest, f, point, way, up, pole, frame="chest"):
+    """A hand on a weapon that is to point along `way`, its top toward `up`. rest: (wrist, grip, the grip's axis, the way the barrel points), all as
+    built; point, way, up and pole as seen from `frame` in the rest pose, or in the world (None)."""
+    import anime_parts as ap
+    wrist, grip, axis, bore = rest
+    point, way, up, pole = Vector(point), Vector(way).normalized(), Vector(up), Vector(pole)
+    bpy.context.scene.frame_set(f)
+    if frame:
+        T = arm.pose.bones[frame].matrix.to_3x3() @ arm.data.bones[frame].matrix_local.to_3x3().inverted()
+        way, up, pole, point = T @ way, T @ up, T @ pole, ap.on(arm, frame, f, point)
+    R = ap.frame_of(way, up) @ ap.frame_of(bore, axis).inverted()
+    ap.reach(arm, side, f, point + R @ (wrist - grip), wrist, pole)
+    ap.turn(arm, f"hand.{side}", f, R)
+
+
+def stand(arm, J, f, drop=0.0, fwd=0.0, feet=None, apart=0.0):
+    """Hips `drop` lower and `fwd` forward with the feet where they stand. feet: side -> (back, up, degrees the heel is raised) from there."""
+    P = arm.pose.bones
+    bc.key_loc(P["hips"], f, (0, -drop, fwd))
+    way = lambda a, b: math.atan2(b[0] - a[0], a[1] - b[1])                          # noqa: E731  (0: straight down, < 0: forward)
+    for s, sx in (("L", 1), ("R", -1)):
+        hp, kn, an = ((Vector(J[f"{k}.{s}"])[1], Vector(J[f"{k}.{s}"])[2]) for k in ("hip", "knee", "ankle"))
+        dy, dz, pitch = (feet or {}).get(s, (0, 0, 0))
+        a, b = (hp[0] - fwd, hp[1] - drop), (an[0] + dy, an[1] + dz)
+        l1, l2, d = math.dist(hp, kn), math.dist(kn, an), math.dist(a, b)
+        d = min(d, 0.999 * (l1 + l2))
+        t1 = way(a, b) - math.acos(max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))))
+        t2 = way((a[0] + l1 * math.sin(t1), a[1] - l1 * math.cos(t1)), b)
+        th, sh = math.degrees(t1 - way(hp, kn)), math.degrees(t2 - way(kn, an))
+        bc.key_rot(P[f"thigh.{s}"], f, x=th, z=-apart * sx)
+        bc.key_rot(P[f"shin.{s}"], f, x=sh - th)
+        bc.key_rot(P[f"foot.{s}"], f, x=pitch - sh, z=apart * sx)
+
+
+def wings(arm, f, lift, sweep=0.0, bone="wing"):
+    """Both wings raised out to the sides by `lift` degrees and drawn back by `sweep`, as seen from the chest."""
+    import anime_parts as ap
+    bpy.context.scene.frame_set(f)
+    T = arm.pose.bones["chest"].matrix.to_3x3() @ arm.data.bones["chest"].matrix_local.to_3x3().inverted()
+    for s, sx in (("L", 1), ("R", -1)):
+        ap.turn(arm, f"{bone}.{s}", f, T @ (Turn(z=sweep * sx) @ Turn(y=-lift * sx)).to_3x3())
