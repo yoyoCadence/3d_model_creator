@@ -100,6 +100,8 @@ export class Brain {
       const moved = me.pos.distanceTo(this.check.from);
       if (want > 0.5 && moved < 0.25 * me.a.gait.run * me.speedScale * this.check.t) {
         this.stuckN = (this.stuckN || 0) + 1;
+        // a jar in the way (they can stand close enough to a pillar to wedge a fighter between): kick it over
+        this.game.props?.blast(me.pos.x, me.pos.y, me.pos.z, me.a.radius + 0.12);
         if (this._lowAhead(mx, mz)) this.hop = true;
         else {
           this.detour = 1.2;
@@ -110,7 +112,7 @@ export class Brain {
     }
     if (this.detour > 0) {
       this.detour -= dt;
-      const a = 1.2 * this.side;
+      const a = (this.stuckN > 3 ? 2.5 : 1.2) * this.side;   // (going round has not helped: back off first)
       [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)];
       want = Math.max(want, 0.8);
     }

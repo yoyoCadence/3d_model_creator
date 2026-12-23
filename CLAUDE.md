@@ -36,7 +36,8 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 姿勢偵測 | `tools/free_ai/pose_keypoints.py` | ViTPose（Apache-2.0）→ `<char>_pose.json` |
 | 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
-| 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換配色＋松樹＋冰晶，`theme` 寫進 JSON） |
+| 遊戲場景 | `blender/build_level.py`（工具箱 `scenery.py`） | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點／`flames`／`grass`）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換材質配色＋積雪＋雪松＋冰晶，`theme` 寫進 JSON）；`--fast` 跳過環境陰影。細節貼圖與旗幟圖案由 `tools/scene/*.py` 產生 → `blender/textures/` |
+| 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，三張場景共用；打包名稱 `props` |
 | 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`）；改完跑 `level_check.mjs` 三種模式 |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
@@ -56,7 +57,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
-遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／flames／grass／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
 遊戲只讀 `assets/game/**`（打包過的模型與場景，體積約 1/4）：**重建角色或場景後要再打包**，改完用 `perf_check.mjs` 看三角形與繪製次數：
 ```bash
 (cd /tmp/web && npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer sharp)

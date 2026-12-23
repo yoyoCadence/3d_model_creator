@@ -1074,8 +1074,24 @@ Artifact 發布狀態（2026-12-02）：
     - 數字：99,535 面（遊戲內 90,584，1.66 MB）、LOD1 19,931、LOD2 14,072；22 條布料與頭髮骨鏈；`robe_check` 跑步 3.1 %（葉裙本來就開衩，裡面是緊身褲）、走路與站立 0 %；glTF 六檔 0 錯誤；`game_check` 通過；`level_check story` ember（101 秒）與 magma（62 秒）通關；每格更新 0.23 毫秒
     - 對照圖 `assets/renders/blender/verdant_rebuild_before_after.jpg`
 
+84. [x] 段落 114：**遊戲場景（餘燼遺跡、霜月古城）畫質重做**：從低多邊形原型變成有材質、光影、遠景的場景；**玩法資料不變**（65 個碰撞體、55 個平台與出生點逐項相同，地形只有半徑 25 公尺外的邊坡不同）
+    - `blender/scenery.py`：場景工具箱。形狀（`block` 倒角切石、`prism`、`sector` 環形石、`split` 砍斷、`paving` 碎拼石板、`shaft` 凹槽柱、`rock`、`crag`／`canyon` 岩壁、`dead_tree`、`pine`、`cloth` 布旗…）＋收集器 `Stage`：一種材質一次繪製，逐件方塊投影 UV、每塊石頭不同色調、近地泥土、光線投射的環境陰影（存頂點色）、刪掉埋在裡面看不到的面、**積雪** `snow=厚度`（朝上的面長出一層有厚度的雪帽）
+    - `blender/build_level.py` 重寫：同心圓石板地＋黃銅鑲嵌、斷柱與布旗、碎拼小徑、鐵製火炬、斷裂拱門、符文方尖碑、枯樹／雪松、層岩峽谷、捧著火盆的兜帽巨像（`keeper`，用 `sdf.py`）、三層遠山
+    - `blender/build_props.py` → `assets/level/props.glb`：火盆、雙耳瓶、陶罐、木箱、木桶（三張場景共用；`props.js` 的 `loadKit()`／`kitPiece()`）
+    - `site/js/game/flames.js`：所有火焰（火炬、火盆、打翻的火）、火星與地上火光各一次繪製（共 3 次），著色器火舌；位置來自場景 JSON 的 `flames`。`site/js/game/grass.js`：草叢一次繪製，隨風擺、被腳撥開；數量看畫質 `QUALITY.*.grass`（觸控裝置減半）
+    - 天空：雲、星星、極光（JSON `theme.sky` 的 `clouds`／`stars`／`cloud`）；餘燼改成黃昏長影
+    - `tools/scene/detail_textures.py`（Poly Haven CC0 掃描 → 512 灰階細節＋法線）、`tools/scene/banners.py`（四面旗的圖案），輸出在 `blender/textures/`（授權說明見該目錄 README）
+    - 打包：場景貼圖 webp、位置與 UV 16 位元（`KHR_texture_transform`）、頂點色 8 位元
+    - 數字：餘燼 206,859 面／14 次繪製／3.6 MB；霜月 240,522 面／17 次／4.1 MB；整個畫面（玩家＋2 對手）約 88 萬面、100 次繪製；切換場景與畫質多輪沒有資源累積；glTF 0 錯誤
+    - 順便修掉兩個**舊有**的對手問題（用檢查反覆重現才抓到）：
+        - 對手會被石柱和瓦罐夾住、整場不動 → 卡住時踢碎旁邊的罐子，繞不開就先後退（`ai.js`）
+        - 對手從橋頭邊緣踏出去、離地瞬間滑進熔岩 → 會落差且前方是熔岩就停在邊上（`player.js`；同一地點 80 次重測 0 次）
+    - 檢查：`level_check` story／chase 三場景、lava、`boss_check` 兩首領、`game_check`、`perf_check` 通過
+    - 對照圖 `assets/renders/game/scenes_before_after.jpg`
+
 待辦（下一步建議）：
-- 進行中：段落 114 場景（餘燼、霜月）畫質重做：`blender/scenery.py`（切石、斷柱、岩壁、布旗、樹的工具箱）＋新的 `build_level.py`；碰撞與地形 JSON 保持不變
+- 熔淵祭壇（`build_magma.py`）還是舊畫質：改用 `scenery.py` 的 `Stage`（玄武岩、鑿刻石、鐵鍊、火炬寫進 JSON `flames`），碰撞與地形不變
+- Q 版（布丁、可可）與機甲（鐵隼、夜梟）用新工具重做，跟上其他角色
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

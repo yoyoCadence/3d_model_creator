@@ -37,6 +37,7 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(__file__))
 import build_arena as ba  # noqa: E402
 import build_level as bl  # noqa: E402
+from scenery import GLYPHS  # noqa: E402
 from build_character import cyl_between, ellipsoid, hex_rgb, mesh_from_bmesh, reset_scene, rounded_box, set_mat, shade  # noqa: E402
 
 SIZE, RES = 64.0, 129          # 0.5 m samples: the banks of the lava are steep
@@ -463,23 +464,6 @@ def plate(center, half, M, rot):
         o.modifiers.remove(mod)
     ba.tint(o, 0.06, 0.06)
     return o
-
-
-def _arc(cx, cz, rx, rz, a0, a1, n=8):
-    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cz + rz * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-
-
-# the script of the altar: strokes in a box of -0.5 .. 0.5 each way (a stroke of one point is a dot)
-GLYPHS = [
-    [[(0.0, -0.5), (0.0, 0.5)], [(0.0, 0.20), (0.16, 0.30), (0.34, 0.50)], [(0.0, -0.10), (-0.16, 0.0), (-0.34, 0.20)], [(0.22, -0.28)]],                      # a branch in flower
-    [_arc(0, 0.02, 0.40, 0.42, -240, 60, 12), [(0.0, 0.02)], [(-0.20, -0.5), (0.20, -0.5)]],                                                                   # a sun over the ground
-    [[(-0.36, 0.42), (0.0, 0.06), (0.36, 0.42)], [(-0.36, 0.08), (0.0, -0.28), (0.36, 0.08)], [(0.0, 0.40)], [(0.0, -0.50)]],                                    # wings
-    [[(0.0, 0.52), (0.20, 0.16), (0.30, -0.14), (0.16, -0.42), (-0.14, -0.44), (-0.32, -0.20), (-0.22, 0.10), (-0.04, 0.22)], [(0.0, -0.20), (0.02, 0.0)]],      # a flame
-    [_arc(0, -0.16, 0.42, 0.52, 25, 155, 8), _arc(0, 0.16, 0.42, 0.52, -155, -25, 8), [(0.0, 0.0)], [(0.0, 0.40), (0.0, 0.54)], [(0.0, -0.40), (0.0, -0.54)]],    # an eye
-    [[(0.24, 0.50), (-0.06, 0.40), (-0.22, 0.20), (0.0, 0.0), (0.22, -0.20), (0.06, -0.40), (-0.24, -0.50)], [(0.24, 0.12)], [(-0.24, -0.12)]],                   # a snake between two stones
-    [[(-0.38, -0.46), (0.0, 0.46), (0.38, -0.46)], [(-0.12, -0.46), (0.0, -0.14), (0.12, -0.46)], [(-0.36, 0.36), (-0.24, 0.22)], [(0.36, 0.36), (0.24, 0.22)]],     # the mountain
-    [_arc(-0.10, 0.0, 0.34, 0.46, 70, 290, 10), [(0.02, 0.50), (0.02, -0.50)], [(0.02, 0.10), (0.36, 0.24)], [(0.02, -0.14), (0.36, -0.14)]],                       # a drawn bow
-]
 
 
 def glyph(strokes, at, M, width=0.045):
