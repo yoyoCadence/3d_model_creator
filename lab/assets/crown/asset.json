@@ -1,0 +1,6 @@
+{
+ "name": "寶石王冠", "en": "Flame-lotus imperial crown", "kind": "珠寶", "category": "生活器物", "order": 14,
+ "backdrop": "night",
+ "tagline": "x", "technique": "寶石切面＋鑲座",
+ "shots": { "hero": { "az": 24, "el": 14, "zoom": 1.25, "at": [0, 146, 0] } }
+}

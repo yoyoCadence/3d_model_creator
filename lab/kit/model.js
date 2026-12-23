@@ -38,15 +38,17 @@ export class Model {
    *   trigger  part name(s) a visitor may click to start it (the knob of a machine)
    *   runs     number of different outcomes: fn(t, run) gets run = 0 … runs-1, a new one every time it is started; each is its own GLB clip
    *   sounds   [{ t, kind, f, gain }], kinds in kit/sound.js. A function (run) => list is fine too
+   *   when/why like a control: when (values) => false the motion does not start and the page shows `why`
+   *   leaves   { control: value } set when a non-looping motion has ended (the coin is used up: { Coin: 0 })
    *   hint     one short line shown next to the button
    */
-  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, hint = '' } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, hint, fn }); }
+  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, when = null, why = '', leaves = null, hint = '' } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, when, why, leaves, hint, fn }); }
   /**
    * Something a visitor works by hand, and that stays the way it was left. All controls act together, on top of a motion.
    * fn(v, values) poses the nodes for the value v; fn(0) must be the rest pose. values holds the current value of every control.
    *   kind   'toggle'  a click moves v between 0 and 1 (plug, door, switch, valve)
    *          'press'   v is 1 while held down (button, key)
-   *          'step'    every click or wheel notch adds 1, v is unbounded and eased (scroll wheel, selector, dial). steps: n makes it wrap after n
+   *          'step'    every click or wheel notch adds 1, v is unbounded and eased (scroll wheel, selector, dial). steps: n = v goes 0…n and the click after n returns to 0
    *          'slide'   v in 0..1 follows a slider or a vertical drag on the part (stroke, throttle)
    *   part   part name(s) that react to the pointer; default: the control's own name
    *   time   seconds a toggle or step takes
@@ -58,7 +60,7 @@ export class Model {
   control(name, { zh = name, part = name, kind = 'toggle', time = 0.6, steps = 0, when = null, why = '', sound = null, sound2 = null, names = null, hint = '' } = {}, fn) { this.controls.push({ name, zh, part: [part].flat(), kind, time, steps, when, why, sound, sound2, names, hint, fn }); this.values[name] = 0; }
   /**
    * For things that must run on their own in the page (a game on a screen, a simulation): tick(dt, input) is called every frame while the
-   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. zh: how to play. Page only, never in the GLB.
+   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. Return [{ kind, f, gain }] to make a sound. zh: how to play. Page only, never in the GLB.
    */
   play(opts, tick) { this.live = { zh: '', keys: [], ...opts, tick }; }
 
