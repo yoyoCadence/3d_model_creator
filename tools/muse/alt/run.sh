@@ -2110,3 +2110,74 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A76-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A75="$WORK/game_moves_a75" A76="$WORK/game_moves_a76"
 fi
+
+# 75. A77: parts a few px to where the drawing has them (place.py). How far: tonecheck.py --by piece, then placecheck.py --by piece
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_A76-Lining.glb" "$WORK/tones_a76p" "$SB" --turn --by piece
+$PY $HERE/placecheck.py "$REF" "$WORK/tones_a76p" --by piece --reach 8
+$PY $HERE/place.py "$WORK/Kurumi-A76-Lining.glb" "$WORK/Kurumi-A77-Place.glb"
+a32 A77-Place
+turned A77-Place
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_A77-Place.glb" "$WORK/tones_a77" "$SB" --turn --csv "$WORK/tones-a77.csv"
+for k in 76 77; do $PY $HERE/placecheck.py "$REF" "$WORK/tones_a$k"; done
+for m in A76-Lining A77-Place; do
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/frame_${m%%-*}" "$SB" $HERE/spring_frame.json
+  node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/place_${m%%-*}" "$SB" $HERE/spring_place.json
+done
+$PY $HERE/framecheck.py "$REF" A76="$WORK/frame_A76" A77="$WORK/frame_A77"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A77-Place.glb" "$WORK/turn_A77-Place" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A77-Place.glb" "$WORK/swing_A77-Place" "$SB" $HERE/spring_swing.json "A76 skirt tiers,A70 bows" & wait
+eval34 "$WORK/eval_a77.json" A76="$WORK/turned_A76-Lining" A77="$WORK/turned_A77-Place" --camera
+$PY $HERE/skincheck.py A77="$WORK/turn_A77-Place" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A77="$WORK/Kurumi-A77-Place.glb=$WORK/swing_A77-Place"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A77-Reference.jpg" $HERE/spring_place.json "部位的位置和參考圖比較" "同一個取景範圍" \
+  "headf=front,heads=side,handf=front,hands=side,legs=front" A76="$WORK/place_A76" A77="$WORK/place_A77"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A77-Motion.jpg" grid "其他角度與動作中" "站立、跑步" \
+  "h35=頭 35°,h215=頭 215°,q45=腰 45°,leg40=腿 −40°,run1=跑步,run2=跑步 背面" A76="$WORK/place_A76" A77="$WORK/place_A77"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/place.py "$WORK/a76_grip.glb" "$WORK/a77_grip.glb" --without "right hand"
+  $PY $HERE/gamebuild.py "$WORK/a77_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a77_full.glb" --gun $HERE/flintlock.json
+  for k in 76 77; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a77/game.glb = Kurumi-A77-Game.glb; both with the game of now
+  T=$WORK/a77/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a77_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 76 77; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A77-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A76="$WORK/game_moves_a76" A77="$WORK/game_moves_a77"
+fi
+
+# 76. A78: the tones taken from the side drawing were read 1.8 px beside (A77): steps 74 and 75 once more with the skirt painted from the
+#     right place (skirtplaced.json), then ten other parts (tonefit.py --spec toneplaced.json). The shapes are those of A77.
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_A77-Place.glb" "$WORK/a78_fit" "$SB" --fit --placed
+a78() { # in, out, options of place.py
+  local I=$1 O=$2 T="$WORK/a78_$(basename "$2" .glb)"; shift 2
+  $PY $HERE/skirtfolds.py "$REF" "$I" "$T-1.glb" --spec $HERE/skirtplaced.json --ids "$WORK/tones_a75m"
+  $PY $HERE/tonefit.py "$REF" "$T-1.glb" "$T-2.glb" --ids "$WORK/a76_fit" --spec $HERE/tonelining.json
+  $PY $HERE/place.py "$T-2.glb" "$T-3.glb" "$@"
+  $PY $HERE/tonefit.py "$REF" "$T-3.glb" "$O" --ids "$WORK/a78_fit" --spec $HERE/toneplaced.json
+}
+a78 "$WORK/Kurumi-A75-Wisps.glb" "$WORK/Kurumi-A78-Aligned.glb"
+a32 A78-Aligned
+turned A78-Aligned
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_A78-Aligned.glb" "$WORK/tones_a78" "$SB" --turn --csv "$WORK/tones-a78.csv"
+$PY $HERE/placecheck.py "$REF" "$WORK/tones_a78"
+for m in A77-Place A78-Aligned; do node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/shades_${m%%-*}" "$SB" $HERE/spring_shades.json & done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A78-Aligned.glb" "$WORK/turn_A78-Aligned" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A78-Aligned.glb" "$WORK/swing_A78-Aligned" "$SB" $HERE/spring_swing.json "A76 skirt tiers,A70 bows" & wait
+eval34 "$WORK/eval_a78.json" A77="$WORK/turned_A77-Place" A78="$WORK/turned_A78-Aligned" --camera
+$PY $HERE/skincheck.py A78="$WORK/turn_A78-Aligned" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A78="$WORK/Kurumi-A78-Aligned.glb=$WORK/swing_A78-Aligned"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A78-Reference.jpg" $HERE/spring_shades.json "明暗和參考圖比較" "同一個取景範圍" \
+  "front=front,back=back,side=side" A77="$WORK/shades_A77" A78="$WORK/shades_A78"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A78-Motion.jpg" grid "在 45° 與動作中" "站立、跑步、跳躍" \
+  "q45=站立 45°,q135=站立 135°,qm45=站立 -45°,run1=跑步,run2=跑步 2,jump=跳躍" A77="$WORK/shades_A77" A78="$WORK/shades_A78"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  a78 "$WORK/a75_grip.glb" "$WORK/a78_grip.glb" --without "right hand"
+  $PY $HERE/gamebuild.py "$WORK/a78_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a78_full.glb" --gun $HERE/flintlock.json
+  for k in 77 78; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a78/game.glb = Kurumi-A78-Game.glb; both with the game of now
+  T=$WORK/a78/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a78_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 77 78; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A78-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A77="$WORK/game_moves_a77" A78="$WORK/game_moves_a78"
+fi

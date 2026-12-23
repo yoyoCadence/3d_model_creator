@@ -476,7 +476,7 @@ def shaded(t, at, u, v, up, low, img, cast=True):
 # --- what lies over a tier: by angle and row, the least half width of the bows and the tiers outside it -----------------
 prim = g.mesh(MESH)['primitives'][0]
 piece = g.pieces(MESH)
-drawing = Drawing(args.ref, views, args.ids, g, MESH) if args.ids else None
+drawing = Drawing(args.ref, refviews.placed(loaded) if spec.get('placed') else views, args.ids, g, MESH) if args.ids else None  # A78: the side view was read 1.8 px beside
 old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 cover = np.full((RN, AN), 999.0)
 seen = np.zeros((RN, AN), bool)  # A68: where the tiers above hang, by row and angle

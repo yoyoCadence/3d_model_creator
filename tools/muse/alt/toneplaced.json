@@ -1,0 +1,13 @@
+{"comment": "A78, for tonefit.py: the light and dark of the drawing once more, the side view read where the parts were placed by (placed: refviews.placed); before, it was read 1.8 px beside. Not the skirt: laid on texel by texel the drawing breaks its folds into shards, it is painted again by skirtfolds.py (skirtplaced.json). Keys as in tonefit.json and tonefine.json",
+ "placed": true,
+ "meshes": {
+  "A70 bows": {"blur": 0.9, "smooth": [5, 8], "limit": 12},
+  "A53 corset": {"blur": 0.7, "limit": 14},
+  "A67 sleeves": {"blur": 0.7, "limit": 14},
+  "A59 side bows": {"blur": 0.7, "kinds": ["red"], "smooth": [3, 8], "limit": 14},
+  "A65 headdress": {"blur": 0.8, "kinds": ["red"], "smooth": [4, 14], "limit": 14},
+  "A47 front hair": {"kinds": ["black"], "blur": 0.35, "smooth": [2, 25], "limit": 12, "most_fine": 14, "strands": {"long": 35, "widths": [[1.2, 1.6], [2.4, 1.2]]}},
+  "A46 back hair": {"blur": 0.8, "kinds": ["black"], "smooth": [30, 3], "limit": 10},
+  "A65 yoke": {"blur": 0.7},
+  "A40 legs": {"blur": 0.8},
+  "A41 boots": {"blur": 0.8}}}
