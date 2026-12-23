@@ -224,6 +224,8 @@ const SPRING_PRESETS = {
   sleeve: { stiffness: 1.3, drag: 0.44, gravity: 1.7, hit: 0.012, wind: 0.30, limit: 50 },
   // a light scarf hung over the arm: next to no shape of its own
   scarf: { stiffness: 0.5, drag: 0.30, gravity: 1.5, hit: 0.015, wind: 0.42, limit: 70 },
+  // a lamp on its bail: hangs straight down however the hand turns, and swings
+  lantern: { stiffness: 0.10, drag: 0.10, gravity: 2.6, hit: 0.01, wind: 0.10, limit: 160 },
 };
 const STEP = 1 / 60;
 const TMP = Array.from({ length: 10 }, () => new THREE.Vector3()), TMPQ = Array.from({ length: 4 }, () => new THREE.Quaternion());

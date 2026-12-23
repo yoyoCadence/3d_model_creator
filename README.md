@@ -83,7 +83,7 @@ node lab/tools/serve.mjs
 |---|---|---|---|
 | Q版潮玩公仔 | 布丁、可可 | `blender/build_chibi.py` | 9.3／9.0 萬面、一體成形大頭、甜點服裝（草莓、馬卡龍、糖霜、餅乾盾）、裙與披風彈簧骨、眨眼 morph |
 | 科幻機甲硬表面 | 鐵鷹 MK-II、夜梟 RX-9 | `blender/build_mecha.py` | 421／437 零件、8.2／9.5 萬面、倒角裝甲＋內嵌面板、液壓桿、握槍的分節手指、鳥翼與羽毛翅膀、編號與隊徽、布尾彈簧骨 |
-| 體素藝術 | 方塊遊俠、方塊魔女 | `blender/build_voxel.py` | 27,847／32,505 體素（2 cm）、逐頂點體素 AO、greedy meshing（9.7k／21.2k 面）、免貼圖、魔女斗篷＋長髮物理 |
+| 體素藝術 | 方塊遊俠、方塊魔女 | `blender/build_voxel.py` | 8.4／7.9 萬體素（1.5 cm，9.3k／33.9k 面）；每個零件自己的體素格、圖集烘倒角法線與金屬發光、提燈／斗篷／雙辮物理、魔女騎掃帚衝浪、LOD |
 | 水墨武俠 NPR | 墨白、青蓮 | `blender/build_ink.py` | 廣袖長袍／齊胸襦裙＋油紙傘、即時水墨 shader（墨色三階＋宣紙＋墨線） |
 
 ### 動作（所有角色共用動作庫＋各自招式）
@@ -131,6 +131,8 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 披風、裙襬、長髮、飄帶掛在骨鏈上，由 viewer 即時模擬（慣性＋回復力＋重力＋腿部膠囊碰撞），
 任何動作都會帶動布料；`render.html?springs=0` 可關閉做對照。實作見 `blender/build_character.py`（`spring()`、
 `radial_springs()`、`spring_weights()`）與 `site/js/viewer.js`（`SpringBones`）。
+
+（以下兩段是第一代體素角色的做法與圖片；現在的版本見 `blender/voxel_parts.py`。）
 
 體素魔女的斗篷與長髮也掛上骨鏈。體素原本是「每個體素剛性綁一根骨」，直接綁鏈骨彎曲時方塊之間會裂開；做法：
 斗篷／長髮的體素改用**頂點位置**算權重（相鄰體素共用的角點權重完全相同 → 不會裂）、這些面不做 greedy 合併（大面無法彎曲）、
