@@ -11,8 +11,10 @@ import { SKILLS } from './skills.js';
 import { Brain, BossBrain, WitchBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
-import { Props, DROPS } from './props.js';
+import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
+import { Flames } from './flames.js';
+import { Grass } from './grass.js';
 import { Nav } from './nav.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
@@ -102,7 +104,7 @@ for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
 for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), shown on the select card
 
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
-const SKY = { zenith: '#4c6aa3', horizon: '#efbf8e', ground: '#8a6a52', sun: '#fff0d2' };
+const SKY = { zenith: '#3f5f9e', horizon: '#eab88c', ground: '#8a6a52', sun: '#ffe2b0', clouds: 0.85, cloud: '#ffd9b4' };
 const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun from the south-west: lights the player's front on the opening view north
 // (a level's theme may move it: the sky's sun disc and the shadows follow)
 
@@ -115,9 +117,9 @@ export const LEVELS = {
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
-  sky: SKY, sunDir: [-0.5, 0.55, 0.48], sun: { color: '#ffd9a8', intensity: 3.0 },
-  hemi: { sky: '#bcd0ff', ground: '#6a4a32', intensity: 0.75 }, ambient: { color: '#ffe2c4', intensity: 0.45 },
-  fog: { color: SKY.horizon, near: 26, far: 95 }, env: 0.35, exposure: 1.0, snow: false,
+  sky: SKY, sunDir: [-0.55, 0.50, 0.50], sun: { color: '#ffcb92', intensity: 4.0 },
+  hemi: { sky: '#a9c0ff', ground: '#7a5236', intensity: 0.70 }, ambient: { color: '#ffe2c4', intensity: 0.28 },
+  fog: { color: '#d9ab8c', near: 24, far: 150 }, env: 0.32, exposure: 1.0, snow: false,
 };
 // lava: what a dip costs the hero (before the difficulty's scale), an opponent, a boss
 const LAVA = { hero: 14, foe: 45, boss: 30 };
@@ -127,11 +129,11 @@ function skyDome() {
     uniforms: {
       zenith: { value: new THREE.Color(SKY.zenith) }, horizon: { value: new THREE.Color(SKY.horizon) },
       ground: { value: new THREE.Color(SKY.ground) }, sun: { value: new THREE.Color(SKY.sun) }, sunDir: { value: SUN_DIR },
-      ash: { value: 0 }, glow: { value: new THREE.Color('#000000') }, time: { value: 0 },  // ash clouds lit from below (theme.sky.ash)
+      ash: { value: 0 }, clouds: { value: 0 }, stars: { value: 0 }, cloud: { value: new THREE.Color('#ffffff') }, glow: { value: new THREE.Color('#000000') }, time: { value: 0 },  // ash clouds lit from below (theme.sky.ash)
     },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 zenith, horizon, ground, sun, sunDir, glow; uniform float ash, time; varying vec3 vDir;
+    fragmentShader: `uniform vec3 zenith, horizon, ground, sun, sunDir, glow, cloud; uniform float ash, clouds, stars, time; varying vec3 vDir;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -152,7 +154,25 @@ function skyDome() {
           c = mix(c, under * (0.55 + 0.75 * m), cl);
           s *= 1.0 - 0.6 * cl;
         }
-        c += sun * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.35) * (1.0 - 0.75 * min(1.0, ash));
+        if (stars > 0.0 && h > 0.0) {  // a clear night: stars, and a curtain of northern light
+          vec2 q = d.xz / (h + 0.55) * 46.0, i = floor(q), o = fract(q) - 0.5;
+          float r = h2(i), k = smoothstep(0.985, 1.0, r) * smoothstep(0.16, 0.0, length(o - (vec2(h2(i + 3.0), h2(i + 9.0)) - 0.5) * 0.6));
+          c += vec3(0.85, 0.92, 1.0) * k * stars * (0.65 + 0.35 * sin(time * 1.7 + r * 900.0)) * smoothstep(0.02, 0.25, h) * 1.6;
+          float a = atan(d.x, -d.z), w = 0.30 + 0.07 * sin(a * 2.1 + time * 0.05) + 0.05 * sin(a * 5.3 - time * 0.09);
+          float fold = 0.5 + 0.5 * vn(vec2(a * 9.0 + time * 0.10, time * 0.05)), up = (h - w) / (0.34 * (0.6 + fold));
+          float band = smoothstep(0.0, 0.14, up) * exp(-3.4 * max(up, 0.0)) * smoothstep(1.7, 0.5, abs(a)) * (0.45 + 0.55 * vn(vec2(a * 34.0 - time * 0.2, 0.0)));
+          c += mix(vec3(0.10, 0.75, 0.55), vec3(0.35, 0.30, 0.95), clamp(up * 1.4, 0.0, 1.0)) * band * fold * stars * 0.42;
+        }
+        if (clouds > 0.0 && h > 0.0) {  // drifting cloud, lit from the sun's side, thinning out overhead
+          vec2 q = d.xz / (h + 0.20) * vec2(0.9, 1.25) + time * vec2(0.006, 0.003);
+          vec2 to = normalize(sunDir.xz) * 0.16;
+          float n = fbm(q * 1.7 + 0.5 * vn(q * 0.8)), lit = clamp((n - fbm((q + to) * 1.7 + 0.5 * vn((q + to) * 0.8))) * 5.0 + 0.55, 0.0, 1.0);
+          float cl = smoothstep(0.44, 0.74, n) * smoothstep(0.02, 0.20, h) * smoothstep(1.0, 0.35, h) * clouds;
+          vec3 body = mix(mix(horizon, zenith, 0.55), cloud, lit) + sun * pow(s, 6.0) * 0.35;
+          c = mix(c, body, cl);
+          s *= 1.0 - 0.55 * cl;
+        }
+        c += sun * (smoothstep(0.99925, 0.99965, s) * 2.6 + pow(s, 260.0) * 0.55 + pow(s, 12.0) * 0.35) * (1.0 - 0.75 * min(1.0, ash));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -312,9 +332,9 @@ class Input {
 
 // how much is drawn (game.html's 畫質): pixels per point on a desktop screen / in the hand, texels of the sun's shadow
 const QUALITY = {
-  auto: { res: 2, hand: 1.5, shadow: 2048 },
-  high: { res: 2, hand: 2, shadow: 2048 },
-  low: { res: 1, hand: 1, shadow: 1024 },
+  auto: { res: 2, hand: 1.5, shadow: 2048, grass: 2400 },
+  high: { res: 2, hand: 2, shadow: 2048, grass: 4200 },
+  low: { res: 1, hand: 1, shadow: 1024, grass: 700 },
 };
 const SEEN = new THREE.Vector3();
 
@@ -360,6 +380,7 @@ export class Game {
       this.flicker.push({ L, base: 6, seed: k * 3.1 });
     }
     this.fx = new Fx(scene);
+    this.flames = new Flames(scene);
     // one outline pass for everyone: toon / ink materials carry their own thickness and colour
     this.outline = new Outline(r);
     this.enemies = [];
@@ -407,12 +428,18 @@ export class Game {
 
   async _loadLevel(id, progress) {
     const L = LEVELS[id] || LEVELS.ember;
-    const level = await Level.load(L.file, (n) => progress?.('level', n));
+    const [level] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit()]);
     if (this.level) {
       this.props.dispose();
       this.braziers.dispose();
       this.scene.remove(this.level.scene);
-      this.level.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      this.level.glow?.dispose();
+      this.level.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.dispose();
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) o.material[k]?.dispose();
+        o.material.dispose();
+      });
     }
     this.level = level;
     this.levelId = id in LEVELS ? id : 'ember';
@@ -421,10 +448,21 @@ export class Game {
     this.fx.ground = (x, z) => level.terrain(x, z);
     this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
-    this.braziers = new Braziers(this.scene, level, this.fx, this.flicker);
+    this.braziers = new Braziers(this.scene, level, this.fx, this.flicker, this.flames);
+    this.flames.setLevel(level);
+    this._plant();
     if (this.cam) this.cam.level = level;
     if (this.player) this.player.level = level;
     this._look(level.theme || {});
+  }
+
+  // the level's grass, as thick as the picture quality allows
+  _plant() {
+    this.grass?.dispose();
+    this.grass = null;
+    if (!this.level?.grass) return;
+    this.grass = new Grass(this.level, QUALITY[this.quality].grass * (globalThis.matchMedia?.('(pointer: coarse)').matches ? 0.5 : 1));
+    this.scene.add(this.grass.mesh);
   }
 
   // sky, sun (or moon), fill lights, fog and exposure for the level; snow where the theme asks for it
@@ -432,6 +470,9 @@ export class Game {
     const L = { ...LOOK, ...theme }, u = this.sky.material.uniforms;
     for (const k of ['zenith', 'horizon', 'ground', 'sun']) u[k].value.set(L.sky[k]);
     u.ash.value = L.sky.ash || 0;
+    u.clouds.value = L.sky.clouds || 0;
+    u.stars.value = L.sky.stars || 0;
+    u.cloud.value.set(L.sky.cloud || '#ffffff');
     u.glow.value.set(L.sky.glow || '#000000');
     SUN_DIR.set(...L.sunDir).normalize();
     this.sun.color.set(L.sun.color);
@@ -825,7 +866,7 @@ export class Game {
   // a shot struck a pot / crate (smashed) or a brazier (knocked over)
   _struck(it, dir) {
     if (it.spot) this._smash(it, dir);
-    else if (it.flames && this.braziers.topple(it, dir)) this.events.push({ type: 'topple', at: new THREE.Vector3(it.x, 1, it.z) });
+    else if (it.flame && this.braziers.topple(it, dir)) this.events.push({ type: 'topple', at: new THREE.Vector3(it.x, 1, it.z) });
   }
 
   // the plunge lands: a small shockwave round the spot
@@ -1550,6 +1591,8 @@ export class Game {
     this.sky.material.uniforms.time.value = this.time;
     for (const m of this.level.lavaMats) m.uniforms.time.value = this.time;
     this.fx.update(dt);
+    this.flames.update(dt);
+    this.grass?.update(dt, [p, ...this.enemies].filter((f) => f.alive), this.camera.position);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
     const c = p.a.root.position, texel = 30 / this.sun.shadow.mapSize.x;
     const sx = Math.round(c.x / texel) * texel, sz = Math.round(c.z / texel) * texel;
@@ -1567,7 +1610,9 @@ export class Game {
   // coarser shadows, and the hero as the light model the opponents use. 'auto': starts high (a phone a little lower)
   // and gives ground only when frames run late, see _perf.
   setQuality(q) {
+    const was = QUALITY[this.quality].grass;
     this.quality = q in QUALITY ? q : 'auto';
+    if (QUALITY[this.quality].grass !== was) this._plant();
     const Q = QUALITY[this.quality], hand = globalThis.matchMedia?.('(pointer: coarse)').matches;
     const max = Math.min(devicePixelRatio || 1, hand ? Q.hand : Q.res);
     Object.assign(this.res, { max, min: Math.min(max, 0.75), sum: 0, n: 0, slow: 0 });

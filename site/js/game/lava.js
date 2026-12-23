@@ -91,7 +91,7 @@ export function lavaMaterial(fall = false) {
           float u0 = fract(time / T), u1 = fract(time / T + 0.5);
           h = mix(heat(vP - f * u0 * T), heat(vP + 3.7 - f * u1 * T), abs(1.0 - 2.0 * u0));
           h += 0.05 * sin(time * 0.9 + vP.x * 0.6 + vP.y * 0.4);
-          h = max(h, 0.95 * (1.0 - smoothstep(0.02, 0.26, vD + (h - 0.4) * 0.08)));  // hottest where it meets the rock
+          h = max(h, 0.88 * (1.0 - smoothstep(0.01, 0.20, vD + (h - 0.4) * 0.08)));  // hottest where it meets the rock
         #endif
         vec3 c = mix(vec3(0.030, 0.010, 0.010), vec3(0.55, 0.045, 0.008), smoothstep(0.08, 0.42, h));
         c = mix(c, vec3(2.1, 0.42, 0.045), smoothstep(0.35, 0.72, h));

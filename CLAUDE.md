@@ -36,8 +36,9 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 姿勢偵測 | `tools/free_ai/pose_keypoints.py` | ViTPose（Apache-2.0）→ `<char>_pose.json` |
 | 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
-| 遊戲場景 | `blender/build_level.py` | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換配色＋松樹＋冰晶，`theme` 寫進 JSON） |
-| 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`）；改完跑 `level_check.mjs` 三種模式 |
+| 遊戲場景 | `blender/build_level.py`（工具箱 `scenery.py`） | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點／`flames`／`grass`）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換材質配色＋積雪＋雪松＋冰晶，`theme` 寫進 JSON）；`--fast` 跳過環境陰影。細節貼圖與旗幟圖案由 `tools/scene/*.py` 產生 → `blender/textures/` |
+| 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，三張場景共用；打包名稱 `props` |
+| 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`），也用 `scenery.py`；碰撞位置寫死在檔頭常數表；熔岩映在岩石上的光在 `site/js/game/glow.js`；改完跑 `level_check.mjs` 三種模式 |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
@@ -56,7 +57,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
-遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／flames／grass／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
 遊戲只讀 `assets/game/**`（打包過的模型與場景，體積約 1/4）：**重建角色或場景後要再打包**，改完用 `perf_check.mjs` 看三角形與繪製次數：
 ```bash
 (cd /tmp/web && npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer sharp)
@@ -65,7 +66,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/perf_check.mjs magma rin
 ```
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與 repo 相同
 （`js/…`、`assets/game/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js；新招掃射光束／推進衝撞／六芒星陣／追魂法球在 `boss.js`，改完跑 `tools/render/boss_check.mjs <mecha|witch> [場景]`），只產生輸入、和玩家共用控制器；場景 `LEVELS`（`game.setLevel(id)`，天空／燈光／霧／雪花／冰面 `ice` 來自 level JSON 的 `theme`，`_look()`；冰面打滑 `Level.onIce` ＋ player.js `ICE`），波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
-熔岩場景：`lava.js`（著色器）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava> [ember|frost|magma] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
+熔岩場景：`lava.js`（著色器）、`glow.js`（熔岩照亮岩石、銘文明滅）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava> [ember|frost|magma] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
 形狀檢查：`render.html?...&debug=clay`（灰色標準材質，不看頂點色，凹凸一目了然）。
 物理檢查：彈簧骨**一定要在移動中量**：`tools/render/spring_probe.mjs probe.json`（遊戲比例＋世界位移，量擺角／截圖／輸出頂點）；角色進遊戲後跑 `tools/render/game_check.mjs <輸出夾> <id>…`（跑、轉、閃、跳、攻擊、技能，有錯回傳 1）。碰撞體名稱用 `col_soft…`／`cap_soft…` 就不會在靜止時推到布，可以做胖一點（布的鏈間距比手臂寬時必要）。長袍長裙裡的腿腳用 `cap_in_…`（只往外推、整條布鏈一起解；配方 `bc.COLLIDER.update(inside=True, …)`；範例見 `build_ink.py`；掛在裙外的飄帶用 `bc.COLLIDER["extra"]` 加只對它有效的碰撞體）；改完跑 `python3 tools/render/robe_check.py <glb> --clips Run:5.2,Walk:1.4,Idle:0,Jump:0`。名稱含 `_only<鏈名>`（可疊加，如 `cap_softArmL_onlycapelet_onlylock_40`）就只對那些鏈有效；比對的是鏈名**開頭**，`_onlycapeB` 就涵蓋所有 `capeB…`。骨頭名上限 63 字元，太長會被切掉尾端的半徑而失效（建置時會報錯）。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge, ult})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；

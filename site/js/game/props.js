@@ -1,9 +1,9 @@
 // Breakable clay urns and wooden crates around the ruins, and the orbs they drop.
-// Built in three.js (no extra download). Placement is deterministic: next to pillars and walls, on open ground,
+// Placement is deterministic: next to pillars and walls, on open ground,
 // away from the spawn points. Each prop registers a cylinder collider with the level while it stands.
 //   heal orb (green): +20 HP.  ember orb (orange): 8 s of burning — 1.5x damage, quicker attacks.
 import * as THREE from 'three';
-import { NO_OUTLINE } from '../viewer.js';
+import { loadGLTF, NO_OUTLINE } from '../viewer.js';
 
 export const DROPS = { heal: { color: '#38d860', halo: '#8dffa8', hp: 20 }, ember: { color: '#ff6a1a', halo: '#ffb070', time: 8 } };
 const COUNT = 14;
@@ -29,27 +29,32 @@ const solid = (color, rough = 0.85) => {
   return m;
 };
 
-// shared look: built once, every prop is a mesh using these
-function kit() {
-  // urn: a lathe profile (radius, height): foot, round belly, narrow neck, lip
-  const prof = [[0, 0], [0.15, 0], [0.2, 0.05], [0.27, 0.2], [0.29, 0.32], [0.25, 0.46], [0.16, 0.56], [0.12, 0.62], [0.15, 0.67], [0.13, 0.69], [0, 0.66]]
-    .map(([r, h]) => new THREE.Vector2(r, h));
-  const clay = solid('#b4633b'), band = solid('#5e2f1b', 0.7), wood = solid('#8c6743'), strap = solid('#4d3522', 0.6);
-  return {
-    urn: new THREE.LatheGeometry(prof, 18),
-    band: new THREE.TorusGeometry(0.275, 0.018, 6, 24).rotateX(Math.PI / 2).translate(0, 0.36, 0),
-    crate: new THREE.BoxGeometry(0.62, 0.62, 0.62).translate(0, 0.31, 0),
-    strap: new THREE.BoxGeometry(0.65, 0.07, 0.65),
-    mats: { clay, band, wood, strap },
-  };
+// the models of everything that stands about and breaks or topples (blender/build_props.py), by name; loaded once
+let KIT = null;
+export async function loadKit() {
+  if (KIT) return KIT;
+  const { scene } = await loadGLTF('assets/game/level/props.glb');
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material.userData.outlineParameters = NO_OUTLINE;
+    o.castShadow = o.receiveShadow = true;
+  });
+  KIT = { shard: { clay: solid('#b4633b'), wood: solid('#8c6743') } };
+  for (const o of scene.children) KIT[o.name] = o;
+  return KIT;
 }
+export const kitPiece = (name) => KIT[name].clone();
+// what a spot can hold: collision radius and height, what it breaks into
+const KINDS = {
+  urn: { r: 0.29, h: 0.70, shard: 'clay' }, jar: { r: 0.25, h: 0.80, shard: 'clay' },
+  crate: { r: 0.40, h: 0.62, shard: 'wood' }, barrel: { r: 0.32, h: 0.76, shard: 'wood' },
+};
 
 export class Props {
   constructor(scene, level, fx) {
     this.scene = scene;
     this.level = level;
     this.fx = fx;
-    this.kit = kit();
     this.items = [];   // breakables
     this.orbs = [];    // dropped pickups
     this.spots = this._place();
@@ -72,32 +77,22 @@ export class Props {
       if (L.solidAt(x, g + 0.5, z, 0.4)) continue;                                            // room to stand
       if (avoid.some((s) => Math.hypot(s[0] - x, s[2] - z) < 3.2)) continue;
       if (out.some((s) => Math.hypot(s.x - x, s.z - z) < 1.8)) continue;
-      out.push({ x, z, y: g, crate: R() < 0.3, s: 0.85 + R() * 0.3, rot: R() * Math.PI * 2 });
+      const wood = R() < 0.3;
+      out.push({ x, z, y: g, kind: (wood ? ['crate', 'barrel'] : ['urn', 'jar'])[out.length % 2], s: 0.85 + R() * 0.3, rot: R() * Math.PI * 2 });
     }
     return out;
   }
 
   _build(spot) {
-    const K = this.kit, M = K.mats, obj = new THREE.Group();
-    if (spot.crate) {
-      obj.add(new THREE.Mesh(K.crate, M.wood));
-      for (const h of [0.12, 0.5]) {
-        const m = new THREE.Mesh(K.strap, M.strap);
-        m.position.y = h;
-        obj.add(m);
-      }
-    } else {
-      obj.add(new THREE.Mesh(K.urn, M.clay), new THREE.Mesh(K.band, M.band));
-    }
-    obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const K = KINDS[spot.kind], obj = kitPiece(spot.kind);
     obj.position.set(spot.x, spot.y, spot.z);
     obj.rotation.y = spot.rot;
     obj.scale.setScalar(spot.s);
     this.scene.add(obj);
-    const r = (spot.crate ? 0.4 : 0.29) * spot.s, h = (spot.crate ? 0.62 : 0.69) * spot.s;
+    const r = K.r * spot.s, h = K.h * spot.s;
     const col = { type: 'cyl', x: spot.x, z: spot.z, r, y0: spot.y, y1: spot.y + h, prop: true };
     this.level.colliders.push(col);
-    return { spot, obj, col, r, h, alive: true, mat: spot.crate ? M.wood : M.clay };
+    return { spot, obj, col, r, h, alive: true, mat: KIT.shard[K.shard], wood: K.shard === 'wood' };
   }
 
   // a fresh set for a new run; restock() puts back the broken ones between waves
@@ -137,8 +132,8 @@ export class Props {
   smash(it, dir) {
     this._remove(it);
     const at = new THREE.Vector3(it.spot.x, it.spot.y + it.h * 0.5, it.spot.z);
-    this.fx.debris(at, it.mat, it.spot.crate ? 9 : 12, it.r, dir);
-    this.fx.sparks(at, it.spot.crate ? '#d8b98c' : '#d98a5f', 14, 0.6, { dust: true });
+    this.fx.debris(at, it.mat, it.wood ? 9 : 12, it.r, dir);
+    this.fx.sparks(at, it.wood ? '#d8b98c' : '#d98a5f', 14, 0.6, { dust: true });
     const roll = this.rand();
     const kind = roll < 0.4 ? 'heal' : roll < 0.6 ? 'ember' : null;
     if (kind) this._spawnOrb(kind, at);
