@@ -1750,3 +1750,37 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A64-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A63="$WORK/game_moves_a63" A64="$WORK/game_moves_a64"
 fi
+
+# 63. A65: lace with scalloped edges for the choker, the shoulder straps (yoke.py --spec yokelace.json) and the black trim of the
+#     headdress (headband.py --spec headlace.json); the tails of the choker's bow hang in front of the ruffle.
+$PY $HERE/yoke.py "$REF" "$WORK/Kurumi-A64-Ruffle.glb" "$WORK/a65_yoke.glb" --spec $HERE/yokelace.json
+$PY $HERE/headband.py "$REF" "$WORK/a65_yoke.glb" "$WORK/Kurumi-A65-Lace.glb" --spec $HERE/headlace.json
+a32 A65-Lace
+turned A65-Lace
+for m in A64-Ruffle A65-Lace; do
+  $PY $HERE/hidemesh.py "$WORK/Kurumi-$m.glb" "$WORK/yoke_nohair_${m%%-*}.glb" "A45 tails,A47 front hair,A59 side bows"
+  node $HERE/springcheck.cjs "$WORK/yoke_nohair_${m%%-*}.glb" "$WORK/yoke_${m%%-*}" "$SB" $HERE/spring_yoke.json &
+  node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/yokemove_${m%%-*}" "$SB" $HERE/spring_yokemove.json &
+done; wait
+node $HERE/springcheck.cjs "$WORK/turned_A65-Lace.glb" "$WORK/headfold_A65" "$SB" $HERE/spring_headband.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A65-Lace.glb" "$WORK/turn_A65-Lace" "$SB" $HERE/spring_turn.json & wait
+eval34 "$WORK/eval_a65.json" A64="$WORK/turned_A64-Ruffle" A65="$WORK/turned_A65-Lace" --camera
+$PY $HERE/skincheck.py A65="$WORK/turn_A65-Lace" --max 50 --box 0,0,640,500
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A65-Reference.jpg" $HERE/spring_yoke.json "項圈和參考圖比較" \
+  "同一個取景範圍（模型不顯示頭髮與頭側蝴蝶結）；緞面瓣改成扇形邊的蕾絲" "front=front,side=side,back=back" A64="$WORK/yoke_A64" A65="$WORK/yoke_A65"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A65-Headdress.jpg" $HERE/spring_headband.json "頭飾的黑色蕾絲" "同一個取景範圍" \
+  "front=front,side=side,mside=side:flip" A64="$WORK/headfold_A64" A65="$WORK/headfold_A65"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A65-Motion.jpg" grid "項圈與肩帶在動作中" "跑步、揮手、跳躍" \
+  "run1=跑步,run2=跑步 2,run2b=跑步 背面,wave_f=揮手,wave_b=揮手 背面,jump=跳躍" A64="$WORK/yokemove_A64" A65="$WORK/yokemove_A65"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/yoke.py "$REF" "$WORK/a64_grip.glb" "$WORK/a65_gripyoke.glb" --spec $HERE/yokelace.json
+  $PY $HERE/headband.py "$REF" "$WORK/a65_gripyoke.glb" "$WORK/a65_grip.glb" --spec $HERE/headlace.json
+  $PY $HERE/gamebuild.py "$WORK/a65_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a65_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a65_full.glb" "$WORK/a65"        # game.glb = Kurumi-A65-Game.glb
+  T=$WORK/a65/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a65_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 64 65; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A65-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A64="$WORK/game_moves_a64" A65="$WORK/game_moves_a65"
+fi
