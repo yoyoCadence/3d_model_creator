@@ -11,6 +11,7 @@ import { SKILLS } from './skills.js';
 import { Brain, BossBrain, WitchBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
+import { Trail } from './trail.js';
 import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { Flames } from './flames.js';
@@ -32,9 +33,9 @@ export const ROSTER = [
   { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/game/ink/mobai.glb', lod: 'assets/game/ink/mobai_lod1.glb', shading: 'ink' },
   { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/game/ink/qinglian.glb', lod: 'assets/game/ink/qinglian_lod1.glb', shading: 'ink', stands: 1.7 },
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from
-  // its v13 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
+  // its v30 package and given the game's clips and a flintlock by blender/muse_game.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/game/muse/kurumi-game.glb', lod: 'assets/game/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
-    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v21），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
+    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse v30），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
   { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/game/rinne/rinne.glb', lod: 'assets/game/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
     outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
@@ -93,14 +94,14 @@ const WIDE = new Set(['Twirl', 'Dance']);  // spinning moves hit all the way rou
 // the hero's heavy attacks (player.js HEAVY): damage x, extra melee reach; the plunge strikes round where it lands
 const HEAVY_HIT = { charged: { mult: 2.2, reach: 1.0 }, dash: { mult: 1.5, reach: 0.4 }, plunge: { mult: 1.6, R: 2.4 } };
 
-// signature move per character and how it reaches (shown on the select cards)
+// signature move per character, how it reaches, and the names of the chain's second and third strikes (shown on the select cards)
 const MOVES = {
-  anvil: ['戰錘重擊', 'melee'], verdant: ['自然法球', 'ranged'], sora: ['風之箭', 'ranged'], kai: ['烈焰突刺', 'melee'],
-  pudding: ['甜點迴旋', 'spin'], cocoa: ['巧克力斬', 'melee'], ironhawk: ['光束步槍', 'ranged'], nightowl: ['狙擊', 'ranged'],
-  cuberanger: ['方塊揮砍', 'melee'], witch: ['藥水投擲', 'ranged'], mobai: ['墨劍', 'melee'], qinglian: ['傘舞', 'spin'],
-  kurumi: ['古式短槍', 'ranged'], rinne: ['冰月術', 'ranged'],
+  anvil: ['戰錘重擊', 'melee', '盾後橫掃', '躍身落錘'], verdant: ['自然法球', 'ranged', '流星弧光', '萬葉綻放'], sora: ['風之箭', 'ranged', '低身速射', '躍空穿雲'], kai: ['烈焰突刺', 'melee', '焰輪橫掃', '飛龍俯刺'],
+  pudding: ['甜點迴旋', 'spin', '糖果旋舞', '草莓重敲'], cocoa: ['巧克力斬', 'melee', '反手斬', '跳躍劈砍'], ironhawk: ['光束步槍', 'ranged', '側身點射', '推進掃射'], nightowl: ['狙擊', 'ranged', '腰際速射', '展翼狙擊'],
+  cuberanger: ['方塊揮砍', 'melee', '反手橫揮', '開山重鎬'], witch: ['藥水投擲', 'ranged', '掃帚橫掃', '掃帚重拍'], mobai: ['墨劍', 'melee', '踏雪上挑', '驚鴻一劍'], qinglian: ['傘舞', 'spin', '蓮開', '飛花旋傘'],
+  kurumi: ['古式短槍', 'ranged', '交臂回射', '圓舞・終曲'], rinne: ['冰月術', 'ranged', '弦月橫斬', '墜月'],
 };
-for (const c of ROSTER) [c.move, c.reach] = MOVES[c.id];
+for (const c of ROSTER) [c.move, c.reach, ...c.chain] = MOVES[c.id];
 for (const c of ROSTER) c.skill = SKILLS[c.id]?.name;  // E skill (skills.js), shown on the select card
 
 // late-afternoon haze over the ruins: the fog takes the horizon colour so the far rim melts into the sky
@@ -653,7 +654,7 @@ export class Game {
   // the signature move's hit frame: melee checks reach + arc in front, ranged launches a projectile
   _onHit(att, clip) {
     const A = att.a, fwd = A.forward();
-    const ranged = RANGED[clip.name];
+    const ranged = RANGED[A.move.name];
     const hand = A.bonePos('handR', 0.6);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff7a4a';
     if (ranged) {
@@ -671,6 +672,7 @@ export class Game {
       // charged: one big, fast shot that pierces everything in its line (it stops only at walls);
       // dash: a fan of three
       if (kind === 'charged') Object.assign(spec, { scale: 2.4, fixedSpeed: 34, color: '#ffd27a' });
+      else if (att.atk?.finisher) spec.scale = 1.6;
       this.events.push({ type: 'shoot', kind: ranged.kind, team: att.team, at: from.clone() });
       const blow = this._blow(att);  // decided when fired, not when it lands
       const dirs = kind === 'dash' ? [-0.2, 0, 0.2].map((a) => dir.clone().applyAxisAngle(UP, a)) : [dir];
@@ -698,13 +700,18 @@ export class Game {
     }
     const kind = att.team === 'hero' ? att.atk?.kind : null;
     const reach = this.reach(att) + (HEAVY_HIT[kind]?.reach ?? 0), arc = Math.cos(THREE.MathUtils.degToRad(70));
-    const wide = WIDE.has(clip.name) || kind === 'charged';  // the charged blow sweeps all the way round
+    const wide = WIDE.has(A.move.name) || kind === 'charged';  // the charged blow sweeps all the way round
     const blow = this._blow(att);
     if (kind === 'charged') {
       const at = att.pos.clone().setY(att.pos.y + 0.08);
       this.fx.shockwave(at, reach, 0.28, '#ffd27a');
       this.fx.sparks(at.setY(att.pos.y + 0.5), '#ffd27a', 40, 1.4);
       this.cam.shake = Math.max(this.cam.shake, 0.2);
+    }
+    if (att.atk?.finisher && !kind) {  // the third of the chain comes down hard
+      const at = att.pos.clone().addScaledVector(fwd, reach * 0.55).setY(att.pos.y + 0.08);
+      this.fx.shockwave(at, reach * 0.6, 0.22, color);
+      this.cam.shake = Math.max(this.cam.shake, 0.1);
     }
     let landed = false;
     if (att.team === 'hero') {
@@ -1552,10 +1559,16 @@ export class Game {
       this.fx.sparks(at, '#ff8a3d', 3, 0.35);
     }
     for (const f of [p, ...this.enemies]) {  // state changes the page turns into sounds
+      const striking = f.state === 'attack';
+      if (striking && f.atk !== f._patk) {  // (each strike of a chain is an attack of its own)
+        f._patk = f.atk;
+        this.events.push({ type: 'swing', team: f.team, at: f.pos.clone(), ranged: !!RANGED[f.a.move?.name], big: !!f.atk?.finisher });
+      }
+      if (f.a.trail === undefined) f.a.trail = Trail.for(f.a, f.team === 'foe');
+      f.a.trail?.update(dt, striking || f.state === 'plunge' || f.state === 'skill', f.atk?.finisher || f.atk?.kind ? 0.24 : 0.17);
       if (f.state !== f._ps) {
         const at = f.pos.clone(), team = f.team;
-        if (f.state === 'attack') this.events.push({ type: 'swing', team, at, ranged: !!RANGED[f.a.move?.name], big: !!f.atk?.finisher });
-        else if (f === p && f.state === 'air' && f.vy > 0) this.events.push({ type: 'jump', team, at });
+        if (f === p && f.state === 'air' && f.vy > 0) this.events.push({ type: 'jump', team, at });
         else if (f === p && f.state === 'land') this.events.push({ type: 'land', team, at });
         if (f.state === 'dodge') {
           this.events.push({ type: 'dodge', team, at });

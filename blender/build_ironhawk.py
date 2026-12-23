@@ -588,10 +588,65 @@ def aim_keys(arm):
         guard(arm, f, Vector(SHIELD_AT).lerp(Vector((-0.210, -0.300, 0.230)), s), pole=(1, 0.2, -0.5))
 
 
+def _fire(arm, seq):
+    """frame, drop (< 0: in the air), forward, turn (- to his right), lean, rifle (grip and way of the barrel, in the world; None: at the ready), shield
+    arm, wings (lifted, swept back), kick, left and right foot (back, up, heel)"""
+    P = arm.pose.bones
+    for f, drop, fwd, tn, lean, point, way, by, (lift, sweep), r, fl, fr in seq:
+        key_rot(P["hips"], f, y=-6 + 0.35 * tn)
+        mp.stand(arm, rig(), f, drop=0.018 + drop, fwd=-fwd, feet={"L": fl, "R": fr}, apart=5)
+        mp.wings(arm, f, lift + 10 * r, sweep=sweep)
+        key_rot(P["hips"], f, y=-6 + 0.35 * tn)
+        key_rot(P["spine"], f, x=1.5 + 0.5 * lean - 3 * r, y=0.30 * tn)
+        key_rot(P["chest"], f, x=0.5 * lean - 6 * r, y=1.5 + 0.35 * tn - 4 * r)
+        key_rot(P["head"], f, x=1 - 0.6 * lean + 3 * r, y=5 - tn, z=-0.10 * tn)
+        if point is None:
+            hold(arm, f, LOW[0], LOW[1])
+        else:
+            hold(arm, f, Vector(point) + Vector((0, 0.070, 0.026)) * r, Vector(way) + Vector((0, 0, 0.12)) * r, pole=(-1, 0.3, -0.9), frame=None)
+        guard(arm, f, by, pole=(1, 0.2, -0.5))
+
+
+STILL = ((-0.035, 0, 0), (0.045, 0, 0))
+
+
+@bc.hit(13)  # shot fired
+def jab_keys(arm):
+    """Drawn back beside the hip behind the shield, then the whole arm punched forward with the shot."""
+    a, b, c = ((-0.09, 0, 0), (0.10, 0.01, 6)), ((-0.12, 0, 0), (0.16, 0.02, 12)), ((-0.24, 0, 0), (0.20, 0.035, 20))
+    _fire(arm, [(1, 0.0, 0.0, 0, 0, None, None, SHIELD_AT, (0, 0), 0, *STILL),
+                (5, 0.060, 0.0, -14, 2, (-0.460, -0.200, 1.380), (0.06, -0.92, -0.38), (-0.100, -0.200, 0.150), (6, 10), 0, *a),
+                (9, 0.105, -0.02, -34, 4, (-0.480, -0.060, 1.330), (0.08, -0.99, -0.04), (-0.170, -0.280, 0.230), (2, 22), 0, *b),
+                (11, 0.110, -0.02, -36, 4, (-0.480, -0.050, 1.330), (0.06, -1.0, -0.02), (-0.175, -0.285, 0.235), (0, 24), 0, *b),
+                (13, 0.120, 0.09, 16, 12, (-0.330, -0.640, 1.420), (0.0, -1.0, 0.0), (-0.020, 0.010, 0.160), (22, 0), 0.45, *c),
+                (15, 0.116, 0.07, 12, 9, (-0.335, -0.630, 1.420), (0.0, -1.0, 0.0), (-0.020, 0.020, 0.160), (24, 0), 1.0, *c),
+                (20, 0.115, 0.08, 13, 10, (-0.335, -0.635, 1.415), (0.0, -1.0, -0.02), (-0.030, 0.000, 0.150), (18, 0), 0.1, *c),
+                (26, 0.060, 0.03, 0, 3, (-0.420, -0.440, 1.340), (0.02, -0.90, -0.42), (-0.070, -0.110, 0.110), (8, 0), 0, *a),
+                (33, 0.0, 0.0, 0, 0, None, None, SHIELD_AT, (0, 0), 0, *STILL)])
+
+
+@bc.hit(21)  # shot fired
+def boost_keys(arm):
+    """Finisher: up on his jets, wings wide, shield aside, and one big shot down from there."""
+    low, fly, land = ((-0.14, 0, 0), (0.15, 0.02, 12)), ((-0.10, 0.42, 26), (0.24, 0.44, 58)), ((-0.22, 0, 0), (0.19, 0.03, 18))
+    _fire(arm, [(1, 0.0, 0.0, 0, 0, None, None, SHIELD_AT, (0, 0), 0, *STILL),
+                (5, 0.120, 0.0, -12, 10, (-0.460, -0.200, 1.300), (0.05, -0.86, -0.50), (-0.110, -0.220, 0.140), (0, 22), 0, *low),
+                (9, 0.155, 0.0, -22, 14, (-0.480, -0.080, 1.260), (0.06, -0.93, -0.36), (-0.160, -0.270, 0.200), (0, 30), 0, *low),
+                (13, -0.210, 0.02, -14, 4, (-0.420, -0.420, 1.780), (0.02, -1.0, -0.08), (-0.040, -0.080, 0.180), (58, 0), 0, (-0.08, 0.24, 24), (0.14, 0.28, 44)),
+                (17, -0.350, 0.02, 0, 8, (-0.350, -0.580, 1.980), (0.0, -1.0, -0.15), (0.090, 0.030, 0.200), (68, -4), 0, *fly),
+                (20, -0.360, 0.02, 2, 9, (-0.350, -0.585, 1.985), (0.0, -1.0, -0.16), (0.100, 0.040, 0.200), (66, -4), 0, *fly),
+                (21, -0.360, 0.01, 2, 9, (-0.350, -0.585, 1.985), (0.0, -1.0, -0.16), (0.100, 0.040, 0.200), (66, -4), 0.45, *fly),
+                (23, -0.350, -0.05, -4, 3, (-0.355, -0.530, 1.980), (0.0, -1.0, -0.14), (0.100, 0.050, 0.200), (70, -2), 1.0, *fly),
+                (27, -0.140, -0.03, -6, 6, (-0.370, -0.500, 1.760), (0.02, -0.98, -0.18), (0.020, -0.040, 0.180), (48, 0), 0.2, (-0.12, 0.17, 22), (0.18, 0.18, 40)),
+                (30, 0.150, 0.03, -8, 16, (-0.430, -0.420, 1.280), (0.03, -0.88, -0.46), (-0.110, -0.180, 0.150), (22, 6), 0, *land),
+                (36, 0.070, 0.01, -3, 6, (-0.420, -0.360, 1.310), (0.02, -0.84, -0.54), (-0.090, -0.150, 0.120), (6, 2), 0, (-0.08, 0, 0), (0.09, 0.01, 6)),
+                (44, 0.0, 0.0, 0, 0, None, None, SHIELD_AT, (0, 0), 0, *STILL)])
+
+
 def recipe_ironhawk():
     R = {"hips": (0.17, 0.13), "spine": (0.14, 0.11), "chest": (0.2, 0.15), "neck": 0.07, "shoulder": 0.085, "elbow": 0.065, "wrist": 0.055, "hip": 0.095, "knee": 0.08, "ankle": 0.065, "toe": 0.055}
     J, M, parts = everything()
-    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Aim": aim_keys}
+    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Aim": aim_keys, "Combo2": jab_keys, "Combo3": boost_keys}
     return J, R, M, parts, H, clips
 
 

@@ -40,7 +40,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，三張場景共用；打包名稱 `props` |
 | 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`），也用 `scenery.py`；碰撞位置寫死在檔頭常數表；熔岩映在岩石上的光在 `site/js/game/glow.js`；改完跑 `level_check.mjs` 三種模式 |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
-| Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
+| Muse 狂三遊戲版 | `blender/muse_game.py`（＋`muse_moves.py` 狂三與璃音的全部身體動作、`flintlock.py` 燧發槍） | 目前用 v30 Pocket GLB（`art/muse/studies/kurumi-v30/`）；指令見 PROGRESS 第 91 項，新版換路徑；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
 | 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
@@ -103,6 +103,9 @@ node lab/tools/lab.mjs publish <輸出夾>                      # 打包成少�
 ## 動作
 所有配方經 `bc.with_base_clips()` 自動帶 Idle/Walk/Run/Jump/Wave/Hit；手臂動作以「手臂自然下垂」撰寫，
 `key_rot()` 會依骨架靜止姿勢換成世界軸（A 字站姿也正確）。`render.html?clip=Walk&t=0.5` 的 t 單位是秒。
+每位角色有三擊：招式（自己的名字）、`Combo2`、`Combo3`（遊戲的連段；蓄力與下落用第三擊、閃避後用第二擊）。**只改動作不必重建**：配方腳本加 `--clips Combo2,Combo3 --out a.glb,b.glb`（可列任何動作名），
+新動作會接進現有 GLB（`blender/glb_clips.py`）。整圈旋身用 `bc.spin(arm, f0, f1, 圈數)`。一根骨頭只能有一種旋轉模式：匯入的四元數動作不要和 `key_rot` 混用（會無聲失效）。改完跑 `tools/render/combo_check.mjs <輸出夾> <id>…`。
+武器揮擊弧光在 `site/js/game/trail.js`（`WEAPON`：武器骨頭與刃的起訖點；依尖端速度自動出現）。
 招式函式加 `@bc.hit(影格)` 標註命中時間 → 建置時寫進 GLB `animations[].extras.hit`（`set_clip_extras()`），viewer 對打用它觸發受擊。
 
 ## 已知陷阱
