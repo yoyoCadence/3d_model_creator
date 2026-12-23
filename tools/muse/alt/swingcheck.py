@@ -60,7 +60,7 @@ for a in args:
         rad = np.zeros(180000)
         np.maximum.at(rad, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))
         under = None
-        bows = next((m for m in ('A66 bows', 'A52 bows') if m in dump), None)
+        bows = next((m for m in ('A70 bows', 'A66 bows', 'A52 bows') if m in dump), None)
         if bows or mesh == 'A51 skirt tiers':  # all tiers, by direction and height
             K = np.reshape(dump[bows], (-1, 3)) if bows else X[np.isin(g.pieces('A39 skirt'), range(1, 25))]
             Q = np.einsum('wk,fkd->wfd', w, P[F]).reshape(-1, 3)

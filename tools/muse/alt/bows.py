@@ -11,6 +11,7 @@ the folds and shade from what lies in front, in the tones of the drawing.
 Weights are those of the pieces that are replaced.
 A66 (--spec bowlace.json, a spec "from" bows.json): replaces the bows of a finished model ("mesh"). The trim is as drawn: a dark
 seam, a smooth band, small pressed pleats and an even outer edge, with a lobe where the tail has its corner.
+A70 (--spec bowdrawn.json --ids DIR of tonecheck.py --mesh): "drawn" = the light and dark of the folds taken from the drawing.
 """
 import argparse
 import io
@@ -24,6 +25,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 
 import refviews
+from drawntone import Drawing, mix, retone
 from glbedit import Glb
 from rings import quads
 
@@ -33,13 +35,21 @@ ap.add_argument('src')
 ap.add_argument('out')
 ap.add_argument('--spec', default=str(Path(__file__).with_name('bows.json')))
 ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
+ap.add_argument('--ids', help='A70: directory of tonecheck.py --mesh for this input: the spec\'s "drawn" parts take their tones from the drawing')
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
-if 'from' in spec:  # another spec with other values; "trims" = by the name of the part
-    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
-    whole['parts'] = [{**p, 'trim': spec['trims'].get(p['name'], p.get('trim', []))} for p in whole['parts']]
-    spec = {**whole, **spec}
+
+
+def read(spec):
+    if 'from' not in spec:
+        return spec  # else another spec with other values; "trims" = by the name of the part
+    whole = read(json.load(open(Path(args.spec).with_name(spec['from']))))
+    whole['parts'] = [{**p, 'trim': spec.get('trims', {}).get(p['name'], p.get('trim', []))} for p in whole['parts']]
+    return {**whole, **spec}
+
+
+spec = read(spec)
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv, bv = (views[k] for k in ('front', 'side', 'back'))
@@ -166,6 +176,7 @@ def light(n, view):
 # --- geometry -----------------------------------------------------------------------------------------------------------
 prim = g.mesh(OLD)['primitives'][0]
 piece = g.pieces(OLD)
+drawing = Drawing(args.ref, views, args.ids, g, OLD) if args.ids else None
 old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 idx = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int)
 Z = 2  # cells per px
@@ -264,6 +275,30 @@ def pressed(t, a, k, wide, share):
     return s - 0.22 * np.exp(-((up - band - 0.8) / 0.4) ** 2) * much
 
 
+def drawn(i, q, img):
+    """A70: the tones of the drawing on the cloth of a part, smoothed along its folds (drawntone.py)"""
+    p = q['p']
+    k = {**spec['drawn'], **spec['drawn'].get('parts', {}).get(p['name'], {})}
+    u, v = q['uv_px']
+    P = drawing.stand(2 * i, q['P'].shape[0])
+    X, Y, D = (ndi.map_coordinates(P[..., j], [v * (P.shape[0] - 1), u * (P.shape[1] - 1)], order=1, mode='nearest') for j in range(3))
+    n = normals(q['at'], u, v) * (-1 if q['flip'] else 1)
+    seen = []
+    for view, across, near_, face in ((p['view'], X, D if p['view'] == 'front' else -D, n[..., 2] * (1 if p['view'] == 'front' else -1)),
+                                      ('side', D, X, n[..., 0]), ('other side', D, -X, -n[..., 0])):
+        s, w = drawing.at(view, 2 * i, 'red', X, Y, D, k.get('in', 1))
+        b, a = ((c - c.min()).ravel() * S / 0.7 for c in (Y, across))  # what of the part itself lies in front of a place
+        b, a = b.astype(int) + 1, a.astype(int) + 1
+        m = np.full((b.max() + 2, a.max() + 2), -9.0)
+        np.maximum.at(m, (b, a), near_.ravel())
+        m = ndi.maximum_filter(m, 3)[b, a].reshape(X.shape)
+        seen.append((view, s, w * ((m - near_) * S < k.get('deep', 3)), face))
+    s, have = mix(seen, k.get('turn', 50), k.get('sharp', 12))
+    ku, kv = k.get('blur', [0.7, 2.5])
+    blur = lambda x, n_: ndi.gaussian_filter(x, (kv * n_ * TEX, ku * n_ * TEX), mode='nearest')
+    return retone(img, [(c[0], c[1:]) for c in spec['colours'][p['colour']]], s, have, blur, k.get('fine', 0.3))
+
+
 tiles, groups = [], {}
 for i, q in enumerate(parts):
     p = q['p']
@@ -302,6 +337,8 @@ for (c, _), l in groups.items():  # tones by the share of all parts of one colou
         q = parts[i]
         img = ramp(np.interp(q['s'], lev, e) * q.get('t', {}).get('most', 1), spec['colours'][c])
         if q['kind'] == 'cloth':
+            if drawing:
+                img = drawn(i, q, img)
             u, v = q['uv_px']
             for edge, wide, colour, much in q['p'].get('lines', []):
                 d = {'u0': u * q['wide'], 'u1': (1 - u) * q['wide'], 'v0': v * q['high'], 'v1': (1 - v) * q['high']}[edge]

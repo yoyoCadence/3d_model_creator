@@ -7,7 +7,8 @@ least `--in` px around it and both pictures show the same kind of cloth there (r
 
 Usage: python tonecheck.py turnaround.png model.glb workdir springs.bundle.js [--by mesh|piece] [--mesh "A41 boots"] [--csv out.csv]
 Table: part, view, kind, px; L = median lightness (drawing, model), spread = L between 10 % and 90 % (drawing, model), a, b (drawing,
-model), score = px x difference in lightness: what a correction could win. The head of the side view should be turned (headpose.py).
+model), score = px x difference in lightness: what a correction could win. The head of the drawn side view is turned: give the output
+of headpose.py and --turn (without it the parts on the head are compared at the wrong places in the side view).
 """
 import argparse
 import csv
@@ -32,13 +33,17 @@ ap.add_argument('--by', default='mesh', choices=['mesh', 'piece'])
 ap.add_argument('--mesh')
 ap.add_argument('--in', dest='inner', type=float, default=1.5)
 ap.add_argument('--least', type=int, default=150)
+ap.add_argument('--turn', action='store_true', help='play the clip TurnL of headpose.py for the side view: its head is turned by 20 degrees')
+ap.add_argument('--fit', action='store_true', help='for tonefit.py: --turn, the side from the right too, and where every textured mesh hangs')
 ap.add_argument('--csv')
 args = ap.parse_args()
+args.turn |= args.fit
 work = Path(args.work)
 work.mkdir(parents=True, exist_ok=True)
 
 # --- a copy of the model with one flat colour per piece ------------------------------------------------------------------
 g = Glb(args.src)
+textured = {m['name']: list(m['primitives'][0]['attributes']) for m in g.d['meshes']}
 names = []
 for i, m in enumerate(g.d['meshes']):
     piece = g.pieces(m['name']) if len(m['primitives']) == 1 else None
@@ -55,6 +60,16 @@ for m in g.d['materials']:
 g.save(work / 'ids.glb')
 VIEW = dict(front=0, side=90, back=180)
 script = [dict(reset=True), dict(step=3)] + [dict(shot=v, yaw=a, y=0.5, h=0.52) for v, a in VIEW.items()] + [dict(dump='stand', meshes=[args.mesh])] * (args.mesh in names)
+if args.turn:
+    assert any(a.get('name') == 'TurnL' for a in g.d['animations']), 'the model has no clip TurnL: headpose.py'
+    script = [a for a in script if a.get('shot') != 'side'] + [dict(play='TurnL'), dict(step=3), dict(shot='side', yaw=90, y=0.5, h=0.52)]
+    script += [dict(dump='stand side', meshes=[args.mesh])] * (args.mesh in names)
+if args.fit:
+    drawn = [m['name'] for m in g.d['meshes'] if len(m['primitives']) == 1 and 'TEXCOORD_0' in textured.get(m['name'], ())]
+    script = [a for a in script if 'dump' not in a]
+    script.insert(4, dict(dump='stand', meshes=drawn))
+    script += [dict(dump='stand side', meshes=drawn), dict(play='TurnR'), dict(step=3), dict(shot='mside', yaw=-90, y=0.5, h=0.52),
+               dict(dump='stand mside', meshes=drawn)]
 (work / 'shots.json').write_text(json.dumps(dict(scale=1, sharp=3, script=script)))
 here = Path(__file__).parent
 jobs = [subprocess.Popen(['node', here / 'springcheck.cjs', src, work / d, args.bundle, work / 'shots.json'], stdout=subprocess.DEVNULL)
