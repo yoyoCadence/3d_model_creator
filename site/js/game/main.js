@@ -433,6 +433,7 @@ export class Game {
       this.props.dispose();
       this.braziers.dispose();
       this.scene.remove(this.level.scene);
+      this.level.glow?.dispose();
       this.level.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry.dispose();

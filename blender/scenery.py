@@ -26,7 +26,7 @@ from mathutils.bvhtree import BVHTree
 from build_character import hex_rgb, link
 
 TEXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures")
-LEVELS = {"stone": 0.74, "rock": 0.72, "strata": 0.70, "sand": 0.76, "snow": 0.93, "bark": 0.70, "timber": 0.68}      # grey of each detail texture (sRGB)
+LEVELS = {"stone": 0.74, "rock": 0.72, "strata": 0.70, "sand": 0.76, "snow": 0.93, "bark": 0.70, "timber": 0.68, "cinder": 0.70}      # grey of each detail texture (sRGB)
 lin = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4                            # noqa: E731
 
 

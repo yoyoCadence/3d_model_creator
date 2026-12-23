@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { loadGLTF, NO_OUTLINE } from '../viewer.js';
 import { lavaMaterial } from './lava.js';
+import { breathing, lavaGlow } from './glow.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
@@ -96,11 +97,13 @@ export class Level {
         return;
       }
       o.material.userData.outlineParameters = NO_OUTLINE;
+      if (this.lavaY !== null && /rune|_fire/.test(o.material.name)) this.lavaMats.push(breathing(o.material));
       o.receiveShadow = !/far|fire/.test(o.material.name);
-      if (o.material.name === 'far') o.material.fog = false;  // (its haze is painted on: three ranges, each paler)
+      if (/^far/.test(o.material.name)) o.material.fog = false;  // (their haze is painted on: three ranges, each paler)
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
       o.castShadow = !/ground|far|fire|rim|rune/.test(o.material.name);
     });
+    if (this.lavaY !== null) this.glow = lavaGlow(this);  // its light on the rock
     // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
     this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));
     for (const p of this.ice) scene.add(iceSheet(this, p));

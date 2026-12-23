@@ -2,24 +2,24 @@
 
 Unlike the frost theme (build_level.py --theme frost: the ruins in other colours) this one has its own ground.
 Layout (Blender XY, metres, north = +y; three.js: x = x, y = z, z = -y):
-  * island      r < 9.5: the tile floor and the four braziers of build_arena.py (the game rebuilds those), a ring
-                of worn slabs, eight obsidian pylons with glowing runes, chains out over the lava
+  * island      r < 9.5: a paved floor round a medallion, a ring of signs and glowing joints in it; worn slabs outside; eight
+                obsidian pylons with glowing runes and fires on their caps, chains out over the lava
   * moat        lava ring r 9.6 .. 12.6 with four bridges; the western one has lost most of its middle (jump, or mind
                 your step along the side that still holds)
   * rivers      two lava rivers from falls in the northern rim down to the moat; they cut off the north terrace
                 (its bridge is the way in; a stepping stone in each river is the short cut)
   * north       stairs to a dais with a colossal greatsword, chained down
   * west        a broken colonnade and a standing arch;  south  charred trees and obsidian shards
-  * east        the helmet of a fallen colossus, half sunk
-  * rim         basalt columns; beyond them mountain silhouettes and the volcano, erupting
-Everything solid is vertex-coloured on a few white materials (one draw call each). `lava` / `lava_fall` carry
-flow data for the game's shader (site/js/game/lava.js): UV0 = metres on the surface, UV1 = flow in m/s,
-colour red = depth near the bank.
+  * east        the helmet of a fallen colossus, half sunk, and its fingers
+  * rim         a causeway of basalt columns stepping up into cliffs; beyond them mountains and the volcano, erupting
+Everything solid goes through scenery.Stage (one draw call per material). `lava` / `lava_fall` carry flow data for the game's
+shader (site/js/game/lava.js): UV0 = metres on the surface, UV1 = flow in m/s, colour red = depth near the bank. The game also
+lights the level from the lava (site/js/game/glow.js), so nothing here is painted orange.
 
 magma.json has the same fields as level.json, plus theme.lava = {"y": surface height, "falls": [[x, z], ...]}: the
 heightmap goes below that height wherever there is lava, which is all the game needs to know where it is.
 
-Usage: blender -b --factory-startup -P blender/build_magma.py -- --out assets/level/magma.glb
+Usage: blender -b --factory-startup -P blender/build_magma.py -- --out assets/level/magma.glb [--fast: no ambient shadows]
 """
 from __future__ import annotations
 
@@ -32,13 +32,12 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
-import build_arena as ba  # noqa: E402
 import build_level as bl  # noqa: E402
-from scenery import GLYPHS  # noqa: E402
-from build_character import cyl_between, ellipsoid, hex_rgb, mesh_from_bmesh, reset_scene, rounded_box, set_mat, shade  # noqa: E402
+import scenery as sc  # noqa: E402
+from build_character import mesh_from_bmesh, reset_scene, shade  # noqa: E402
 
 SIZE, RES = 64.0, 129          # 0.5 m samples: the banks of the lava are steep
 LAVA = -0.55                   # surface height
@@ -48,10 +47,18 @@ RIVER_W = 1.75                 # half width
 FALL_R = 25.6                  # where the falls come down
 DAIS = (0.0, 19.4, 3.6, 2.7)   # centre, half extents
 BRIDGE = 1.55                  # half width
+UP = np.array((0.0, 0.0, 1.0))
 
-C = {k: Vector(hex_rgb(v)) for k, v in dict(
-    ash="#48414A", path="#6B5F63", scoria="#62362E", rock="#3A343E", glow="#F0641C", hot="#FFB347",
-    stone="#83777C", stone_dark="#554C54", column="#443D49", column_top="#655C68", char="#2B2528", obsidian="#2A2333").items()}
+# heights and places the collision boxes were cut to (the game is balanced on them: do not re-roll)
+PYLONS = (3.514, 3.306, 1.812, 3.373, 3.231, 3.238, 3.520, 1.717)
+COLUMNS = ((-15.4, -3.6, 3.9), (-15.4, 3.6, 1.3), (-18.2, -3.1, 2.3), (-18.2, 4.1, 3.9), (-21.0, -3.6, 0.8), (-21.0, 3.6, 3.1))
+DRUMS = ((-15.081, 5.105), (-18.276, -4.648), (-22.123, -4.248), (-21.684, 4.925))
+WALLS = ((-16.6, 8.4, 0.5, 1.9, 1.65), (-19.5, -8.6, -0.35, 2.1, 1.257), (-12.9, -9.8, 0.8, 1.5, 1.435))
+TREES = ((-5.5, -16.5, 3.448), (4.4, -18.8, 4.054), (9.2, -15.2, 3.364), (-10.8, -18.6, 2.934), (2.2, -22.8, 3.652), (-3.6, -21.6, 2.874))
+SHARDS = ((-8.4, -14.2, 5), (12.6, -18.6, 6), (6.8, -21.6, 5), (-14.4, -14.6, 6), (13.6, 15.8, 5), (-13.8, 15.6, 5), (22.6, 9.6, 5))
+
+PAINT = dict(ground=("#565058", "#4A3A3A", "#6A6064", "#2E2A30"),       # ash, scoria, trodden, near the lava
+             stone="#857A80", stone_dark="#5A5058", basalt="#77707C", obsidian="#2C2338")
 
 
 def smooth(e0, e1, x):
@@ -109,52 +116,44 @@ def flow(x, y):
     return moat.lerp(Vector((-x / r, -y / r)) * 0.9, smooth(R_OUT - 1.5, R_OUT + 2.5, r))
 
 
-def enc(c):
-    """Linear -> stored: bmesh colour layers keep sRGB bytes (the mesh attribute API converts by itself)."""
-    return tuple(12.92 * v if v <= 0.0031308 else 1.055 * min(1.0, v) ** (1 / 2.4) - 0.055 for v in c)
-
-
 def layer(me):
     return me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
 
 
-def terrain(M):
+def plain(name):
+    """The game puts its lava shader on these by name."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1.0, 0.10, 0.007, 1)
+    return m
+
+
+def terrain(st):
+    """The height field just as the game samples it; what the lava covers is left out."""
     xs = np.linspace(-SIZE / 2, SIZE / 2, RES)
     hm = np.array([[height(x, y) for x in xs] for y in xs])
-    bm = bmesh.new()
-    verts = [[bm.verts.new((x, y, hm[j, i])) for i, x in enumerate(xs)] for j, y in enumerate(xs)]
-    for j in range(RES - 1):
-        for i in range(RES - 1):
-            if math.hypot(xs[i], xs[j]) < 6.2 or math.hypot(xs[i], xs[j]) > 33:   # under the tile floor / behind the rim
-                continue
-            bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-    obj = mesh_from_bmesh("terrain", bm)
-    set_mat(obj, M["ground"])
-    shade(obj, True, 180)
-    rng = random.Random(4)
-    cols = []
-    for v in obj.data.vertices:                              # per vertex, not per corner: keeps the mesh welded (small)
-        x, y, z = v.co
-        r, b = math.hypot(x, y), bank(x, y)
-        n = 0.5 + 0.5 * noise.noise(Vector((x * 0.16, y * 0.16, 3.1)))
-        c = C["ash"].lerp(C["scoria"], smooth(0.5, 0.8, n))
-        c = c.lerp(C["path"], max(0.0, 1.0 - min(abs(x), abs(y)) / 2.0) * (1.0 if R_OUT < r < 23 else 0.0))
-        c = c.lerp(C["rock"], smooth(23.5, 26, r))
-        c = c * (0.92 + 0.13 * rng.random())
-        c = c.lerp(C["glow"], 0.55 * smooth(1.5, 0.0, b)) if b > 0 else c.lerp(C["glow"], 0.8)
-        cols.append((*c, 1))
-    col = layer(obj.data)
-    for li, loop in enumerate(obj.data.loops):
-        col.data[li].color = cols[loop.vertex_index]
-    dec = obj.modifiers.new("dec", "DECIMATE")               # flat ground needs few triangles; the banks keep theirs
-    dec.ratio = 0.5
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.modifier_apply(modifier="dec")
-    return [obj], hm
+    X, Y = np.meshgrid(xs, xs)
+    V = np.stack([X, Y, hm], axis=2).reshape(-1, 3)
+    r = np.hypot(V[:, 0], V[:, 1])
+    F = [q for j in range(RES - 1) for i in range(RES - 1) for q in [[j * RES + i, j * RES + i + 1, (j + 1) * RES + i + 1, (j + 1) * RES + i]]
+         if 6.0 < r[q[0]] < 34.5 and V[q, 2].max() > LAVA - 0.25]
+    ash, scoria, trodden, dark = (sc.rgb(c) for c in PAINT["ground"])
+    P = V * (1, 1, 0)
+    blotch, fine = sc.fbm(P * 0.16, 4, 3), sc.fbm(P * 0.9, 3, 11)
+    b = np.array([bank(x, y) for x, y in V[:, :2]])
+    mix = lambda C, to, k: C * (1 - k[:, None]) + to * k[:, None]                    # noqa: E731
+    C = np.repeat(ash[None], len(V), 0) * (1 + 0.16 * blotch + 0.08 * fine)[:, None]
+    C = mix(C, scoria, sc.step(sc.fbm(P * 0.13, 3, 21), 0.05, 0.40) * 0.9)
+    way = np.minimum(np.abs(V[:, 0]), np.abs(V[:, 1]))
+    C = mix(C, trodden, (1 - sc.step(way + 0.45 * fine, 0.9, 2.3)) * (r > R_OUT) * (1 - sc.step(r, 22, 25)) * 0.8)
+    C = mix(C, dark, (1 - sc.step(b + 0.5 * fine, 0.1, 1.6)) * 0.85)                 # burnt along the lava
+    used = np.unique(np.concatenate([np.array(q) for q in F]))
+    at = -np.ones(len(V), dtype=int)
+    at[used] = np.arange(len(used))
+    st.add("ground", V[used], [[int(at[i]) for i in q] for q in F], tone=C[used] / sc.lin(sc.LEVELS["cinder"]), spread=0.0)
 
 
-def lava(M):
+def lava():
     """The surface: every half-metre cell near lava, with its flow and depth; and the two falls."""
     n = int(56 / 0.5)
     bm = bmesh.new()
@@ -175,7 +174,7 @@ def lava(M):
             x, y, _ = lp.vert.co
             lp[uv0].uv, lp[uv1].uv = (x, y), flow(x, y)
     pool = mesh_from_bmesh("lava", bm)
-    set_mat(pool, M["lava"])
+    pool.data.materials.append(plain("lava"))
     col = layer(pool.data)
     for li, loop in enumerate(pool.data.loops):
         x, y, _ = pool.data.vertices[loop.vertex_index].co
@@ -186,7 +185,7 @@ def lava(M):
     for a in RIVERS:
         d, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
         off = 0.55 * math.sin(FALL_R * 0.55 + a * 3)
-        prof = [(33.0, 8.6), (30.0, 8.1), (28.0, 7.8), (27.2, 7.3), (26.6, 6.2), (26.2, 4.4), (25.95, 2.2), (25.8, 0.4), (25.6, LAVA - 0.1)]
+        prof = [(33.0, 8.6), (30.0, 8.1), (28.0, 7.8), (27.45, 7.55), (27.0, 7.0), (26.6, 6.1), (26.35, 5.1), (26.18, 4.1), (26.05, 3.1), (25.95, 2.1), (25.85, 1.1), (25.75, 0.3), (25.55, LAVA - 0.1)]
         bm = bmesh.new()
         uv0, uv1 = bm.loops.layers.uv.new("UVMap"), bm.loops.layers.uv.new("Flow")
         rows, s, prev = [], 0.0, None
@@ -195,10 +194,11 @@ def lava(M):
                 s += math.hypot(r - prev[0], z - prev[1])
             prev = (r, z)
             w = 1.25 + 0.45 * smooth(6, 0, z)
+            rag = [0.30 * float(sc.fbm(np.array([[z * 0.55, e, a * 5]]), 3, 61)[0]) for e in (0.0, 7.0)]
             row = []
             for k in range(7):
                 u = -1 + 2 * k / 6
-                p = d * (r - 0.35 * (1 - u * u)) + side * (off + w * u) + Vector((0, 0, z))
+                p = d * (r - 0.35 * (1 - u * u)) + side * (off + w * u + rag[u > 0] * abs(u) ** 2) + Vector((0, 0, z))
                 row.append((bm.verts.new(p), w * u, s, abs(u)))
             rows.append(row)
         info = {v: (cu, cs, e) for row in rows for v, cu, cs, e in row}
@@ -212,7 +212,7 @@ def lava(M):
                 lp[uv0].uv, lp[uv1].uv = (cu, cs), (0, 1)
                 edge[lp.vert.co.copy().freeze()] = 1 - e ** 3
         obj = mesh_from_bmesh("lava_fall", bm)
-        set_mat(obj, M["lava_fall"])
+        obj.data.materials.append(plain("lava_fall"))
         shade(obj, True, 180)
         col = layer(obj.data)
         for li, loop in enumerate(obj.data.loops):
@@ -223,779 +223,846 @@ def lava(M):
 
 
 # ----------------------------------------------------------------------------------------
-# basalt columns: many hexagonal prisms in one mesh, coloured per vertex (glowing feet where they stand in lava)
+# basalt
 # ----------------------------------------------------------------------------------------
 
-def columns(name, items, M, seed=1):
-    """items: (x, y, radius, z0, z1, glow 0..1, tilt)"""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    lay = bm.loops.layers.color.new("Col")
-    for x, y, r, z0, z1, glow, tilt in items:
-        a0, shade_ = rng.uniform(0, 1.0), rng.uniform(0.78, 1.12)
-        lean = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * tilt
-        sides = rng.choice((5, 6, 6, 7))
-        ring = [(math.cos(a0 + 2 * math.pi * k / sides) * r * rng.uniform(0.9, 1.08), math.sin(a0 + 2 * math.pi * k / sides) * r * rng.uniform(0.9, 1.08))
-                for k in range(sides)]
-        slope = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.16
-        zm = min(z1 - 0.05, max(z0 + 0.05, z0 + 0.9 + rng.uniform(0, 0.5)))    # where the glow has faded
-        lo = [bm.verts.new((x + px, y + py, z0)) for px, py in ring]
-        mi = [bm.verts.new((x + px, y + py, zm)) for px, py in ring] if glow > 0.03 else None
-        hi = [bm.verts.new((x + px * 0.97 + lean.x, y + py * 0.97 + lean.y, z1 + px * slope.x + py * slope.y)) for px, py in ring]
-        base, top = C["column"] * shade_, C["column_top"] * shade_
-        foot = base.lerp(C["glow"], 0.85 * glow)
-        edge = base.lerp(top, 0.5)
-        for k in range(sides):
-            q = (k + 1) % sides
-            for quad, cols in ((((lo[k], lo[q], mi[q], mi[k]), (foot, foot, base, base)), ((mi[k], mi[q], hi[q], hi[k]), (base, base, edge, edge)))
-                               if mi else (((lo[k], lo[q], hi[q], hi[k]), (base, base, edge, edge)),)):
-                f = bm.faces.new(quad)
-                for lp, c in zip(f.loops, cols):
-                    lp[lay] = (*enc(c), 1)
-        f = bm.faces.new(hi)
-        for lp in f.loops:
-            lp[lay] = (*enc(top), 1)
-    obj = mesh_from_bmesh(name, bm)
-    set_mat(obj, M["rock"])
-    shade(obj, False)
-    return obj
+def basalt(rng, r, z0, z1, joints=0, sides=None, a0=None, jitter=0.07, lean=0.0):
+    """One column about the origin: V, F, tone (ash lies on its top). joints: the breaks across it."""
+    n = sides or rng.choice((5, 6, 6, 6, 7))
+    a0 = rng.uniform(0, 1.0) if a0 is None else a0
+    ring = np.array([(math.cos(a0 + 2 * math.pi * k / n), math.sin(a0 + 2 * math.pi * k / n)) for k in range(n)]) * r
+    ring *= np.array([[rng.uniform(1 - jitter, 1 + jitter)] for _ in range(n)])
+    tilt = np.array((rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.13
+    worn = min(0.10 * r + 0.012, 0.07)
+    rows, tone = [(z0, 1.0, (0, 0), 0.0)], [0.50]
+    off = np.zeros(2)
+    for z in sorted(rng.uniform(z0 + 0.25, z1 - 0.3) for _ in range(joints)) if z1 - z0 > 0.8 else ():
+        if z - rows[-1][0] < 0.25:
+            continue
+        rows += [(z - 0.022, 1.0, off, 0.0), (z, 0.955, off, 0.0)]
+        off = np.array((rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.018 * r
+        rows += [(z + 0.022, rng.uniform(0.97, 1.0), off, 0.0)]
+        tone += [0.52, 0.34, rng.uniform(0.50, 0.60)]
+    rows += [(z1 - worn, 0.99, off, 1.0), (z1, 0.99 - worn / r, off, 1.0)]
+    tone += [0.66, 0.92]
+    V = np.array([(*(ring[k] * s + o + (lean * (z - z0), 0)), z + t * (ring[k] @ tilt)) for z, s, o, t in rows for k in range(n)])
+    m = len(rows)
+    F = [[j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k] for j in range(m - 1) for k in range(n)] + [[(m - 1) * n + k for k in range(n)]]
+    return V, F, np.repeat(tone, n)
 
 
-def banks(M):
+def column(st, rng, x, y, r, z0, z1, mat="basalt", tone=1.0, **kw):
+    V, F, t = basalt(rng, r, z0, z1, **kw)
+    st.add(mat, V, F, at=(x, y, 0), tone=t * tone * rng.uniform(0.84, 1.06), spread=0.04)
+
+
+def on_bridge(x, y):
+    return min(abs(x), abs(y)) < BRIDGE + 0.3
+
+
+def banks(st):
     """Columns standing along the island's edge, the outer bank and the rivers."""
     rng = random.Random(12)
-    items = []
-
-    def bridge(x, y):
-        return min(abs(x), abs(y)) < BRIDGE + 0.3
-    for k in range(130):                                    # the island: an even kerb, tops a hand above the slabs
-        a = 2 * math.pi * k / 130
-        r = R_IN + 0.12 * math.sin(7 * a + 0.8) + 0.08 * math.sin(13 * a) - 0.12 + rng.uniform(-0.08, 0.08)
+    for k in range(132):                                     # the island: an even kerb, tops a hand above the slabs
+        a = 2 * math.pi * k / 132
+        r = R_IN + 0.12 * math.sin(7 * a + 0.8) + 0.08 * math.sin(13 * a) - 0.12 + rng.uniform(-0.05, 0.05)
         x, y = r * math.cos(a), r * math.sin(a)
-        if bridge(x, y):
+        if on_bridge(x, y):
             continue
-        items.append((x, y, rng.uniform(0.25, 0.31), LAVA - 0.3, rng.uniform(-0.05, 0.16), 1.0, 0.0))
-        if rng.random() < 0.55:                             # a lower one in front, half drowned
-            q = r + rng.uniform(0.4, 0.62)
-            items.append((q * math.cos(a), q * math.sin(a), rng.uniform(0.2, 0.3), LAVA - 0.3, rng.uniform(-0.48, -0.2), 1.0, 0.0))
-    for k in range(190):                                    # the outer bank: rougher
-        a = 2 * math.pi * k / 190
+        column(st, rng, x, y, rng.uniform(0.26, 0.31), LAVA - 0.2, rng.uniform(-0.04, 0.16), a0=a)
+        if rng.random() < 0.6:                               # a lower one in front, half drowned
+            q = r + rng.uniform(0.42, 0.62)
+            column(st, rng, q * math.cos(a), q * math.sin(a), rng.uniform(0.2, 0.3), LAVA - 0.2, rng.uniform(-0.48, -0.2))
+    for k in range(196):                                     # the outer bank: rougher
+        a = 2 * math.pi * k / 196
         for r in np.arange(R_OUT - 1.0, R_OUT + 1.2, 0.1):
             if bank(r * math.cos(a), r * math.sin(a)) > 0:
                 break
         x, y = (r - 0.02) * math.cos(a), (r - 0.02) * math.sin(a)
-        if bridge(x, y) or river(x, y)[0] < RIVER_W + 0.6:
+        if on_bridge(x, y) or river(x, y)[0] < RIVER_W + 0.6:
             continue
-        items.append((x, y, rng.uniform(0.26, 0.38), LAVA - 0.3, height(x * 1.03, y * 1.03) + rng.uniform(-0.05, 0.22), 1.0, 0.02))
+        column(st, rng, x, y, rng.uniform(0.27, 0.37), LAVA - 0.2, height(x * 1.03, y * 1.03) + rng.uniform(-0.05, 0.22))
         if rng.random() < 0.6:
             q = r - rng.uniform(0.22, 0.5)
-            items.append((q * math.cos(a), q * math.sin(a), rng.uniform(0.2, 0.32), LAVA - 0.3, rng.uniform(-0.48, -0.15), 1.0, 0.0))
-    for a in RIVERS:                                        # both sides of each river
-        d, side = Vector((math.cos(a), math.sin(a))), Vector((-math.sin(a), math.cos(a)))
+            column(st, rng, q * math.cos(a), q * math.sin(a), rng.uniform(0.2, 0.32), LAVA - 0.2, rng.uniform(-0.48, -0.15))
+    for a in RIVERS:                                         # both sides of each river
+        d, side = np.array((math.cos(a), math.sin(a))), np.array((-math.sin(a), math.cos(a)))
         for s in (-1, 1):
             t = R_OUT + 0.9
             while t < 25.2:
                 mid = 0.55 * math.sin(t * 0.55 + a * 3) * smooth(12, 15, t)
-                w = RIVER_W + 0.2 * math.sin(t * 1.3) + 0.0
-                p = d * t + side * (mid + s * w)
-                z = height(p.x + side.x * s * 0.5, p.y + side.y * s * 0.5)
-                items.append((p.x, p.y, rng.uniform(0.24, 0.38), LAVA - 0.3, z + rng.uniform(-0.05, 0.25), 1.0, 0.02))
+                p = d * t + side * (mid + s * (RIVER_W + 0.2 * math.sin(t * 1.3)))
+                z = height(*(p + side * s * 0.5))
+                column(st, rng, *p, rng.uniform(0.25, 0.37), LAVA - 0.2, z + rng.uniform(-0.05, 0.25))
                 t += rng.uniform(0.42, 0.56)
-    return [columns("banks", items, M, 2)]
 
 
-def rim(M):
-    """The crater wall: clusters of tall columns, open where the falls pour through."""
+def rim(st):
+    """The crater wall: a causeway of columns stood close as honeycomb, stepping up into cliffs, open where the falls pour through."""
     rng = random.Random(8)
-    items = []
-    for ring, (r0, h0, h1, step) in enumerate(((25.9, 1.0, 3.4, 1.15), (27.5, 2.4, 5.6, 1.45), (29.6, 4.0, 8.2, 1.8), (32.2, 5.0, 9.6, 2.3))):
-        n = int(2 * math.pi * r0 / step)
-        for k in range(n):
-            a = 2 * math.pi * (k + 0.5 * (ring % 2)) / n + rng.uniform(-0.015, 0.015)
-            r = r0 + rng.uniform(-0.45, 0.45)
-            x, y = r * math.cos(a), r * math.sin(a)
-            lump = 0.5 + 0.5 * noise.noise(Vector((math.cos(a) * 3.1, math.sin(a) * 3.1, 7.7)))   # clusters rise and fall together
-            h = h0 + (h1 - h0) * min(1, max(0, lump * 1.25 - 0.1)) + rng.uniform(-0.6, 0.6)
-            h *= 1 - 0.52 * smooth(0.72, 0.97, math.sin(a))  # lower to the north: the volcano stands over it
-            d, _ = river(x, y)
-            if d < 2.0 and ring < 2:
-                continue
-            if d < 2.4:
-                h = min(h, 6.3)                              # the bed the lava runs over
-            near = smooth(4.5, 1.6, d) * (1.0 if ring < 3 else 0.6)
-            items.append((x, y, step * rng.uniform(0.52, 0.66), -0.8, 0.4 + h, near, 0.05 + 0.03 * h * rng.random()))
-    for a in RIVERS:                                        # the rock right behind each fall
-        d, side = Vector((math.cos(a), math.sin(a))), Vector((-math.sin(a), math.cos(a)))
-        for s in (-1.5, -0.5, 0.5, 1.5):
-            for r0, h in ((27.1, 5.6), (28.3, 6.9)):
-                p = d * (r0 + rng.uniform(-0.1, 0.1)) + side * (s * 1.05 + 0.55 * math.sin(FALL_R * 0.55 + a * 3))
-                items.append((p.x, p.y, 0.72, -0.8, h + rng.uniform(-0.2, 0.2), 1.0, 0.0))
-    wall = columns("rim", items, M, 3)
-    set_mat(wall, M["rim"])
-    return [wall]
-
-
-# ----------------------------------------------------------------------------------------
-# set pieces
-# ----------------------------------------------------------------------------------------
-
-def paint(objs, c=None, lo=0.86, hi=1.06):
-    """Give plain meshes a full vertex colour (they share the white `ground` material): c x random tint per island."""
-    for o in objs:
-        ba.tint(o, lo, hi)
-        if c is not None:
-            for d in o.data.color_attributes["Col"].data:
-                d.color = (*(min(1.0, d.color[i] * c[i]) for i in range(3)), 1)
-    return objs
-
-
-def box(name, center, size, c, M, bevel=0.04, rot=(0, 0, 0), taper=1.0, segs=1):
-    o = rounded_box(name, center, size, M["rock"], bevel, segs, rot=rot, taper_bottom=taper)
-    return paint([o], C[c] if isinstance(c, str) else c)[0]
-
-
-def frustum(name, base, half0, half1, h, c, M, yaw, bevel=0.05):
-    """A square pillar narrowing evenly from half0 to half1."""
-    bm = bmesh.new()
-    lo, hi = ([bm.verts.new((sx * w, sy * w, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, z in ((half0, 0), (half1, h)))
-    bm.faces.new(hi)
-    for k in range(4):
-        bm.faces.new((lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]))
-    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2], offset=bevel, segments=1, affect="EDGES")
-    bm.transform(Matrix.Translation(base) @ Matrix.Rotation(yaw, 4, "Z"))
-    o = mesh_from_bmesh(name, bm)
-    set_mat(o, M["rock"])
-    shade(o, False)
-    return paint([o], C[c])[0]
-
-
-def island(M):
-    """The slabs round the tile floor, and the pylons with their runes and chains."""
-    objs = []
-    rng = random.Random(31)
-    bm = bmesh.new()
-    lay = bm.loops.layers.color.new("Col")
-    for r0, r1, n in ((6.8, 8.05, 34), (8.05, 9.3, 40)):
-        for k in range(n):
-            if rng.random() < 0.05:
-                continue                                    # a missing slab: bare rock
-            a0, a1 = 2 * math.pi * k / n + 0.006, 2 * math.pi * (k + 1) / n - 0.006
-            z = 0.03 + rng.uniform(-0.012, 0.015)
-            tilt = rng.uniform(-0.02, 0.02)
-            pts = [(r0 + 0.03, a0), (r1 - 0.03, a0), (r1 - 0.03, (a0 + a1) / 2), (r1 - 0.03, a1), (r0 + 0.03, a1), (r0 + 0.03, (a0 + a1) / 2)]
-            top = [bm.verts.new((r * math.cos(a), r * math.sin(a), z + tilt * (i in (1, 2)))) for i, (r, a) in enumerate(pts)]
-            bot = [bm.verts.new((r * math.cos(a), r * math.sin(a), -0.1)) for r, a in pts]
-            c = C["stone"] * rng.uniform(0.74, 1.0)
-            faces = [bm.faces.new(top)] + [bm.faces.new((bot[i], bot[(i + 1) % 6], top[(i + 1) % 6], top[i])) for i in range(6)]
-            for f in faces:
-                for lp in f.loops:
-                    lp[lay] = (*enc(c), 1)
-    slabs = mesh_from_bmesh("slabs", bm)
-    set_mat(slabs, M["rock"])
-    shade(slabs, False)
-    objs.append(slabs)
-
-    for k in range(8):
-        a = math.radians(22.5 + 45 * k)
-        p = Vector((8.35 * math.cos(a), 8.35 * math.sin(a), 0))
-        broken = k in (2, 7)
-        h = (1.7, 3.4)[not broken] + rng.uniform(-0.2, 0.2)
-        rot = (0, 0, a)
-        objs.append(box("pylon_foot", p + Vector((0, 0, 0.18)), (0.62, 0.62, 0.2), "stone_dark", M, 0.05, rot, segs=2))
-        objs.append(frustum("pylon", p + Vector((0, 0, 0.36)), 0.49, 0.36, h, "obsidian", M, a))
-        bl.add_cyl(p.x, p.y, 0.56, 0, h + 0.4)
-        inn = Vector((-math.cos(a), -math.sin(a), 0))
-        for i, face in enumerate((inn, -inn, inn.cross(Vector((0, 0, 1))), -inn.cross(Vector((0, 0, 1))))):          # an inscription on all four faces
-            t = Vector((-face.y, face.x, 0))
-            at = lambda x, z, d, f=face, t=t: p + f * (0.49 - 0.13 * (z - 0.36) / h + d) + t * x + Vector((0, 0, z))        # noqa: E731
-            n = 2 if broken else 4
-            top = 0.52 + n * 0.62
-            for j in range(n):
-                objs.append(glyph(GLYPHS[(k * 3 + i * 5 + j * 2) % len(GLYPHS)], lambda x, z, d, at=at, j=j: at(x * 0.40, 0.84 + j * 0.62 + z * 0.44, d), M))
-            objs.append(glyph([[(-0.215, 0.56), (-0.215, top)], [(0.215, 0.56), (0.215, top)], [(-0.215, 0.56), (0.0, 0.50), (0.215, 0.56)]] + ([] if broken else [[(-0.215, top), (0.0, top + 0.07), (0.215, top)]]), at, M, width=0.016))
-        if not broken:                                       # a gilded cap with a coal glowing on it
-            objs.append(paint([rounded_box("pylon_cap", p + Vector((0, 0, h + 0.42)), (0.44, 0.44, 0.07), M["brass"], 0.02, 2, rot=rot)], None, 1, 1)[0])
-            if k % 2 == 0:
-                q = Vector((14.4 * math.cos(a), 14.4 * math.sin(a), 0))
-                if river(q.x, q.y)[0] > RIVER_W + 0.9:
-                    z = height(q.x, q.y)
-                    objs.append(box("anchor", (q.x, q.y, z + 0.4), (0.3, 0.3, 0.5), "stone_dark", M, 0.05, rot, taper=1.3))
-                    bl.add_cyl(q.x, q.y, 0.36, z - 0.2, z + 0.9)
-                    objs += chain(p + Vector((0, 0, h + 0.3)) - inn * 0.4, q + Vector((0, 0, z + 0.8)), 0.9, M)
-    return objs
-
-
-def chain(a, b, sag, M, size=0.17):
-    """Interlocking links from a to b on a sagging curve, one mesh."""
-    a, b = Vector(a), Vector(b)
-    length = (b - a).length * 1.06
-    n = max(4, int(length / (size * 1.42)))
-    pts = [a.lerp(b, i / n) - Vector((0, 0, sag * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]
-    bm = bmesh.new()
-    S, T = 8, 3
-    for i in range(n):
-        c, d = (pts[i] + pts[i + 1]) / 2, (pts[i + 1] - pts[i]).normalized()
-        up = Vector((0, 0, 1)) if abs(d.z) < 0.95 else Vector((1, 0, 0))
-        s = d.cross(up).normalized()
-        u = s.cross(d)
-        if i % 2:
-            s, u = u, s
-        ring = []
-        for k in range(S):
-            t = 2 * math.pi * k / S
-            rad = d * math.cos(t) * size + s * math.sin(t) * size * 0.62
-            out = (d * math.cos(t) * 0.62 + s * math.sin(t)).normalized()
-            ring.append([bm.verts.new(c + rad + (out * math.cos(q) + u * math.sin(q)) * size * 0.2) for q in (2 * math.pi * m / T for m in range(T))])
-        for k in range(S):
-            for m in range(T):
-                bm.faces.new((ring[k][m], ring[(k + 1) % S][m], ring[(k + 1) % S][(m + 1) % T], ring[k][(m + 1) % T]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = mesh_from_bmesh("chain", bm)
-    set_mat(o, M["iron"])
-    shade(o, True, 50)
-    ba.tint(o, 0.85, 1.1)
-    return [o]
-
-
-def plate(center, half, M, rot):
-    """A glowing bar."""
-    o = rounded_box("rune", center, half, M["rune"], 0, 1, rot=rot)
-    for mod in list(o.modifiers):
-        o.modifiers.remove(mod)
-    ba.tint(o, 0.06, 0.06)
-    return o
-
-
-def glyph(strokes, at, M, width=0.045):
-    """A glowing sign cut of tapering strokes; at(x, z, d) -> the place on the stone, d out from it."""
-    bm = bmesh.new()
-
-    def slab(ring):                                          # an outline (x, z), raised a little off the stone
-        up, low = [bm.verts.new(at(x, z, 0.014)) for x, z in ring], [bm.verts.new(at(x, z, -0.004)) for x, z in ring]
-        return up, low
-    a, b, c = at(0, 0, 0), at(1, 0, 0), at(0, 1, 0)
-    sx, sz = (b - a).length, (c - a).length                  # the box's sides in metres
-    for P in strokes:
-        if len(P) == 1:                                      # a dot: a small lozenge
-            (x, z), w = P[0], 0.95 * width
-            up, low = slab([(x + w / sx, z), (x, z + w / sz), (x - w / sx, z), (x, z - w / sz)])
-            bm.faces.new(up)
-            for i in range(4):
-                bm.faces.new((up[i], low[i], low[(i + 1) % 4], up[(i + 1) % 4]))
+    cells = {}
+    for zone, (s, r0, r1) in enumerate(((0.98, 25.75, 29.2), (1.62, 29.2, 35.2))):
+        n = int(r1 / s) + 2
+        for j in range(-n - 6, n + 7):
+            for i in range(-n - 1, n + 2):
+                x, y = (i + 0.5 * (j % 2)) * s, j * s * 0.866
+                r, a = math.hypot(x, y), math.atan2(y, x)
+                if not r0 <= r < r1:
+                    continue
+                e = np.array([[math.cos(a) * 3.0, math.sin(a) * 3.0, 7.7]])
+                big, small = float(sc.fbm(e, 2, 5)[0]), float(sc.noise3(np.array([[x * 0.55, y * 0.55, 1.0]]), 6)[0])
+                climb = (r - 25.4) / 9.0
+                h = 0.35 + 3.6 * climb + (7.2 + 8.5 * big) * sc.step(climb + 0.30 * (small - 0.5), 0.36, 0.80) + 2.0 * (small - 0.45)
+                h *= 1 - 0.55 * smooth(0.72, 0.97, math.sin(a))                      # lower to the north: the volcano stands over it
+                d, _ = river(x, y)
+                if d < 1.9 and r < 27.0:
+                    continue
+                if d < 4.2 and r > 26.2:                     # the bed the lava runs over, and the cheeks of the gap
+                    h = min(h, 5.4 + 0.45 * (r - 27)) if d < 1.75 else max(h, (8.9 - 1.1 * (d - 1.75)) * smooth(25.6, 27.4, r))
+                step_ = 0.42
+                h = max(0.25, round(h / step_) * step_ + rng.uniform(-0.12, 0.12))
+                if rng.random() < 0.10:
+                    h = max(0.3, h - rng.uniform(0.4, 1.2))
+                cells[zone, i, j] = (x + rng.uniform(-0.05, 0.05) * s, y + rng.uniform(-0.05, 0.05) * s, s, h, r)
+    for (zone, i, j), (x, y, s, h, r) in cells.items():
+        k = j % 2
+        near = [cells.get((zone, i + a, j + b)) for a, b in ((1, 0), (-1, 0), (k, 1), (k - 1, 1), (k, -1), (k - 1, -1))]
+        inner = min([c[3] for c in near if c] + ([-0.8] if zone == 0 and r < 26.9 else [2.0] if r < 31.2 else []))
+        z0 = min(inner, h) - 0.35
+        patch = 0.62 + 0.62 * float(sc.noise3(np.array([[x * 0.17, y * 0.17, 4.0]]), 15)[0])
+        column(st, rng, x, y, s / math.sqrt(3) * 1.045, z0, h, "rim", patch, joints=min(4 if zone == 0 else 2, int((h - z0) / 1.1)), sides=6, a0=math.pi / 6, jitter=0.03)
+    for k in range(46):                                      # broken pieces at its foot
+        a, r, s = rng.uniform(0, 6.28), rng.uniform(24.9, 25.9), rng.choice((0.14, 0.2, 0.28, 0.4))
+        x, y = r * math.cos(a), r * math.sin(a)
+        if river(x, y)[0] < RIVER_W + 0.8 or min(abs(x), abs(y)) < 1.6:
             continue
-        Q = [Vector((x * sx, z * sz)) for x, z in P]
-        rows, long = [], sum((q - p).length for p, q in zip(Q, Q[1:]))
-        run = 0.0
-        for i, q in enumerate(Q):
-            run += (q - Q[i - 1]).length if i else 0.0
-            d = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized()
-            w = 0.5 * width * (0.45 + 0.75 * math.sin(math.pi * min(0.92, max(0.10, run / long))) ** 0.7)          # thin where the chisel came in and went out
-            n = Vector((-d.y, d.x)) * w
-            rows.append([((q + n).x / sx, (q + n).y / sz), ((q - n).x / sx, (q - n).y / sz)])
-        L, R = [r[0] for r in rows], [r[1] for r in rows]
-        up, low = slab(L + R[::-1])
-        m = len(rows)
-        for i in range(m - 1):
-            bm.faces.new((up[i], up[i + 1], up[2 * m - 2 - i], up[2 * m - 1 - i]))
-        for i in range(2 * m):
-            bm.faces.new((up[i], low[i], low[(i + 1) % (2 * m)], up[(i + 1) % (2 * m)]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = mesh_from_bmesh("rune", bm)
-    set_mat(o, M["rune"])
-    shade(o, False)
-    ba.tint(o, 0.06, 0.06)
-    return o
+        V, F, t = basalt(rng, s, -s * rng.uniform(1.0, 1.8), s * 1.2)
+        R = np.array(Matrix.Rotation(rng.uniform(0, 6.28), 3, "Z") @ Matrix.Rotation(rng.uniform(1.2, 1.75), 3, "Y"))
+        st.add("basalt", V, F, at=(x, y, height(x, y) + s * 0.6), rot=R, tone=t)
 
 
-def torch(x, y, z, M, h=1.5):
+def boulders(st):
+    """Clinker strewn over the ash."""
+    rng = random.Random(77)
+    for _ in range(300):
+        a, r = rng.uniform(0, 6.28), 13.4 + 11.5 * math.sqrt(rng.random())
+        x, y, s = r * math.cos(a), r * math.sin(a), rng.choice((0.03, 0.04, 0.05, 0.07, 0.11, 0.16))
+        if min(abs(x), abs(y)) < 1.7 or bank(x, y) < 0.4 or abs(x) < 4.2 and 14.4 < y < 22.4:
+            continue
+        st.add("basalt", *sc.rock(rng, (s * rng.uniform(1.0, 1.7), s, s * 0.75), 1, 7, 0.0), at=(x, y, height(x, y) + s * 0.10), yaw=a * 7, tone=rng.uniform(0.35, 0.65), spread=0)
+
+
+# ----------------------------------------------------------------------------------------
+# signs, chains, fires
+# ----------------------------------------------------------------------------------------
+
+def sign(st, g, at, R, w, h, out=0.012, wide=0.030):
+    """A glyph on a surface whose frame is R (its columns: along, into the stone, up)."""
+    for stroke in sc.GLYPHS[g % len(sc.GLYPHS)]:
+        st.add("rune", *sc.ribbon(np.array(stroke) * (w, h), wide, out), at=at, rot=R, spread=0, shade=False)
+
+
+def chain(st, a, b, sag, size=0.17):
+    """Interlocking links from a to b on a sagging curve."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    n = max(4, int(np.linalg.norm(b - a) * 1.06 / (size * 1.42)))
+    q = np.linspace(0, 1, n + 1)
+    P = a + (b - a) * q[:, None] - UP * (sag * 4 * q * (1 - q))[:, None]
+    S, T = 10, 4
+    t, u = np.meshgrid(2 * np.pi * np.arange(S) / S, 2 * np.pi * np.arange(T) / T, indexing="ij")
+    c, s = np.sign(np.cos(t)) * np.abs(np.cos(t)) ** 0.75, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** 0.75   # a rounded oblong, not an egg
+    rad = size * 0.185
+    L = np.stack([c * size + np.cos(t) * np.cos(u) * rad, s * size * 0.60 + np.sin(t) * np.cos(u) * rad, np.sin(u) * rad], axis=2).reshape(-1, 3)
+    F = [[i * T + k, ((i + 1) % S) * T + k, ((i + 1) % S) * T + (k + 1) % T, i * T + (k + 1) % T] for i in range(S) for k in range(T)]
+    for i in range(n):
+        d = P[i + 1] - P[i]
+        d /= np.linalg.norm(d)
+        side = np.cross(d, UP if abs(d[2]) < 0.95 else (1.0, 0, 0))
+        side /= np.linalg.norm(side)
+        up = np.cross(side, d)
+        R = np.stack([d, side, np.cross(d, side)], 1) if i % 2 else np.stack([d, up, np.cross(d, up)], 1)
+        st.add("iron", L, F, at=(P[i] + P[i + 1]) / 2, rot=R, tone=0.85, spread=0.06, shade=False)
+
+
+def fire(st, x, y, z, r, h):
+    """An iron bowl of coals, rim at z + 0.55 r; the game lights it."""
+    st.add("iron", *sc.lathe([(0.16 * r, -0.12 * r), (0.30 * r, 0.0), (0.78 * r, 0.22 * r), (1.0 * r, 0.55 * r), (0.90 * r, 0.55 * r), (0.62 * r, 0.30 * r), (0.01, 0.24 * r)], 16), at=(x, y, z), spread=0)
+    st.add("brass", *sc.lathe([(1.0 * r, 0.47 * r), (1.07 * r, 0.50 * r), (1.07 * r, 0.57 * r), (0.95 * r, 0.58 * r)], 16), at=(x, y, z), spread=0)
+    V, F = sc.rock(random.Random(int(x * 10)), (0.78 * r, 0.78 * r, 0.30 * r), 1, 9, 0.25)
+    st.add("coals", V, F, at=(x, y, z + 0.34 * r), spread=0)
+    bl.add_flame(x, y, z + 0.36 * r, h)
+
+
+def lamp(st, rng, x, y, z, h=1.5):
     """A stone post with a bowl of fire."""
-    objs = [box("post", (x, y, z + h / 2 - 0.15), (0.17, 0.17, h / 2 + 0.15), "stone_dark", M, 0.03, taper=1.4),
-            cyl_between("post_cup", (x, y, z + h), (x, y, z + h + 0.2), 0.12, 0.24, M["iron"], 10),
-            cyl_between("post_flame", (x, y, z + h + 0.15), (x, y, z + h + 0.75), 0.17, 0.0, M["fire"], 8),
-            cyl_between("post_core", (x, y, z + h + 0.15), (x, y, z + h + 0.5), 0.1, 0.0, M["fire_core"], 6)]
-    for o in objs[1:]:
-        ba.tint(o, 1, 1)
     bl.add_cyl(x, y, 0.24, z - 0.2, z + h + 0.3)
-    return objs
+    st.add("stone_dark", *sc.block(rng, (0.26, 0.26, 0.10), 0.03, 1), at=(x, y, z + 0.05), soil=0.15)
+    st.add("stone_dark", *sc.block(rng, (0.20, 0.20, (h - 0.24) / 2), 0.03, 1, taper=0.74), at=(x, y, z + 0.155 + (h - 0.24) / 2))
+    st.add("stone_dark", *sc.block(rng, (0.19, 0.19, 0.045), 0.02, 0), at=(x, y, z + h - 0.035))
+    for f in range(4):
+        R = np.array(Matrix.Rotation(f * math.pi / 2, 3, "Z") @ Matrix.Rotation(-0.035, 3, "X"))
+        sign(st, int(x * 7 + y * 3) + f * 3, np.array((x, y, z + 0.66 * h)) + R @ np.array((0, -0.166, 0)), R, 0.15, 0.20)
+    fire(st, x, y, z + h + 0.05, 0.25, 0.75)
 
 
-def bridges(M):
-    objs = []
+# ----------------------------------------------------------------------------------------
+# the island
+# ----------------------------------------------------------------------------------------
+
+def island(st):
+    rng = random.Random(31)
+    bl.add_cyl(0, 0, 6.75, -0.3, 0.06, walkable=True)
+    V, F = sc.lathe([(6.76, -0.3), (6.76, 0.012)], 72)
+    st.add("stone_dark", *sc.cap(V, F, 72), tone=0.5, spread=0)
+    rings = (1.42, 2.40, 3.36, 4.36, 5.55, 6.72)
+    for i, (r0, r1) in enumerate(zip(rings, rings[1:])):
+        n, off = max(8, int(2 * math.pi * r1 / 1.12)), rng.random()
+        for k in range(n):
+            a0, a1 = 2 * math.pi * (k + off) / n, 2 * math.pi * (k + 1 + off) / n
+            bl.slab(st, rng, r0, r1, a0, a1, 0.0, 0.060 + (0 if i == 2 else rng.uniform(-0.008, 0.006)), 0.0 if i == 2 else 0.20, dim=0.50 if i == 2 else 1.0)
+    bl.medallion(st)
+    for r in (2.40, 3.36, 4.36, 6.735):                      # fire in the joints
+        st.add("crack_fire", *sc.lathe([(r + 0.016, 0.036), (r + 0.008, 0.050), (r - 0.008, 0.050), (r - 0.016, 0.036)], 96), spread=0, shade=False)
+    for k in range(18):                                      # a ring of signs let into the floor
+        a = 2 * math.pi * (k + 0.5) / 18
+        out = np.array((math.cos(a), math.sin(a), 0))
+        R = np.stack([np.cross(out, UP), -UP, out], 1)
+        sign(st, k * 5 + 2, out * 3.86 + UP * 0.058, R, 0.44, 0.56, 0.012, 0.045)
+    for i, (r0, r1, gone) in enumerate(((6.80, 8.02, 0.03), (8.02, 9.28, 0.10))):              # worn slabs out to the brink
+        n = int(2 * math.pi * r1 / 1.35)
+        for k in range(n):
+            if rng.random() < gone:
+                continue
+            bl.slab(st, rng, r0, r1, 2 * math.pi * (k + 0.5 * i) / n, 2 * math.pi * (k + 1 + 0.5 * i) / n, -0.10, 0.032 - 0.006 * i + rng.uniform(-0.012, 0.010), 0.34)
+    for k, h in enumerate(PYLONS):
+        a = math.radians(22.5 + 45 * k)
+        p = np.array((8.35 * math.cos(a), 8.35 * math.sin(a), 0.0))
+        broken = k in (2, 7)
+        bl.add_cyl(p[0], p[1], 0.56, 0, h + 0.4)
+        st.add("stone_dark", *sc.block(rng, (0.66, 0.66, 0.11), 0.03, 1), at=p + UP * 0.10, yaw=a)
+        st.add("stone_dark", *sc.block(rng, (0.58, 0.58, 0.09), 0.03, 0), at=p + UP * 0.28, yaw=a)
+        full = 3.4
+        w1 = 0.49 - 0.13 * h / full
+        V, F = sc.block(rng, (0.49, 0.49, h / 2), 0.035, 3 if broken else 1, taper=w1 / 0.49)
+        if broken:                                           # snapped off on the slant
+            V[:, 2] += (V[:, 2] > h / 2 - 0.15) * (0.55 * V[:, 0] - 0.25 * V[:, 1] + 0.10 * np.sin(V[:, 1] * 23))
+        st.add("obsidian", V, F, at=p + UP * (0.36 + h / 2), yaw=a, spread=0.02)
+        slope = math.atan(0.13 / full)
+        n = 2 if broken else 4
+        for f in range(4):                                   # an inscription on all four faces, in a frame
+            R = np.array(Matrix.Rotation(a + f * math.pi / 2, 3, "Z") @ Matrix.Rotation(-slope, 3, "X"))
+            face = lambda z: p + R @ np.array((0, -(0.49 * math.cos(slope) + 0.001), z)) + UP * 0.36                     # noqa: B023, E731
+            for j in range(n):
+                sign(st, k * 3 + f * 5 + j * 2, face(0.50 + j * 0.62), R, 0.40, 0.44)
+            top = 0.20 + n * 0.62
+            frame = [[(-0.235, 0.20), (-0.235, top)], [(0.235, 0.20), (0.235, top)], [(-0.235, 0.20), (0.0, 0.13), (0.235, 0.20)]]
+            for stroke in frame + ([] if broken else [[(-0.235, top), (0.0, top + 0.08), (0.235, top)]]):
+                q = np.array(stroke)
+                q = np.concatenate([q[i] + (q[i + 1] - q[i]) * np.linspace(0, 1, 4)[:, None] for i in range(len(q) - 1)])
+                st.add("rune", *sc.ribbon(q, 0.018), at=face(0.0), rot=R, spread=0, shade=False)
+        if broken:
+            for _ in range(5):
+                b, s = rng.uniform(0, 6.28), rng.uniform(0.07, 0.17)
+                st.add("obsidian", *sc.rock(rng, (s * 1.4, s, s * 0.8), 1, 6, 0.0), at=p + (0.85 * math.cos(b), 0.85 * math.sin(b), 0.03 + s * 0.3), yaw=b)
+            continue
+        z = h + 0.36
+        st.add("brass", *sc.block(rng, (w1 + 0.07, w1 + 0.07, 0.05), 0.02, 0), at=p + UP * (z + 0.03), yaw=a, spread=0)
+        st.add("brass", *sc.block(rng, (w1 - 0.05, w1 - 0.05, 0.05), 0.02, 0), at=p + UP * (z + 0.12), yaw=a, spread=0)
+        fire(st, p[0], p[1], z + 0.20, 0.30, 0.95)
+        if k % 2 == 0:                                       # chained to the far bank
+            q = np.array((14.4 * math.cos(a), 14.4 * math.sin(a), 0.0))
+            if river(q[0], q[1])[0] > RIVER_W + 0.9:
+                zq = height(q[0], q[1])
+                bl.add_cyl(q[0], q[1], 0.36, zq - 0.2, zq + 0.9)
+                anchor(st, rng, q[0], q[1], zq, 0.30, 0.95, a)
+                inn = -p / np.linalg.norm(p)
+                chain(st, p + UP * (h + 0.22) - inn * 0.42, q + UP * (zq + 0.78), 0.9)
+
+
+def anchor(st, rng, x, y, z, w, h, yaw):
+    """A squat post with an iron ring to take a chain."""
+    st.add("stone_dark", *sc.block(rng, (w * 1.15, w * 1.15, 0.5 * h + 0.1), 0.04, 2, taper=0.80), at=(x, y, z + 0.5 * h - 0.1), yaw=yaw, soil=0.3)
+    st.add("iron", *sc.block(rng, (w * 0.98, w * 0.98, 0.05), 0.015, 0), at=(x, y, z + 0.70 * h), yaw=yaw, spread=0)
+
+
+# ----------------------------------------------------------------------------------------
+# bridges and paths
+# ----------------------------------------------------------------------------------------
+
+def deck(st, rng, d, s, a, b, top, half=BRIDGE, ragged=()):
+    """Courses of flagstones across, from a to b along d; ragged: the ends that have broken away."""
+    t = a
+    ang = math.atan2(d[1], d[0])
+    while t < b - 0.05:
+        w = min(rng.uniform(0.50, 0.70), b - t)
+        if b - t - w < 0.25:
+            w = b - t
+        cuts = [-half + 0.21, *sorted(rng.uniform(-0.62, 0.62) * half for _ in range(2 if half > 1 else 1)), half - 0.21]
+        cuts = [c for i, c in enumerate(cuts) if i == 0 or c - cuts[i - 1] > 0.22]
+        for v0, v1 in zip(cuts, cuts[1:]):
+            u0, u1 = t + 0.007, t + w - 0.007
+            if any(abs(t + w - e) < 0.05 for e in ragged):
+                u1 += rng.uniform(-0.22, 0.12)
+            if any(abs(t - e) < 0.05 for e in ragged):
+                u0 -= rng.uniform(-0.22, 0.12)
+            P = np.array([(u0, v0 + 0.007), (u1, v0 + 0.007), (u1, v1 - 0.007), (u0, v1 - 0.007)])
+            for Q in sc.split(P, P.mean(0), (rng.uniform(-1, 1), 0.7), 0.005) if rng.random() < 0.18 else [P]:
+                st.add("stone", *sc.prism(Q, -0.26, 0.0, 0.02, [rng.uniform(-0.008, 0.004) for _ in Q]), at=(0, 0, top), yaw=ang, tone=rng.uniform(0.74, 1.0))
+        t += w
+
+
+def bridges(st):
     rng = random.Random(6)
     for k, ang in enumerate((0, math.pi / 2, math.pi, -math.pi / 2)):
-        d = Vector((math.cos(ang), math.sin(ang), 0))
-        s = Vector((-d.y, d.x, 0))
+        d = np.array((math.cos(ang), math.sin(ang), 0.0))
+        s = np.array((-d[1], d[0], 0.0))
         r0, r1, top = 8.75, 13.35, 0.13
-        spans = ((r0, 10.15), (11.95, r1)) if k == 2 else ((r0, r1),)   # the western bridge has lost most of its middle
+        spans = ((r0, 10.15), (11.95, r1)) if k == 2 else ((r0, r1),)      # the western bridge has lost most of its middle
         for a, b in spans:
-            m = (a + b) / 2
-            c = d * m
-            bl.add_box(c.x, c.y, (b - a) / 2, BRIDGE, ang, -0.35, top, walkable=True)
-            t = a
-            while t < b - 0.05:                              # deck: planks of stone across
-                w = min(rng.uniform(0.5, 0.72), b - t)
-                p = d * (t + w / 2) + s * rng.uniform(-0.05, 0.05)
-                broken_end = k == 2 and (abs(t + w - 10.15) < 0.05 or abs(t - 11.95) < 0.05)
-                objs.append(box("deck", (p.x, p.y, top - 0.14), (w / 2 - 0.015, BRIDGE - (0.35 if broken_end else 0), 0.14), "stone", M, 0.03,
-                                (0, 0, ang + rng.uniform(-0.01, 0.01))))
-                t += w
-            for sd in (-1, 1):                               # kerbs and the girder under each side
-                p = c + s * sd * (BRIDGE - 0.1)
-                objs.append(box("kerb", (p.x, p.y, top + 0.06), ((b - a) / 2, 0.11, 0.1), "stone_dark", M, 0.03, (0, 0, ang)))
-                objs.append(box("girder", (p.x, p.y, -0.3), ((b - a) / 2, 0.16, 0.2), "stone_dark", M, 0.03, (0, 0, ang)))
+            c = d * (a + b) / 2
+            bl.add_box(c[0], c[1], (b - a) / 2, BRIDGE, ang, -0.35, top, walkable=True)
+            deck(st, rng, d, s, a, b, top, ragged=(10.15, 11.95) if k == 2 else ())
+            for sd in (-1, 1):                               # kerbs in lengths, and the girder under each side
+                n = max(1, round((b - a) / 0.92))
+                for i in range(n):
+                    m = a + (i + 0.5) * (b - a) / n
+                    st.add("stone_dark", *sc.block(rng, ((b - a) / n / 2 - 0.004, 0.115, 0.125), 0.025, 1), at=d * m + s * sd * (BRIDGE - 0.1) + UP * (top + 0.035), yaw=ang + rng.uniform(-0.01, 0.01), tone=rng.uniform(0.85, 1.05))
+                st.add("stone_dark", *sc.block(rng, ((b - a) / 2, 0.17, 0.15), 0.03, 2), at=c + s * sd * (BRIDGE - 0.16) + UP * (top - 0.36), yaw=ang, tone=0.9)
         if k == 2:                                           # one side of it still holds: a narrow way over
             c = d * 11.05 + s * 1.05
-            bl.add_box(c.x, c.y, 0.95, 0.5, ang, -0.35, top, walkable=True)
-            objs.append(box("beam", (c.x, c.y, top - 0.13), (0.98, 0.5, 0.13), "stone", M, 0.03, (0, 0, ang)))
-            objs.append(box("beam_girder", (c.x, c.y + 0.0, -0.22), (0.98, 0.2, 0.14), "stone_dark", M, 0.03, (0, 0, ang)))
-        for m in ((10.2, 11.9) if k != 2 else (9.9, 12.2)):  # piers standing in the lava, their feet glowing
+            bl.add_box(c[0], c[1], 0.95, 0.5, ang, -0.35, top, walkable=True)
+            for u0, u1 in ((10.12, 10.98), (10.99, 11.98)):
+                st.add("stone", *sc.block(rng, ((u1 - u0) / 2, 0.49, 0.13), 0.025, 2), at=d * (u0 + u1) / 2 + s * 1.05 + UP * (top - 0.13), yaw=ang + rng.uniform(-0.012, 0.012), tone=rng.uniform(0.8, 0.95))
+            st.add("stone_dark", *sc.block(rng, (0.98, 0.18, 0.13), 0.03, 1), at=c + UP * (top - 0.38), yaw=ang)
+            R = np.array(Matrix.Rotation(ang + 0.35, 3, "Z") @ Matrix.Rotation(0.2, 3, "Y") @ Matrix.Rotation(0.16, 3, "X"))      # the fallen middle, tilted in the lava
+            st.add("stone_dark", *sc.block(rng, (0.62, 0.80, 0.13), 0.04, 3), at=(-11.0, 0.45, LAVA + 0.02), rot=R)
+            st.add("stone_dark", *sc.block(rng, (0.34, 0.28, 0.12), 0.04, 2), at=(-10.6, -0.95, LAVA + 0.03), rot=R.T)
+        for m in ((10.2, 11.9) if k != 2 else (9.9, 12.2)):  # piers standing in the lava
             for sd in (-0.8, 0.8):
                 p = d * m + s * sd
-                objs.append(columns("pier", [(p.x, p.y, 0.36, LAVA - 0.4, -0.2, 1.0, 0.0)], M, k))
-        if k == 2:                                           # the fallen middle, tilted in the lava
-            objs.append(box("fallen_deck", (-11.0, 0.45, LAVA + 0.02), (0.6, 0.8, 0.13), "stone_dark", M, 0.04, (0.16, 0.2, 0.35)))
-        for m in (R_OUT + 1.0,):                             # lamps at the outer end
-            for sd in (-1, 1):
-                p = d * m + s * sd * (BRIDGE + 0.42)
-                objs += torch(p.x, p.y, height(p.x, p.y), M)
-    # stepping stones in the two rivers: the short cut on and off the north terrace
-    for a in RIVERS:
+                column(st, rng, p[0], p[1], 0.38, LAVA - 0.3, -0.14, sides=6)
+        for sd in (-1, 1):                                   # lamps at the outer end
+            p = d * (R_OUT + 1.0) + s * sd * (BRIDGE + 0.42)
+            lamp(st, rng, p[0], p[1], height(p[0], p[1]))
+    for a in RIVERS:                                         # stepping stones in the rivers: the short cut on and off the north terrace
         t = 17.6
         mid = 0.55 * math.sin(t * 0.55 + a * 3)
         x, y = t * math.cos(a) - mid * math.sin(a), t * math.sin(a) + mid * math.cos(a)
-        objs.append(columns("stone", [(x + dx, y + dy, 0.42, LAVA - 0.4, 0.02, 1.0, 0.0) for dx, dy in
-                                      ((0, 0), (0.62, 0.1), (-0.25, 0.6), (-0.4, -0.5), (0.35, -0.55))], M, 9))
         bl.add_cyl(x, y, 0.85, LAVA - 0.4, 0.02, walkable=True)
-    return objs
-
-
-def paths(M):
-    """Worn slabs from each bridge outward."""
-    objs = []
-    rng = random.Random(11)
-    for ang in (0, math.pi / 2, math.pi, -math.pi / 2):
-        d, s = Vector((math.cos(ang), math.sin(ang), 0)), Vector((-math.sin(ang), math.cos(ang), 0))
-        t = 13.9
-        while t < (16.0 if ang == math.pi / 2 else 21.0):
-            for sd in (-0.72, 0.72):
-                if rng.random() < 0.16:
+        for i in range(-1, 2):
+            for j in range(-1, 2):
+                if (i, j) in ((1, -1), (1, 1)):
                     continue
-                c = d * (t + rng.uniform(-0.08, 0.08)) + s * (sd + rng.uniform(-0.08, 0.08))
-                objs.append(box("slab", (c.x, c.y, height(c.x, c.y) + 0.0), (0.46, 0.62, 0.06), "stone", M, 0.03, (0, 0, ang + rng.uniform(-0.08, 0.08))))
-            t += 1.05
-    return objs
+                column(st, rng, x + (i + 0.5 * (j % 2)) * 0.62, y + j * 0.537, 0.375, LAVA - 0.3, 0.02 + rng.uniform(-0.02, 0.0), sides=6, a0=math.pi / 6, jitter=0.03)
 
 
-def dais(M):
-    """North: stairs up to the altar and the greatsword chained into it."""
-    objs = []
+def paths(st):
+    """Crazy paving from each bridge outward, sinking into the ash."""
+    rng = random.Random(11)
+    for k, ang in enumerate((0, math.pi / 2, math.pi, -math.pi / 2)):
+        end = 14.75 if k == 1 else 24.4
+        d = np.array((math.cos(ang), math.sin(ang)))
+        side = np.array((-d[1], d[0]))
+        P = np.array([(t + rng.uniform(-0.24, 0.24), s + rng.uniform(-0.20, 0.20)) for i, t in enumerate(np.arange(13.0, end + 1, 0.70)) for s in np.arange(-1.95, 2.0, 0.78) + 0.39 * (i % 2)])
+        for Q in sc.paving(P, (13.38, -2.1, end, 2.1), 0.045):
+            c = Q.mean(0)
+            edge = abs(c[1]) - 1.25 - 0.22 * math.sin(c[0] * 1.3 + k) + 0.05 * max(0, c[0] - 17)
+            if rng.random() < (0.92 if edge > 0.30 else 0.50 if edge > 0 else 0.07):
+                continue
+            for q in sc.split(Q, c, (rng.uniform(-1, 1), 0.6), 0.007) if rng.random() < 0.2 else [Q]:
+                W = np.array([d * u + side * v for u, v in q])
+                z = np.array([height(*p) + 0.034 + rng.uniform(-0.010, 0.008) for p in W])
+                st.add("stone", *sc.prism(W, z.min() - 0.10, z.min(), 0.016, z - z.min()), tone=rng.uniform(0.62, 0.86), soil=0.05)
+
+
+# ----------------------------------------------------------------------------------------
+# north: the altar
+# ----------------------------------------------------------------------------------------
+
+def dais(st):
+    """Stairs up to the altar and the greatsword chained into it."""
+    rng = random.Random(14)
     cx, cy, hx, hy = DAIS
     zg = min(height(cx + dx, cy + dy) for dx in (-hx, 0, hx) for dy in (-hy, 0, hy))
     top = 1.15
-    objs.append(box("dais", (cx, cy, (zg - 0.5 + top - 0.12) / 2), (hx, hy, (top - 0.12 - zg + 0.5) / 2), "stone_dark", M, 0.06, segs=2))
-    objs.append(box("dais_top", (cx, cy, top - 0.08), (hx + 0.12, hy + 0.12, 0.08), "stone", M, 0.03, segs=2))
     bl.add_box(cx, cy, hx, hy, 0, zg - 0.5, top, walkable=True)
+    for yaw, dx, dy, w in ((0, 0, -hy + 0.28, hx), (math.pi / 2, hx - 0.28, 0, hy), (math.pi, 0, hy - 0.28, hx), (-math.pi / 2, -hx + 0.28, 0, hy)):
+        bl.masonry(st, rng, cx + dx, cy + dy, yaw, w - 0.02, 0.26, zg - 0.4, top - 0.16, 0.40, 0.95, 0, 0.72, 0.3)
+    nx, ny = 6, 5
+    for i in range(nx):
+        for j in range(ny):
+            u0, u1 = (-hx - 0.06 + (2 * hx + 0.12) * q / nx for q in (i, i + 1))
+            v0, v1 = (-hy - 0.06 + (2 * hy + 0.12) * q / ny for q in (j, j + 1))
+            P = np.array([(u0 + 0.008, v0 + 0.008), (u1 - 0.008, v0 + 0.008), (u1 - 0.008, v1 - 0.008), (u0 + 0.008, v1 - 0.008)])
+            for Q in sc.split(P, P.mean(0) + 0.12, (rng.uniform(-1, 1), 0.6), 0.005) if rng.random() < 0.25 else [P]:
+                st.add("stone", *sc.prism(Q, -0.17, 0.0, 0.022), at=(cx, cy, top + rng.uniform(-0.006, 0.003)), tone=rng.uniform(0.80, 1.0))
     depth, y0 = 0.5, cy - hy
     foot = min(height(cx + dx, y0 - depth * k) for k in range(1, 6) for dx in (-1.6, 0, 1.6))
     n = max(2, math.ceil((top - foot) / 0.28))
     for k in range(n - 1):
         h = foot + (k + 1) * (top - foot) / n
         y = y0 - depth / 2 - depth * (n - 2 - k)
-        objs.append(box(f"step{k}", (cx, y, (foot - 0.5 + h) / 2), (1.9, depth / 2 + 0.01, (h - foot + 0.5) / 2), "stone", M, 0.03))
         bl.add_box(cx, y, 1.9, depth / 2, 0, foot - 0.5, h, walkable=True)
+        cuts = [-1.9, rng.uniform(-0.9, -0.4), rng.uniform(0.4, 0.9), 1.9]
+        for u0, u1 in zip(cuts, cuts[1:]):
+            P = np.array([(u0 + 0.004, -depth / 2), (u1 - 0.004, -depth / 2), (u1 - 0.004, depth / 2 + 0.04), (u0 + 0.004, depth / 2 + 0.04)])
+            st.add("stone", *sc.prism(P, foot - 0.4 - h, 0.0, 0.026, [rng.uniform(-0.012, 0.0) for _ in P]), at=(cx, y, h), tone=rng.uniform(0.80, 1.0), soil=0.2)
     for sx in (-1, 1):
-        objs += torch(cx + sx * (hx - 0.4), cy - hy + 0.4, top, M, 1.1)
-    # the sword: point down through a cracked seal, leaning back a little
-    base, tilt = Vector((cx, cy + 0.9, top)), Matrix.Rotation(math.radians(-7), 3, "X") @ Matrix.Rotation(math.radians(4), 3, "Y")
-    place = lambda p: base + tilt @ (Vector(p) * 0.82)                        # whole in the opening view
-    bm = bmesh.new()
-    prof = [(-0.5, 0.42, 0.13), (0.0, 0.44, 0.13), (5.6, 0.62, 0.16), (6.0, 0.66, 0.16)]     # z, half width, half thickness
-    rings = [[bm.verts.new(place(p)) for p in ((-w, 0, z), (-w * 0.32, -t, z), (w * 0.32, -t, z), (w, 0, z), (w * 0.32, t, z), (-w * 0.32, t, z))]
-             for z, w, t in prof]
-    for p, q in zip(rings, rings[1:]):
-        for k in range(6):
-            bm.faces.new((p[k], p[(k + 1) % 6], q[(k + 1) % 6], q[k]))
-    bm.faces.new(rings[-1])
-    blade = mesh_from_bmesh("blade", bm)
-    set_mat(blade, M["blade"])
-    shade(blade, False)
-    ba.tint(blade, 1, 1, False)
-    objs.append(blade)
-    for side in (-1, 1):                                     # an inscription down the fuller, both faces
-        for j in range(8):
-            objs.append(glyph(GLYPHS[(j * 3 + 1) % len(GLYPHS)], lambda x, z, d, j=j: place((x * 0.23, side * (0.158 + d), 0.5 + j * 0.62 + z * 0.42)), M, width=0.040))
-    e = (math.radians(-7), math.radians(4), 0)
-    guard = [box("guard", place((0, 0, 6.15)), (1.25, 0.2, 0.14), "stone_dark", M, 0.05, e, segs=2)]
-    for sx in (-1, 1):
-        guard.append(box("quillon", place((sx * 1.62, 0, 6.0)), (0.17, 0.17, 0.3), "stone_dark", M, 0.05, (e[0], e[1] + sx * 0.5, 0), segs=2))
-    grip = cyl_between("grip", place((0, 0, 6.3)), place((0, 0, 8.0)), 0.14, 0.125, M["iron"], 10)
-    ba.tint(grip, 1, 1)
-    bands = [cyl_between("band", place((0, 0, z)), place((0, 0, z + 0.09)), 0.165, 0.165, M["brass"], 10) for z in (6.36, 6.9, 7.4, 7.88)]
-    pommel = ellipsoid("pommel", place((0, 0, 8.2)), (0.25, 0.25, 0.27), M["brass"], 10, 7)
-    gem = ellipsoid("gem", place((0, -0.24, 6.15)), (0.16, 0.08, 0.16), M["rune"], 10, 8)
-    for o in bands + [pommel]:
-        ba.tint(o, 1, 1)
-    ba.tint(gem, 0.06, 0.06)
-    objs += guard + [grip, pommel, gem] + bands
-    bl.add_box(base.x, base.y + 0.05, 0.7, 0.35, 0, top - 0.4, top + 6)
-    seal = ba.torus("seal", (base.x, base.y, top + 0.01), 1.25, 0.05, M["brass"], seg=48, mseg=6)
-    ba.tint(seal, 1, 1)
-    objs.append(seal)
+        st.add("stone_dark", *sc.block(rng, (0.20, 0.95, 0.50), 0.03, 1), at=(cx + sx * 2.12, y0 - 0.90, foot + 0.22), tone=0.95, soil=0.3)
+        lamp(st, rng, cx + sx * (hx - 0.4), cy - hy + 0.4, top, 1.1)
+    sword(st, rng, cx, cy + 0.9, top)
     for sx in (-1, 1):                                       # chained to four posts
         for y, sag in ((cy - 1.0, 0.7), (cy + 2.3, 0.5)):
-            q = Vector((cx + sx * (hx + 1.7), y, 0))
-            z = height(q.x, q.y)
-            objs.append(box("sword_post", (q.x, q.y, z + 0.45), (0.34, 0.34, 0.6), "stone_dark", M, 0.05, taper=1.3))
-            bl.add_cyl(q.x, q.y, 0.42, z - 0.2, z + 1.05)
-            objs += chain(place((sx * 1.4, 0, 6.05)), q + Vector((0, 0, z + 0.95)), sag, M, 0.21)
-    return objs
+            q = np.array((cx + sx * (hx + 1.7), y, 0.0))
+            z = height(q[0], q[1])
+            bl.add_cyl(q[0], q[1], 0.42, z - 0.2, z + 1.05)
+            anchor(st, rng, q[0], q[1], z, 0.36, 1.08, 0.0)
+            chain(st, PLACE((sx * 1.45, 0, 6.02), cx, cy + 0.9, top), q + UP * (z + 0.92), sag, 0.21)
 
 
-def west(M):
+TILT = np.array(Matrix.Rotation(math.radians(-7), 3, "X") @ Matrix.Rotation(math.radians(4), 3, "Y"))
+
+
+def PLACE(p, x, y, z):
+    return np.array((x, y, z)) + TILT @ (np.asarray(p, dtype=float) * 0.82)
+
+
+def sword(st, rng, x, y, top):
+    """Point down through a cracked seal, leaning back a little."""
+    put = lambda mat, V, F, **kw: st.add(mat, np.asarray(V), F, at=(x, y, top), rot=TILT, scale=0.82, spread=0, **kw)     # noqa: E731
+    bl.add_box(x, y + 0.05, 0.7, 0.35, 0, top - 0.4, top + 6)
+    Z = np.concatenate([np.linspace(-0.6, 5.7, 34), [5.95, 6.05]])
+    half = [(-1.0, 0.0), (-0.70, 0.50), (-0.34, 0.92), (-0.24, 1.0), (-0.17, 0.62), (0.17, 0.62), (0.24, 1.0), (0.34, 0.92), (0.70, 0.50)]    # edge, bevel, ridge, fuller
+    ring = np.array(half + [(-a, -b) for a, b in half])
+    V = []
+    for z in Z:
+        w, t = np.interp(z, [-0.6, 0.0, 5.6, 6.05], [0.41, 0.44, 0.62, 0.66]), np.interp(z, [-0.6, 6.05], [0.125, 0.165])
+        nick = [0.045 * max(0.0, float(sc.noise3(np.array([[z * 2.6, e, 3.0]]), 4)[0]) - 0.62) / 0.38 for e in (0.0, 9.0)]
+        E = ring * (w, t)
+        E[0, 0] += nick[0]
+        E[9, 0] -= nick[1]
+        V.append(np.c_[E[:, 0], -E[:, 1], np.full(18, z)])
+    F = [[j * 18 + k, j * 18 + (k + 1) % 18, (j + 1) * 18 + (k + 1) % 18, (j + 1) * 18 + k] for j in range(len(Z) - 1) for k in range(18)]
+    put("blade", np.concatenate(V), F)
+    for side in (0, 1):                                      # an inscription down the fuller, both faces
+        R = TILT @ np.array(Matrix.Rotation(side * math.pi, 3, "Z"))
+        for j in range(8):
+            sign(st, j * 3 + 1, PLACE((0, (-1 if side == 0 else 1) * np.interp(0.8 + j * 0.62, [-0.6, 6.05], [0.080, 0.105]), 0.8 + j * 0.62), x, y, top), R, 0.19, 0.36, 0.008, 0.026)
+    # the guard: a block with drooping arms, clawed at their ends; brass where it was gilded
+    V, F = sc.block(rng, (0.40, 0.25, 0.20), 0.06, 0)
+    put("blade", V + (0, 0, 6.18), F, tone=0.6)
+    for s in (-1, 1):
+        P = np.array([(0.30, 0, 6.20), (0.75, 0, 6.24), (1.15, 0, 6.17), (1.48, 0, 5.98), (1.66, 0, 5.68), (1.70, 0, 5.40)]) * (s, 1, 1)
+        V, F = sc.tube(P, [0.17, 0.15, 0.14, 0.135, 0.11, 0.03], 8)
+        put("blade", V, F, tone=0.6)
+        for i, r in ((1, 0.185), (3, 0.170)):
+            d = P[i + 1] - P[i - 1]
+            V, F = sc.tube([P[i] - d * 0.06, P[i] - d * 0.05, P[i] + d * 0.05, P[i] + d * 0.06], [r * 0.8, r, r, r * 0.8], 10, tip=False)
+            put("brass", V, F)
+    V, F = sc.lathe([(0.17, 6.36), (0.20, 6.40), (0.20, 6.50), (0.15, 6.54)], 14)
+    put("brass", V, F)
+    prof = [(0.150, 6.54)]
+    for i in range(12):                                      # leather wound round the grip
+        z = 6.56 + i * 0.112
+        prof += [(0.138, z), (0.158, z + 0.030), (0.158, z + 0.080), (0.138, z + 0.110)]
+    V, F = sc.lathe(prof, 12)
+    put("wood", V, F, tone=0.6)
+    V, F = sc.lathe([(0.14, 7.88), (0.19, 7.92), (0.19, 8.00), (0.15, 8.04), (0.24, 8.14), (0.31, 8.32), (0.24, 8.50), (0.10, 8.58), (0.08, 8.66), (0.002, 8.68)], 8)
+    put("brass", V, F)
+    for s in (-1, 1):
+        V, F = sc.lathe([(0.17, 0.0), (0.17, 0.03), (0.10, 0.07), (0.002, 0.085)], 8)
+        put("rune", np.c_[V[:, 0], -s * (V[:, 2] + 0.245), s * V[:, 1]] + (0, 0, 6.18), F)
+    ring = lambda r0, r1: st.add("brass", *sc.lathe([(r1, -0.02), (r1, 0.006), (r1 - 0.006, 0.010), (r0 + 0.006, 0.010), (r0, 0.006), (r0, -0.02)], 56), at=(x, y, top), spread=0, shade=False)   # noqa: E731
+    ring(1.20, 1.31)
+    ring(0.86, 0.90)
+    for k in range(9):                                       # it went in hard: fire in the cracks it made
+        a = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / 9
+        P = [np.array((0.28 * math.cos(a), 0.12 * math.sin(a)))]
+        for _ in range(rng.randint(3, 6)):
+            a += rng.uniform(-0.6, 0.6)
+            P.append(P[-1] + np.array((math.cos(a), math.sin(a))) * rng.uniform(0.18, 0.30))
+        streak(st, [(x + p[0], y + p[1], top + 0.007) for p in P], 0.030, rng)
+
+
+def streak(st, P, w, rng):
+    """A glowing crack lying on the ground along P (x, y, z), wide where it starts."""
+    P = np.asarray(P, dtype=float)
+    q = np.linspace(0, 1, len(P))
+    D = np.gradient(P, axis=0)[:, :2]
+    N = np.c_[-D[:, 1], D[:, 0]] / np.linalg.norm(D, axis=1, keepdims=True)
+    W = w * (1 - q ** 1.5) * np.array([rng.uniform(0.7, 1.2) for _ in P])
+    n, K = len(P), ((-1.9, 0.0), (-0.8, 0.22), (0.0, 1.0), (0.8, 0.22), (1.9, 0.0))
+    V = np.concatenate([np.c_[P[:, :2] + N * (W * k)[:, None], P[:, 2] - 0.004 * abs(k)] for k, _ in K])
+    heat = np.concatenate([np.outer(h * (1 - 0.45 * q), (1.0, 0.25 + 0.75 * h, 0.15 + 0.85 * h)) for _, h in K])
+    st.add("crack_fire", V, [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(len(K) - 1) for i in range(n - 1)], tone=heat, spread=0, shade=False)
+
+
+# ----------------------------------------------------------------------------------------
+# west, east, south
+# ----------------------------------------------------------------------------------------
+
+def west(st):
     """A colonnade walked by nobody: two rows of columns (most snapped) and an arch still standing."""
-    objs = []
     rng = random.Random(5)
-    for i, x in enumerate((-15.4, -18.2, -21.0)):
-        for sy in (-1, 1):
-            y = sy * 3.6 + (0.5 if i == 1 else 0)
-            z = height(x, y)
-            h = (3.9, 1.3, 2.3, 3.9, 0.8, 3.1)[i * 2 + (sy > 0)]
-            objs.append(box("col_base", (x, y, z + 0.18), (0.62, 0.62, 0.28), "stone_dark", M, 0.05, segs=2))
-            shaft = cyl_between("col_shaft", (x, y, z + 0.4), (x + rng.uniform(-0.06, 0.06), y, z + 0.4 + h), 0.44, 0.38, M["rock"], 12)
-            shade(shaft, False)
-            objs += paint([shaft], C["stone"])
-            bl.add_cyl(x, y, 0.56, z, z + 0.4 + h)
-            if h > 3.5:
-                objs.append(box("col_cap", (x, y, z + 0.55 + h), (0.62, 0.62, 0.16), "stone", M, 0.04, segs=2))
-            else:                                            # its drum lies beside it
-                a = rng.uniform(0, 6.28)
-                p = Vector((x + 1.15 * math.cos(a), y + sy * abs(1.15 * math.sin(a)) + 0.4 * sy, 0))
-                g = height(p.x, p.y) + 0.36
-                drum = cyl_between("drum", (p.x - 0.5, p.y, g), (p.x + 0.5, p.y + 0.3, g + 0.03), 0.4, 0.38, M["rock"], 12)
-                shade(drum, False)
-                objs += paint([drum], C["stone"])
-                bl.add_cyl(p.x, p.y, 0.55, g - 0.4, g + 0.4)
-    # the arch across the path's end: two piers and a ring of wedge stones
-    x, half = -22.6, 1.75
+    for i, (x, y, h) in enumerate(COLUMNS):
+        z = height(x, y)
+        bl.add_cyl(x, y, 0.56, z, z + 0.4 + h)
+        whole, tone, p = h > 3.5, rng.uniform(0.82, 0.96), np.array((x, y, z))
+        st.add("stone", *sc.block(rng, (0.60, 0.60, 0.17), 0.03, 1), at=p + UP * 0.12, tone=tone, soil=0.3)
+        st.add("stone", *sc.lathe([(0.46, 0.28), (0.535, 0.30), (0.555, 0.345), (0.535, 0.39), (0.485, 0.405), (0.475, 0.425), (0.505, 0.445), (0.450, 0.49)], 28), at=p, tone=tone)
+        st.add("stone", *sc.shaft(rng, h - 0.08, 0.435, 0.375, 16, max(1, round(h)), not whole), at=p + UP * 0.48, tone=tone)
+        if whole:
+            t = h + 0.40
+            st.add("stone", *sc.lathe([(0.380, t), (0.405, t + 0.012), (0.405, t + 0.035), (0.385, t + 0.045), (0.395, t + 0.075), (0.490, t + 0.150), (0.525, t + 0.175)], 28), at=p, tone=tone)
+            st.add("stone", *sc.block(rng, (0.62, 0.62, 0.085), 0.022, 1), at=p + UP * (t + 0.255), tone=tone)
+        bl.rubble(st, rng, x, y, 1.3, 7, (0.05, 0.18))
+    for x, y in DRUMS:                                       # their drums lie beside them
+        g = height(x, y) + 0.36
+        bl.add_cyl(x, y, 0.55, g - 0.4, g + 0.4)
+        V, F = sc.shaft(rng, 1.0, 0.40, 0.385, 16, 1, True)
+        V, F = sc.cap(V - (0, 0, 0.5), F, 48, last=False)
+        R = np.array(Matrix.Rotation(0.54 + rng.uniform(-0.3, 0.3), 3, "Z") @ Matrix.Rotation(math.pi / 2 - 0.03, 3, "Y"))
+        st.add("stone", V, F, at=(x, y, g - 0.02), rot=R, tone=rng.uniform(0.80, 0.95), soil=0.3)
+    x, half = -22.6, 1.75                                    # the arch across the path's end
     for sy in (-1, 1):
         z = height(x, sy * half)
-        objs.append(box("arch_pier", (x, sy * half, z + 1.35), (0.5, 0.42, 1.55), "stone", M, 0.05, segs=2))
         bl.add_box(x, sy * half, 0.5, 0.42, 0, z - 0.2, z + 5.4)
+        st.add("stone", *sc.block(rng, (0.60, 0.52, 0.20), 0.035, 1), at=(x, sy * half, z + 0.12), tone=0.9, soil=0.3)
+        bl.masonry(st, rng, x, sy * half, 0, 0.48, 0.40, z + 0.32, z + 2.74, 0.48, 0.96, 0, 0.92, 0, joint=0.001)
+        st.add("stone", *sc.block(rng, (0.58, 0.50, 0.09), 0.025, 1), at=(x, sy * half, z + 2.83), tone=0.95)
     z = height(x, 0) + 2.95
-    for k in range(9):
-        a = math.pi * (k + 0.5) / 9
-        c = (x, half * math.cos(a), z + 1.55 * math.sin(a))
-        objs.append(box("voussoir", c, (0.46, 0.32, 0.42), "stone" if k % 2 else "stone_dark", M, 0.04, (a - math.pi / 2, 0, 0), taper=0.85))
-    # low broken walls to fight round
-    for (cx, cy, rot, hx) in ((-16.6, 8.4, 0.5, 1.9), (-19.5, -8.6, -0.35, 2.1), (-12.9, -9.8, 0.8, 1.5)):
-        z, h = height(cx, cy), rng.uniform(1.2, 1.7)
-        objs.append(box("wall", (cx, cy, z + h / 2 - 0.2), (hx, 0.32, h / 2 + 0.2), "stone", M, 0.05, (0, 0, rot), segs=2))
-        objs.append(box("wall_top", (cx - 0.5 * math.cos(rot), cy - 0.5 * math.sin(rot), z + h + 0.14), (hx * 0.6, 0.3, 0.2), "stone_dark", M, 0.05, (0, 0, rot + 0.03)))
+    n, r0, r1 = 13, half - 0.40, half + 0.36
+    for k in range(n):
+        P = sc.sector(r0, r1 + (0.16 if k == n // 2 else 0), math.pi * k / n + 0.0008, math.pi * (k + 1) / n - 0.0008, 2)
+        t = rng.uniform(0.82, 1.0)
+        for m in (1, -1):                                    # (both faces dressed)
+            V, F = sc.prism(P if m == 1 else P[::-1] * (1, -1), -0.46, 0.46, 0.03)
+            V[:, 2] = np.maximum(V[:, 2], 0.0)
+            W = np.c_[V[:, 2], V[:, 0], V[:, 1]] if m == 1 else np.c_[-V[:, 2], V[:, 0], -V[:, 1]]
+            st.add("stone", W, F, at=(x, 0, z), tone=t, spread=0.02)
+    for cx, cy, rot, hx, h in WALLS:                         # low broken walls to fight round
+        z = height(cx, cy)
         bl.add_box(cx, cy, hx, 0.32, rot, z - 0.2, z + h)
-    return objs
+        bl.masonry(st, rng, cx, cy, rot, hx, 0.31, z - 0.3, z + h + 0.10, 0.40, 0.82, 1.3, 0.86)
+        bl.rubble(st, rng, cx, cy, 1.9, 10, (0.05, 0.22))
 
 
-def east(M):
-    """The colossus' helmet: a dome sunk to the brow, a T-slit still glowing, a broken crest; and its gauntlet."""
-    objs = []
-    c = Vector((19.2, 3.9, height(19.2, 3.9) + 0.55))
-    face = math.radians(196)                                  # looks back at the island
-    rot = Matrix.Rotation(face, 3, "Z") @ Matrix.Rotation(math.radians(-9), 3, "Y") @ Matrix.Rotation(math.radians(13), 3, "X")
-    eul = rot.to_euler()
-    at = lambda p: c + rot @ Vector(p)
-    bm = bmesh.new()
-    n_a, n_e = 20, 9
-    rows = []
-    for j in range(n_e + 1):
-        el = math.radians(-38 + 128 * j / n_e)
-        row = []
-        for i in range(n_a):
-            az = 2 * math.pi * i / n_a
-            r = 2.15 * (1 + 0.10 * max(0, math.cos(az)) ** 3)
-            row.append(bm.verts.new(at((r * math.cos(el) * math.cos(az), r * 0.9 * math.cos(el) * math.sin(az), 2.35 * math.sin(el)))))
-        rows.append(row)
-    for p, q in zip(rows, rows[1:]):
-        for i in range(n_a):
-            try:
-                bm.faces.new((p[i], p[(i + 1) % n_a], q[(i + 1) % n_a], q[i]))
-            except ValueError:
-                pass
-    dome = mesh_from_bmesh("helmet", bm)
-    set_mat(dome, M["rock"])
-    shade(dome, True, 25)
-    ba.tint(dome, 1, 1, False)
-    for d in dome.data.color_attributes["Col"].data:
-        d.color = (*C["stone_dark"], 1)
-    objs.append(dome)
-    objs.append(box("brow", at((2.12, 0, 0.42)), (0.3, 1.5, 0.2), "stone", M, 0.06, eul, segs=2))
-    for sy in (-1, 1):
-        objs.append(box("cheek", at((1.92, sy * 0.98, -0.62)), (0.36, 0.52, 0.72), "stone", M, 0.06, eul, segs=2))
-        objs.append(plate(at((2.26, sy * 0.55, 0.13)), (0.03, 0.42, 0.075), M, eul))
-        horn = [Vector((0.2, sy * 1.85, 0.9)), Vector((0.1, sy * 2.6, 1.5)), Vector((0.2, sy * 3.0, 2.5)), Vector((0.5, sy * 3.0, 3.5))]
-        rad = [0.42, 0.34, 0.22, 0.02] if sy > 0 else [0.42, 0.34, 0.3]          # one horn snapped short
-        for a, b, r0, r1 in zip(horn, horn[1:], rad, rad[1:]):
-            o = cyl_between("horn", at(a), at(b), r0, r1, M["rock"], 9)
-            shade(o, True, 40)
-            objs += paint([o], C["path"], 1, 1)
-    objs.append(plate(at((2.28, 0, -0.35)), (0.03, 0.09, 0.5), M, eul))
-    for j in range(5):                                        # the crest over the top
-        a = math.radians(30 + 28 * j)
-        objs.append(box("crest", at((2.05 * math.cos(a), 0, 2.42 * math.sin(a))), (0.36, 0.13, 0.42), "column_top", M, 0.04,
-                        (rot @ Matrix.Rotation(math.pi / 2 - a, 3, "Y")).to_euler()))
-    bl.add_cyl(c.x, c.y, 2.1, -0.5, 3.0)
-    # four fingers of a stone hand clawing out of the ground nearby
-    for k, (dx, h) in enumerate(((-1.05, 1.5), (-0.36, 1.95), (0.36, 1.85), (1.05, 1.35))):
-        p = Vector((17.0 + dx * 0.8, -5.4 + dx * 0.55, 0))
-        g = height(p.x, p.y)
-        a, b, t = Vector((p.x, p.y, g - 0.2)), Vector((p.x + 0.12, p.y + 0.18, g + h * 0.62)), Vector((p.x - 0.32, p.y + 0.62, g + h))
-        for u, v, r0, r1 in ((a, b, 0.32, 0.27), (b, t, 0.28, 0.17)):
-            o = cyl_between("finger", u, v, r0, r1, M["rock"], 8)
-            shade(o, False)
-            objs += paint([o], C["stone_dark"])
-        bl.add_cyl(p.x, p.y, 0.32, g - 0.2, g + h * 0.9)
-    for (x, y, s) in ((14.6, 7.4, 0.8), (22.4, -2.8, 1.0), (15.4, -10.6, 0.9)):
+def east(st):
+    """The colossus' helmet, sunk to the chin, its slits still glowing; and its gauntlet, clawing out of the ground."""
+    import sdf
+    c = np.array((19.2, 3.9, height(19.2, 3.9) + 1.05))
+    bl.add_cyl(c[0], c[1], 2.1, -0.5, 3.0)
+    R = np.array(Matrix.Rotation(math.radians(286), 3, "Z") @ Matrix.Rotation(math.radians(-6), 3, "X") @ Matrix.Rotation(math.radians(15), 3, "Y"))
+    worn = lambda f, k=1.0: lambda P: f(P) + k * (0.008 * sc.fbm(P * 2.2, 3, 2) + 0.05 * sc.step(sc.fbm(P * 1.1, 2, 12), 0.30, 0.38))      # noqa: E731
+    put = lambda mat, f, lo, hi, h, tris, k=1.0, tone=1.0: st.add(mat, *shape(sdf, worn(f, k), lo, hi, h, tris), at=c, rot=R, spread=0, soil=0.35, tone=tone)     # noqa: E731
+    egg = sdf.egg((0, 0, 0.15), (1.92, 2.10, 2.32))
+    cheeks = sdf.mirrored(sdf.blend(0.10, sdf.egg((0.98, -1.18, -1.0), (0.90, 1.06, 1.55)), sdf.egg((1.35, -0.2, -1.2), (0.66, 1.25, 1.35))))
+    slits = sdf.mirrored(sdf.cone((0.34, -2.12, 0.00), (1.40, -1.56, 0.20), 0.17, 0.10))
+    mouth = sdf.cone((0, -2.55, -0.35), (0, -2.40, -2.4), 0.13, 0.30)
+    skull = sdf.carve(sdf.blend(0.06, egg, cheeks), sdf.blend(0.02, slits, mouth), 0.05)
+    seam = lambda P: skull(P) + 0.045 * np.exp(-((np.abs(P[:, 0]) - 0.92 - 0.10 * P[:, 2]) / 0.035) ** 2) * (P[:, 2] > 0.75) + 0.05 * np.exp(-((P[:, 2] + 0.02 + 0.10 * P[:, 1]) / 0.035) ** 2) * (P[:, 1] > -0.9)      # noqa: E731
+    put("steel", seam, (-2.4, -2.7, -2.0), (2.4, 2.4, 2.8), 0.070, 13000)
+
+    def crest(P):                                            # a comb of metal feathers, a piece struck out of it
+        y, z = P[:, 1] / 2.15, (P[:, 2] - 0.2) / 2.35
+        r, a = np.hypot(y, z), np.arctan2(z, -y)
+        out = 1.30 + 0.14 * np.exp(-((a - 1.1) / 0.5) ** 2) - 0.10 * np.abs(np.sin(a * 9))
+        out = out - 0.42 * ((a > 1.94) & (a < 2.18))
+        thick = 0.15 - 0.030 * (np.abs(np.sin(a * 9)) < 0.18) * (r > 1.10)
+        return np.maximum.reduce([np.abs(P[:, 0]) - thick, (r - out) * 2.2, (0.85 - r) * 2.2, (0.42 - a) * 2.0, (a - 2.75) * 2.0])
+    put("bronze", crest, (-0.4, -3.2, -0.6), (0.4, 3.0, 3.9), 0.055, 3600, 0.4)
+    band = lambda P: np.maximum(np.abs(egg(P) - 0.03) - 0.085, np.abs(P[:, 2] - 0.72 - 0.06 * P[:, 1]) - 0.17)                # noqa: E731
+    ring = lambda P: np.maximum(np.abs(egg(P) - 0.03) - 0.085, np.maximum(np.abs(P[:, 0]) - 0.34, 0.72 - P[:, 2]))                      # noqa: E731
+    brow = sdf.mirrored(sdf.tube([(0.0, -2.26, 0.50, 0.16), (0.72, -2.12, 0.46, 0.14), (1.40, -1.66, 0.62, 0.12), (1.92, -0.95, 1.00, 0.04)]))
+    nose = sdf.tube([(0, -2.28, 0.56, 0.17), (0, -2.52, -0.10, 0.15), (0, -2.55, -0.42, 0.06)])
+    trim = sdf.blend(0.04, band, ring, brow, nose)
+    lip = sdf.mirrored(sdf.tube([(0.24, -2.10, -0.42, 0.075), (0.30, -2.14, -1.0, 0.075), (0.42, -2.02, -1.75, 0.075)]))
+    socket = sdf.mirrored(sdf.blend(0.02, *[sdf.cone((x, 0.1, 0.92 + 0.13 * (x - 1.7)), (x + 0.10, 0.1, 0.94 + 0.13 * (x - 1.7)), r, r) for x, r in ((1.72, 0.60), (1.95, 0.55))]))
+    put("bronze", sdf.blend(0.02, trim, lip, socket), (-2.9, -2.8, -2.0), (2.9, 2.5, 2.9), 0.060, 9000, 0.3)
+    rivet = sc.lathe([(0.080, 0.0), (0.072, 0.045), (0.045, 0.075), (0.002, 0.085)], 7)
+    for k in range(26):                                      # along the band
+        a = 2 * math.pi * (k + 0.5) / 26
+        n = np.array((math.sin(a), -math.cos(a), 0.12))
+        n /= np.linalg.norm(n)
+        q = np.array((1.90 * math.sin(a), -2.08 * math.cos(a), 0.0))
+        q[2] = 0.72 + 0.06 * q[1]
+        B = np.array(Vector(n).to_track_quat("Z", "Y").to_matrix())
+        st.add("brass", *rivet, at=c + R @ (q + n * 0.105), rot=R @ B, spread=0, shade=False)
+    for s in (-1, 1):                                        # breaths: rings of bronze with fire behind them
+        for i in range(3):
+            for j in range(3):
+                line = np.c_[np.full(160, s * (0.72 + 0.24 * i)), np.linspace(-2.6, -1.0, 160), np.full(160, -0.62 - 0.30 * j - 0.06 * i)]
+                q = line[np.argmax(skull(line) < 0)]
+                B = np.array(Vector(sdf.normals(skull, q[None])[0]).to_track_quat("Z", "Y").to_matrix())
+                st.add("bronze", *sc.lathe([(0.088, -0.03), (0.082, 0.020), (0.056, 0.020), (0.050, -0.01)], 10), at=c + R @ q, rot=R @ B, spread=0, shade=False)
+                st.add("rune", [(0.058 * math.cos(k * math.pi / 4), 0.058 * math.sin(k * math.pi / 4), 0.014) for k in range(8)], [list(range(8))], at=c + R @ q, rot=R @ B, spread=0, shade=False)
+    whole = np.array(((1.75, 0.1, 0.92, 0.50), (2.25, 0.1, 1.08, 0.45), (2.80, 0.0, 1.55, 0.37), (3.16, -0.15, 2.30, 0.28), (3.18, -0.45, 3.05, 0.18), (2.98, -0.75, 3.62, 0.05)))
+    for s, last in ((1, 6), (-1, 3)):                        # horns: one whole, one snapped off
+        t, m = np.linspace(0, last - 1, 11 * last), len(whole)
+        Q = np.stack([np.interp(t, range(m), whole[:, k]) for k in range(4)], 1)
+        for _ in range(6):
+            Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
+        ridge = 1 + 0.07 * np.abs(np.sin(t * 5.0)) * (t < 4)
+        V, F = sc.tube(Q[:, :3] * (s, 1, 1), Q[:, 3] * ridge, 14, tip=last == 6)
+        if last < 6:                                         # the break: a ragged, hollow end
+            w = V[-14:] + np.array([[0.10 * math.sin(k * 2.4) * s, 0, 0.12 * math.cos(k * 1.7)] for k in range(14)])
+            mid = w.mean(0)
+            V = np.concatenate([V[:-14], w, mid + (w - mid) * 0.62, mid + (w - mid) * 0.45 - Q[-1, :3] * (s, 1, 1) * 0.10])
+            n = len(V) - 42
+            F = F + [[n + j * 14 + k, n + j * 14 + (k + 1) % 14, n + (j + 1) * 14 + (k + 1) % 14, n + (j + 1) * 14 + k] for j in range(2) for k in range(14)] + [[n + 28 + k for k in range(14)]]
+        st.add("horn", V, F, at=c, rot=R, spread=0, tone=np.repeat(np.clip(1.15 - 0.10 * t, 0.5, 1.1), 14)[:len(V)] if last == 6 and len(V) == 14 * len(t) else 0.95)
+    for s in (-1, 1):                                        # what looks out of it
+        st.add("rune", *sc.tube([(s * 0.30, -1.86, 0.0), (s * 1.34, -1.36, 0.19)], [0.17, 0.12], 6), at=c, rot=R, spread=0, shade=False)
+    st.add("rune", *sc.tube([(0, -1.90, -0.35), (0, -1.86, -1.7)], [0.14, 0.24], 6), at=c, rot=R, spread=0, shade=False)
+
+    plate = []
+    for dx, h in ((-1.05, 1.5), (-0.36, 1.95), (0.36, 1.85), (1.05, 1.35)):                    # four armoured fingers
+        x, y = 17.0 + dx * 0.8, -5.4 + dx * 0.55
+        g = height(x, y)
+        bl.add_cyl(x, y, 0.32, g - 0.2, g + h * 0.9)
+        J = np.array(((-0.02, -0.10, g - 0.35), (0.05, 0.02, g + h * 0.34), (0.10, 0.20, g + h * 0.68), (-0.10, 0.52, g + h * 0.93), (-0.46, 0.74, g + h * 0.90))) + (x - 17, y + 5.4, 0)
+        for j, (r0, r1) in enumerate(((0.31, 0.24), (0.275, 0.205), (0.24, 0.165), (0.18, 0.03))):
+            d = (J[j + 1] - J[j]) / np.linalg.norm(J[j + 1] - J[j])
+            plate.append(sdf.cone(J[j] + d * (0.10 if j else 0), J[j + 1] - d * (0.07 if j < 3 else 0), r0, r1))
+            if 0 < j < 4:                                    # a band round each joint, spiked on the back of the hand
+                B = np.array(Vector(d).to_track_quat("Z", "Y").to_matrix())
+                w = r0 * 0.99
+                st.add("bronze", *sc.lathe([(w, -0.085), (w * 1.10, -0.075), (w * 1.13, -0.03), (w * 1.24, 0.0), (w * 1.13, 0.03), (w * 1.10, 0.075), (w, 0.085)], 16), at=J[j] + (17, -5.4, 0), rot=B, spread=0.03)
+                back = np.array((0.55, -0.80, 0.25))
+                back = back - d * (back @ d)
+                B = np.array(Vector(back).to_track_quat("Z", "Y").to_matrix())
+                st.add("bronze", *sc.lathe([(0.105, w * 0.98), (0.085, w + 0.12), (0.045, w + 0.24), (0.002, w + 0.38)], 7), at=J[j] + (17, -5.4, 0), rot=B, spread=0.03)
+    lo, hi = (-1.8, -1.6, -0.5), (1.7, 1.9, 2.5)
+    st.add("steel", *shape(sdf, worn(lambda P: np.min([f(P) for f in plate], axis=0), 0.6), lo, hi, 0.05, 5000), at=(17, -5.4, 0), spread=0, soil=0.35)
+    rng = random.Random(15)
+    for x, y, s in ((14.6, 7.4, 0.8), (22.4, -2.8, 1.0), (15.4, -10.6, 0.9)):
         z = height(x, y)
-        items = [(x + 0.55 * s * math.cos(q), y + 0.55 * s * math.sin(q), 0.42 * s, z - 0.4, z + h * s, 0.0, 0.04) for q, h in
-                 ((0.2, 1.3), (1.5, 0.9), (2.7, 1.7), (3.9, 0.7), (5.2, 1.1))]
-        objs.append(columns("stack", items, M, int(s * 10)))
         bl.add_cyl(x, y, 0.95 * s, z - 0.4, z + 1.25 * s)
-    return objs
+        for i, j, h in ((0, 0, 1.7), (1, 0, 1.2), (-1, 0, 0.9), (0, 1, 1.35), (-1, 1, 0.6), (0, -1, 0.75), (-1, -1, 1.15)):
+            column(st, rng, x + (i + 0.5 * (j % 2)) * 0.60 * s, y + j * 0.52 * s, 0.362 * s, z - 0.4, z + h * s, joints=1, sides=6, a0=math.pi / 6, jitter=0.03)
 
 
-def south(M):
+def shape(sdf, f, lo, hi, h, tris):
+    """An implicit body as V, F."""
+    o = sdf.mesh("tmp", f, lo, hi, h, bpy.data.materials.get("tmp") or bpy.data.materials.new("tmp"), tris=tris, rounds=2)
+    V, F = np.array([v.co for v in o.data.vertices]), [list(p.vertices) for p in o.data.polygons]
+    bpy.data.objects.remove(o)
+    return V, F
+
+
+def south(st):
     """Charred trees, embers still in their bark, and shards of obsidian."""
-    objs = []
     rng = random.Random(9)
-    for (x, y) in ((-5.5, -16.5), (4.4, -18.8), (9.2, -15.2), (-10.8, -18.6), (2.2, -22.8), (-3.6, -21.6)):
+    for x, y, h in TREES:
         z = height(x, y)
-        h = rng.uniform(2.8, 4.2)
-        pts = [Vector((x, y, z - 0.1))]
-        for k in range(3):
-            pts.append(pts[-1] + Vector((rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), h / 3)))
-        rad = [0.3, 0.22, 0.15, 0.05]
-        for a, b, r0, r1 in zip(pts, pts[1:], rad, rad[1:]):
-            objs += paint([cyl_between("trunk", a, b, r0, r1, M["rock"], 7)], C["char"])
-        for k in range(5):
-            t = rng.randint(1, 2)
-            p0 = pts[t].lerp(pts[t + 1], rng.random())
-            a = rng.uniform(0, 2 * math.pi)
-            p1 = p0 + Vector((math.cos(a), math.sin(a), rng.uniform(0.3, 0.8))) * rng.uniform(0.7, 1.3)
-            p2 = p1 + Vector((math.cos(a + 0.5), math.sin(a + 0.5), rng.uniform(0.5, 1.0))) * 0.5
-            objs += paint([cyl_between("branch", p0, p1, 0.08, 0.045, M["rock"], 5), cyl_between("twig", p1, p2, 0.045, 0.01, M["rock"], 4)], C["char"])
-            if k < 3:                                        # ember at the tip
-                e = ellipsoid("ember_tip", p2, (0.05, 0.05, 0.07), M["rune"], 6, 4)
-                ba.tint(e, 0.06, 0.06)
-                objs.append(e)
         bl.add_cyl(x, y, 0.33, z, z + h)
-    for (x, y, n) in ((-8.4, -14.2, 5), (12.6, -18.6, 6), (0.6, -16.6, 0), (6.8, -21.6, 5), (-14.4, -14.6, 6), (13.6, 15.8, 5), (-13.8, 15.6, 5), (22.6, 9.6, 5)):
+        V, F = sc.dead_tree(rng, h, (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+        st.add("wood", V, F, at=(x, y, z), tone=rng.uniform(0.85, 1.0))
+        r = np.hypot(V[:, 0], V[:, 1])
+        for i in rng.sample(list(np.flatnonzero((r > 0.55) & (V[:, 2] > 0.45 * h))), 9):                               # embers
+            s = rng.uniform(0.018, 0.034)
+            st.add("rune", *sc.lathe([(0.001, -s * 1.5), (s, 0.0), (0.001, s * 1.5)], 4), at=V[i] + (x, y, z), spread=0, shade=False)
+        st.add("wood", *sc.rock(rng, (0.55, 0.55, 0.10), 2, 9, 0.2), at=(x, y, z), tone=0.7)
+    for x, y, n in SHARDS:
         z = height(x, y)
-        if not n:
-            continue
-        for k in range(n):
-            a, tilt = 2 * math.pi * k / n + rng.uniform(-0.3, 0.3), rng.uniform(0.12, 0.6)
-            h = rng.uniform(0.7, 2.1)
-            b = Vector((x + 0.35 * math.cos(a), y + 0.35 * math.sin(a), z - 0.15))
-            t = b + Vector((math.cos(a) * math.sin(tilt), math.sin(a) * math.sin(tilt), math.cos(tilt))) * h
-            o = cyl_between("shard", b, t, rng.uniform(0.16, 0.3), 0.0, M["obsidian"], 5)
-            shade(o, False)
-            ba.tint(o, 0.9, 1.1)
-            objs.append(o)
         bl.add_cyl(x, y, 0.55, z - 0.2, z + 1.0)
-    return objs
+        for k in range(n + 3):
+            a, tilt = 2 * math.pi * k / (n + 3) + rng.uniform(-0.3, 0.3), rng.uniform(0.12, 0.65)
+            h, r = rng.uniform(0.6, 2.1) * (1.15 - tilt * 0.6), rng.uniform(0.12, 0.25)
+            m = rng.choice((4, 5, 5, 6))
+            V, F = sc.lathe([(r, 0.0), (r * rng.uniform(0.9, 1.05), h * 0.30), (r * rng.uniform(0.55, 0.75), h * 0.74), (0.004, h)], m)
+            V[:, :2] *= (1.0, rng.uniform(0.6, 0.9))
+            V[-m:, :2] += (r * rng.uniform(-0.5, 0.5), 0)
+            R = np.array(Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(tilt, 3, "Y"))
+            st.add("obsidian", V, F, at=(x + 0.30 * math.cos(a), y + 0.30 * math.sin(a), z - 0.15), rot=R, tone=rng.uniform(0.8, 1.0))
+        for _ in range(6):
+            a, d, s = rng.uniform(0, 6.28), rng.uniform(0.6, 1.4), rng.uniform(0.04, 0.10)
+            q = (x + d * math.cos(a), y + d * math.sin(a))
+            st.add("obsidian", *sc.rock(rng, (s * 1.8, s, s * 0.6), 1, 6, 0.0), at=(*q, height(*q) + s * 0.2), yaw=a)
 
 
-def cracks(M):
+def cracks(st):
     """Glowing fissures in the ground: branching, tapering ribbons just above it (no collision)."""
     rng = random.Random(23)
-    bm = bmesh.new()
 
     def grow(p, a, w, n):
-        pts = [p.copy()]
+        pts = [p]
         for _ in range(n):
             a += rng.uniform(-0.75, 0.75)
-            q = pts[-1] + Vector((math.cos(a), math.sin(a))) * rng.uniform(0.28, 0.5)
-            r = q.length
-            if bank(q.x, q.y) < 0.25 or not (r < 9.0 or 13.2 < r < 24.8) or min(abs(q.x), abs(q.y)) < 1.3 and r > 9 or r < 7.0:
+            q = pts[-1] + np.array((math.cos(a), math.sin(a))) * rng.uniform(0.28, 0.5)
+            r = math.hypot(*q)
+            if bank(*q) < 0.25 or not 13.2 < r < 24.8 or min(abs(q[0]), abs(q[1])) < 1.3:
                 break
-            if abs(q.x - DAIS[0]) < DAIS[2] + 0.4 and abs(q.y - DAIS[1]) < DAIS[3] + 2.6:
+            if abs(q[0] - DAIS[0]) < DAIS[2] + 0.4 and abs(q[1] - DAIS[1]) < DAIS[3] + 2.6:
                 break
             pts.append(q)
             if rng.random() < 0.22 and n > 4:
                 grow(q, a + rng.choice((-1, 1)) * rng.uniform(0.7, 1.2), w * 0.6, n // 2)
-        if len(pts) < 4:
-            return
-        rows = []
-        for i, q in enumerate(pts):
-            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-            s = Vector((-d.y, d.x)) * w * (1 - (i / (len(pts) - 1)) ** 1.5) * rng.uniform(0.7, 1.2)
-            z = max(height(q.x, q.y), 0.05 if q.length < 9.3 else -9) + 0.022
-            rows.append([bm.verts.new((q.x + k * s.x, q.y + k * s.y, z)) for k in (1, -1)])
-        for (a0, b0), (a1, b1) in zip(rows, rows[1:]):
-            bm.faces.new((a0, b0, b1, a1))
-    for k in range(64):
+        if len(pts) >= 4:
+            streak(st, [(*q, height(*q) + 0.022) for q in pts], w, rng)
+    for k in range(70):
         a, r = rng.uniform(0, 2 * math.pi), rng.choice((rng.uniform(13.4, 16), rng.uniform(16, 24), rng.uniform(16, 24)))
-        p = Vector((r * math.cos(a), r * math.sin(a)))
-        if bank(p.x, p.y) < 0.3:
+        p = np.array((r * math.cos(a), r * math.sin(a)))
+        if bank(*p) < 0.3:
             continue
-        grow(p, a + math.pi + rng.uniform(-0.8, 0.8) if r < 16 else rng.uniform(0, 6.28), rng.uniform(0.035, 0.075), rng.randint(7, 14))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    for f in bm.faces:
-        if f.normal.z < 0:
-            f.normal_flip()
-    o = mesh_from_bmesh("cracks", bm)
-    set_mat(o, M["crack"])
-    ba.tint(o, 0.06, 0.06, False)
-    return [o]
+        grow(p, a + math.pi + rng.uniform(-0.8, 0.8) if r < 16 else rng.uniform(0, 6.28), rng.uniform(0.030, 0.060), rng.randint(7, 14))
 
 
-def horizon(M):
-    """Far away, no collision: a jagged ridge and, to the north, the volcano with its glowing streams and smoke."""
-    objs = []
+# ----------------------------------------------------------------------------------------
+# far away
+# ----------------------------------------------------------------------------------------
+
+FAR = [sc.rgb(c) for c in ("#1E161E", "#5A3A3C", "#7A3426", "#F0641C")]              # shade, light, haze, fire
+
+
+def horizon(st):
+    """Two ranges, the volcano to the north with its glowing streams, and the plume. Light and haze are in their colours."""
+    shade_, lit, haze, glow = FAR
+    sun = np.array((0.55, -0.42, 0.62)) / np.linalg.norm((0.55, 0.42, 0.62))
+    level = sc.lin(sc.LEVELS["rock"])
+
+    def paint(P, q, extra=0.0):
+        """Colours of a grid of points (rows, columns, 3) looking at the middle of the map; q: haze per row."""
+        du, dv = np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0)
+        N = np.cross(dv, du)
+        N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+        k = np.clip(0.22 + 0.8 * np.abs(N @ sun) * (N @ sun > 0) + extra, 0, 1)[..., None]
+        C = shade_ * (1 - k) + lit * k
+        return C * (1 - q[:, None, None]) + haze * q[:, None, None]
+    quads = lambda n, m: [[j * n + (a + 1) % n, j * n + a, (j + 1) * n + a, (j + 1) * n + (a + 1) % n] for j in range(m - 1) for a in range(n)]    # noqa: E731
+    for i, (r, h, seed) in enumerate(((84, 17, 1), (112, 30, 2))):
+        n, m = 260, 8
+        A = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        e = np.c_[np.cos(A) * (3 + i), np.sin(A) * (3 + i), np.full(n, 5.0 * i)]
+        ridge = 1 - np.abs(sc.fbm(e * 1.5, 5, seed * 7, 0.55)) * 2.1
+        crest = h * (0.35 + 0.85 * np.clip(ridge, 0, 1)) * (0.75 + 0.5 * sc.noise3(e * 0.8, seed)) * (1 - 0.6 * np.exp(-((A - 1.5) / 0.35) ** 2) * (i == 0))
+        P = []
+        for j in range(m):
+            t = j / (m - 1)
+            gully = np.abs(sc.fbm(np.c_[e[:, :2] * 5.5, np.full(n, t * 0.6)], 3, seed + 20, 0.6))
+            rr = r + 16 * t - 7.0 * (1 - t ** 2) * (1 - 2.4 * gully)
+            P.append(np.c_[rr * np.cos(A), rr * np.sin(A), -10 + (crest + 10) * t ** 1.1])
+        P = np.array(P)
+        C = paint(P, 0.10 + 0.20 * i + 0.26 * (1 - np.linspace(0, 1, m)) ** 1.5)
+        st.add("far", P.reshape(-1, 3), quads(n, m), tone=C.reshape(-1, 3) / level, spread=0)
+
+    A, radii = np.linspace(0, 2 * np.pi, 120, endpoint=False), np.array((34.0, 42, 52, 64, 78, 92))      # the plain before them
+    P = np.array([np.c_[r * np.cos(A), r * np.sin(A), -1.5 - 0.07 * (r - 34) + 2.2 * sc.fbm(np.c_[r * np.cos(A) * 0.07, r * np.sin(A) * 0.07, 0 * A], 3, 51)] for r in radii])
+    st.add("far", P.reshape(-1, 3), quads(120, 6), tone=paint(P, np.linspace(0.05, 0.5, 6)).reshape(-1, 3) / level, spread=0)
+
+    c, n, m = np.array((7.0, 90.0)), 200, 26                  # the cone, furrowed all the way down
+    A = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    e = np.c_[np.cos(A), np.sin(A), 0 * A]
+    prof_r, prof_z = [52, 36, 25, 16.5, 10.4, 7.6, 6.4, 5.0], [-6, 8, 19, 31, 41, 46.5, 46.0, 42.0]
+    T_ = np.concatenate([np.linspace(0, 5, m - 3), [5.5, 6, 7]])
+    streams = ((-1.72, 5.0, 1.15), (-1.28, 13, 0.85), (-2.15, 16, 0.7), (-0.92, 21, 0.6), (-1.50, 25, 0.5), (-1.95, 30, 0.45), (-2.5, 27, 0.5), (-1.08, 33, 0.4))
+    wander = lambda az0, z: az0 + 0.10 * math.sin(z * 0.21 + az0 * 9) + 0.04 * math.sin(z * 0.6 + az0 * 5)              # noqa: E731
+
+    def cone(t, a, e_):
+        r, z = np.interp(t, range(8), prof_r), np.interp(t, range(8), prof_z)
+        g = np.abs(sc.fbm(np.c_[e_[:, :2] * 7.0, np.full(len(e_), t * 0.35)], 3, 31, 0.6)) * 2.0
+        k = min(1.0, t / 1.2) * (1 - 0.55 * smooth(4.0, 5.5, t))
+        rr = r * (1 + 0.13 * k * (g - 0.45))
+        lip = 1.5 * sc.fbm(e_ * 2.2, 2, 33) * smooth(3.8, 5.0, t)
+        return np.c_[c[0] + rr * np.cos(a), c[1] + rr * np.sin(a), z + lip + 0 * a]
+    P = np.array([cone(t, A, e) for t in T_])
+    z = P[..., 2]
+    hot = sc.step(z, 33, 47) * 0.75                          # the crater lights its own lip
+    for az0, z1, w0 in streams:                              # and the streams the furrows they run in
+        off = np.array([[abs(math.remainder(a - wander(az0, zz), 2 * math.pi)) for a, zz in zip(A, row)] for row in z])
+        rr = np.interp(z, prof_z[:6], prof_r[:6])
+        hot = np.maximum(hot, 0.55 * np.exp(-(off * rr / (2.2 * w0 + 0.5)) ** 2) * sc.step(z, z1 - 4, z1 + 3))
+    C = paint(P, 0.08 + 0.55 * (1 - np.clip(T_ / 5, 0, 1)) ** 1.6, 0.06) * (0.92 + 0.2 * sc.noise3(P.reshape(-1, 3) * 0.3, 3).reshape(m, n))[..., None]
+    C = C * (1 - hot[..., None]) + glow * hot[..., None] * 0.75
+    st.add("far", P.reshape(-1, 3), quads(n, m), tone=C.reshape(-1, 3) / level, spread=0)
+    for az0, z1, w0 in streams:
+        Z = np.arange(46.0, z1, -0.8)
+        rows, heat = [], []
+        for zz in Z:
+            a = np.array([wander(az0, zz)])
+            t = float(np.interp(-zz, [-46.5, -41, -31, -19, -8, 6], [5, 4, 3, 2, 1, 0]))
+            u = (46 - zz) / (46 - z1)
+            j, i, fj, fi = *(int(v) for v in (t / 5 * (m - 4), (a[0] % (2 * np.pi)) / (2 * np.pi) * n)), t / 5 * (m - 4) % 1, (a[0] % (2 * np.pi)) / (2 * np.pi) * n % 1
+            q = sum(P[j + dj, (i + di) % n] * (fj if dj else 1 - fj) * (fi if di else 1 - fi) for dj in (0, 1) for di in (0, 1))
+            side = np.array((-math.sin(a[0]), math.cos(a[0]), 0.0))
+            w = w0 * (0.45 + 0.8 * u) * (1 - u ** 5) * (0.8 + 0.5 * float(sc.noise3(np.array([[zz * 0.4, az0 * 7, 0.0]]), 9)[0])) + 0.04
+            out = np.array((math.cos(a[0]), math.sin(a[0]), 0.0)) * 0.9 + UP * 0.5
+            rows += [q + out * (1.25 - 0.25 * abs(o)) + side * w * o * (1.7 if abs(o) > 0.9 else 1) for o in (-1, -0.42, 0, 0.42, 1)]
+            heat += [np.array(h) * (1 - 0.55 * u) for h in ((0.10, 0.02, 0.0), (0.8, 0.42, 0.2), (1.0, 1.0, 1.0), (0.8, 0.42, 0.2), (0.10, 0.02, 0.0))]
+        st.add("far_fire", rows, [[5 * j + i, 5 * j + i + 5, 5 * j + i + 6, 5 * j + i + 1] for j in range(len(Z) - 1) for i in range(4)], tone=np.array(heat), spread=0, shade=False)
+    disc = [(c[0] + 5.6 * math.cos(a), c[1] + 5.6 * math.sin(a), 44.4) for a in np.linspace(0, 2 * np.pi, 20, endpoint=False)]
+    st.add("far_fire", disc, [list(range(20))], spread=0)
+    plume(st, c)
+
+
+def plume(st, c):
+    """Smoke boiling out of the crater and drifting east, lit from below."""
+    import sdf
     rng = random.Random(21)
-    bm = bmesh.new()
-    n, ring = 90, []
-    for k in range(n):
-        a = 2 * math.pi * k / n
-        r = 98 + rng.uniform(-8, 8)
-        h = 13 + 9 * abs(math.sin(a * 2.5 + 0.4)) + rng.uniform(0, 8)
-        ring.append((bm.verts.new((r * math.cos(a), r * math.sin(a), -4)), bm.verts.new((r * 0.97 * math.cos(a), r * 0.97 * math.sin(a), h))))
-    for k in range(n):
-        (a0, b0), (a1, b1) = ring[k], ring[(k + 1) % n]
-        bm.faces.new((a0, a1, b1, b0))
-    ridge = mesh_from_bmesh("ridge", bm)
-    set_mat(ridge, M["far"])
-    shade(ridge, False)
-    ba.tint(ridge, 0.88, 1.0)
-    objs.append(ridge)
-
-    c, S = Vector((7.0, 88.0)), 30                            # the cone
-    prof = [(46, -4), (35, 7), (25, 18), (16, 30), (10, 40), (7.2, 45.5), (5.6, 44.6), (4.6, 42)]
-    bm = bmesh.new()
-    lay = bm.loops.layers.color.new("Col")
-    crag = [rng.uniform(-1, 1) for _ in range(S)]
-    rows = []
-    for j, (r, z) in enumerate(prof):
-        rows.append([bm.verts.new((c.x + (r * (1 + 0.07 * crag[k])) * math.cos(2 * math.pi * k / S), c.y + (r * (1 + 0.07 * crag[k])) * math.sin(2 * math.pi * k / S),
-                                   z + (1.6 * crag[(k * 7) % S] if 0 < j < 6 else 0))) for k in range(S)])
-    dark, lit = C["rock"] * 0.62, C["glow"]
-    for j, (p, q) in enumerate(zip(rows, rows[1:])):
-        for k in range(S):
-            f = bm.faces.new((p[k], p[(k + 1) % S], q[(k + 1) % S], q[k]))
-            t = rng.uniform(0.85, 1.1)
-            for lp in f.loops:
-                g = smooth(33, 46, lp.vert.co.z) * 0.8
-                lp[lay] = (*enc((dark * t).lerp(lit, g)), 1)
-    cone = mesh_from_bmesh("volcano", bm)
-    set_mat(cone, M["far_rock"])
-    shade(cone, False)
-    objs.append(cone)
-
-    bm = bmesh.new()                                          # lava down its face (the side we see), and in the crater
-
-    def on(az, z):
-        for (r0, z0), (r1, z1) in zip(prof, prof[1:6]):
-            if z0 <= z <= z1:
-                r = r0 + (r1 - r0) * (z - z0) / (z1 - z0)
-                return Vector((c.x + r * 1.03 * math.cos(az), c.y + r * 1.03 * math.sin(az), z + 0.9))
-        return Vector((c.x, c.y, z))
-    for az0, z_end, w0 in ((-1.72, 6, 1.5), (-1.30, 14, 1.1), (-2.12, 17, 0.9), (-0.95, 24, 0.8)):
-        az, z, rows = az0, 45.0, []
-        while z > z_end:
-            u = (45 - z) / (45 - z_end)
-            p, w = on(az, z), w0 * (0.55 + 0.9 * u) * (1 - u ** 5) + 0.05
-            s = Vector((-math.sin(az), math.cos(az), 0)) * w
-            rows.append((bm.verts.new(p + s), bm.verts.new(p - s)))
-            z -= 2.0
-            az += rng.uniform(-0.05, 0.05)
-        for (a0, b0), (a1, b1) in zip(rows, rows[1:]):
-            bm.faces.new((a0, a1, b1, b0))
-    disc = [bm.verts.new((c.x + 5.4 * math.cos(2 * math.pi * k / 16), c.y + 5.4 * math.sin(2 * math.pi * k / 16), 44.2)) for k in range(16)]
-    bm.faces.new(disc)
-    streams = mesh_from_bmesh("streams", bm)
-    set_mat(streams, M["far_fire"])
-    ba.tint(streams, 0.06, 0.06, False)
-    objs.append(streams)
-
-    puffs = []                                                # the plume: puffs swelling and drifting east, lit from below
-    for k in range(26):
-        u = k / 25
-        p = Vector((c.x + 26 * u ** 1.6 + rng.uniform(-2, 2) * (1 + 2 * u), c.y - 4 * u + rng.uniform(-2, 2), 46 + 34 * u ** 0.8 + rng.uniform(-1.5, 1.5)))
-        s = 3.6 + 9.5 * u ** 0.8 + rng.uniform(-0.6, 0.6)
-        o = ellipsoid("puff", p, (s * 1.15, s, s * 0.82), M["far_rock"], 10, 7, rot=(rng.random(), rng.random(), rng.random() * 3))
-        shade(o, False)
-        ba.tint(o, 1, 1, False)
-        smoke = Vector(hex_rgb("#4A3A40")).lerp(Vector(hex_rgb("#2C2430")), u)
-        zs = [v.co.z for v in o.data.vertices]
-        lo, hi = min(zs), max(zs)
-        col = o.data.color_attributes["Col"]
-        for poly in o.data.polygons:
-            t = rng.uniform(0.9, 1.08)
-            under = 1 - (sum(o.data.vertices[v].co.z for v in poly.vertices) / len(poly.vertices) - lo) / (hi - lo)
-            g = smooth(0.45, 1.0, under) * max(0.0, 1 - u * 1.25)
-            for li in poly.loop_indices:
-                col.data[li].color = (*(smoke * t).lerp(C["glow"], g), 1)
-        puffs.append(o)
-    return objs + puffs
+    balls = []
+    for k in range(34):
+        u = k / 33
+        p = (c[0] + 34 * u ** 1.6 + rng.uniform(-2.5, 2.5) * (1 + 2.2 * u), c[1] - 4 * u + rng.uniform(-2, 2), 47 + 34 * u ** 0.75 + rng.uniform(-2.0, 2.0) * (1 + u))
+        balls.append(sdf.ball(p, 3.4 + 8.0 * u ** 0.8 + rng.uniform(-0.8, 0.8)))
+    f = sdf.blend(1.2, *balls)
+    boil = lambda P: f(P) - 5.5 * np.abs(sc.noise3(P * 0.105, 41) - 0.5) - 3.2 * np.abs(sc.noise3(P * 0.24, 42) - 0.5) + 0.6                                      # noqa: E731
+    V, F = shape(sdf, boil, (-14, 58, 36), (72, 114, 108), 1.35, 13000)
+    N = np.zeros_like(V)
+    for q in F:
+        w = np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]])
+        N[q] += w
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    shade_, lit = sc.rgb("#1C151C"), sc.rgb("#5B474C")
+    sun = np.array((0.55, -0.42, 0.62)) / np.linalg.norm((0.55, 0.42, 0.62))
+    k = np.clip(0.35 + 0.65 * (N @ sun), 0, 1)[:, None]
+    away = np.linalg.norm(V - (c[0], c[1], 46), axis=1)
+    fire_ = (np.clip(0.30 - 0.85 * N[:, 2] - 0.3 * N[:, 1], 0, 1) * np.exp(-(away / 21) ** 2))[:, None]
+    C = (shade_ * (1 - k) + lit * k) * (1 - fire_) + FAR[3] * fire_
+    st.add("far_smoke", V, F, tone=C, spread=0)
 
 
 # ----------------------------------------------------------------------------------------
 
 GAME = {
     "name": "熔淵祭壇",
-    "sky": {"zenith": "#1c1426", "horizon": "#a8452a", "ground": "#35140f", "sun": "#ffb27a", "ash": 0.85, "glow": "#ff6a2a"},
-    "sunDir": [0.55, 0.62, 0.42], "sun": {"color": "#ffd2b0", "intensity": 2.3},
-    # the lava lights everything from below
-    "hemi": {"sky": "#8a86b8", "ground": "#ff5a1e", "intensity": 0.95}, "ambient": {"color": "#d8b4b0", "intensity": 0.4},
-    "fog": {"color": "#6e2c22", "near": 24, "far": 150}, "env": 0.3, "exposure": 1.0, "air": "embers",
+    "sky": {"zenith": "#160f1f", "horizon": "#9c3d24", "ground": "#35140f", "sun": "#ffb27a", "ash": 0.85, "glow": "#ff6a2a"},
+    "sunDir": [0.55, 0.62, 0.42], "sun": {"color": "#ffd2b0", "intensity": 2.6},
+    "hemi": {"sky": "#8a86b8", "ground": "#b2451c", "intensity": 0.85}, "ambient": {"color": "#d8b4b0", "intensity": 0.35},
+    "fog": {"color": "#6e2c22", "near": 24, "far": 150}, "env": 0.3, "exposure": 1.0, "air": "embers", "fire": {"spill": 0.55},
 }
+
+
+def materials():
+    return dict(
+        stone=dict(tex="stone", color=PAINT["stone"], tile=1.7, bump=0.9, cull=True), stone_dark=dict(tex="stone", color=PAINT["stone_dark"], tile=1.4, bump=0.8),
+        basalt=dict(tex="rock", color=PAINT["basalt"], tile=1.3, bump=0.9, angle=35), rim=dict(tex="rock", color=PAINT["basalt"], tile=2.0, bump=0.9, angle=35),
+        steel=dict(tex="stone", color="#625F6C", tile=3.0, bump=0.16, rough=0.46, metal=0.5, angle=40), bronze=dict(tex="stone", color="#A06C36", tile=2.0, bump=0.16, rough=0.42, metal=0.65, angle=40), horn=dict(tex="bark", color="#5A4C4C", tile=1.6, bump=0.6, rough=0.6, angle=70), obsidian=dict(color=PAINT["obsidian"], rough=0.16, metal=0.1, angle=22),
+        ground=dict(tex="cinder", color="#FFFFFF", tile=2.6, rough=0.96, bump=0.9, angle=180), wood=dict(tex="bark", color="#3A3032", tile=0.8, rough=0.95, angle=70),
+        brass=dict(color="#C98F3A", rough=0.42, metal=0.85), iron=dict(color="#4A4446", rough=0.5, metal=0.5, angle=50), blade=dict(color="#A09AA6", rough=0.32, metal=0.75, angle=30),
+        rune=dict(color="#FF4E0C", rough=0.6, emit=1.5), crack_fire=dict(color="#FF5A0E", rough=0.6, emit=1.1), coals=dict(color="#FF7A2A", rough=0.9, emit=1.6),
+        far=dict(tex="rock", color="#FFFFFF", tile=30.0, rough=1.0, bump=1.0, angle=180), far_smoke=dict(color="#FFFFFF", rough=1.0, angle=180), far_fire=dict(color="#FF7418", rough=0.8, emit=1.25),
+    )
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = os.path.abspath(argv[argv.index("--out") + 1] if "--out" in argv else "assets/level/magma.glb")
     reset_scene()
-    random.seed(7)
-    M = dict(
-        ground=ba.pbr("ground", "#FFFFFF", 0.95), rock=ba.pbr("rock", "#FFFFFF", 0.92), rim=ba.pbr("rim", "#FFFFFF", 0.95),   # vertex-coloured
-        stone=ba.pbr("stone", "#83777C", 0.9), stone_dark=ba.pbr("stone_dark", "#554C54", 0.95),   # the tile floor
-        brass=ba.pbr("brass", "#C98F3A", 0.4, 0.9), iron=ba.pbr("iron", "#4A4446", 0.55, 0.8),
-        blade=ba.pbr("blade", "#8C8794", 0.35, 0.85), obsidian=ba.pbr("obsidian", "#2A2036", 0.12, 0.1),
-        rune=ba.pbr("rune", "#FF4E0C", 0.5, 0, emit=1.5), crack=ba.pbr("crack_fire", "#FF3806", 0.6, 0, emit=1.2),
-        fire=ba.pbr("fire", "#FF6A1A", 0.5, 0, emit=2.2), fire_core=ba.pbr("fire_core", "#FFC25A", 0.5, 0, emit=3.5),
-        lava=ba.pbr("lava", "#FF5A14", 0.6, 0, emit=1.6), lava_fall=ba.pbr("lava_fall", "#FF7A24", 0.6, 0, emit=2.0),
-        far=ba.pbr("far", "#3A2A34", 1.0), far_rock=ba.pbr("far_rock", "#FFFFFF", 1.0), far_fire=ba.pbr("far_fire", "#FF4A0C", 0.8, 0, emit=1.7),
-    )
-    terr, _ = terrain(M)
-    objs = terr + ba.floor(M) + ba.braziers(M)
-    bl.add_cyl(0, 0, 6.75, -0.3, 0.06, walkable=True)                        # the tile floor
-    for k in range(4):                                                       # the braziers (site/js/game/braziers.js finds these)
+    bl.ground_z = bl.height = height                         # (its pieces stand on this ground)
+    st = sc.Stage(materials(), height, PAINT["ground"][0])
+    for k in range(4):                                       # the braziers, which the game builds itself
         a = 2 * math.pi * k / 4 + math.pi / 4
         bl.add_cyl(6.2 * math.cos(a), 6.2 * math.sin(a), 0.42, 0, 1.8)
-    objs += island(M) + bridges(M) + paths(M) + dais(M) + west(M) + east(M) + south(M) + banks(M) + rim(M) + cracks(M) + lava(M) + horizon(M)
-    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
-    # one draw call per material (the game goes by their names: ground, rim, far* cast no shadows)
-    groups, count = {}, {}
+    for part in (terrain, island, bridges, paths, dais, west, east, south, banks, rim, boulders, cracks, horizon):
+        part(st)
+    objs = st.build(ao=2.2 if "--fast" not in argv else 0, dark=0.32, skip=("far", "far_smoke", "far_fire")) + lava()
+    tris = {o.name.replace("level_", ""): sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
     for o in objs:
-        if not o.data.materials[0].name.startswith("lava"):
-            while o.data.uv_layers:
-                o.data.uv_layers.remove(o.data.uv_layers[0])
         ca = o.data.color_attributes                         # the exporter takes the render colour (bmesh layers do not set it)
         ca.active_color_index = ca.render_color_index = ca.find("Col")
-        m = o.data.materials[0].name
-        for k in (m, o.name.split(".")[0].rstrip("0123456789")):
-            count[k] = count.get(k, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
-        groups.setdefault(m, []).append(o)
-    for name, group in groups.items():
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in group:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = group[0]
-        if len(group) > 1:
-            bpy.ops.object.join()
-        bpy.context.object.name = f"level_{name}"
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_image_format="AUTO")
     xs = np.linspace(-SIZE / 2, SIZE / 2, RES)
     hm_three = np.array([[height(x, -z) for x in xs] for z in xs])           # rows run along three.js z
     falls = []
@@ -1007,11 +1074,10 @@ def main():
             "colliders": bl.COLLIDERS, "platforms": bl.PLATFORMS, "bounds_r": 25.0,
             # (the game lands a wave at 0.72 x these: on the terraces just past the bridges)
             "spawns": {"player": [0.0, 0.07, 3.0], "enemies": [[0.0, 0.0, -20.6], [21.5, 0.0, -1.5], [-21.5, 0.0, 1.5], [0.0, 0.0, 21.5]]},
-            "theme": {**GAME, "lava": {"y": LAVA, "falls": falls}}}
+            "flames": bl.FLAMES, "theme": {**GAME, "lava": {"y": LAVA, "falls": falls}}}
     with open(out.replace(".glb", ".json"), "w") as f:
         json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
-    print("TRIS", ", ".join(f"{k} {n}" for k, n in sorted(count.items(), key=lambda e: -e[1])[:26]))
-    print(f"LEVEL {len(groups)} draw calls, {tris} tris, {len(bl.COLLIDERS)} colliders, {len(bl.PLATFORMS)} platforms -> {out}")
+    print(f"LEVEL {len(objs)} draw calls, {sum(tris.values())} tris {tris}, {len(bl.COLLIDERS)} colliders, {len(bl.PLATFORMS)} platforms -> {out}")
 
 
 if __name__ == "__main__":
