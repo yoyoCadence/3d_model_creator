@@ -17,7 +17,7 @@ import { Nav } from './nav.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
-  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/game/blender/anvil.glb', lod: 'assets/game/blender/anvil_lod1.glb', shading: 'pbr' },
+  { id: 'anvil', name: '鐵砧・布蘭', role: '重裝先鋒', group: '奇幻', url: 'assets/game/blender/anvil.glb', lod: 'assets/game/blender/anvil_lod1.glb', shading: 'pbr', stands: 1.86 },
   { id: 'verdant', name: '翠羽・萊拉', role: '秘法遊俠', group: '奇幻', url: 'assets/game/blender/verdant.glb', lod: 'assets/game/blender/verdant_lod1.glb', shading: 'pbr' },
   { id: 'sora', name: '蒼嵐・ソラ', role: '風之弓手', group: '動漫', url: 'assets/game/anime-blender/sora.glb', lod: 'assets/game/anime-blender/sora_lod1.glb', shading: 'toon' },
   { id: 'kai', name: '緋槍・カイ', role: '炎之槍士', group: '動漫', url: 'assets/game/anime-blender/kai.glb', lod: 'assets/game/anime-blender/kai_lod1.glb', shading: 'toon', stands: 1.84 },

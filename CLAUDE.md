@@ -27,7 +27,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 ## 免費工具清單（本機 CPU、不需帳號）
 | 工具 | 腳本 | 備註 |
 |---|---|---|
-| Blender 程序化 | `blender/build_character.py` | 含骨架/動畫/烘焙貼圖 |
+| Blender 程序化 | `blender/build_fantasy.py`（鐵砧在 `build_anvil.py`、翠羽在 `build_verdant.py`；甲片、鉚釘、包邊在 `forge_parts.py`） | 骨架／烘焙／匯出的共用管線在 `build_character.py`；`STYLE` 的 `field_normals`（金屬法線）、`own_uv`（布件自帶 UV）、`drop_covered`（遠景版不破洞）；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | LCM-Dreamshaper（概念圖） | `tools/free_ai/lcm_concept_local.py` | ~40 秒/張 |
 | TripoSR | `tools/free_ai/triposr_local.py` | 需 `TRIPOSR_DIR`（git clone VAST-AI-Research/TripoSR） |
 | Hunyuan3D-2mini | `tools/free_ai/hunyuan3d_local.py` | 需 `HY3D_DIR`（git clone Tencent/Hunyuan3D-2）；吃 ~12 GB RAM |
@@ -49,7 +49,7 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 ## 常用指令
 ```bash
 # 程序化角色（Blender，免費、可控、含骨架+動畫+烘焙貼圖）
-blender -b --factory-startup -P blender/build_character.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
+blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
 # 截圖（three.js + headless Chromium，與 HTML 頁面同一套打光）
 THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 # 統一截圖（讀 site/data/tools.json，每個模型 5 張）＋ 頁面預覽

@@ -27,6 +27,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 # ----------------------------------------------------------------------------------------
 # generic helpers
@@ -298,6 +299,7 @@ def add_bump(nt, bsdf, kind, strength):
     """Procedural surface detail -> baked into a tangent-space normal map later (no extra polygons)."""
     nodes, links = nt.nodes, nt.links
     tc = nodes.new("ShaderNodeTexCoord")
+    depth = 0.004
 
     def wave(direction, scale, distortion=0.0, detail=2.0):
         w = nodes.new("ShaderNodeTexWave")
@@ -330,13 +332,53 @@ def add_bump(nt, bsdf, kind, strength):
         h = wave("Z", 7.0, distortion=9.0, detail=4.0)
     elif kind == "hair":  # strands
         h = wave("Z", 45.0, distortion=3.0)
+    elif kind == "strand":  # hair along each lock, wherever that turns (attribute "grain", see ink_parts.grain)
+        at = nodes.new("ShaderNodeAttribute")
+        at.attribute_name = "grain"
+        t = nodes.new("ShaderNodeTexNoise")
+        t.inputs["Scale"].default_value, t.inputs["Detail"].default_value, t.inputs["Roughness"].default_value = 330.0, 3.0, 0.6
+        links.new(at.outputs["Vector"], t.inputs["Vector"])
+        h = t.outputs["Fac"]
+    elif kind == "quilt":  # padding stitched down in lozenges
+        def seam(sign):
+            d = nodes.new("ShaderNodeVectorMath")
+            d.operation = "DOT_PRODUCT"
+            d.inputs[1].default_value = (sign * 24.0, sign * 24.0, 34.0)
+            links.new(tc.outputs["Object"], d.inputs[0])
+            c = nodes.new("ShaderNodeMath")
+            c.operation = "PINGPONG"
+            c.inputs[1].default_value = 0.5
+            links.new(d.outputs["Value"], c.inputs[0])
+            e = nodes.new("ShaderNodeMath")
+            e.operation = "POWER"
+            e.inputs[1].default_value = 0.35
+            links.new(c.outputs[0], e.inputs[0])
+            return e.outputs[0]
+        lo = nodes.new("ShaderNodeMath")
+        lo.operation = "MULTIPLY"
+        links.new(seam(1), lo.inputs[0])
+        links.new(seam(-1), lo.inputs[1])
+        h = lo.outputs[0]
+        depth = 0.006
+    elif kind == "mail":  # rings linked in rows
+        t = nodes.new("ShaderNodeTexVoronoi")
+        t.inputs["Scale"].default_value = 105.0
+        t.inputs["Randomness"].default_value = 0.25
+        links.new(tc.outputs["Object"], t.inputs["Vector"])
+        c = nodes.new("ShaderNodeMath")
+        c.operation = "PINGPONG"
+        c.inputs[1].default_value = 0.30
+        links.new(t.outputs["Distance"], c.inputs[0])
+        h = c.outputs[0]
+        depth = 0.008
     else:
-        return
+        return None
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = strength
-    bump.inputs["Distance"].default_value = 0.004
+    bump.inputs["Distance"].default_value = depth
     links.new(h, bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return h
 
 
 def make_mat(name, color, rough=0.6, metal=0.0, noise=0.10, noise_scale=6.0,
@@ -406,7 +448,18 @@ def make_mat(name, color, rough=0.6, metal=0.0, noise=0.10, noise_scale=6.0,
         bsdf.inputs["Emission Color"].default_value = (*emit, 1)
         bsdf.inputs["Emission Strength"].default_value = emit_strength
     if bump:
-        add_bump(nt, bsdf, bump, bump_strength)
+        h = add_bump(nt, bsdf, bump, bump_strength)
+        if bump == "strand":                                 # the hairs differ in tone too
+            tone = nodes.new("ShaderNodeMapRange")
+            for k, v in zip(("From Min", "From Max", "To Min", "To Max"), (0.36, 0.64, 0.66, 1.22)):
+                tone.inputs[k].default_value = v
+            links.new(h, tone.inputs["Value"])
+            mul = nodes.new("ShaderNodeVectorMath")
+            mul.operation = "SCALE"
+            links.new(col_out, mul.inputs[0])
+            links.new(tone.outputs["Result"], mul.inputs["Scale"])
+            col_out = mul.outputs["Vector"]
+            links.new(col_out, bsdf.inputs["Base Color"])
     CHANNELS[m.name] = dict(color=col_out, rough=rough, metal=metal, emit=emit,
                             emit_strength=emit_strength)
     return m
@@ -564,126 +617,25 @@ def rigid_group(obj, bone):
 # character recipes
 # ----------------------------------------------------------------------------------------
 
-def recipe_anvil():
-    H = 1.85
-    J = mirror_joints({
+# The joints of the two heroes standing in an A-pose, as the AI tools were asked to draw them (postprocess_ai.py rigs those models by them).
+TEMPLATES = {
+    "anvil": {
         "hips": (0, 0, 0.92), "spine": (0, 0, 1.08), "chest": (0, 0, 1.28),
         "neck": (0, 0, 1.47), "head": (0, 0, 1.53), "head_top": (0, 0, 1.86),
         "shoulder.L": (0.19, 0, 1.40), "elbow.L": (0.41, 0.0, 1.15),
         "wrist.L": (0.55, -0.04, 0.92), "hand_end.L": (0.60, -0.06, 0.81),
         "hip.L": (0.11, 0, 0.86), "knee.L": (0.14, -0.02, 0.49),
         "ankle.L": (0.15, 0.02, 0.11), "toe.L": (0.15, -0.13, 0.05),
-    })
-    R = {"hips": (0.18, 0.15), "spine": (0.19, 0.15), "chest": (0.24, 0.18), "neck": 0.085,
-         "shoulder": 0.10, "elbow": 0.075, "wrist": 0.06, "hip": 0.115, "knee": 0.085,
-         "ankle": 0.065, "toe": 0.055}
-    M = dict(
-        skin=make_mat("skin", "#D9A07A", 0.6, noise=0.06, height=H),
-        beard=make_mat("beard", "#5A3A22", 0.85, noise=0.18, noise_scale=30, height=H, bump="hair", bump_strength=0.5),
-        steel=make_mat("steel", "#9EA7B2", 0.42, 0.9, noise=0.10, noise_scale=4, edge=0.35, height=H, bump="metal", bump_strength=0.18),
-        brass=make_mat("brass", "#C9A045", 0.4, 0.9, noise=0.08, edge=0.25, height=H, bump="metal", bump_strength=0.12),
-        crimson=make_mat("crimson", "#9A2B2B", 0.85, noise=0.12, noise_scale=12, height=H, bump="cloth", bump_strength=0.35),
-        leather=make_mat("leather", "#5C3B24", 0.7, noise=0.14, noise_scale=14, height=H, bump="leather", bump_strength=0.3),
-        wood=make_mat("wood", "#7A5233", 0.75, noise=0.18, noise_scale=20, height=H, bump="wood", bump_strength=0.45),
-        cloth=make_mat("padded", "#4A3A30", 0.9, noise=0.10, noise_scale=16, height=H, bump="cloth", bump_strength=0.4),
-        eye=make_mat("eye", "#1A1412", 0.15, noise=0.0, height=H),
-        eye_white=make_mat("eye_white", "#F2EEE6", 0.3, noise=0.0, height=H),
-        iris=make_mat("iris", "#5A3A1E", 0.2, noise=0.0, height=H),
-        glint=make_mat("glint", "#FFFFFF", 0.1, noise=0.0, emit_strength=1.0, height=H),
-    )
-    parts = []  # (object, bone or None for auto)
-    body = build_body(J, R, M["cloth"])
-    parts.append((body, None))
-
-    # --- head
-    hc = Vector((0, -0.01, 1.63))
-    parts += [
-        (ellipsoid("head", hc, (0.14, 0.145, 0.16), M["skin"]), "head"),
-        (ellipsoid("nose", hc + Vector((0, -0.145, -0.02)), (0.03, 0.03, 0.035), M["skin"], 12, 8), "head"),
-        (ellipsoid("beard", hc + Vector((0, -0.07, -0.10)), (0.125, 0.10, 0.10), M["beard"]), "head"),
-        (ellipsoid("moustache", hc + Vector((0, -0.135, -0.055)), (0.07, 0.025, 0.022), M["beard"], 16, 8), "head"),
-    ]
-    for sx in (-1, 1):
-        parts += [
-            (ellipsoid(f"eye{sx}", hc + Vector((0.05 * sx, -0.128, 0.02)), (0.022, 0.012, 0.019), M["eye_white"], 14, 8), "head"),
-            (ellipsoid(f"iris{sx}", hc + Vector((0.048 * sx, -0.136, 0.019)), (0.011, 0.008, 0.013), M["iris"], 12, 8), "head"),
-            (ellipsoid(f"glint{sx}", hc + Vector((0.044 * sx, -0.1435, 0.025)), (0.0035, 0.003, 0.0035), M["glint"], 8, 6), "head"),
-            (rounded_box(f"brow{sx}", hc + Vector((0.052 * sx, -0.134, 0.058)), (0.035, 0.012, 0.010), M["beard"], 0.004, 2,
-                         rot=(0, 0.25 * sx, 0)), "head"),
-            (ellipsoid(f"ear{sx}", hc + Vector((0.14 * sx, 0.0, 0.0)), (0.02, 0.03, 0.04), M["skin"], 12, 8), "head"),
-        ]
-    # helmet: dome + brass rim + nose guard + crimson crest
-    dome = ellipsoid("helmet", hc + Vector((0, 0.005, 0.035)), (0.165, 0.17, 0.165), M["steel"], 32, 16)
-    bm = bmesh.new(); bm.from_mesh(dome.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < hc.z + 0.03], context="VERTS")
-    bm.to_mesh(dome.data); bm.free()
-    solidify(dome, 0.012); apply_modifiers(dome); shade(dome, True, 180)
-    parts += [
-        (dome, "head"),
-        (torus("helmet_rim", hc + Vector((0, 0.005, 0.035)), 0.168, 0.016, M["brass"], scale=(1, 1.03, 1)), "head"),
-        (rounded_box("nose_guard", hc + Vector((0, -0.17, 0.02)), (0.018, 0.01, 0.06), M["steel"], 0.006, 2), "head"),
-        (rounded_box("crest", hc + Vector((0, 0.01, 0.20)), (0.025, 0.15, 0.06), M["crimson"], 0.02, 3), "head"),
-    ]
-    # --- torso armour
-    parts += [
-        (ellipsoid("chestplate", (0, -0.015, 1.27), (0.27, 0.215, 0.24), M["steel"], 32, 20), "chest"),
-        (torus("gorget", (0, 0, 1.45), 0.11, 0.035, M["steel"], scale=(1, 0.9, 1)), "chest"),
-        (torus("belt", (0, 0, 0.97), 0.195, 0.04, M["leather"], scale=(1, 0.82, 1.2)), "hips"),
-        (rounded_box("buckle", (0, -0.2, 0.97), (0.05, 0.015, 0.045), M["brass"], 0.01), "hips"),
-    ]
-    for sy, nm in ((-1, "front"), (1, "back")):
-        tab = spring(f"clothTab{nm}", [(0, 0.18 * sy, 0.93), (0, 0.185 * sy, 0.72), (0, 0.19 * sy, 0.5)], "hips")
-        parts += [
-            (rounded_box(f"tabard_{nm}", (0, 0.175 * sy, 0.72), (0.13, 0.012, 0.23), M["crimson"], 0.01, 2,
-                         taper_bottom=1.25), tab),
-            (rounded_box(f"tabard_trim_{nm}", (0, 0.168 * sy, 0.715), (0.142, 0.008, 0.24), M["brass"], 0.008, 2,
-                         taper_bottom=1.25), tab),
-        ]
-    for s, sx in (("L", 1), ("R", -1)):
-        sh = Vector(J[f"shoulder.{s}"])
-        parts += [
-            (ellipsoid(f"pauldron.{s}", sh + Vector((0.05 * sx, 0, 0.04)), (0.17, 0.18, 0.13), M["steel"], 28, 16,
-                       rot=(0, -0.35 * sx, 0)), f"upper_arm.{s}"),
-            (torus(f"pauldron_rim.{s}", sh + Vector((0.07 * sx, 0, -0.01)), 0.16, 0.018, M["brass"],
-                   rot=(0, -0.35 * sx, 0), scale=(1, 1.08, 1)), f"upper_arm.{s}"),
-            (ellipsoid(f"pauldron_low.{s}", sh + Vector((0.11 * sx, 0, -0.07)), (0.12, 0.14, 0.08), M["steel"], 24, 12,
-                       rot=(0, -0.6 * sx, 0)), f"upper_arm.{s}"),
-            *[(ellipsoid(f"rivet{k}.{s}", sh + Vector((0.07 * sx + 0.15 * sx * math.cos(a), 0.165 * math.sin(a), 0.0 - 0.05 * math.cos(a))),
-                         (0.014, 0.014, 0.014), M["brass"], 8, 6), f"upper_arm.{s}")
-              for k, a in enumerate((-1.2, 0.0, 1.2))],
-            (cyl_between(f"gauntlet.{s}", J[f"elbow.{s}"], J[f"wrist.{s}"], 0.085, 0.072, M["steel"], 20), f"forearm.{s}"),
-            (torus(f"cuff.{s}", J[f"elbow.{s}"], 0.085, 0.018, M["brass"],
-                   rot=Vector((0, 0, 1)).rotation_difference(Vector(J[f"wrist.{s}"]) - Vector(J[f"elbow.{s}"])).to_euler()),
-             f"forearm.{s}"),
-            (ellipsoid(f"hand.{s}", (Vector(J[f"wrist.{s}"]) + Vector(J[f"hand_end.{s}"])) / 2, (0.055, 0.05, 0.07),
-                       M["leather"], 16, 12), f"hand.{s}"),
-            (ellipsoid(f"knee.{s}", Vector(J[f"knee.{s}"]) + Vector((0, -0.06, 0)), (0.075, 0.06, 0.07), M["steel"], 20, 12),
-             f"shin.{s}"),
-            (cyl_between(f"greave.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.06)), Vector(J[f"ankle.{s}"]) + Vector((0, 0, 0.08)),
-                         0.09, 0.075, M["steel"], 20), f"shin.{s}"),
-            (rounded_box(f"boot.{s}", Vector(J[f"ankle.{s}"]) + Vector((0, -0.05, -0.045)), (0.075, 0.15, 0.07), M["leather"],
-                         0.04, 3), f"foot.{s}"),
-        ]
-    # --- shield on left forearm
-    n = Vector((0.55, -0.83, 0.0)).normalized()
-    q = Vector((0, 0, 1)).rotation_difference(n).to_euler()
-    sc = Vector((0.60, -0.10, 1.03))
-    parts += [
-        (cyl_between("shield", sc - n * 0.03, sc + n * 0.03, 0.31, 0.31, M["wood"], 40), "forearm.L"),
-        (torus("shield_rim", sc + n * 0.005, 0.31, 0.03, M["brass"], rot=q, seg=48), "forearm.L"),
-        (cyl_between("shield_emblem", sc + n * 0.025, sc + n * 0.04, 0.19, 0.17, M["crimson"], 32), "forearm.L"),
-        (ellipsoid("shield_boss", sc + n * 0.045, (0.075, 0.075, 0.045), M["steel"], 20, 10, rot=q), "forearm.L"),
-    ]
-    # --- war hammer in right hand, head resting on the ground
-    hx, hy = -0.585, -0.055
-    parts += [
-        (cyl_between("hammer_handle", (hx, hy, 0.20), (hx, hy, 1.08), 0.022, 0.026, M["wood"], 12), "hand.R"),
-        (ellipsoid("hammer_pommel", (hx, hy, 1.10), (0.035, 0.035, 0.035), M["brass"], 12, 8), "hand.R"),
-        (rounded_box("hammer_head", (hx, hy, 0.13), (0.11, 0.19, 0.11), M["steel"], 0.025, 3), "hand.R"),
-        (rounded_box("hammer_band", (hx, hy, 0.13), (0.115, 0.03, 0.115), M["brass"], 0.01, 2), "hand.R"),
-    ]
-    actions = {"Idle": idle_keys, "Attack": anvil_attack_keys}
-    return J, R, M, parts, H, actions
+    },
+    "verdant": {
+        "hips": (0, 0, 0.95), "spine": (0, 0, 1.10), "chest": (0, 0, 1.27),
+        "neck": (0, 0, 1.43), "head": (0, 0, 1.48), "head_top": (0, 0, 1.76),
+        "shoulder.L": (0.14, 0, 1.37), "elbow.L": (0.31, 0.01, 1.14),
+        "wrist.L": (0.43, -0.03, 0.92), "hand_end.L": (0.47, -0.05, 0.84),
+        "hip.L": (0.085, 0, 0.90), "knee.L": (0.10, -0.02, 0.50),
+        "ankle.L": (0.105, 0.02, 0.09), "toe.L": (0.105, -0.11, 0.03),
+    },
+}
 
 
 def recipe_verdant():
@@ -1092,16 +1044,6 @@ def set_clip_extras(path, extras):
 
 
 @hit(21)  # hammer sweeps through the space in front
-def anvil_attack_keys(arm):
-    P = arm.pose.bones
-    seq = [(1, 0, 0, 0), (12, -35, 70, -25), (18, -40, 85, -30), (26, 20, -40, 20), (40, 0, 0, 0)]
-    for f, chest, ua, fa in seq:
-        key_rot(P["chest"], f, z=chest * 0.4, x=-abs(chest) * 0.15)
-        key_rot(P["upper_arm.R"], f, x=-ua)
-        key_rot(P["forearm.R"], f, x=fa)
-        key_rot(P["upper_arm.L"], f, x=-abs(ua) * 0.2)
-
-
 @hit(18)  # spell released at full reach (14) + a few frames of flight
 def verdant_cast_keys(arm):
     P = arm.pose.bones
@@ -1250,6 +1192,52 @@ def tidy_uv(obj, size, least=4.0):
         todo = left
     I.write()
     print(f"  tiny UV islands: {fixed} faces moved onto a neighbour, {len(todo)} left")
+
+
+def split_layers(obj):
+    """A sheet given a thickness has its lining on the same spot of the texture as its face (attribute "own_uv"): move the lining aside."""
+    at = obj.data.attributes.get("own_uv")
+    if at is None or at.domain != "CORNER":
+        return
+    me = obj.data
+    q = np.empty(len(me.loops) * 3, dtype=np.float32)
+    at.data.foreach_get("vector", q)
+    q = q.reshape(-1, 3)
+    count = np.empty(len(me.polygons), dtype=int)
+    me.polygons.foreach_get("loop_total", count)
+    face = np.repeat(np.arange(len(count)), count)
+    mid = np.stack([np.bincount(face, weights=q[:, k], minlength=len(count)) / count for k in range(3)], axis=1)
+    first = np.unique(np.round(mid / 2e-5).astype(int), axis=0, return_index=True)[1]
+    again = np.ones(len(count), bool)
+    again[first] = False
+    q[again[face], 0] += 100.0
+    at.data.foreach_set("vector", q.ravel())
+
+
+def own_uvs(obj):
+    """Grids know how they lie flat (ink_parts.lay_flat): one island each instead of the many a projection leaves."""
+    me = obj.data
+    at = me.attributes.get("own_uv")
+    if at is None:
+        return
+    n = len(me.loops)
+    q, uv, co, vert = np.empty(n * 3, dtype=np.float32), np.empty(n * 2, dtype=np.float32), np.empty(len(me.vertices) * 3, dtype=np.float32), np.empty(n, dtype=np.int32)
+    at.data.foreach_get("vector", q)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    me.vertices.foreach_get("co", co)
+    me.loops.foreach_get("vertex_index", vert)
+    me.attributes.remove(me.attributes["own_uv"])
+    q, uv, P = q.reshape(-1, 3, 3), uv.reshape(-1, 3, 2), co.reshape(-1, 3)[vert].reshape(-1, 3, 3)        # (triangles by now)
+    size = lambda a, b: np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2  # noqa: E731
+    real = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2
+    flat = size(uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0])
+    mine = size(q[:, 1, :2] - q[:, 0, :2], q[:, 2, :2] - q[:, 0, :2])
+    long = lambda A: np.max([np.linalg.norm(A[:, i] - A[:, i - 1], axis=1) for i in range(3)], axis=0)  # noqa: E731
+    ok = (q[:, :, 2] > 0.99).all(1) & (mine > 0.04 * real) & (long(q[:, :, :2]) < 4 * long(P) + 0.02)
+    k = np.sqrt(flat[~ok].sum() / max(real[~ok].sum(), 1e-9)) if (~ok).sum() > 50 else np.sqrt(flat.sum() / real.sum())
+    uv[ok] = q[ok][:, :, :2] * k
+    me.uv_layers.active.data.foreach_set("uv", uv.ravel())
+    print(f"  laid flat by the grids themselves: {ok.sum()} of {len(ok)} faces")
 
 
 def bake_textures(obj, size, out_dir, char_id):
@@ -1423,15 +1411,89 @@ def add_blink_shape_key(obj):
     print(f"  blink shape key on {sum(1 for _ in groups)} eye groups")
 
 
-RECIPES = {"anvil": recipe_anvil, "verdant": recipe_verdant}  # extended by build_anime.py etc.
+RECIPES = {"verdant": recipe_verdant}                     # (more are added by the build_*.py of each style)
+
+
+def true_normals(obj):
+    """Shade distance-field parts by the normals of their field (attribute "field_normal", see sdf.mesh; STYLE["field_normals"]): on polished
+    metal every sliver of a reduced mesh shows otherwise. The other parts keep the normals they have."""
+    me = obj.data
+    at = me.attributes.get("field_normal")
+    if at is None:
+        return
+    N = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    at.data.foreach_get("vector", N)
+    me.attributes.remove(at)
+    N = N.reshape(-1, 3)
+    me.use_auto_smooth = True
+    me.calc_normals_split()
+    n, face = np.empty(len(me.loops) * 3, dtype=np.float32), np.empty(len(me.polygons) * 3, dtype=np.float32)
+    vi, count = np.empty(len(me.loops), dtype=np.int32), np.empty(len(me.polygons), dtype=np.int32)
+    me.loops.foreach_get("normal", n)
+    me.loops.foreach_get("vertex_index", vi)
+    me.polygons.foreach_get("normal", face)
+    me.polygons.foreach_get("loop_total", count)
+    n, face = n.reshape(-1, 3), np.repeat(face.reshape(-1, 3), count, axis=0)
+    ok = (N[vi] * face).sum(1) > 0.77                    # (not on linings, rims and across creases)
+    n[ok] = N[vi][ok]
+    me.normals_split_custom_set(n.tolist())
+    me.free_normals_split()
+
+
+def drop_covered(parts, reach=0.045):
+    """For a coarse model: faces that lie close under another part all round (padding under a plate, the back of that plate) are never seen,
+    and once both are reduced they come through each other. Whatever hangs on springs neither covers nor goes."""
+    bpy.context.view_layer.update()
+    objs = [o for o, bone in parts if not (isinstance(bone, str) and (bone.startswith("spring") or bone in EXTRA_BONES))]
+    P, F, whose, big = [], [], [], []                    # (a badge lies on a plate without there being a hole behind it: small parts cover nothing)
+    for k, o in enumerate(objs):
+        whose += [k] * len(o.data.polygons)
+        big.append(sum(p.area for p in o.data.polygons) > 0.015)
+        n, M = len(P), o.matrix_world
+        P += [M @ v.co for v in o.data.vertices]
+        F += [[n + i for i in p.vertices] for p in o.data.polygons]
+    tree = BVHTree.FromPolygons(P, F)
+    ways = [(1.0, 0.0, 0.0)] + [(0.62, 0.78 * math.cos(k * math.pi / 4), 0.78 * math.sin(k * math.pi / 4)) for k in range(8)]
+
+    def under(c, n, k):
+        u = n.orthogonal().normalized()
+        v = n.cross(u)
+        for a, b, d in ways:
+            way, left = n * a + u * b + v * d, reach * (1.5 if b or d else 1.0)
+            at = c + n * 0.0012
+            while True:
+                hit, _, i, far = tree.ray_cast(at, way, left)
+                if i is None:
+                    return False
+                if big[whose[i]] or whose[i] == k:
+                    break
+                at, left = hit + way * 0.0002, left - far - 0.0002
+                if left <= 0:
+                    return False
+        return True
+    gone = 0
+    for k, o in enumerate(objs):
+        M, R = o.matrix_world, o.matrix_world.to_3x3()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.normal_update()
+        dark = {v for v in bm.verts if v.link_faces and v.normal.length > 0.5 and under(M @ v.co, (R @ v.normal).normalized(), k)}
+        dead = [f for f in bm.faces if sum(v in dark for v in f.verts) * 2 > len(f.verts) and under(M @ f.calc_center_median(), (R @ f.normal).normalized(), k)]
+        if dead and len(dead) < len(bm.faces):
+            gone += len(dead)
+            bmesh.ops.delete(bm, geom=dead, context="FACES")
+            bm.to_mesh(o.data)
+        bm.free()
+    print(f"  {gone} covered faces left out")
 
 
 def reduce_parts(objs, budget, small=40, least=0.12):
-    """Decimate the parts to a budget of triangles altogether; thin cloth (obj["cloth"]) and small parts stay as they are."""
+    """Decimate the parts to a budget of triangles altogether; thin cloth (obj["cloth"]) and small parts stay as they are.
+    obj["least"]: the share one keeps in any case (a face with its eyes laid on it)."""
     size = {o: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
     free = [o for o in objs if not o.get("cloth") and size[o] > small]
     fixed = sum(size.values()) - sum(size[o] for o in free)
-    share = lambda o, r: max(r, least, small / size[o])  # noqa: E731
+    share = lambda o, r: max(r, o.get("least", least), small / size[o])  # noqa: E731
     lo, hi = 0.0, 1.0
     for _ in range(30):
         r = (lo + hi) / 2
@@ -1441,6 +1503,8 @@ def reduce_parts(objs, budget, small=40, least=0.12):
             m = o.modifiers.new("dec", "DECIMATE")
             m.ratio, m.use_collapse_triangulate = share(o, lo), True
             apply_modifiers(o)
+            if "own_uv" in o.data.attributes:                # (what is left of a grid no longer lies flat)
+                o.data.attributes.remove(o.data.attributes["own_uv"])
     print(f"  reduced to {lo:.2f}: {sum(size.values())} -> {sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)} triangles, {fixed} of them cloth and small parts")
 
 
@@ -1463,7 +1527,11 @@ def main():
     J, R, M, parts, H, actions = RECIPES[args.char]()
     actions = with_base_clips(actions)
     print(f"[{args.char}] built {len(parts)} parts in {time.time() - t0:.1f}s")
+    for o, _ in parts:
+        split_layers(o)
     if args.tris:
+        if STYLE.get("drop_covered"):
+            drop_covered(parts)
         reduce_parts([o for o, _ in parts], args.tris)
 
     # 1) rig: armature + auto weights for the body, rigid weights for props
@@ -1514,7 +1582,10 @@ def main():
     bpy.ops.mesh.quads_convert_to_tris()  # game mesh = triangles; also required for exported tangents
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    own_uvs(mesh_obj)
     share_texels(mesh_obj, args.tex)
+    exact = "field_normal" in mesh_obj.data.attributes
+    true_normals(mesh_obj)
 
     # 4) bake -> one texture set
     out_glb = os.path.abspath(args.out)
@@ -1572,7 +1643,7 @@ def main():
     has_normal_map = any(n.type == "NORMAL_MAP" for n in mat.node_tree.nodes)                 # (tangents are dead weight without one)
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=True,
                               export_animations=True, export_animation_mode="ACTIONS",
-                              export_skins=True, export_yup=True, export_image_format="AUTO" if STYLE.get("lossless") else "JPEG", export_jpeg_quality=90, export_tangents=has_normal_map,
+                              export_skins=True, export_yup=True, export_image_format="AUTO" if STYLE.get("lossless") else "JPEG", export_jpeg_quality=90, export_tangents=has_normal_map, export_morph_normal=not exact,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
     print(f"[{args.char}] tangents repaired: {fix_glb_tangents(out_glb)}")
@@ -1584,5 +1655,6 @@ def main():
     print("STATS", json.dumps(stats))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":                                # (the two heroes have moved to build_fantasy.py; the old command still works)
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_fantasy.py"), run_name="__main__")

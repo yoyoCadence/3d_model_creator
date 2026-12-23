@@ -111,7 +111,35 @@ def grid_mesh(name, rows, mat, closed=False):
     obj = bc.mesh_from_bmesh(name, bm)
     bc.set_mat(obj, mat)
     bc.shade(obj, True, 180)
+    if bc.STYLE.get("own_uv"):
+        lay_flat(obj, np.array([[tuple(p) for p in row] for row in rows], dtype=float), closed)
     return obj
+
+
+def lay_flat(obj, G, closed):
+    """The grid's own place on the texture, in metres, one piece (corner attribute "own_uv", see bc.own_uvs): a strip, or a disc when it is a
+    closed ring round a small hole."""
+    m, n = G.shape[:2]
+    down = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
+    around = np.linalg.norm(np.diff(np.concatenate([G, G[:, :1]], axis=1), axis=1), axis=2)
+    r = around.sum(1) / (2 * math.pi)
+    vert, col = np.empty(len(obj.data.loops), int), None
+    obj.data.loops.foreach_get("vertex_index", vert)
+    row, col = vert // n, vert % n
+    if closed and min(r[0], r[-1]) < 0.35 * r.max() and down[-1] < 1.8 * r.max():
+        s = (down if r[0] < r[-1] else down[-1] - down) + min(r[0], r[-1])
+        a = 2 * math.pi * col / n
+        u, v = s[row] * np.cos(a), s[row] * np.sin(a)
+    else:
+        if closed:                                       # the seam: the first column is the last one's neighbour too
+            start = np.empty(len(obj.data.polygons), int)
+            obj.data.polygons.foreach_get("loop_start", start)
+            q = col.reshape(-1, 4)
+            q[(q.max(1) == n - 1)[:, None] & (q == 0)] = n
+            col = q.ravel()
+        along = np.concatenate([[0], np.cumsum(around.mean(0))])
+        u, v = along[col], down[row]
+    obj.data.attributes.new("own_uv", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", np.stack([u, v, np.ones(len(u))], axis=1).ravel())
 
 
 def decal(name, head, upper, lower, mat, off=0.0006, n=16, m=4, thick=None):
@@ -462,6 +490,14 @@ def fist(name, wrist, centre, axis, sx, mat, r=0.013, size=1.0, step_mm=3.2, tri
 
 
 # ---- hair -----------------------------------------------------------------------------------------------------------------------
+def grain(obj, across, along, deep=0.0):
+    """Which way the hair of a lock runs, for bc.add_bump("strand"): metres across it and along it at each vertex."""
+    z = (sum(ord(c) * (i + 1) for i, c in enumerate(obj.name)) % 97) * 0.37                      # (every lock its own pattern)
+    at = obj.data.attributes.new("grain", "FLOAT_VECTOR", "POINT")
+    at.data.foreach_set("vector", np.stack([across, np.asarray(along) * 0.045, np.zeros(len(across)) + z + deep], axis=1).astype(np.float32).ravel())
+    return obj
+
+
 def clump(name, P, out, width, thick, mat, across=6):
     """A lock of hair along points P: lens-shaped, `out` (one per point) facing away from the head; width and thick: numbers or
     lists along it. It ends in a point."""
@@ -486,6 +522,9 @@ def clump(name, P, out, width, thick, mat, across=6):
             ring.append(P[i] + side[i] * w[i] / 2 * k * 0.8 - out[i] * h[i] * 0.35)
         rows.append(ring)
     obj = grid_mesh(name, rows, mat, closed=True)
+    k = np.concatenate([np.linspace(-1, 1, across + 1), [0.8 - 1.6 * j / (m - across + 1) for j in range(1, m - across + 1)]])
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    grain(obj, (w[:, None] / 2 * k).ravel(), np.repeat(along, len(k)))
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])

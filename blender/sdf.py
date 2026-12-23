@@ -212,6 +212,20 @@ def hem(f, verts, quads, rounds=14):
             np.add.at(c, e[:, a], 1)
         verts[ids] = 0.4 * verts[ids] + 0.6 * s[ids] / c[ids, None]
         verts[ids] = snap(f, verts[ids], 0.0, steps=2)
+    # the rings behind it follow, or the moved edge would lie across them
+    q = np.concatenate([quads[:, [k, (k + 1) % 4]] for k in range(4)])
+    q = np.concatenate([q, q[:, ::-1]])
+    near = np.zeros(len(verts), bool)
+    near[ids] = True
+    for _ in range(4):
+        near[q[near[q[:, 0]], 1]] = True
+    near[ids] = False
+    for _ in range(10):
+        s, c = np.zeros_like(verts), np.zeros(len(verts))
+        np.add.at(s, q[:, 0], verts[q[:, 1]])
+        np.add.at(c, q[:, 0], 1)
+        i = near & (c > 0)
+        verts[i] = snap(f, 0.4 * verts[i] + 0.6 * s[i] / c[i, None], steps=1)
     return verts
 
 
@@ -235,6 +249,8 @@ def mesh(name, f, lo, hi, h, mat, keep=None, tris=None, rounds=4):
         m.ratio = tris / (2 * len(quads))
         bc.apply_modifiers(obj)
     bc.shade(obj, True, 180)
+    if bc.STYLE.get("field_normals"):                    # (see bc.true_normals)
+        obj.data.attributes.new("field_normal", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", normals(f, points(obj)).ravel())
     return obj
 
 

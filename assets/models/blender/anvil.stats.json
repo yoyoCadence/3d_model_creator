@@ -1,9 +1,9 @@
 {
   "character": "anvil",
-  "vertices": 11299,
-  "triangles": 22384,
-  "bones": 19,
-  "spring_chains": 2,
+  "vertices": 65315,
+  "triangles": 123668,
+  "bones": 20,
+  "spring_chains": 10,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Attack"
   ],
-  "height_m": 1.89,
-  "build_seconds": 84.7,
+  "height_m": 1.956,
+  "build_seconds": 337.2,
   "hits": {
     "Attack": {
       "hit": 0.875
     }
   },
-  "glb_bytes": 2904808
+  "glb_bytes": 9982656
 }
