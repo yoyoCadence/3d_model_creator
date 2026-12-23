@@ -1784,3 +1784,32 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A65-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A64="$WORK/game_moves_a64" A65="$WORK/game_moves_a65"
 fi
+
+# 64. A66: the waist bows' black trim as drawn (bows.py --spec bowlace.json) and the front of the skirt under them with the shade of
+#     the bows (skirtfolds.py --spec waistfront.json; run first, the bows are laid on the new skirt).
+a66() { $PY $HERE/skirtfolds.py "$REF" "$1" "$WORK/a66_skirt.glb" --spec $HERE/waistfront.json
+  $PY $HERE/bows.py "$REF" "$WORK/a66_skirt.glb" "$2" --spec $HERE/bowlace.json; }
+a66 "$WORK/Kurumi-A65-Lace.glb" "$WORK/Kurumi-A66-Bow.glb"
+a32 A66-Bow
+turned A66-Bow
+for m in A65-Lace A66-Bow; do node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/waistbow_${m%%-*}" "$SB" $HERE/spring_waistbow.json & done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A66-Bow.glb" "$WORK/turn_A66-Bow" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A66-Bow.glb" "$WORK/swing_A66-Bow" "$SB" $HERE/spring_swing.json "A66 skirt tiers,A66 bows" & wait
+eval34 "$WORK/eval_a66.json" A65="$WORK/turned_A65-Lace" A66="$WORK/turned_A66-Bow" --camera
+$PY $HERE/skincheck.py A66="$WORK/turn_A66-Bow" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A66="$WORK/Kurumi-A66-Bow.glb=$WORK/swing_A66-Bow"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A66-Reference.jpg" $HERE/spring_waistbow.json "腰部蝴蝶結和參考圖比較" \
+  "同一個取景範圍；中間是結的放大圖" "front=front,knot=front,back=back" A65="$WORK/waistbow_A65" A66="$WORK/waistbow_A66"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A66-Motion.jpg" grid "蝴蝶結在 45° 與動作中" "站立、跑步、跳躍" \
+  "q45=站立 45°,qm45=站立 -45°,run1=跑步,run2=跑步 2,run2b=跑步 背面,jump=跳躍" A65="$WORK/waistbow_A65" A66="$WORK/waistbow_A66"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  a66 "$WORK/a65_grip.glb" "$WORK/a66_grip.glb"
+  $PY $HERE/gamebuild.py "$WORK/a66_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a66_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a66_full.glb" "$WORK/a66"        # game.glb = Kurumi-A66-Game.glb
+  T=$WORK/a66/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a66_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 65 66; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A66-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A65="$WORK/game_moves_a65" A66="$WORK/game_moves_a66"
+fi

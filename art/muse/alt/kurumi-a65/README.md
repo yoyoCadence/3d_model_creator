@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.63](../../../../docs/muse-base/audit/kurumi-method-review.md#463-實驗-a65蕾絲)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A66](../kurumi-a66/) 的 `Kurumi-A66-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A65-Lace.glb` | 完整模型，兩手張開。項圈兩層荷葉邊、肩帶荷葉邊與頭飾黑邊改成蕾絲，其他和 A64 相同 |
@@ -67,7 +69,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 - 蕾絲沒有真的鏤空，網孔是畫的。
 - 項圈的瓣比參考圖整齊；參考圖的瓣寬窄不一。
 - 袖口與裙擺的黑色荷葉邊在參考圖裡也有蕾絲邊，還是緞面（候選）。
-- 前蝴蝶結荷葉邊的接縫有紅色鋸齒（下一步）。
+- 前蝴蝶結荷葉邊的接縫有紅色鋸齒（[A66](../kurumi-a66/) 已修）。
 
 ## 重建方式
 
