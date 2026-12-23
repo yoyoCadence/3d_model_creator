@@ -6,6 +6,9 @@ A44 stretched flat strips between lines and gave them the drawn picture: few fol
 Here the free edge of each ruffle is a curve in space through the points where the drawn edge turns (headband.json), with
 the cloth hanging over between them. The cloth runs from the root line to that edge. Its picture is painted: the light on
 the folds, the colours of the drawing; the band with its crossed cords, the black lace in front of it.
+
+A64 (--spec headfold.json): the front ruffle traced point by point (the method of A57). With two turns per fold both flanks
+of a fold hang over alike, which looks like a row of boxes; the drawn cloth falls to one side, away from the middle.
 """
 import argparse
 import io
@@ -15,11 +18,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 
 import refviews
 from glbedit import Glb
-from rings import quads
+from rings import clip, quads
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ref')
@@ -29,13 +32,17 @@ ap.add_argument('--spec', default=str(Path(__file__).with_name('headband.json'))
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec = json.load(open(args.spec))
+if 'from' in spec:  # another spec with other values
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    spec = {**whole, **spec, **{k: {**whole[k], **v} for k, v in spec.items() if isinstance(v, dict) and k in whole}}
+MESH, NEW = spec.get('mesh', 'A44 headdress'), spec.get('name', 'A50 headdress')
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv = views['front'], views['side']
 S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
 g = Glb(args.src)
 OFF = np.array([-0.0028, 0, -0.044])
-body = np.array(g.view(g.mesh('A1 projected body')['primitives'][0]['attributes']['POSITION']), float) + OFF
+body = np.array(g.view(g.mesh(spec.get('body', 'A1 projected body'))['primitives'][0]['attributes']['POSITION']), float) + OFF
 fx = {k: refviews.feet_x(loaded, k, body) for k in ('front', 'side')}
 LIGHT = np.array([-0.3, 0.75, 0.6]) / np.linalg.norm([-0.3, 0.75, 0.6])  # from her right, above, the front; behind: the back
 UW = 1024
@@ -105,6 +112,32 @@ def ruffle(name, root):
     return at
 
 
+def traced(name, root):
+    """the same function for an edge that is drawn point by point"""
+    s = spec[name]
+    T = np.array(s['trace'], float)
+    E = np.stack([T[:, 0] - np.interp(T[:, 2], *np.array(spec['front']).T), spec['centre'] - T[:, 1], -T[:, 2]], -1)
+    k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1) ** 0.75)]
+    grid = np.linspace(0, 1, 4001)
+    fine = CubicSpline(k / k[-1], E, bc_type='natural')(grid)
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
+    fine = np.stack([np.interp(grid * far[-1], far, fine[:, j]) for j in range(3)], -1)  # evenly spaced
+    even = ndi.gaussian_filter1d(fine, s['round'] * len(grid), axis=0, mode='nearest')
+    even += (fine[0] - even[0]) * np.exp(-grid / 0.03)[:, None] + (fine[-1] - even[-1]) * np.exp((grid - 1) / 0.03)[:, None]
+    deg = np.degrees(np.arctan2(even[:, 0], even[:, 1]))
+    deg = np.maximum.accumulate(-96 + (deg - deg[0]) * 192 / (deg[-1] - deg[0]))
+    get = lambda f, u: np.stack([np.interp(u, grid, f[:, j]) for j in range(3)], -1)
+
+    def at(u, v, height=False):
+        start, edge, b, w = np.interp(u, grid, deg), get(fine, u), get(even, u), v[..., None]
+        a = line(root, start)
+        q = unit(np.cross(line(root, start + 1) - line(root, start - 1), b - a))
+        q *= np.where((q[..., :1] * a[..., :1] + q[..., 1:2] * a[..., 1:2]) < 0, -1, 1)
+        P = a + (b - a) * w + (edge - b) * w ** s['gather'] + q * s['swell'] * 4 * w * (1 - w)
+        return (P, ((edge - b) * q).sum(-1) * v ** s['gather']) if height else P
+    return at
+
+
 def between(first, second, swell=0.0, wave=None):
     """a strip between two lines; wave(degrees, v) -> px along its normal"""
     def at(u, v):
@@ -122,10 +155,16 @@ def shade(at, h, sign, light=LIGHT):
     u, v = np.meshgrid((np.arange(UW) + 0.5) / UW, (np.arange(h) + 0.5) / h)
     e = 1e-3
     n = unit(np.cross(at(np.minimum(u + e, 1), v) - at(np.maximum(u - e, 0), v), at(u, np.minimum(v + e, 1)) - at(u, np.maximum(v - e, 0))))
-    s = 0.5 + 0.5 * sign * n @ light
+    if 'turning' in spec:  # every view of the drawing has its light from the upper left of whoever looks
+        deg = (2 * u - 1) * 95.5
+        az = np.sign(deg) * np.radians(90) * np.clip((np.abs(deg) - spec['turning'][0]) / (spec['turning'][1] - spec['turning'][0]), 0, 1)
+        x, y, z = light
+        n, light = (n * np.stack([x * np.cos(az) + abs(z) * np.sin(az), 0 * az + y, np.sign(z) * (abs(z) * np.cos(az) - x * np.sin(az))], -1)).sum(-1), None
+    s = 0.5 + 0.5 * sign * (n if light is None else n @ light)
     if at in (front, rear, behind):  # what lies low in the folds gets less light
         height = (rear if at is behind else at)(u, v, height=True)[1]
-        s = s - sign * spec['shadow'] * np.clip(height / np.percentile(np.abs(height), 95), -1, 1)
+        deep = -sign if at is not front and 'trace' in spec['rear ruffle'] else sign  # the rear ruffle runs the other way (wrong in A50)
+        s = s - deep * (spec['shadow'] if at is front else spec['rear ruffle'].get('shadow', spec['shadow'])) * np.clip(height / np.percentile(np.abs(height), 95), -1, 1)
         s = ndi.gaussian_filter1d(s, 5, axis=1, mode='nearest')
     return u, v, 0.5 + (s - spec['middle']) * spec['contrast']
 
@@ -152,15 +191,19 @@ def strip(name, at, n, rows, h, paint, flip, sign, light=LIGHT):
     parts.append((name, model(at(u, v)), u, v, flip))
 
 
-def cloth(colours, root, rim, more=0.0):
+def cloth(colours, root, rim, more=0.0, crease=None):
     def paint(u, v, s):
+        if crease:  # thin folds that start at the root and run out
+            x = u[0] * 2 * np.pi
+            thin = sum(np.sin(x * k + p) for k, p in ((47, 0.4), (71, 2.1), (103, 4.0))) / 3 + 0.4 * np.sin(x * 29 + 1)
+            s = s - crease[0] * np.clip(thin, 0, 1) * np.exp(-(v / crease[1]) ** 2)
         img = ramp(s + more - root * np.exp(-v / 0.16), *colours)
         return over(img, (232, 112, 124), rim * np.clip((v - 0.93) / 0.05, 0, 1))
     return paint
 
 
-front, rear = ruffle('front ruffle', 'front root'), ruffle('rear ruffle', 'band rear')
-nf, nr = (12 * (len(spec[k]['folds']) - 1) for k in ('front ruffle', 'rear ruffle'))
+front, rear = ((traced if 'trace' in spec[k] else ruffle)(k, r) for k, r in (('front ruffle', 'front root'), ('rear ruffle', 'band rear')))
+nf, nr = (4 * len(spec[k]['trace']) if 'trace' in spec[k] else 12 * (len(spec[k]['folds']) - 1) for k in ('front ruffle', 'rear ruffle'))
 lumps = lambda deg, v: 1.2 + v * 1.4 * np.cos(np.radians(deg) * 38 + 1.5 * np.sin(np.radians(deg) * 7)) + 0.6 * v * np.cos(np.radians(deg) * 23 + 1)
 lace = between('band front', 'lace', wave=lumps)
 band = between('band front', 'band rear', swell=1.2)
@@ -198,15 +241,15 @@ def laced(u, v, s):
 
 def behind(u, v):
     """the back of the rear ruffle goes further down, to the hair"""
-    deg = (2 * u - 1) * 95.5
-    return rear(u, v) + (line('rear foot', deg) - line('band rear', deg)) * np.maximum(1 - v / 0.6, 0)[..., None] ** 1.5
+    deg, (far, power) = (2 * u - 1) * 95.5, spec['rear ruffle'].get('foot', [0.6, 1.5])
+    return rear(u, v) + (line('rear foot', deg) - line('band rear', deg)) * np.maximum(1 - v / far, 0)[..., None] ** power
 
 
 def lining(u, v, s):
     return np.ones(u.shape + (3,)) * (24, 19, 23)
 
 
-strip('front ruffle', front, nf, 8, 80, cloth(RED, 0.35, 0.75), False, -1)
+strip('front ruffle', front, nf, 8, 80, cloth(RED, 0.35, 0.75, crease=spec['front ruffle'].get('crease')), False, -1)
 strip('front ruffle under', front, nf, 8, 48, cloth(INNER, 0.2, 0.3), True, 1)
 strip('lace', lace, 288, 2, 24, black, False, -1)
 strip('lace under', lace, 288, 2, 12, black, True, 1)
@@ -215,8 +258,8 @@ strip('seam under', between('band front', 'front root'), 96, 1, 8, lining, True,
 strip('lining', between('front root', 'inside'), 64, 2, 8, lining, False, 1)
 strip('lining behind', between('front root', 'inside'), 64, 2, 8, lining, True, 1)
 strip('band', band, 96, 5, 112, laced, True, 1)
-strip('rear ruffle', rear, nr, 7, 72, cloth(RED, 0.3, 0.45, 0.06), True, 1)
-strip('rear ruffle behind', behind, nr, 7, 72, cloth(RED, 0.3, 0.45), False, -1, LIGHT * [1, 1, -1])
+strip('rear ruffle', rear, nr, 7, 72, cloth(RED, 0.3, 0.45, spec['rear ruffle'].get('tone', [0.06, 0])[0], spec['rear ruffle'].get('crease')), True, 1)
+strip('rear ruffle behind', behind, nr, 7, 72, cloth(RED, 0.3, 0.45, spec['rear ruffle'].get('tone', [0.06, 0])[1], spec['rear ruffle'].get('crease')), False, -1, LIGHT * [1, 1, -1])
 
 # --- atlas and mesh -----------------------------------------------------------------------------------------------------
 AH = sum(len(t) + 4 for _, t in tiles)
@@ -253,7 +296,20 @@ g.view(p, g.buf)[:] = X - OFF
 X = np.array(g.view(p))
 g.d['accessors'][p].update(min=X.min(0).tolist(), max=X.max(0).tolist())
 del X
-g.add_mesh('A50 headdress', P, F, None, J, W, None, uv=UV, image=jpg.getvalue(), instead='A44 headdress')
+if 'hairline' in spec:  # below this row in front (nearer than this depth) there is skin between the clumps, not scalp
+    row, near = spec['hairline']
+    prim = g.mesh('Rounded scalp hair.001')['primitives'][0]
+    at = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
+    X = at['POSITION'].astype(float) + OFF
+    low = np.minimum(fv['bot'] - X[:, 1] * S - row, near - (sv['cx'] - (X[:, 2] + fx['side']) * SS))
+    f = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int)
+    extra = {k: [] for k in at}
+    f = clip(f, low, 0, -1, np.zeros(len(X), bool), at, extra, len(names))
+    full = 1 if at['WEIGHTS_0'].dtype.kind == 'f' else np.iinfo(at['WEIGHTS_0'].dtype).max
+    extra['WEIGHTS_0'] = [(e * full).round() if full > 1 else e for e in extra['WEIGHTS_0']]
+    at = {k: np.concatenate([v] + [e.astype(v.dtype) for e in extra[k]]) for k, v in at.items()}
+    g.put('Rounded scalp hair.001', at, f)
+g.add_mesh(NEW, P, F, None, J, W, None, uv=UV, image=jpg.getvalue(), instead=MESH)
 g.pack()
 g.save(args.out)
 print(args.out, len(P), 'vertices,', len(F), 'faces, atlas', atlas.shape[:2], len(jpg.getvalue()) // 1024, 'KB')
