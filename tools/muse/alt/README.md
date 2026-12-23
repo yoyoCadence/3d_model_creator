@@ -89,6 +89,8 @@
 | `hairpaint.py`／`hairpaint.json`／`spring_hair.json` | A63：重畫瀏海、臉側髮束與雙馬尾的貼圖，髮絲沿著髮束走，只從舊貼圖取緩慢的明暗。`moves`＝某一束往外或往內幾 px，`slim`＝變細的倍數，`root`＝髮圈處統一的深色。`spring_hair.json` 是取景 |
 | `hairstat.py` | 正面圖頭髮的亮度分布與髮絲對比，參考圖和模型比較 |
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
+| `headfold.json`（`headband.py --spec`） | A64：頭飾兩排荷葉邊沿著畫逐點描。`trace` 是邊緣的欄、列、深度，`round` 是求中間線時抹平的範圍，`crease` 是根部的細褶（深淺、長度），`foot` 是後片往下收的範圍與力道，`tone` 是後排正反面的明暗，`turning` 是光線轉到側面的角度，`hairline` 是頭皮裁到哪一列。其餘數值用 `from` 沿用 `headband.json` |
+| `edgestat.py` | 正面圖頭飾前緣荷葉邊的下緣，逐欄和參考圖比較 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
