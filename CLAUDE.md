@@ -44,7 +44,8 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
 | 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
-| 其他風格（程序化） | `build_mecha.py`／`build_voxel.py`／`build_ink.py` | `--char ironhawk|nightowl`、`cuberanger|witch`、`mobai|qinglian` |
+| 機甲（程序化） | `blender/build_mecha.py`（鐵鷹在 `build_ironhawk.py`、夜梟在 `build_nightowl.py`，硬表面工具 `mecha_parts.py`） | `--char ironhawk|nightowl`；LOD1 用 `--detail 0.45 --tex 1024`（**不要** `--tris`，會壓壞編號）、LOD2 用 `--detail 0.22 --tris 14000 --tex 512` |
+| 其他風格（程序化） | `build_voxel.py`／`build_ink.py` | `--char cuberanger|witch`、`mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
 

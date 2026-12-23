@@ -53,7 +53,7 @@
       "name": "鐵鷹 MK-II",
       "role": "重裝機甲",
       "team": "orange",
-      "height": 2.36,
+      "height": 2.33,
       "group": "mecha"
     },
     {
@@ -61,7 +61,7 @@
       "name": "夜梟 RX-9",
       "role": "隱形狙擊機",
       "team": "violet",
-      "height": 2.22,
+      "height": 2.25,
       "group": "mecha"
     },
     {
@@ -413,7 +413,7 @@
       "models": {
         "pudding": {
           "glb": "assets/models/chibi/pudding.glb",
-          "seconds": 254.0,
+          "seconds": 254,
           "triangles": 92761,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
           "rig": "20 骨（含糖果杖）＋雙馬尾、裙襬、蝴蝶結彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl + Blink",
@@ -525,38 +525,36 @@
       "licence": "輸出歸你所有",
       "native_scale": true,
       "pipeline": [
-        "裝甲板：兩段式倒角（大切角＋小圓角）＋內嵌面板線",
-        "Weighted Normal 平滑大平面",
-        "液壓活塞、球關節、分節手指",
-        "鐵鷹：飛彈莢艙、推進器、警示條紋、MK-II／07 標記",
-        "夜梟：貓頭鷹頭盔＋雙光學鏡、折疊羽翼刃、破邊斗篷、爪足、長狙擊槍",
-        "PBR 烤漆＋邊緣磨損＋法線貼圖",
-        "19 骨 + 共用動作庫 + Aim／Snipe",
-        "Spring bones 次級動態：披風／裙襬／長髮／飄帶骨鏈＋腿部膠囊碰撞，viewer 即時模擬"
+        "裝甲：沿截面放樣的切角外殼，倒角、內嵌面板、刻線都是真的幾何；法線依面積加權，大平面平整、只有倒角反光",
+        "機構：液壓桿、鉸鏈鼓、分節風琴管、散熱百葉、推進噴嘴、螺帽、可握住武器的分節手指",
+        "鐵鷹：鷹首頭盔、六聯飛彈莢艙、鳥翼背包、光束步槍、隊徽盾牌",
+        "夜梟：貓頭鷹臉盤（放射羽片）與雙光學眼、斗篷般收攏的機械翅膀、羽紋布條、爪足、雙手持握的長狙",
+        "編號、隊徽、警示條紋、羽紋都是程式畫的貼圖；倒角處有掉漆磨損",
+        "武器與翅膀各有自己的骨頭：雙骨 IK 讓手握住槍、槍口真的指向目標；腳用 IK 踩穩",
+        "夜梟的三條布尾是彈簧骨，附膠囊碰撞"
       ],
       "scores": {
-        "shape": 4,
-        "texture": 4,
-        "topology": 5,
+        "shape": 5,
+        "texture": 5,
+        "topology": 4,
         "game_ready": 5
       },
       "pros": [
-        "鐵鷹 192／夜梟 198 個硬表面零件：面板線、活塞、手指、標記都是真實幾何",
-        "乾淨的低面數（3.6–4.5 萬面）＋烘焙法線，適合即時引擎",
-        "剛性零件綁骨，機械動作不會變形；同一套零件函式換比例＋配色就是新機體"
+        "鐵鷹 421／夜梟 439 個零件，面板線、活塞、手指都是真實幾何（8.2／9.5 萬面），兩級遠景版直接用較少步數重建",
+        "剛性零件綁骨，機械動作不會變形；翅膀會在跳躍、瞄準時張開",
+        "一套硬表面工具（mecha_parts.py）：給截面和配色就是新的裝甲"
       ],
       "cons": [
-        "造型仍以方塊為基礎，曲面感不及手工 subD 建模",
-        "面板線靠幾何內嵌，極近距離仍可看出簡化",
-        "深色塗裝要關掉曲率邊緣高光（pointiness 在大平面會整片變亮）"
+        "造型以多邊形切面為主，不適合流線曲面的機體",
+        "零件多，貼圖要靠緊密排版才夠清楚（2048 時約用掉一半面積）"
       ],
       "models": {
         "ironhawk": {
           "glb": "assets/models/mecha/ironhawk.glb",
-          "seconds": 56.5,
-          "triangles": 36180,
-          "texture": "2048 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Aim",
+          "seconds": 316.8,
+          "triangles": 82300,
+          "texture": "2048 BaseColor/ORM/Emissive",
+          "rig": "22 骨（含步槍、雙翼）+ Idle/Walk/Run/Jump/Wave/Hit/Aim",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/ironhawk_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/ironhawk_studio_front.png",
@@ -567,9 +565,9 @@
           "lods": [
             {
               "glb": "assets/models/mecha/ironhawk_lod1.glb",
-              "triangles": 15009,
+              "triangles": 24268,
               "texture": 1024,
-              "bytes": 1732984,
+              "bytes": 3318880,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -581,10 +579,10 @@
             },
             {
               "glb": "assets/models/mecha/ironhawk_lod2.glb",
-              "triangles": 10049,
+              "triangles": 13900,
               "texture": 512,
-              "bytes": 1093108,
-              "dropped_parts": 381,
+              "bytes": 2133748,
+              "dropped_parts": 0,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -604,10 +602,10 @@
         },
         "nightowl": {
           "glb": "assets/models/mecha/nightowl.glb",
-          "seconds": 54,
-          "triangles": 44504,
-          "texture": "2048 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
+          "seconds": 333.1,
+          "triangles": 95026,
+          "texture": "2048 BaseColor/ORM/Emissive",
+          "rig": "22 骨（含狙擊槍、雙翼）＋布尾彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/nightowl_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/nightowl_studio_front.png",
@@ -618,9 +616,9 @@
           "lods": [
             {
               "glb": "assets/models/mecha/nightowl_lod1.glb",
-              "triangles": 14986,
+              "triangles": 24248,
               "texture": 1024,
-              "bytes": 2100928,
+              "bytes": 3420964,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -632,10 +630,10 @@
             },
             {
               "glb": "assets/models/mecha/nightowl_lod2.glb",
-              "triangles": 9429,
+              "triangles": 14440,
               "texture": 512,
-              "bytes": 1322320,
-              "dropped_parts": 848,
+              "bytes": 2146632,
+              "dropped_parts": 0,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
