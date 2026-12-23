@@ -38,22 +38,23 @@ class Drawing:
         """where a piece hangs while she stands: rows x columns of its net x 3 (feet at 0, height 1)"""
         return self.dump[self.piece == piece].reshape(rows, -1, 3)
 
-    def cloth(self, colour):
+    def cloth(self, colour, least=24):
+        """least = colourfulness from which on it is red (less: also the deep shade of the red cloth)"""
         c = np.hypot(self.lab[..., 1], self.lab[..., 2])
-        return (c > 24) & (self.lab[..., 0] < 60) if colour == 'red' else (c < 16) & (self.lab[..., 0] < 52)
+        return (c > least) & (self.lab[..., 0] < 60) if colour == 'red' else (c < 16) & (self.lab[..., 0] < 52)
 
-    def tones(self, view, piece, colour, shrink=1):
+    def tones(self, view, piece, colour, shrink=1, least=24):
         """lightness of the drawing where the view shows the piece and cloth of its colour, times the mask; the mask"""
         m = ndi.binary_erosion(self.code[view] == self.number * 256 + piece, iterations=shrink)
-        m &= ndi.binary_erosion(self.cloth(colour), np.ones((2, 2)))
+        m &= ndi.binary_erosion(self.cloth(colour, least), np.ones((2, 2)))
         return ndi.gaussian_filter(self.lab[..., 0] * m, 0.45), ndi.gaussian_filter(1.0 * m, 0.45)
 
-    def at(self, view, piece, colour, X, Y, Z, shrink=1):
+    def at(self, view, piece, colour, X, Y, Z, shrink=1, least=24):
         """lightness at places of the standing model, and how well the drawing shows them (0 .. 1). view: front, back, side or
         other side (the side view, mirrored)"""
         view = view.split()[-1]
         w = self.views[view]
-        L, m = self.tones(view, piece, colour, shrink)
+        L, m = self.tones(view, piece, colour, shrink, least)
         across = {'front': X, 'back': -X, 'side': -Z}[view]
         spot = [w['bot'] - Y * (w['bot'] - w['top']) - 0.5, w['cx'] + across * (w['bot'] - w['top']) - 0.5]
         w = ndi.map_coordinates(m, spot, order=1)
