@@ -165,6 +165,9 @@ def paint_eye(p, x0, sx, L):
     lay(cover(np.hypot(nx / 0.36, nz / 0.44) - 1.0), L["pupil"])
     lay(0.55 * cover(np.abs(np.hypot(nx / 0.36, nz / 0.44) - 1.12) - 0.10) * step(-nz, 0.0, 0.3), L["glow"])
     lay(0.55 * step(nz, 0.15, 0.80) * cover(rho - 1.0), lin(L["pupil"]))                         # shade of the upper lid on it
+    if not L.get("lights", True):
+        p.rgb[:, x0:x0 + n], p.a[:, x0:x0 + n] = img, 1.0
+        return
     # lights: a large one up to the viewer's left, a small one opposite; the same side in both eyes
     lay(cover((np.hypot((nx + 0.36) / 0.30, (nz - 0.44) / 0.27) - 1.0) * 0.3), "#FFFFFF")
     lay(cover((np.hypot((nx - 0.40) / 0.13, (nz + 0.42) / 0.13) - 1.0) * 0.13), "#FFFFFF")
@@ -257,8 +260,9 @@ def strand_sheet(dark, light, tip, ring=None, seed=5, w=1024, h=1024):
     return p
 
 
-def lock(name, P, out, width, thick, mat, kind=0, ring_z=None, across=6):
-    """ink_parts.clump with its strand picture; ring_z: the height at which the ring of light crosses it (None: no ring)."""
+def lock(name, P, out, width, thick, mat, kind=0, ring_z=None, across=6, span=(0.60, 0.005)):
+    """ink_parts.clump with its strand picture; ring_z: the height at which the ring of light crosses it (None: no ring; it then takes the part
+    `span` of the picture, root to tip)."""
     P, out = ip.thin_out(P, out)
     n, m = len(P), ip.fewer(across, 2)
     arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
@@ -269,7 +273,7 @@ def lock(name, P, out, width, thick, mat, kind=0, ring_z=None, across=6):
         a = arc[i] + (arc[i + 1] - arc[i]) * (P[i, 2] - ring_z) / max(P[i, 2] - P[i + 1, 2], 1e-9)
         v = np.interp(arc, [0, min(max(a, 0.05), 0.95), 1], [0.995, RING_V, 0.005])
     else:
-        v = np.interp(arc, [0, 1], [0.60, 0.005])           # below the ring
+        v = np.interp(arc, [0, 1], span)                   # below the ring
     was = ip.fewer, ip.thin_out
     ip.fewer, ip.thin_out = (lambda k, least=2: k), (lambda P, *more, least=5: [P, *more] if more else P)
     try:
