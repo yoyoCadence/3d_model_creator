@@ -72,6 +72,7 @@
 | `bust.py`／`bust.json` | A55：脖子、肩膀、胸口、背與上臂的皮膚，做成一整片平滑曲面，顏色只取自皮膚像素，權重一起解（不再需要 `armweights.py`）。第二個參數是切馬甲之前的身體。`top`、`arm`、`pit` 是肩膀、手臂、腋下縫的輪廓；`sink` 是皮膚退到馬甲內側的 px |
 | `yoke.py`／`yoke.json`／`spring_yoke.json`／`spring_yokemove.json` | A55：項圈（帶子、兩層荷葉邊、蝴蝶結）與肩帶。貼著 `bust.py` 的皮膚走，權重取自皮膚；蝴蝶結尾沿用舊零件的彈簧骨。`--atlas` 輸出貼圖 |
 | `gamebuild.py` | A56：做出遊戲要的 GLB。加入現役遊戲版的動作與槍、貼圖併成一張、反算色調曲線（`--tone 曝光,亮度`）、布料只畫正面、把重合的外層與裡層推開（`--apart`） |
+| `game_v21.glb` | 遊戲舊版狂三（v21）的骨架、動作與槍，沒有身體網格，`gamebuild.py` 的動作來源。`assets/models/muse/kurumi-game.glb` 從段落 121 起就是 A 系列本身（`blender/muse_alt.py`），不能再拿來當來源 |
 | `gamepack.sh` | A56：用遊戲的打包程式減面並打包，放進遊戲的一份複本（`tree/`）。需要 `PACK_DIR`；不寫入 repo |
 | `gameshot.mjs`／`game_moves.json`／`game_ref.json` | A56：在遊戲裡操作角色並拍近照，可選玩家版或對手版與場景。需要 `THREE_DIR` |
 | `sidecheck.mjs` | A56：只畫正面時，每個網格會露出多少破洞（要用 `gamebuild.py` 的輸出，減面後網格已併成一個；`tree` 要是真的複本，不能用連結） |
