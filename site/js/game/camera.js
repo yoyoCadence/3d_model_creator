@@ -39,15 +39,19 @@ export class FollowCam {
     this.dist = THREE.MathUtils.clamp(this.dist * factor, this.min, this.max);
   }
 
+  // over a sea of cloud it stays above the surface: whoever falls sinks out of sight in it
+  get floor() { return this.level.hazard === 'cloud' ? this.level.theme.lava.sea + 1.15 : -Infinity; }
+
   snap(player) {
     this.target.copy(player.a.root.position).y += this.h * 0.62;
+    this.target.y = Math.max(this.target.y, this.floor + 0.7);
     this.yaw = player.yaw + Math.PI;
     this._place(1);
   }
 
   update(dt, player, moving) {
     const goal = player.a.root.position.clone();
-    goal.y += this.h * 0.62;
+    goal.y = Math.max(goal.y + this.h * 0.62, this.floor + 0.7);
     this.target.x += (goal.x - this.target.x) * (1 - Math.exp(-14 * dt));
     this.target.z += (goal.z - this.target.z) * (1 - Math.exp(-14 * dt));
     this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-6 * dt));  // jumps do not bob the view
@@ -72,7 +76,7 @@ export class FollowCam {
     const p = new THREE.Vector3();
     for (let s = 0.3; s <= this.dist; s += 0.2) {
       p.copy(this.target).addScaledVector(dir, s);
-      if (this.level.solidAt(p.x, p.y, p.z, 0.22, false)) { free = Math.max(0.6, s - 0.25); break; }
+      if (p.y < this.floor || this.level.solidAt(p.x, p.y, p.z, 0.22, false)) { free = Math.max(0.6, s - 0.25); break; }
     }
     // pull in at once, ease back out
     this.cur = free < this.cur ? free : this.cur + (free - this.cur) * (1 - Math.exp(-3 * dt));

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { loadGLTF, NO_OUTLINE } from '../viewer.js';
 import { lavaMaterial } from './lava.js';
 import { breathing, lavaGlow } from './glow.js';
+import { cloudSeaMaterial, cumulusMaterial, leafMaterial, waterMaterial } from './clouds.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
@@ -83,7 +84,12 @@ export class Level {
     this.theme = data.theme || null;  // sky / lights / fog for the game (build_level.py --theme); none = the default look
     // lava (theme.lava.y: its surface): wherever the heightmap is lower than that. It is solid to stand on - the
     // game burns whoever does (main.js _lava)
+    // (theme.lava.kind 'cloud': a sea of cloud instead, far below the brink: whoever falls in is hurt and thrown back up)
     this.lavaY = this.theme?.lava?.y ?? null;
+    this.hazard = this.lavaY === null ? null : this.theme.lava.kind || 'lava';
+    this.brink = this.theme?.lava?.brink ?? null;   // ground lower than this is no ground: the edge is sheer
+    this.open = !!this.theme?.open;                 // no cliffs round it: the camera may look in from outside
+    this.vents = data.vents || [];                  // wind from below: [x, y, z, r] (clouds.js Vents, main.js _wind)
     this.lavaMats = [];
     this.flames = data.flames || [];  // fires for flames.js: [x, y, z, height]
     this.grass = data.grass || null;  // what grows on its meadows (grass.js)
@@ -96,14 +102,27 @@ export class Level {
         o.castShadow = o.receiveShadow = false;
         return;
       }
+      const shaded = { cloudsea: () => cloudSeaMaterial(this.theme), water: () => waterMaterial(this.theme), water_fall: () => waterMaterial(this.theme, true), far_cloud: () => cumulusMaterial(this.theme) }[o.material.name];
+      if (shaded) {
+        o.material.dispose();
+        this.lavaMats.push((o.material = shaded()));
+        o.castShadow = o.receiveShadow = false;
+        o.renderOrder = { far_cloud: -0.6, cloudsea: -0.5 }[o.material.name] ?? -0.4;   // before whatever else is see-through
+        return;
+      }
+      if (this.hazard === 'cloud' && o.material.name === 'far') {   // daylight and haze are painted on
+        o.material.dispose();
+        o.material = Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true }), { name: 'far' });
+      }
+      if (o.material.name === 'leaf') this.lavaMats.push(leafMaterial(o.material));
       o.material.userData.outlineParameters = NO_OUTLINE;
       if (this.lavaY !== null && /rune|_fire/.test(o.material.name)) this.lavaMats.push(breathing(o.material));
       o.receiveShadow = !/far|fire/.test(o.material.name);
       if (/^far/.test(o.material.name)) o.material.fog = false;  // (their haze is painted on: three ranges, each paler)
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
-      o.castShadow = !/ground|far|fire|rim|rune/.test(o.material.name);
+      o.castShadow = !/ground|far|fire|rim|rune|petal/.test(o.material.name);
     });
-    if (this.lavaY !== null) this.glow = lavaGlow(this);  // its light on the rock
+    if (this.hazard === 'lava') this.glow = lavaGlow(this);  // its light on the rock
     // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
     this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));
     for (const p of this.ice) scene.add(iceSheet(this, p));
@@ -155,7 +174,8 @@ export class Level {
     const fz = THREE.MathUtils.clamp((z + h) / this.cell, 0, n - 1.0001);
     const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
     const a = this.hm[j * n + i], b = this.hm[j * n + i + 1], c = this.hm[(j + 1) * n + i], d = this.hm[(j + 1) * n + i + 1];
-    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+    const y = (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+    return this.brink !== null && y < this.brink ? -99 : y;
   }
 
   // shape-local offset of a point (boxes: undo the rotation about +y)
@@ -233,7 +253,7 @@ export class Level {
   // (big rocks past bounds_r with no colliders of their own). thin = false lets the camera pass torch posts.
   solidAt(x, y, z, pad, thin = true) {
     if (y < this.terrain(x, z) + pad) return true;
-    if (Math.hypot(x, z) > this.boundsR + 2.5) return true;
+    if (!this.open && Math.hypot(x, z) > this.boundsR + 2.5) return true;
     for (const list of [this.colliders, this.platforms]) {
       for (const s of list) {
         if (!thin && s.type === 'cyl' && s.r < 0.2) continue;

@@ -1,5 +1,5 @@
 // The score: every instrument is synthesised here once (no sound files to download or license) and then played like
-// a sampler, so a phone only mixes buffers. Four original pieces - one for each arena and one for the bosses - are written
+// a sampler, so a phone only mixes buffers. Five original pieces - one for each arena and one for the bosses - are written
 // down below as chords and tunes; which instruments join in follows the fight (see MOODS).
 //
 //   tuneUp();  const music = new Music(ctx);  await music.build();
@@ -223,6 +223,14 @@ export const SONGS = {
     voice: 'brass', arp: 'lute', arpAt: [0, 0, 3, 0, 4, 0, 3, 1], horn: 'brass',
     ost: '0.00302.0.003040', drums: { taiko: '9..5..7.8..5..6.', tom: '..5......55....5', anvil: '....6.......7...', shaker: '1.2.1.2.1.2.1.2.' },
   },
+  // a shrine above the clouds: a flute and a plucked koto on the five notes G A B D E, small bells in the fight
+  sky: {
+    tonic: 7, bpm: 96, chords: 'G D Em C G Bm C Dsus',
+    lead: ['74:4 79:6 81:2 79:4', '81:6 79:2 74:8', '76:4 79:4 83:6 81:2', '79:8 76:4 74:4', '71:4 74:4 79:6 76:2', '74:12 71:4', '76:4 79:4 81:4 79:4', '81:12 74:4'],
+    under: ['62:8 59:8', '57:10 62:6', '64:16', '60:8 64:8', '62:16', '59:10 62:6', '60:8 64:8', '62:8 57:8'],
+    voice: 'flute', arp: 'harp', arpAt: [0, 3, 4, 5, null, 6, 5, 3], horn: 'brass',
+    ost: '0.2.03.20.2.4.3.', drums: { taiko: '9...5.7.8.....65', tom: '....4......5..4.', rim: '..3...3...4...3.', sleigh: '5.......4.......' },
+  },
   // whoever waits in the last wave
   boss: {
     tonic: 2, bpm: 138, chords: 'Dm Dm Bb C Gm Dm Eb A',
@@ -374,7 +382,7 @@ export class Music {
   /** The arena's own air: wind, high wind, or the mountain's rumble. */
   _place(t) {
     for (const n of this.airNodes || []) { try { n.stop(t + 1.5); } catch { /* never started */ } }
-    const c = this.ctx, A = { ember: [420, 0.8, 0.050, 0.30, 0.10], frost: [760, 2.6, 0.070, 0.42, 0.13], magma: [95, 0.7, 0.24, 0.20, 0.07] }[this.place] || [420, 0.8, 0.05, 0.3, 0.1];
+    const c = this.ctx, A = { ember: [420, 0.8, 0.050, 0.30, 0.10], frost: [760, 2.6, 0.070, 0.42, 0.13], magma: [95, 0.7, 0.24, 0.20, 0.07], sky: [900, 1.1, 0.062, 0.50, 0.09] }[this.place] || [420, 0.8, 0.05, 0.3, 0.1];
     this.airNodes = [];
     for (let k = 0; k < 2; k++) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), a = c.createGain(), b = c.createGain();
