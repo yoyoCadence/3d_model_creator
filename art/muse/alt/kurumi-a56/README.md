@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.54](../../../../docs/muse-base/audit/kurumi-method-review.md#454-實驗-a56減面的遊戲版)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A73](../kurumi-a73/) 的 `Kurumi-A73-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A75](../kurumi-a75/) 的 `Kurumi-A75-Game.glb`，要換到遊戲請用那一版。**
 
 成品 `Kurumi-A56-Game.glb`：[A55](../kurumi-a55/) 的模型減面，加上遊戲現有的動作與燧發槍。用遊戲未修改的程式跑過，**不用改遊戲程式就能換上**。
 

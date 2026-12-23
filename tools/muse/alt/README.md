@@ -102,6 +102,8 @@
 | `tonefine.json`（`tonefit.py --spec … --before 前一版`） | A71：小於 2 px 的細節。`crisp` = 放大零件自己的細褶、`strands` = 沿髮絲加亮絲、`grow` = 貼圖先放大、`before` = 哪幾片換回前一版的貼圖。`tonecheck.py` 的 `fine` 欄是細節量，可看出還差多少 |
 | `tailroot.py`、`tailroot.json`、`tonetie.json` | A72：雙馬尾的髮束在蝴蝶結後方收成一把再散開，加綁髮的緞帶圈，後側緞帶環轉向背面；`tonetie.json` 是改形狀後再取一次明暗的規格 |
 | `headrear.py`、`headrear.json`、`backpanel.json`、`tonerear.json` | A73：從背面看的頭飾。後方荷葉邊的末段繞過馬尾根部垂到綁結，根部畫上黑色滾邊；`backpaint.py --spec backpanel.json --again` 只重畫後片的布與紅繩，頭髮不動 |
+| `nape.py`、`browshade.py`、`framecheck.py` | A74：臉的四周與後頸。`nape.py` 換掉後髮下緣的三角形、加上沿下顎輪廓的髮束、重畫後髮下方的髮絲、調整脖子與左下顎；`browshade.py` 依瀏海遮住的視野把陰影畫進臉的貼圖；`framecheck.py` 量額頭、臉、下顎旁、後頸和參考圖的色差 |
+| `wisps.py` | A75：瀏海的細髮。依 `wisps.json` 移動髮束的左右邊緣，並用參考圖正面的座標加上細髮束 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |
