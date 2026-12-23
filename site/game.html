@@ -408,31 +408,41 @@ function showWho(spec) {
   $('selInfo').title = spec.noteLong || '';  // e.g. the fan-work statement for the Muse study
 }
 
-let choosing = null;
+// downloads under way (a character, a scene): the run waits for them
+let loads = 0;
+function busy(n) { $('go').disabled = $('restart').disabled = (loads += n) > 0; }
+
+// (picking another one while the last is still on its way: that one is next, the ones in between are skipped)
+let wanted = null, choosing = false;
 async function choose(id) {
   sfx.unlock();
   sfx.play('click');
-  if (game.spec?.id === id || choosing) return;
-  choosing = id;
-  const spec = ROSTER.find((c) => c.id === id);
+  wanted = id;
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === id));
-  $('go').disabled = $('restart').disabled = true;
-  $('selInfo').textContent = `載入 ${spec.name}…`;
+  if (choosing || game.spec?.id === id) return;
+  choosing = true;
+  busy(1);
+  let failed = '';
   try {
-    const s = await game.setCharacter(id, (n) => { $('selInfo').textContent = `載入 ${spec.name} ${mb(n)} MB`; });
-    showWho(s);
-    store.set('ember.char', id);
-    if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
+    while (game.spec?.id !== wanted) {
+      const spec = ROSTER.find((c) => c.id === wanted);
+      $('selInfo').textContent = `載入 ${spec.name}…`;
+      const s = await game.setCharacter(spec.id, (_, n) => { if (wanted === spec.id) $('selInfo').textContent = `載入 ${spec.name} ${mb(n)} MB`; });
+      if (wanted === spec.id) showWho(s);
+      store.set('ember.char', spec.id);
+      if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
+    }
   } catch (e) {
-    $('selInfo').textContent = `載入失敗：${e.message}`;
-    showWho(game.spec);
+    failed = `載入失敗：${e.message}`;
   } finally {
-    choosing = null;
-    $('go').disabled = $('restart').disabled = false;
+    choosing = false;
+    busy(-1);
   }
+  if (failed) { showWho(game.spec); $('selInfo').textContent = failed; }
 }
 
 // ---- HUD ----------------------------------------------------------------------------------------------
+let resultT = 0;
 const WAVE_NAME = ['第一波', '第二波', '第三波'];
 const bars = new Map();
 let lastHp = -1, lastWave = '', lastCombo = 0, lastBurst = -1, lastBrandH = -1, lastSkill = -1;
@@ -563,7 +573,7 @@ const hud = (game) => {
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
     else if (e.type === 'dodge') hear(game, 'dodge', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'evade' && e.team === 'hero') { floatNumber(game, e.at, '閃避', 'evade'); sfx.play('evade'); }
-    else if (e.type === 'won') { banner('勝利', LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); setTimeout(() => showResult(true, e.stats), 1600); }
+    else if (e.type === 'won') { banner('勝利', LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
   }
@@ -631,24 +641,47 @@ const hud = (game) => {
 const game = new Game($('view'), hud);
 // mode and difficulty: two radio groups on the select card, remembered; both are fixed once a run starts
 // the scene: loaded on the select card (the next run starts there); before boot, only remembered
-let levelLoading = null;
+let levelLoading = false;
 async function setLevel(k) {
   levelId = k;
   store.set('ember.level', k);
-  if (!game.level || game.levelId === k) return;
-  const was = levelLoading = k;
-  $('go').disabled = $('restart').disabled = true;
-  $('selInfo').textContent = `載入 ${LEVELS[k].name}…`;
+  if (!game.level || levelLoading || game.levelId === k) return;
+  levelLoading = true;
+  busy(1);
+  let failed = '';
   try {
-    await game.setLevel(k, progress);
-    if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
+    while (game.levelId !== levelId) {  // (changed again meanwhile: on to that one)
+      $('selInfo').textContent = `載入 ${LEVELS[levelId].name}…`;
+      await game.setLevel(levelId, progress);
+      if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
+    }
   } catch (e) {
-    $('selInfo').textContent = `載入失敗：${e.message}`;
-    return;
+    failed = `載入失敗：${e.message}`;
+    store.set('ember.level', levelId = game.levelId);
+    mark('level', levelId);
   } finally {
-    if (levelLoading === was) { levelLoading = null; $('go').disabled = $('restart').disabled = false; }
+    levelLoading = false;
+    busy(-1);
   }
   if (game.spec) showWho(game.spec);
+  if (failed) $('selInfo').textContent = failed;
+}
+// a radio group: one choice, one stop for the Tab key, the arrow keys move the choice
+function mark(group, k) {
+  for (const b of $(group).querySelectorAll('button')) {
+    b.setAttribute('aria-checked', String(b.dataset.k === k));
+    b.tabIndex = b.dataset.k === k ? 0 : -1;
+  }
+}
+for (const group of ['level', 'mode', 'diff', 'pRes']) {
+  $(group).addEventListener('keydown', (e) => {
+    const go = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code], all = [...$(group).querySelectorAll('button')], at = all.indexOf(e.target);
+    if (!go || at < 0) return;
+    e.preventDefault();
+    const b = all[(at + go + all.length) % all.length];
+    b.click();
+    b.focus();
+  });
 }
 function setChoice(group, k) {
   if (group === 'diff') { diff = game.diff = k; store.set('ember.diff', k); }
@@ -658,7 +691,7 @@ function setChoice(group, k) {
     store.set('ember.mode', k);
     $('pickLead').textContent = LEAD[k];
   }
-  for (const b of $(group).querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.k === k));
+  mark(group, k);
   badges();
   if (game.spec) showWho(game.spec);
 }
@@ -760,6 +793,8 @@ function showResult(won, st) {
 
 let playing = false;
 function play(fresh) {
+  if (loads) return;
+  clearTimeout(resultT);
   sfx.unlock();
   if (fresh || game.mode !== 'play') game.newRun();
   playing = true;
@@ -784,7 +819,7 @@ $('choose').addEventListener('click', () => {
   $('wave').hidden = true;
   openCard('select');
 });
-$('menuBtn').addEventListener('click', () => openCard('pause'));
+$('menuBtn').addEventListener('click', () => { if (game.mode === 'play') openCard('pause'); });
 $('view').addEventListener('click', () => { if (playing && $('card').hidden && !game.input.locked) game.input.lock(); });
 // leaving pointer lock (Esc) pauses, like most mouse-look games
 document.addEventListener('pointerlockchange', () => {
@@ -792,7 +827,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMute();
-  else if (e.code === 'Escape' && playing && $('card').hidden) openCard('pause');
+  else if (e.code === 'Escape' && playing && $('card').hidden && game.mode === 'play') openCard('pause');
   else if (e.code === 'Escape' && !$('settings').hidden) closePrefs();
 });
 
@@ -815,7 +850,7 @@ const QUALITIES = { auto: ['自動', '畫面卡頓時自動降低陰影和解析
 function applyPrefs() {
   if (game.cam) Object.assign(game.cam, { sens: prefs.sens, invertY: prefs.invert, follow: prefs.follow, shakeScale: prefs.shake ? 1 : 0 });
   if (game.quality !== prefs.quality) game.setQuality(prefs.quality);
-  for (const b of $('pRes').children) b.setAttribute('aria-checked', String(b.dataset.k === prefs.quality));
+  mark('pRes', prefs.quality);
   $('pResT').textContent = (QUALITIES[prefs.quality] || QUALITIES.auto)[1];
   applySound();
   $('pSens').value = prefs.sens;
@@ -873,9 +908,7 @@ tap('padUlt', () => game.input.press('ult'));
 tap('padSkill', () => game.input.press('skill'));
 $('padRun').addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  const on = !$('padRun').classList.contains('on');
-  $('padRun').classList.toggle('on', on);
-  game.input.hold('sprint', on);
+  $('padRun').classList.toggle('on', (game.input.sprintOn = !game.input.sprintOn));
 });
 if (touch) $('touchHint').hidden = false;
 
