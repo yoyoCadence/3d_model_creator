@@ -1813,3 +1813,27 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A66-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A65="$WORK/game_moves_a65" A66="$WORK/game_moves_a66"
 fi
+
+# 65. A67: the ruffles of the sleeves as cups, the panel under the lacing, the loops of the bow (armsleeve.py --spec sleeveruffle.json).
+$PY $HERE/armsleeve.py "$REF" "$WORK/Kurumi-A66-Bow.glb" "$WORK/Kurumi-A67-Sleeves.glb" --spec $HERE/sleeveruffle.json
+a32 A67-Sleeves
+turned A67-Sleeves
+for m in A66-Bow A67-Sleeves; do node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/sleeveruffle_${m%%-*}" "$SB" $HERE/spring_sleeveruffle.json & done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A67-Sleeves.glb" "$WORK/turn_A67-Sleeves" "$SB" $HERE/spring_turn.json
+eval34 "$WORK/eval_a67.json" A66="$WORK/turned_A66-Bow" A67="$WORK/turned_A67-Sleeves" --camera
+$PY $HERE/skincheck.py A67="$WORK/turn_A67-Sleeves" --max 50 --box 0,0,640,500
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A67-Reference.jpg" $HERE/spring_sleeveruffle.json "袖子和參考圖比較" "同一個取景範圍" \
+  "front=front,right=front,back=back,side=side" A66="$WORK/sleeveruffle_A66" A67="$WORK/sleeveruffle_A67"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A67-Motion.jpg" grid "袖子在 45° 與動作中" "站立、跑步、揮手、跳躍" \
+  "q45=站立 45°,q135=站立 135°,run1=跑步,run2=跑步 2,wave_f=揮手,jump=跳躍" A66="$WORK/sleeveruffle_A66" A67="$WORK/sleeveruffle_A67"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/armsleeve.py "$REF" "$WORK/a66_grip.glb" "$WORK/a67_grip.glb" --spec $HERE/sleeveruffle.json
+  $PY $HERE/gamebuild.py "$WORK/a67_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a67_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a67_full.glb" "$WORK/a67"        # game.glb = Kurumi-A67-Game.glb
+  T=$WORK/a67/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a67_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 66 67; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A67-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A66="$WORK/game_moves_a66" A67="$WORK/game_moves_a67"
+fi

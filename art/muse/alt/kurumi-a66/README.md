@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.64](../../../../docs/muse-base/audit/kurumi-method-review.md#464-實驗-a66腰部蝴蝶結的黑邊與陰影)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A67](../kurumi-a67/) 的 `Kurumi-A67-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A66-Bow.glb` | 完整模型，兩手張開。前後腰部蝴蝶結與裙子重做，其他和 A65 相同 |
@@ -66,7 +68,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 
 - 影子是畫死的。跑步時蝴蝶結擺動，影子不會跟著動。
 - 黑邊比參考圖略亮，也沒有參考圖的雜紋。
-- 上袖口的荷葉邊外張、尖角大；參考圖是短而捲的深色荷葉邊（下一步）。
+- 上袖口的荷葉邊外張、尖角大；參考圖是短而捲的深色荷葉邊（[A67](../kurumi-a67/) 已重做）。
 
 ## 重建方式
 
