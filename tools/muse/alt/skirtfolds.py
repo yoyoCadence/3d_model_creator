@@ -15,9 +15,11 @@ point, also where it goes back under itself.
 
 A61 (--spec skirtover.json) is a spec "from" another one with some values changed, and one tier with a new hem.
 A66 (--spec waistfront.json): "cast" = the shade of the bows on the cloth below them.
+A69 (--spec skirtdrawn.json --ids DIR of tonecheck.py --mesh): "drawn" = the light and dark of the folds taken from the drawing.
 A62 (--spec waist.json): the ruffles at the waist traced as well, the belt narrower with the panels that are drawn.
 """
 import argparse
+import functools
 import io
 import json
 from pathlib import Path
@@ -27,6 +29,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial import cKDTree
+from skimage.color import rgb2lab
 
 import refviews
 from glbedit import Glb
@@ -38,6 +41,7 @@ ap.add_argument('src')
 ap.add_argument('out')
 ap.add_argument('--spec', default=str(Path(__file__).with_name('skirtfolds.json')))
 ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
+ap.add_argument('--ids', help='A69: directory of tonecheck.py for this input: tiers with "drawn" take their tones from the drawing')
 ap.add_argument('--atlas')
 args = ap.parse_args()
 
@@ -256,6 +260,25 @@ def lace(img, s, whole, y, spec_):
     net = np.minimum(np.abs((a + 0.5) % 1 - 0.5), np.abs((b + 0.5) % 1 - 0.5)) * 4
     flower = np.abs(np.hypot(((q + w / 2) % w - w / 2) / 1.15, y - 0.5 * spec_['low']) - 0.24 * spec_['low'])
     dots = np.hypot((q + w / 2) % w - w / 2, y - 0.5 * spec_['low'])
+    if 'holes' in spec_:
+        deep = spec_.get('scallop', 0.38)
+        low, high = (spec_[n_] * (1 - deep + deep * (1 - wave(1, a_)) ** 0.8) + b_ * wave(5, 0) for n_, a_, b_ in (('low', 0, 0.9), ('high', 0.5, 0.7)))
+        edge = np.where(y > 0, low - y, high + y)
+        inside = np.clip(edge / 0.5, 0, 1)
+        # A69: a fine net: round holes in rings about the root of every scallop [apart, radius], thin outline, a cord
+        gap, big = spec_['holes']
+        far = np.hypot(q, y)
+        ring = np.maximum(np.round(far / gap), 1)
+        count = np.maximum(np.round(np.pi * ring * 0.93), 2)
+        turn = np.arctan2(np.abs(y), q) / np.pi * count + 0.5 * (ring % 2)
+        off = np.hypot(far - ring * gap, (turn % 1 - 0.5) * np.pi / count * far * 0.94)
+        size = big * (1 + 0.3 * np.sin(2.4 * ring + 1.7 * np.floor(turn)))
+        cord = spec_.get('cord', 1.9)
+        hole = np.clip((size - off) / 0.7 + 0.5, 0, 1) * np.clip((edge - spec_.get('rim', 1.2)) / 0.6, 0, 1) * np.clip((np.abs(y) - cord - 0.4) / 0.6, 0, 1)
+        img = over(img, img * spec_.get('ground', [1.04, 1.04, 0.98]), inside)
+        img = over(img, spec_.get('thread', (55, 43, 50)), inside * (1 - hole) * spec_.get('dense', 0.9))
+        img = over(img, (45, 38, 41), np.clip((cord - np.abs(y)) / 0.6 + 0.5, 0, 1))
+        return over(img, (82, 72, 74), 0.6 * np.clip(1.2 - np.abs(y + 0.35 * cord) / 0.7, 0, 1) * (0.6 + 0.4 * np.sin(2 * np.pi * s / 1.9)))
     if 'petals' in spec_:  # holes like petals round the root of every scallop, below and above the line
         far, turn = np.hypot(q, y), np.arctan2(np.abs(y), q)
         hole = 0
@@ -330,8 +353,94 @@ def panels(img, deg, y, high, spec_):
     return img
 
 
+def drawn(t, at, u, v, up, img):
+    """A69: the tones of the drawing on the cloth, where one of its views shows this tier (args.ids: tonecheck.py --mesh for
+    this input, which piece a pixel of the model shows and where the cloth hangs once the springs rest); smoothed along the
+    folds. Elsewhere the computed ones, as light as their surroundings"""
+    k = t['drawn']
+    q = at(u, v)[0]
+    a = np.radians(q[..., 0])
+    px = 2 * np.pi * np.median(q[..., 1]) / UW, np.median(up[0]) / len(up)  # px per texel, along and down
+    X, Y, Z = stand(t, u, v)
+    flat = lambda face: np.clip((face - 0.25) / 0.75, 0, 1)
+    turn = np.radians(k.get('turn', 45))  # from here on the side view counts more than the front view
+    even = (flat(np.cos(turn)) / flat(np.sin(turn))) ** k.get('sharp', 12)
+    total, weight, have = 0, 0, 0
+    free = np.ones_like(up)
+    if 'lace' in t:
+        free = 1.0 * ((up < t['lace']['up'] - t['lace']['low'] - 1.5) | (up > t['lace']['up'] + t['lace']['high'] + 1.5))
+    for view, across, face in (('front', X, np.cos(a)), ('back', -X, -np.cos(a)), ('side', -Z, np.sin(a)), ('other side', -Z, -np.sin(a))):
+        w = views[view.split()[-1]]
+        L, m = tones(view.split()[-1], t)
+        spot = [w['bot'] - Y * (w['bot'] - w['top']) - 0.5, w['cx'] + across * (w['bot'] - w['top']) - 0.5]
+        w = ndi.map_coordinates(m, spot, order=1)
+        s = ndi.map_coordinates(L, spot, order=1) / np.maximum(w, 0.05)
+        w = np.where(w > 0.3, w, 0) * np.clip((face - 0.25) / 0.1, 0, 1) * free
+        have = np.maximum(have, w)
+        w = w * flat(face) ** k.get('sharp', 12) * (even if 'side' in view else 1)
+        total, weight = total + w * s, weight + w
+    s = np.where(weight > 0, total / np.maximum(weight, 1e-30), 0)
+    mine = np.interp(ndi.gaussian_filter(img, (0.5, 0.5, 0)) @ [0.299, 0.587, 0.114], GREY[t['colour']], TONE[t['colour']])
+    blur = lambda x, du, dv: ndi.gaussian_filter1d(ndi.gaussian_filter1d(x, du / px[0], axis=1, mode='wrap'), dv / px[1], axis=0, mode='nearest')
+    diff, left, out = (s - mine) * have, 1.0, 0
+    off = np.degrees(np.arcsin(np.abs(np.sin(a)))) - k.get('turn', 45)
+    trust_here = 1 - k.get('own', 0.8) * np.exp(-(off / k.get('seam', 12)) ** 2)  # between two views: the folds of the model
+    du, dv = k.get('blur', [0.7, 2.5])
+    for grow, trust in ((1, 0.5), (2.5, 0.35), (7, 0.2), (25, 0.02)):  # from the closest pixels, then from further and further away
+        b = blur(have, du * grow, dv * grow)
+        c = left * np.clip(b / trust, 0, 1) * (trust_here if grow < 5 else 1)
+        low_ = blur(mine * have, du * grow, dv * grow) / np.maximum(b, 1e-6) if grow == 1 else 0
+        fresh = blur(s * have, du * grow, dv * grow) / np.maximum(b, 1e-6) + k.get('fine', 0.3) * (mine - low_) - mine if grow == 1 \
+            else blur(diff, du * grow, dv * grow) / np.maximum(b, 1e-6)
+        out, left = out + c * fresh, left - c
+    tone = np.clip(mine + out, TONE[t['colour']][0], TONE[t['colour']][-1])
+    c = np.array([s_[1] for s_ in COLOURS[t['colour']]], float)
+    return np.stack([np.interp(tone, TONE[t['colour']], c[:, j]) for j in range(3)], -1)
+
+
+def stand(t, u, v):
+    """where the cloth of the old tier hangs while she stands (the grid of a tier is the same as long as its shape is)"""
+    dump = json.loads((Path(args.ids) / 'colour' / 'springcheck.json').read_text())['dumps']['stand'][MESH]
+    P = np.reshape(dump, (-1, 3))[piece == t['old'][0]].reshape(t['rows'] + 1, -1, 3)
+    return [ndi.map_coordinates(P[..., j], [v * t['rows'], u * (P.shape[1] - 1)], order=1, mode='nearest') for j in range(3)]
+
+
+@functools.lru_cache(None)
+def pictures():
+    lab = rgb2lab(np.asarray(Image.open(args.ref).convert('RGB')) / 255.)
+    code = {}
+    for view in ('front', 'side', 'back'):
+        w = views[view]
+        size, im = w['bot'] - w['top'], Image.open(Path(args.ids) / 'ids' / f'{view}.png').convert('RGB')
+        k = im.size[1] / (1.04 * size)
+        x, y = (np.arange(lab.shape[1]) + 0.5 - w['cx']) * k + im.size[0] / 2, (np.arange(lab.shape[0]) + 0.5 - w['bot'] + 1.02 * size) * k
+        c = np.asarray(im).astype(int)[np.clip(y, 0, im.size[1] - 1).astype(int)][:, np.clip(x, 0, im.size[0] - 1).astype(int)]
+        c[:, (x < 0) | (x >= im.size[0])] = 0
+        exact = (np.abs((c - 8) % [12, 16, 16]) < 1).all(-1)
+        code[view] = np.where(exact, (c[..., 0] - 8) // 12 * 256 + (c[..., 1] - 8) // 16 + 16 * ((c[..., 2] - 8) // 16), -1)
+    return lab, code
+
+
+def cloth(t):
+    lab, _ = pictures()
+    c = np.hypot(lab[..., 1], lab[..., 2])
+    return (c > 24) & (lab[..., 0] < 60) if t['colour'] == 'red' else (c < 16) & (lab[..., 0] < 52)
+
+
+def tones(view, t):
+    """lightness of the drawing where the view shows this tier and cloth of its colour, times the mask; the mask"""
+    lab, code = pictures()
+    mesh = next(i for i, m in enumerate(g.d['meshes']) if m['name'] == MESH)
+    m = code[view] == mesh * 256 + t['old'][0]
+    m = ndi.binary_erosion(m, iterations=t['drawn'].get('in', 1))
+    m &= ndi.binary_erosion(cloth(t), np.ones((2, 2)))
+    return ndi.gaussian_filter(lab[..., 0] * m, 0.45), ndi.gaussian_filter(1.0 * m, 0.45)
+
+
 AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
 COLOURS = {k: [(s[0], s[1:]) for s in v] for k, v in spec['colours'].items()}
+TONE = {k: rgb2lab(np.array([[c for _, c in v]]) / 255.)[0, :, 0] for k, v in COLOURS.items()}
+GREY = {k: np.array([c for _, c in v]) @ [0.299, 0.587, 0.114] for k, v in COLOURS.items()}
 rng = np.random.default_rng(51)
 
 
@@ -354,6 +463,14 @@ def paint(t, at, h):
     img = ramp(rank(s, t.get('hidden', 0)) ** t.get('dark', 1) * t.get('most', 1), COLOURS[t['colour']])
     along, whole, up = cloth_px(at, h, t.get('at', 0.8))
     low = at(np.arange(UW) / UW + 0.5 / UW, np.ones(UW))[0][:, 2]
+    if args.ids and t.get('drawn'):
+        img = shaded(t, at, u, v, up, low, img)
+        img = drawn(t, at, u, v, up, img)
+    return trimmed(t, at, u, v, along, whole, up, low, img)
+
+
+def trimmed(t, at, u, v, along, whole, up, low, img):
+    """lines, belt and lace; without a drawing to take the tones from (A69) then the shades"""
     for px, wide, colour, much, *more in t.get('lines', []):  # more: row, share: where the hem hangs lower, the line stays up
         px = px + more[1] * np.maximum(low - more[0], 0) if more else px
         img = over(img, colour, much * (1.5 - np.abs(up - px) / wide))
@@ -364,6 +481,10 @@ def paint(t, at, h):
     if 'lace' in t:
         k = t['lace']
         img = lace(img, along[None], whole, k['up'] - up, k)
+    return img if args.ids and t.get('drawn') else shaded(t, at, u, v, up, low, img)
+
+
+def shaded(t, at, u, v, up, low, img):
     if 'gathers' in t:  # A68: the strip below the red line is gathered there: how dark the valleys, how dark below the line, px from the hem to the line
         much, top, high = t['gathers']
         count, line = t['pleats'][0], high + 0.6 * np.maximum(low - 366, 0)
