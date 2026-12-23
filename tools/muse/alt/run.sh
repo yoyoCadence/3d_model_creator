@@ -1956,3 +1956,34 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A71-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,run1=跑步,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A70="$WORK/game_moves_a70" A71="$WORK/game_moves_a71"
 fi
+# 70. A72: the tails start gathered in a tie behind the hair bow, whose back loops show from behind (tailroot.py); then the tones of
+#     both once more on the new shape (tonefit.py --spec tonetie.json).
+$PY $HERE/tailroot.py "$WORK/Kurumi-A71-Fine.glb" "$WORK/a72_shape.glb"
+$PY $HERE/headpose.py "$WORK/a72_shape.glb" "$WORK/turned_a72_shape.glb"
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_a72_shape.glb" "$WORK/a72_fit" "$SB" --fit
+$PY $HERE/tonefit.py "$REF" "$WORK/a72_shape.glb" "$WORK/Kurumi-A72-Tie.glb" --ids "$WORK/a72_fit" --spec $HERE/tonetie.json
+a32 A72-Tie
+turned A72-Tie
+$PY $HERE/tonecheck.py "$REF" "$WORK/turned_A72-Tie.glb" "$WORK/tones_a72" "$SB" --turn --csv "$WORK/tones-a72.csv"
+for m in A71-Fine A72-Tie; do node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/tie_${m%%-*}" "$SB" $HERE/spring_tailroot.json & done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A72-Tie.glb" "$WORK/turn_A72-Tie" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A72-Tie.glb" "$WORK/swing_A72-Tie" "$SB" $HERE/spring_swing.json "A69 skirt tiers,A70 bows" & wait
+eval34 "$WORK/eval_a72.json" A71="$WORK/turned_A71-Fine" A72="$WORK/turned_A72-Tie" --camera
+$PY $HERE/skincheck.py A72="$WORK/turn_A72-Tie" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A72="$WORK/Kurumi-A72-Tie.glb=$WORK/swing_A72-Tie"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A72-Reference.jpg" $HERE/spring_tailroot.json "馬尾根部與頭側蝴蝶結" "同一個取景範圍" \
+  "front=front,back=back,side=side" A71="$WORK/tie_A71" A72="$WORK/tie_A72"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A72-Motion.jpg" grid "從後面看與動作中" "站立、跑步、跳躍" \
+  "b135=站立 135°,b225=站立 225°,r300=站立 300°,run1=跑步,run2=跑步 2,jump=跳躍" A71="$WORK/tie_A71" A72="$WORK/tie_A72"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/tailroot.py "$WORK/a71_grip.glb" "$WORK/a72_grip0.glb"
+  $PY $HERE/tonefit.py "$REF" "$WORK/a72_grip0.glb" "$WORK/a72_grip.glb" --ids "$WORK/a72_fit" --spec $HERE/tonetie.json
+  $PY $HERE/gamebuild.py "$WORK/a72_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a72_full.glb" --gun $HERE/flintlock.json
+  for k in 71 72; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a72/game.glb = Kurumi-A72-Game.glb; both with the game of now
+  T=$WORK/a72/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a72_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 71 72; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A72-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A71="$WORK/game_moves_a71" A72="$WORK/game_moves_a72"
+fi
