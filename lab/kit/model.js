@@ -31,7 +31,7 @@ export class Model {
     const p = { name, zh, step, tech, note, whole, explode: explode && new THREE.Vector3(...explode), outer, inner }; outer.userData.part = p.name; this.parts.push(p); return inner;
   }
   /** Rough masses for the 粗形 step: plain geometries in clay, straight from the sheet's numbers. */
-  block(...geos) { return this.part('Blockout', { zh: '粗形', step: 'block', tech: '基本形' }, geos.flat().map((g) => mesh(g, CLAY))); }
+  block(...geos) { return this.part('Blockout', { zh: '粗形', step: 'block', tech: '基本形' }, geos.flat(9).map((g) => mesh(g, CLAY))); }
   /**
    * A motion. fn(t) sets absolute positions / rotations / scales of groups or bones, t in seconds from 0 to period; fn(0) must equal
    * fn(period) when loop is true. Only node transforms: that is what can be baked into a GLB clip. At rest nothing has been called.

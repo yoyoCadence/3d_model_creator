@@ -1,0 +1,387 @@
+{
+ "triangles": 266544,
+ "meshes": 189,
+ "materials": 27,
+ "parts": 47,
+ "buildMs": 2699,
+ "glbKB": 3364,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "foil.js"
+ ],
+ "codeChars": 101565,
+ "iou": {
+  "front": 0.925,
+  "side": 0.916,
+  "top": 0.994
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Radar",
+   "zh": "雷達與天線掃描",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Liftoff",
+   "zh": "上升段分離起飛",
+   "period": 12,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Touchdown",
+   "zh": "著陸，腿部壓縮",
+   "period": 5,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Hatch",
+   "zh": "前艙門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Tray",
+   "zh": "工具托盤高度",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "DescentCore",
+   "zh": "下降段艙體",
+   "step": "form",
+   "tech": "折面：八角頂點表",
+   "note": "深色內殼，箔片之間露出的縫就是它；設備艙是真的開口"
+  },
+  {
+   "name": "FoilA",
+   "zh": "皺箔包覆 左前",
+   "step": "form",
+   "tech": "折面箔片：每片一個亂數種子",
+   "note": "起伏是三角波疊成的平面折痕，細皺由法線貼圖補"
+  },
+  {
+   "name": "TapeA",
+   "zh": "膠帶與扣件 左前",
+   "step": "detail",
+   "tech": "沿縫的細帶",
+   "note": ""
+  },
+  {
+   "name": "FoilB",
+   "zh": "皺箔包覆 左後",
+   "step": "form",
+   "tech": "折面箔片：每片一個亂數種子",
+   "note": "起伏是三角波疊成的平面折痕，細皺由法線貼圖補"
+  },
+  {
+   "name": "TapeB",
+   "zh": "膠帶與扣件 左後",
+   "step": "detail",
+   "tech": "沿縫的細帶",
+   "note": ""
+  },
+  {
+   "name": "FoilC",
+   "zh": "皺箔包覆 右後",
+   "step": "form",
+   "tech": "折面箔片：每片一個亂數種子",
+   "note": "起伏是三角波疊成的平面折痕，細皺由法線貼圖補"
+  },
+  {
+   "name": "TapeC",
+   "zh": "膠帶與扣件 右後",
+   "step": "detail",
+   "tech": "沿縫的細帶",
+   "note": ""
+  },
+  {
+   "name": "FoilD",
+   "zh": "皺箔包覆 右前",
+   "step": "form",
+   "tech": "折面箔片：每片一個亂數種子",
+   "note": "起伏是三角波疊成的平面折痕，細皺由法線貼圖補"
+  },
+  {
+   "name": "TapeD",
+   "zh": "膠帶與扣件 右前",
+   "step": "detail",
+   "tech": "沿縫的細帶",
+   "note": ""
+  },
+  {
+   "name": "DescentEngine",
+   "zh": "下降引擎",
+   "step": "part",
+   "tech": "車削噴口＋箍環",
+   "note": ""
+  },
+  {
+   "name": "Leg0",
+   "zh": "著陸腿 前",
+   "step": "part",
+   "tech": "桿件＋箔套＋車削腳墊",
+   "note": "主撐桿的內筒連同腳墊是獨立節點，著陸時沿軸向壓縮"
+  },
+  {
+   "name": "Leg1",
+   "zh": "著陸腿 左",
+   "step": "part",
+   "tech": "桿件＋箔套＋車削腳墊",
+   "note": "主撐桿的內筒連同腳墊是獨立節點，著陸時沿軸向壓縮"
+  },
+  {
+   "name": "Leg2",
+   "zh": "著陸腿 後",
+   "step": "part",
+   "tech": "桿件＋箔套＋車削腳墊",
+   "note": "主撐桿的內筒連同腳墊是獨立節點，著陸時沿軸向壓縮"
+  },
+  {
+   "name": "Leg3",
+   "zh": "著陸腿 右",
+   "step": "part",
+   "tech": "桿件＋箔套＋車削腳墊",
+   "note": "主撐桿的內筒連同腳墊是獨立節點，著陸時沿軸向壓縮"
+  },
+  {
+   "name": "Ladder",
+   "zh": "梯子",
+   "step": "part",
+   "tech": "掃掠邊桿＋橫階",
+   "note": ""
+  },
+  {
+   "name": "Porch",
+   "zh": "門廊與扶手",
+   "step": "part",
+   "tech": "條板＋掃掠扶手",
+   "note": ""
+  },
+  {
+   "name": "EquipmentBay",
+   "zh": "設備艙與折疊托盤",
+   "step": "part",
+   "tech": "內凹箱體＋箔包方盒",
+   "note": "托盤鉸在艙口下緣，兩條鋼索吊著，下垂 24 度"
+  },
+  {
+   "name": "Deflectors",
+   "zh": "噴流導板",
+   "step": "part",
+   "tech": "帶厚度的彎面",
+   "note": ""
+  },
+  {
+   "name": "Cabin",
+   "zh": "乘員艙",
+   "step": "form",
+   "tech": "折面：頂點表逐片包板",
+   "note": "26 個頂點的不規則多面體，窗面是真平面，窗頂前突"
+  },
+  {
+   "name": "CabinRivets",
+   "zh": "乘員艙 鉚釘",
+   "step": "detail",
+   "tech": "沿面內縮排列",
+   "note": ""
+  },
+  {
+   "name": "MidSection",
+   "zh": "中段艙",
+   "step": "form",
+   "tech": "折面：頂點表逐片包板",
+   "note": ""
+  },
+  {
+   "name": "MidSectionRivets",
+   "zh": "中段艙 鉚釘",
+   "step": "detail",
+   "tech": "沿面內縮排列",
+   "note": ""
+  },
+  {
+   "name": "FuelBay",
+   "zh": "燃料箱艙（左，外凸）",
+   "step": "form",
+   "tech": "折面：頂點表逐片包板",
+   "note": ""
+  },
+  {
+   "name": "FuelBayRivets",
+   "zh": "燃料箱艙（左，外凸） 鉚釘",
+   "step": "detail",
+   "tech": "沿面內縮排列",
+   "note": ""
+  },
+  {
+   "name": "OxidizerBay",
+   "zh": "氧化劑箱艙（右）",
+   "step": "form",
+   "tech": "折面：頂點表逐片包板",
+   "note": ""
+  },
+  {
+   "name": "OxidizerBayRivets",
+   "zh": "氧化劑箱艙（右） 鉚釘",
+   "step": "detail",
+   "tech": "沿面內縮排列",
+   "note": ""
+  },
+  {
+   "name": "AftBay",
+   "zh": "後設備架",
+   "step": "form",
+   "tech": "折面：頂點表逐片包板",
+   "note": ""
+  },
+  {
+   "name": "AftBayRivets",
+   "zh": "後設備架 鉚釘",
+   "step": "detail",
+   "tech": "沿面內縮排列",
+   "note": ""
+  },
+  {
+   "name": "Windows",
+   "zh": "三角窗",
+   "step": "part",
+   "tech": "挖孔板＋內縮玻璃",
+   "note": "孔、框、膠條、玻璃、艙內背板分五層，總深 34 cm"
+  },
+  {
+   "name": "Hatch",
+   "zh": "前艙門",
+   "step": "part",
+   "tech": "圓角板疊層＋真的開口",
+   "note": "門往艙內開，鉸鏈在左緣；門後有內襯的艙室"
+  },
+  {
+   "name": "Tunnel",
+   "zh": "對接通道與艙頂配件",
+   "step": "part",
+   "tech": "車削＋環狀陣列",
+   "note": ""
+  },
+  {
+   "name": "QuadFL",
+   "zh": "推進器組 左前",
+   "step": "part",
+   "tech": "車削噴嘴＋三腳外伸架",
+   "note": ""
+  },
+  {
+   "name": "QuadFR",
+   "zh": "推進器組 右前",
+   "step": "part",
+   "tech": "車削噴嘴＋三腳外伸架",
+   "note": ""
+  },
+  {
+   "name": "QuadBL",
+   "zh": "推進器組 左後",
+   "step": "part",
+   "tech": "車削噴嘴＋三腳外伸架",
+   "note": ""
+  },
+  {
+   "name": "QuadBR",
+   "zh": "推進器組 右後",
+   "step": "part",
+   "tech": "車削噴嘴＋三腳外伸架",
+   "note": ""
+  },
+  {
+   "name": "Radar",
+   "zh": "會合雷達",
+   "step": "part",
+   "tech": "車削拋物面＋萬向架",
+   "note": "碟面是獨立節點，可左右掃描、上下俯仰"
+  },
+  {
+   "name": "SBand",
+   "zh": "可動碟形天線",
+   "step": "part",
+   "tech": "掃掠吊臂＋拋物面",
+   "note": ""
+  },
+  {
+   "name": "Whips",
+   "zh": "鞭狀與錐形天線",
+   "step": "part",
+   "tech": "車削＋細桿",
+   "note": ""
+  },
+  {
+   "name": "AscentFittings",
+   "zh": "氣瓶、管線與電子箱",
+   "step": "part",
+   "tech": "球＋掃掠＋盒",
+   "note": ""
+  },
+  {
+   "name": "AscentEngine",
+   "zh": "上升引擎與分離支腳",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Patch",
+   "zh": "虛構任務章",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Number",
+   "zh": "艙側編號",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Lettering",
+   "zh": "編號字樣",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Regolith",
+   "zh": "月壤台",
+   "step": "form",
+   "tech": "高度場：坑、噴流沖刷、腳墊壓痕",
+   "note": ""
+  },
+  {
+   "name": "Rocks",
+   "zh": "岩塊與碎石",
+   "step": "part",
+   "tech": "亂數平面切球＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Bootprints",
+   "zh": "靴印",
+   "step": "detail",
+   "tech": "單一壓痕面片＋沿路徑陣列",
+   "note": ""
+  },
+  {
+   "name": "Seismometer",
+   "zh": "月震儀",
+   "step": "part",
+   "tech": "盒＋箔筒＋太陽能板",
+   "note": ""
+  }
+ ]
+}
