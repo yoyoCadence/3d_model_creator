@@ -25,12 +25,12 @@ Khronos glTF Validator 回報零錯誤及零警告。Three.js 驗證 19 骨架�
 
 相似度仍未達參考圖。眼周表情、瀏海與鬢髮的銜接、側面帽飾的布褶仍有可見差距。GLB 約 22 萬三角面，手機 Muse 效能與照明留待實機驗證。
 
-## 時崎狂三遊戲版（A78）
+## 時崎狂三遊戲版（A79）
 
-「餘燼遺跡」裡的狂三從[替代製程 A78 的遊戲版](../art/muse/alt/kurumi-a78/README.md)來，換上遊戲自己的動作（待機、走、跑、跳、受擊、揮手、三段射擊）：
-[玩家版 GLB](../assets/models/muse/kurumi-game.glb)（120,601 面、7.4 MB、71 根彈簧骨）；對手版（26,255 面）由打包工具從同一份減面。
+「餘燼遺跡」裡的狂三從[替代製程 A79 的遊戲版](../art/muse/alt/kurumi-a79/README.md)來，換上遊戲自己的動作（待機、走、跑、跳、受擊、揮手、三段射擊）：
+[玩家版 GLB](../assets/models/muse/kurumi-game.glb)（121,759 面、7.5 MB、71 根彈簧骨）；對手版（26,322 面）由打包工具從同一份減面。
 製程見 `blender/muse_alt.py` 與 [進度第 92 項](PROGRESS.md)。更早的版本（v13–v30）用 `blender/muse_game.py` 從 Pocket GLB 製作。
-這是《約會大作戰》時崎狂三的非官方粉絲創作，僅供非營利的個人學習與技術研究，見 [A78 聲明](../art/muse/alt/kurumi-a78/NOTICE.md)。
+這是《約會大作戰》時崎狂三的非官方粉絲創作，僅供非營利的個人學習與技術研究，見 [A79 聲明](../art/muse/alt/kurumi-a79/NOTICE.md)。
 
 ## 共同匯入方式
 

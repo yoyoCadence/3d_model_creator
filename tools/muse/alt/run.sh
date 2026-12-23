@@ -2204,7 +2204,7 @@ $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A79-Motion.jpg" grid "其他角度
   "q30=30°,q45=45°,qm45=-45°,q90=90°,qm90=-90°,shut=眨眼,run=跑步" A78="$WORK/profile_A78" A79="$WORK/profile_A79"
 if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   a79 "$WORK/a78_grip.glb" "$WORK/a79_grip.glb"
-  $PY $HERE/gamebuild.py "$WORK/a79_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a79_full.glb" --gun $HERE/flintlock.json
+  $PY $HERE/gamebuild.py "$WORK/a79_grip.glb" "$HERE/game_v21.glb" "$WORK/a79_full.glb" --gun $HERE/flintlock.json
   for k in 78 79; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a79/game.glb = Kurumi-A79-Game.glb; both with the game of now
   T=$WORK/a79/tree
   node "$T/tools/render/game_check.mjs" "$WORK/a79_check" kurumi

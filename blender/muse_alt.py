@@ -1,6 +1,6 @@
 """Game build of the alternative-line Kurumi (art/muse/alt/kurumi-aNN/Kurumi-ANN-Game.glb): this game's moves into that finished file.
 
-    blender -b --factory-startup --python-exit-code 1 -P blender/muse_alt.py -- art/muse/alt/kurumi-a78/Kurumi-A78-Game.glb assets/models/muse/kurumi-game.glb
+    blender -b --factory-startup --python-exit-code 1 -P blender/muse_alt.py -- art/muse/alt/kurumi-a79/Kurumi-A79-Game.glb assets/models/muse/kurumi-game.glb
 
 That file comes thinned, with one atlas, spring bones and a flintlock in a closed hand (tools/muse/alt/gamebuild.py), but with old clips. Its rig has the
 19 body bones of this repo, so the moves of muse_moves.py fit; they are keyed on its own rest pose here and grafted in (glb_clips.py): meshes, textures

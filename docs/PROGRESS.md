@@ -1196,6 +1196,7 @@ Artifact 發布狀態（2026-12-02）：
     - 對手版一直由打包工具減面，`assets/models/muse/kurumi-game_lod1.glb` 沒有人用 → 刪除
     - 選角卡片：以前是全身縮圖，臉只有幾個像素；`make_cards.py` 改成每人專屬的半身取景（270×360，17 秒全部重拍）
     - 檢查：`combo_check`、`game_check`、`level_check story magma`（通關）、`perf_check`（玩家 12.3 萬面、對手 2.6 萬面）、`validate_gltf` 0 錯誤；圖 `assets/renders/game/kurumi_a78.jpg`（上 v30、下 A78）
+    - 補：同日另一條線合併 A79（鼻與嘴的側面輪廓）→ 已換上（指令見 CLAUDE.md 工具表；以後的新版照做即可，`run.sh` 的動作來源一律用 `game_v21.glb`）
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
