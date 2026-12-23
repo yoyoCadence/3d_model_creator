@@ -1,0 +1,5 @@
+{
+ "comment": "A74, for browshade.py. hair = mesh that throws the shadow, dots = points on it; skin = mesh with the picture; grid = texels between the places, bins = cells across the half space; from = heights where the shade starts and is full, front = the same for the depth, so that the sides of the head stay; cover = share of hidden view where the shade is `base` and where it is full; tint = light that is left (linear RGB) at full shade; blur in texels; cheek = the same shade beside the lock on her left: from x to x, y to y, share of the full shade.",
+ "hair": "A47 front hair", "dots": 40000, "skin": "Sculpted skull and jaw", "grid": 10, "bins": 16,
+ "from": [0.880, 0.8915], "front": [0.02, 0.045], "cover": [0.45, 0.95], "base": 0.3, "cheek": {"x": [0.0350, 0.0425], "y": [0.846, 0.862], "share": 0.8}, "tint": [0.60, 0.52, 0.495], "blur": 9
+}

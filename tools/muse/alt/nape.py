@@ -4,7 +4,7 @@
   width; at both sides of the neck a few longer ones that both the front and the back view of the drawing show;
 - sheet: the lowest part of the picture of the back hair is painted again. Its strands ran in circles (nothing in the drawing
   says how they go on where the head turns away); now they follow the edge of the hair up to the ties;
-- neck: as wide as drawn, darker at its sides and below the hair.
+- neck: as wide as drawn, darker at its sides and below the hair; the jaw 2 px narrower on her left, like the drawing.
 Bones, weights and the other meshes stay.
 
 Usage: python nape.py in.glb out.glb [--spec nape.json]
@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+from scipy.interpolate import PchipInterpolator
 
 from glbedit import Glb
 
@@ -87,6 +88,21 @@ img = (img + (new - img) * cover[..., None]).clip(0, 255)
 jpg = io.BytesIO()
 Image.fromarray(img.round().astype(np.uint8)).save(jpg, 'JPEG', quality=94, subsampling=0)
 
+# --- jaw: a little narrower on one side, as drawn --------------------------------------------------------------------------------
+w = spec['cheek']
+prim = g.mesh(w['mesh'])['primitives'][0]
+face = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
+V = face['POSITION'].astype(float) * PX
+out = V[:, 0] - spec['strands']['front']
+V[:, 0] -= w['in'] * table(w['heights'], V[:, 1]) * ease((out - w['across'][0]) / (w['across'][1] - w['across'][0]))
+face['POSITION'] = (V / PX).astype('<f4')
+i = prim['attributes']['POSITION']
+a, bv = g.d['accessors'][i], g.d['bufferViews'][g.d['accessors'][i]['bufferView']]
+assert bv.get('byteStride', 12) == 12
+start = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+g.buf[start:start + face['POSITION'].nbytes] = face['POSITION'].tobytes()  # in place: the morph targets stay as they are
+a['min'], a['max'] = face['POSITION'].min(0).tolist(), face['POSITION'].max(0).tolist()
+
 # --- locks at the edge ----------------------------------------------------------------------------------------------------------
 q = spec['strands']
 drop = q['drop']  # corners at the end of the mesh: the triangles of A58, both sides of each in the faces
@@ -141,6 +157,38 @@ for x, hang, out, ahead, width in q['locks'] + mirror + q['both']:
     bend = r + [out * 0.15, -(hang + q['in']) * 0.55, ahead * 0.35]
     s = shape[:, :1]
     lock((1 - s) ** 2 * r + 2 * s * (1 - s) * bend + s ** 2 * tip, shape[:, 1:] * width / 2, unit(np.array([x * 0.25, 0, -8.0])))
+# locks beside the jaw: along the outline of the face as the front view shows it, and free ones along given points
+bone = g.mesh(q['face'])['primitives'][0]
+jaw = np.array(g.view(bone['attributes']['POSITION'])).astype(float) * PX
+JF = np.array(g.view(bone['indices'])).reshape(-1, 3).astype(int)
+mix = np.array([[i, j, 4 - i - j] for i in range(5) for j in range(5 - i)]) / 4
+jaw = np.einsum('mc,fck->fmk', mix, jaw[JF]).reshape(-1, 3)  # denser than its corners
+rows = np.arange(q['outline'][0], q['outline'][1], 1.0)
+
+
+def outline(s):
+    """height -> how far out the face reaches on side s, and how far to the front that place is"""
+    r = []
+    for y in rows:
+        near = jaw[np.abs(jaw[:, 1] - y) < 1.0]
+        far = np.argsort(-s * near[:, 0])[:4]
+        r.append([s * near[far, 0].mean(), near[far, 2].mean()])
+    return ndi.gaussian_filter1d(np.array(r), 2, axis=0, mode='nearest')
+
+
+for s in (-1, 1):
+    rim = outline(s)
+    for w in q['jaw']:
+        e = np.linspace(0, 1, 12)
+        y = w['from'] + (w['to'] - w['from']) * e
+        off = table(w['off'], e)
+        line = np.stack([s * (np.interp(y, rows, rim[:, 0]) + off), y, np.interp(y, rows, rim[:, 1]) - w['behind']], 1)
+        lock(line, table(w['wide'], e)[:, None] / 2, np.array([0, 0, -1.0]))
+for w in q['free']:
+    c = np.array(w['at'], float) + [q['front'], 0, 0]
+    e = np.linspace(0, 1, 9)
+    line = np.stack([PchipInterpolator(np.linspace(0, 1, len(c)), c[:, k])(e) for k in range(3)], 1)
+    lock(line, table(w['wide'], e)[:, None] / 2, np.array([0, 0, 1.0]))
 pos, nor, uv, faces = np.concatenate(pos), np.concatenate(nor), np.concatenate(uv), np.concatenate(faces)
 n0 = len(P)
 like = np.array([np.argmin(np.linalg.norm(P - p, axis=1)) for p in pos])
@@ -172,4 +220,4 @@ skin['COLOR_0'] = C.round().astype(skin['COLOR_0'].dtype) if full > 1 else C.ast
 g.put(n['mesh'], skin, np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int))
 g.pack(textures=True)
 g.save(args.out)
-print(args.out, len(q['locks']) + 2 * len(q['both']), 'locks,', len(faces), 'faces, picture', len(jpg.getvalue()) // 1024, 'KB')
+print(args.out, len(q['locks']) + 2 * len(q['both'] + q['jaw']) + len(q['free']), 'locks,', len(faces), 'faces, picture', len(jpg.getvalue()) // 1024, 'KB')
