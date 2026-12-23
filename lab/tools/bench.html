@@ -26,10 +26,11 @@ window.lab = {
   meta: () => meta,
   /** One picture. o: { w, h, step, clay, explode, motion, t, view, az, el, zoom, at, backdrop, label, wire, only: [part names] } */
   cell(o) {
-    stage.resize(o.w * SS, o.h * SS); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); if (o.motion) model.pose(o.motion, o.t ?? 0); model.explode(o.explode ?? 0);
+    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); if (o.motion) model.pose(o.motion, o.t ?? 0); model.explode(o.explode ?? 0);
     if (o.only) for (const p of model.parts) p.outer.visible = o.only.includes(p.name);
     if (o.hide) for (const p of model.parts) if (o.hide.includes(p.name)) p.outer.visible = false;
-    stage.backdrop(o.backdrop ?? meta.backdrop ?? 'slate'); o.view ? stage.align(o.view) : stage.look({ ...(o.explode ? { zoom: 0.72 } : {}), ...o }); stage.render();
+    if (o.section) stage.section(o.section);
+    stage.backdrop(o.backdrop ?? meta.backdrop ?? 'slate'); o.view ? stage.align(o.view) : stage.look({ ...(o.explode ? { zoom: 0.72 } : {}), ...o }); stage.render(); stage.section(null);
     const c = cv(o.w, o.h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(stage.renderer.domElement, 0, 0, o.w, o.h);
     if (o.label) { g.font = '600 15px "Noto Sans CJK TC", sans-serif'; const w = g.measureText(o.label).width; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(8, 8, w + 16, 26); g.fillStyle = '#fff'; g.fillText(o.label, 16, 26); }
     return c;

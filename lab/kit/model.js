@@ -22,12 +22,13 @@ export class Model {
    *   tech     how it was made, in a few words (放樣, 車削, 擠出, 掃掠, 距離場, 陣列 …)
    *   explode  [x, y, z] offset in units for the exploded view; default: away from the middle
    *   at       optional position of the inner group (its pivot)
+   *   whole    true: not cut in the section view (shafts, bolts, balls: the drafting convention)
    */
-  part(name, { zh = name, step = 'part', tech = '', explode = null, note = '', at = null } = {}, ...objects) {
+  part(name, { zh = name, step = 'part', tech = '', explode = null, note = '', at = null, whole = false } = {}, ...objects) {
     const outer = new THREE.Group(), inner = new THREE.Group(); outer.name = `${name}_x`; inner.name = name; outer.add(inner); this.rig.add(outer);
     if (at) inner.position.set(...at);
     for (const o of objects.flat()) if (o) inner.add(o);
-    const p = { name, zh, step, tech, note, explode: explode && new THREE.Vector3(...explode), outer, inner }; outer.userData.part = p.name; this.parts.push(p); return inner;
+    const p = { name, zh, step, tech, note, whole, explode: explode && new THREE.Vector3(...explode), outer, inner }; outer.userData.part = p.name; this.parts.push(p); return inner;
   }
   /** Rough masses for the 粗形 step: plain geometries in clay, straight from the sheet's numbers. */
   block(...geos) { return this.part('Blockout', { zh: '粗形', step: 'block', tech: '基本形' }, geos.flat().map((g) => mesh(g, CLAY))); }
@@ -58,10 +59,10 @@ export class Model {
     for (const p of this.parts) p.outer.visible = p.step === 'block' ? name === 'block' : STEPS.indexOf(p.step) <= at;
     this.clay(grey);
   }
-  clay(on) { this.root.traverse((o) => { if (o.isMesh) o.material = on ? (o.userData.mat.side === THREE.DoubleSide ? CLAY2 : CLAY) : o.userData.mat; }); }
+  clay(on) { this.root.traverse((o) => { if (o.isMesh && o.userData.mat) o.material = on ? (o.userData.mat.side === THREE.DoubleSide ? CLAY2 : CLAY) : o.userData.mat; }); }
   stats() {
     let triangles = 0, meshes = 0; const mats = new Set();
-    this.root.traverse((o) => { if (!o.isMesh || this.parts.find((p) => p.step === 'block' && p.outer === top(o))) return; meshes++; mats.add(o.userData.mat); triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
+    this.root.traverse((o) => { if (!o.isMesh || o.userData.cap || this.parts.find((p) => p.step === 'block' && p.outer === top(o))) return; meshes++; mats.add(o.userData.mat); triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
     const b = this.bounds; return { triangles: Math.round(triangles), meshes, materials: mats.size, parts: this.parts.filter((p) => p.step !== 'block').length, min: b.min.toArray().map(r3), max: b.max.toArray().map(r3) };
   }
 }

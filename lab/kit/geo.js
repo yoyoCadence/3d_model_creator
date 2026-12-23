@@ -227,7 +227,9 @@ export function extrude(outline, depth, { bevel = 0, bevelSeg = 2, holes = [], c
   const s = outline.isShape ? outline : new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
   for (const h of holes) s.holes.push(h.isPath ? h : new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-6, depth - 2 * bevel), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: bevelSeg, steps: seg, curveSegments: 12 });
-  g.translate(0, 0, bevel - (center ? depth / 2 : 0)); g.clearGroups(); return soften(g, crease);
+  g.translate(0, 0, bevel - (center ? depth / 2 : 0)); g.clearGroups(); const out = soften(g, crease);
+  if (bevel > 0) { const p = out.attributes.position, n = out.attributes.normal, z0 = center ? -depth / 2 : 0; for (let i = 0; i < p.count; i++) for (const [z, k] of [[z0, -1], [z0 + depth, 1]]) if (Math.abs(p.getZ(i) - z) < depth * 1e-4 && n.getZ(i) * k > 0.75) n.setXYZ(i, 0, 0, k); } // the bevel must not bend the light on the flat faces
+  return out;
 }
 /** Flat piece without thickness. */
 export function flat(outline, holes = []) { const s = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y))); for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y)))); return new THREE.ShapeGeometry(s); }

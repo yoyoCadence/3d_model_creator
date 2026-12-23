@@ -3,7 +3,7 @@
 //   node lab/tools/lab.mjs shot   <id> <out> '<json>'             one picture, or a montage when the json is a list
 //   node lab/tools/lab.mjs views  <id> <out>                      drawing above, model below, same scale
 //   node lab/tools/lab.mjs check  <id> [out.png]                  silhouette IoU against the sheet, audit, numbers
-//   node lab/tools/lab.mjs turn|steps|explode|motion|close <id> <out>   ready-made montages
+//   node lab/tools/lab.mjs turn|steps|explode|motion|close|section <id> <out>   ready-made montages
 //   node lab/tools/lab.mjs build  <id> …                          everything that goes in the asset's folder (sheet, pictures, stats, GLB)
 //   node lab/tools/lab.mjs glb    <id> <out.glb>                 plain GLB for a game engine (no compression extensions)
 //   node lab/tools/lab.mjs index                                  rebuild lab/catalog.json from the folders
@@ -42,6 +42,7 @@ const SETS = {
   turn: (m) => [[...[0, 45, 90, 135, 180, 270].map((d) => ({ ...hero(m), zoom: 1, az: d, label: `${d}°` }))], { columns: 3 }],
   steps: (m) => [['block', 'form', 'part', 'detail', 'final'].map((s) => ({ ...hero(m), step: s, label: s })), { columns: 5, w: 420, h: 380 }],
   explode: (m) => [[{ ...hero(m), zoom: 0.62, explode: 1, ...(m.shots?.explode ?? {}) }], { columns: 1, w: 1200, h: 900 }],
+  section: (m) => [[{ ...hero(m), section: { axis: 'x', at: 0 }, ...(m.shots?.section ?? {}) }], { columns: 1, w: 1200, h: 900 }],
   close: (m) => [(m.shots?.close ?? [{ zoom: 2.2 }]).map((c) => ({ ...hero(m), zoom: 2.2, ...c })), { columns: 2, w: 800, h: 600 }],
   motion: (m, i) => [i.motions.flatMap((o) => Array.from({ length: 6 }, (_, k) => ({ ...hero(m), ...(m.shots?.motion ?? {}), motion: o.name, t: o.period * k / (o.loop ? 6 : 5), label: `${o.zh} ${(o.period * k / (o.loop ? 6 : 5)).toFixed(1)}s` }))), { columns: 3 }],
 };
@@ -62,7 +63,7 @@ async function buildAll(a) {
   save(at('hero.jpg'), await run(p, 'montage', [hero(m)], { columns: 1, w: 1400, h: 1050, q: 0.9 }));
   save(at('card.jpg'), await run(p, 'montage', [hero(m)], { columns: 1, w: 720, h: 540, q: 0.88 }));
   for (const st of ['block', 'form', 'part', 'detail']) save(at(`step-${st}.jpg`), await run(p, 'montage', [{ ...hero(m), step: st }], { columns: 1, w: 720, h: 540, q: 0.86 }));
-  for (const k of ['turn', 'close', 'explode', ...(i.motions.length ? ['motion'] : [])]) { const [c, o] = SETS[k](m, i); save(at(`${k}.jpg`), await run(p, 'montage', c, { ...o, q: 0.86 })); }
+  for (const k of ['turn', 'close', 'explode', ...(i.motions.length ? ['motion'] : []), ...(m.shots?.section ? ['section'] : [])]) { const [c, o] = SETS[k](m, i); save(at(`${k}.jpg`), await run(p, 'montage', c, { ...o, q: 0.86 })); }
   const c = await run(p, 'compare'), audit = await run(p, 'audit'); save(at('compare.png'), c.image);
   const raw = Buffer.from(await run(p, 'glb'), 'base64'), v = await validate(raw), glb = await pack(raw); if (v.errors) audit.push(`GLB: ${v.errors} validator errors, ${v.first.join('; ')}`); fs.writeFileSync(path.join(dir, `${a}.glb`), glb);
   fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify({ triangles: i.triangles, meshes: i.meshes, materials: i.materials, parts: i.parts, buildMs: i.buildMs, glbKB: Math.round(glb.length / 1024), codeChars: ['sheet.js', 'model.js'].reduce((n, f) => n + fs.readFileSync(path.join(dir, f), 'utf8').length, 0), iou: Object.fromEntries(Object.entries(c.scores).map(([k, v]) => [k, v.iou])), audit, motions: i.motions, partList: i.partList }, null, 1) + '\n');
@@ -70,6 +71,6 @@ async function buildAll(a) {
 }
 /** The list the lab page reads. Generated, so two agents adding assets never edit the same line by hand. */
 function index() {
-  const root = path.join(LAB, 'assets'), list = fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, 'asset.json')) && fs.existsSync(path.join(root, d, 'stats.json'))).map((d) => { const m = JSON.parse(fs.readFileSync(path.join(root, d, 'asset.json'), 'utf8')), s = JSON.parse(fs.readFileSync(path.join(root, d, 'stats.json'), 'utf8')); return { id: d, name: m.name, en: m.en, kind: m.kind, tagline: m.tagline, technique: m.technique, order: m.order ?? 99, triangles: s.triangles, iou: s.iou, score: m.score?.total ?? null }; }).sort((x, y) => x.order - y.order || x.id.localeCompare(y.id));
+  const root = path.join(LAB, 'assets'), list = fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, 'asset.json')) && fs.existsSync(path.join(root, d, 'stats.json'))).map((d) => { const m = JSON.parse(fs.readFileSync(path.join(root, d, 'asset.json'), 'utf8')), s = JSON.parse(fs.readFileSync(path.join(root, d, 'stats.json'), 'utf8')); return { id: d, name: m.name, en: m.en, kind: m.kind, category: m.category ?? null, code: m.engineering?.code ?? null, tagline: m.tagline, technique: m.technique, order: m.order ?? 99, triangles: s.triangles, iou: s.iou, score: m.score?.total ?? null }; }).sort((x, y) => x.order - y.order || x.id.localeCompare(y.id));
   fs.writeFileSync(path.join(LAB, 'catalog.json'), '[\n' + list.map((x) => ' ' + JSON.stringify(x)).join(',\n') + '\n]\n'); console.log(`catalog: ${list.length} assets`);
 }

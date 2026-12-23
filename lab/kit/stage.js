@@ -33,7 +33,7 @@ const AO = class extends GTAOPass {
 
 export function createStage(canvas, { backdrop = 'slate', ao = true, controls = true, pixelRatio = Math.min(2, globalThis.devicePixelRatio || 1) } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(pixelRatio); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.setPixelRatio(pixelRatio); renderer.shadowMap.enabled = true; renderer.localClippingEnabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(studioEnv(), 0.015).texture;
   const key = new THREE.DirectionalLight('#fff3e2', 2.5); key.position.set(2.6, 4.6, 3.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 14 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.006; key.shadow.radius = 5;
   const rim = new THREE.DirectionalLight('#cfe0ff', 0.9); rim.position.set(-3, 2.5, -4); scene.add(key, key.target, rim);
@@ -42,6 +42,7 @@ export function createStage(canvas, { backdrop = 'slate', ao = true, controls = 
   const holder = new THREE.Group(); scene.add(holder);
   const persp = new THREE.PerspectiveCamera(30, 1, 0.02, 60), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 40); let camera = persp, model = null, scale = 1, center = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(2, 2, 2), W = 1, H = 1;
   const orbit = controls ? new OrbitControls(persp, canvas) : null; if (orbit) { orbit.enableDamping = true; orbit.dampingFactor = 0.08; orbit.maxPolarAngle = Math.PI * 0.94; orbit.minDistance = 0.4; orbit.maxDistance = 14; }
+  let caps = [], cut = false;
   let composer = null, aoPass = null; const buildComposer = () => { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, persp)); aoPass = new AO(scene, persp, 1, 1); aoPass.updateGtaoMaterial({ radius: 0.16, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 12 }); aoPass.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); aoPass.blendIntensity = 0.85; composer.addPass(aoPass); composer.addPass(new OutputPass()); composer.setPixelRatio(pixelRatio); composer.setSize(W, H); };
   const st = {
     THREE, renderer, scene, floor, holder, orbit, persp, ortho, key,
@@ -50,10 +51,24 @@ export function createStage(canvas, { backdrop = 'slate', ao = true, controls = 
     resize(w, h) { W = w; H = h; renderer.setSize(w, h, false); persp.aspect = w / h; persp.updateProjectionMatrix(); composer?.setSize(w, h); return st; },
     /** Swaps the model on the stand (a finished Model). */
     show(m) {
-      if (model) { holder.remove(model.root); st.dispose(model); } model = m; scale = 1; holder.scale.setScalar(1); holder.position.set(0, 0, 0); if (!m) return st;
+      st.section(null); if (model) { holder.remove(model.root); st.dispose(model); } model = m; scale = 1; holder.scale.setScalar(1); holder.position.set(0, 0, 0); if (!m) return st;
       const b = m.bounds, s = b.getSize(new THREE.Vector3()); scale = 2 / Math.max(s.x, s.y, s.z); holder.scale.setScalar(scale); const c = b.getCenter(new THREE.Vector3()); holder.position.set(-c.x * scale, -b.min.y * scale + (m.sheet.lift ?? 0) * scale, -c.z * scale); holder.add(m.root); size = s.multiplyScalar(scale); center = new THREE.Vector3(0, size.y / 2, 0); return st;
     },
     dispose(m) { m.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); const mt = o.userData.mat ?? o.material; for (const v of Object.values(mt)) if (v?.isTexture) v.dispose(); mt.dispose(); } }); },
+    /**
+     * Section view: hides everything on the + side of a plane and fills the cut faces with flat colour. { axis: 'x' | 'y' | 'z', at: units, flip } or null.
+     * Closed solids look solid; parts registered with whole: true are left uncut. Call it after model.step(), which resets materials.
+     */
+    section(o) {
+      for (const [c, m, old] of caps) { if (c) c.removeFromParent(); if (m) m.material = old; } caps = []; cut = !!o; if (!o || !model) return st;
+      const i = 'xyz'.indexOf(o.axis ?? 'x'), n = new THREE.Vector3().setComponent(i, o.flip ? 1 : -1), plane = new THREE.Plane(n, (o.flip ? -1 : 1) * ((o.at ?? 0) * scale + holder.position.getComponent(i))), front = new Map(), back = new Map(), list = [];
+      for (const p of model.parts) if (!p.whole && p.outer.visible) p.outer.traverse((q) => { if (q.isMesh && !q.userData.cap) list.push(q); });
+      for (const q of list) {
+        const m = q.material; if (!front.has(m)) { const f = m.clone(); f.clippingPlanes = [plane]; f.clipShadows = true; front.set(m, f); const c = new THREE.Color(q.userData.cut ?? (m.map || m.vertexColors ? '#b9a58c' : m.color)); if (c.getHSL({}).l < 0.16) c.lerp(new THREE.Color('#ffffff'), 0.16); back.set(m, new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide, clippingPlanes: [plane] })); }
+        if (!m.transparent && m.side !== THREE.DoubleSide) { const g = q.geometry, k = q.isInstancedMesh ? new THREE.InstancedMesh(g, back.get(m), q.count) : q.isSkinnedMesh ? new THREE.SkinnedMesh(g, back.get(m)) : new THREE.Mesh(g, back.get(m)); if (q.isInstancedMesh) k.instanceMatrix = q.instanceMatrix; if (q.isSkinnedMesh) k.bind(q.skeleton, q.bindMatrix); k.position.copy(q.position); k.quaternion.copy(q.quaternion); k.scale.copy(q.scale); k.userData.cap = true; k.frustumCulled = false; q.parent.add(k); caps.push([k, q, m]); } else caps.push([null, q, m]);
+        q.material = front.get(m);
+      } return st;
+    },
     /** Free camera. az: degrees from the front towards the object's left (+x), el: height angle, zoom: 1 = whole model, at: [x, y, z] in units. */
     look({ az = 35, el = 18, zoom = 1, at = null, fov = 30 } = {}) {
       camera = persp; persp.fov = fov; const R = Math.max(size.length() / 2, 0.6) * 0.93, t = at ? new THREE.Vector3(...at).multiplyScalar(scale).add(holder.position) : center.clone(), half = Math.min(1, W / H), d = R / Math.sin(Math.atan(Math.tan(fov * Math.PI / 360) * half)) / zoom, a = az * Math.PI / 180, e = el * Math.PI / 180;
@@ -68,7 +83,7 @@ export function createStage(canvas, { backdrop = 'slate', ao = true, controls = 
     },
     render() {
       if (orbit && camera === persp) orbit.update(); const flat = camera === ortho; floor.visible = !flat && camera.position.y > 0.01;
-      if (st.ao && !flat) { if (!composer) buildComposer(); composer.render(); } else renderer.render(scene, camera); return st;
+      if (st.ao && !flat && !cut) { if (!composer) buildComposer(); composer.render(); } else renderer.render(scene, camera); return st;
     },
     /** Part name under a point given in 0..1 of the canvas. */
     pick(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera); const h = model && r.intersectObject(holder, true).find((q) => { let o = q.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; }); return h ? partOf(h.object) : null; },

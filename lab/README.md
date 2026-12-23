@@ -73,6 +73,8 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 
 `m.part(name, { zh, step, tech, explode, note, at }, ...objects)` 登記零件；`tech` 寫這塊怎麼做的，頁面會顯示。`m.motion(name, { zh, period, loop }, fn)` 登記動作，**只能動節點或骨頭的位移／旋轉／縮放**，才能烘成 GLB 動畫；`fn(0)` 要等於 `fn(period)`。
 
+剖面檢視：頁面與 `shot` 都能切開模型（`"section":{"axis":"x","at":0}`，切掉 + 側，`flip` 反向），在 `asset.json` 寫 `shots.section` 就會產生剖面圖。要切得乾淨：零件是**封閉實體**、內孔是真的（`lathe` 走完外側再走內側），面與面之間留 0.1～0.2 mm 不要重合；軸、螺栓、球在 `m.part` 加 `whole: true` 就不剖（製圖慣例）。
+
 範例：[`assets/gramophone/`](assets/gramophone/)（放樣、車削、掃掠、線腳、貼圖、兩個動作，全部用到）。
 
 ## 硬性規則
@@ -83,6 +85,26 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - 尺寸只存在 `D` 一處。改設計就改 `D`，圖和模型一起變。
 - `check` 的稽核要乾淨，三個視圖 IoU ≥ 0.90（細桿、樹葉、索具為主的可以低一點，但要在 `lessons` 說明原因）。**IoU 只證明模型照圖做，不證明好看**；好不好看靠截圖自己看。
 - `history/` 是真實過程。沒看過的圖不要寫進檢討。
+
+## 分類
+
+`asset.json` 的 `category` 五選一：`工程儀控`、`機械`、`生物`、`建築與載具`、`生活器物`。頁面依分類排列，`order` 決定分類內的順序。
+
+## 工程儀控
+
+閥件與儀表用 `K.eng`（`kit/eng.js`）：`flange`（ASME B16.5 150／300 磅，真的內孔與螺孔）、`bolting`、`pipe`、`thread`、`hexNut`、`hexBolt`、`capScrew`、`tubing`、`tubeFitting`、`cableGland`、`conduitPlug`、`nameplate`、`transmitterHead`（雙艙傳送器表頭，含螢幕）。不要各自重做法蘭。
+
+`asset.json` 多一段 `engineering`，頁面會顯示成規格表與 P&ID 符號：
+```jsonc
+"engineering": {
+ "code": "CV", "tag": "FCV-101",             // code：PT TT TW CV XV FE FT，決定 P&ID 符號
+ "reference": "Emerson Fisher easy-e ED＋667 同級（外形參考，非原廠圖）",
+ "specs": [["口徑／等級", "NPS 4，Class 300 RF"], ["失效位置", "FC"]],
+ "dims": [{ "name": "面對面", "value": "368 mm", "basis": "標準", "source": "ISA-75.08.01" }],   // basis：標準｜查證｜估計
+ "standards": ["ASME B16.5"], "notes": ["選型或安裝時要注意的事"]
+}
+```
+`basis` 要誠實：查不到就寫「估計」。這些模型用於展示、教學、配置示意；**不能當製造或採購圖**。品牌只在 `reference` 提到，模型上不放商標。
 
 ## 常見的「看起來像玩具」原因
 
@@ -99,7 +121,7 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 
 ```jsonc
 {
- "name": "留聲機", "en": "Morning-glory gramophone", "kind": "古董機械", "order": 1,
+ "name": "留聲機", "en": "Morning-glory gramophone", "category": "機械", "kind": "古董機械", "order": 1,
  "backdrop": "slate",                       // paper 適合深色物體，slate 通用，night 適合玻璃、金屬、發光
  "tagline": "一句話說它特別在哪裡", "technique": "最核心的做法（卡片上的標籤）",
  "brief": "做什麼、為什麼選它、真實尺寸的依據",
