@@ -51,7 +51,7 @@ window.lab = {
   async pair(size = 1100) {
     const s = await svgImage(renderSheet(sheet)), card = cv(720, 540), g = card.getContext('2d'), k = Math.min(720 / s.width, 540 / s.height); g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, 720, 540); g.imageSmoothingQuality = 'high'; g.drawImage(s, (720 - s.width * k) / 2, (540 - s.height * k) / 2, s.width * k, s.height * k);
     const v = meta.shots?.match ?? (sheet.layout === 'long' ? 'side' : 'front'), d = await svgImage(renderView(sheet, v, { size }), null, null, '#f4f3ee');
-    return { card: png(card, 0.86), draw: png(d, 0.88), model: png(window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'paper' }), 0.88) };
+    return { card: png(card, 0.86), draw: png(d, 0.88), model: png(window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'flat' }), 0.88) };
   },
   /** Silhouette of the model against the silhouette of the drawing. Red: only in the drawing. Blue: only in the model. */
   async compare(size = 700) {

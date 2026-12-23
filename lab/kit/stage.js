@@ -11,6 +11,7 @@ import { partOf } from './model.js';
 /** Backdrops. Pick the one the material needs: bright for dark objects, dark for glass, metal and glowing parts. */
 export const BACKDROPS = {
   paper: { in: '#f1eee7', out: '#d3cec3', env: 0.72, key: 2.2, shadow: 0.3 },
+  flat: { in: '#f4f3ee', out: '#f4f3ee', env: 0.72, key: 2.2, shadow: 0 }, // the paper of the sheets, for drawing-against-model pictures
   slate: { in: '#8a949c', out: '#4a545d', env: 0.72, key: 2.6, shadow: 0.42 },
   night: { in: '#363d45', out: '#0f1317', env: 0.62, key: 2.6, shadow: 0.6 },
 };
