@@ -10,8 +10,8 @@ export const D = {
     length: 356, upper: 168, waist: 112, lower: 208, ribs: [32, 30], overhang: 2.8, edge: 4, channel: 1.15, purfling: [4, 4.45, 5, 5.45],
     // right half of the outline from the bottom to the top, as the arcs a maker would draw; the handles are chosen so that the curvature does not jump at the widest points
     lowerBout: [[[0, 0], [62, 0], [104, 34], [104, 80]], [[104, 80], [104, 114], [81, 128], [93.4, 147.6]]],
-    waistBout: [[[87.6, 153.4], [72, 147], [56, 160], [56, 188]], [[56, 188], [56, 206.5], [63, 229.5], [72.2, 223.6]]],
-    upperBout: [[[77.8, 229.4], [69.5, 241], [84, 258.2], [84, 286]], [[84, 286], [84, 326], [54, 356], [0, 356]]],
+    waistBout: [[[87.6, 153.4], [72, 147], [56, 160], [56, 188]], [[56, 188], [56, 206.5], [62.5, 227.5], [72.2, 223.6]]],
+    upperBout: [[[77.8, 229.4], [70.3, 242], [84, 259], [84, 286]], [[84, 286], [84, 326], [54, 356], [0, 356]]],
     // long arch: height above the channel along the centre line [y, top, back]; half width of the arched field [y, half]
     long: [[5, 0, 0], [16, 1.5, 1.9], [30, 4.4, 5], [48, 7.9, 8.4], [68, 10.6, 10.9], [95, 12.3, 12.5], [130, 12.75, 13.1], [170, 12.75, 13.1], [210, 12.7, 12.7], [245, 12, 11.7], [275, 10.3, 9.8], [300, 7.8, 7.2], [322, 4.5, 4], [340, 1.5, 1.3], [351, 0, 0]],
     field: [[5, 14], [12, 44], [20, 62], [34, 80], [54, 92.5], [80, 98], [106, 94], [128, 82], [150, 65.5], [170, 54], [188, 50.5], [206, 52.5], [228, 60], [246, 68.5], [266, 76], [286, 78], [308, 74], [328, 60], [340, 44], [351, 14]],
@@ -31,8 +31,8 @@ export const D = {
   scroll: { y: 573, z: -12, turn: [[0, 22.6, 7.2, 5.6], [90, 22, 6.4, 5.2], [180, 19.8, 7, 5.6], [270, 16.7, 8.6, 6.4], [360, 14, 11, 7.4], [450, 11.7, 13.6, 9.6], [540, 9.8, 15.8, 12], [630, 8.2, 17.6, 14.2], [720, 6.9, 19, 16], [810, 5.6, 20, 17.4], [900, 4.5, 20.6, 18]], eye: 4.5 }, // [angle, radius, half width at the edge, half width at the foot of the next turn]
   pegs: [[499, -14, -1], [512, -17, 1], [526, -19.6, -1], [539, -22.4, 1]], // y, z, side of the head: G, E, D, A
   peg: { r: [3.3, 4.1], collar: 6.2, out: 41, half: 10.4 },
-  bow: { x: 118, y: 24, z: 6, length: 745, line: [[0, 23.6], [70, 23], [140, 20.6], [230, 16.6], [330, 13.2], [430, 11.4], [530, 11.7], [620, 14.3], [690, 18.6], [722, 21.4]], r: [[0, 4.3], [120, 4.25], [330, 3.7], [560, 3], [722, 2.6]], frog: [19, 63], ferrule: 73, hair: [64, 716], width: 10 },
-  stand: { base: { x: 19, z: -21, w: 278, d: 152, h: 20, r: 40 }, post: { z: -72, r: 3.4, top: 452 }, yoke: { y: 440, half: 16.5, tip: 3 }, cradle: { x: 60, y: 7.2, lip: 17 }, rest: { x: 141.4, top: 250 } },
+  bow: { cup: [137, 27, -84], lean: 25, length: 745, line: [[0, 23.6], [70, 23], [140, 20.6], [230, 16.6], [330, 13.2], [430, 11.4], [530, 11.7], [620, 14.3], [690, 18.6], [722, 21.4]], r: [[0, 4.3], [120, 4.25], [330, 3.7], [560, 3], [722, 2.6]], frog: [19, 63], ferrule: 73, hair: [64, 716], width: 10 },
+  stand: { base: { x: 0, z: -22, w: 306, d: 150, h: 20, r: 40 }, post: { z: -72, r: 3.4, top: 452 }, yoke: { y: 440, half: 16.5, tip: 3 }, cradle: { x: 60, y: 7.2, lip: 17 } },
 };
 const B = D.body, S = D.scroll, P = D.pegbox, T = D.stand;
 
@@ -64,6 +64,8 @@ export const boardHalf = (y) => lerp(D.board.half[1], D.board.half[0], (y - D.bo
 export const turnAt = table(S.turn);
 export const spiral = (a, r = turnAt(a)[0]) => [S.z - Math.cos(a * Math.PI / 180) * r, S.y + Math.sin(a * Math.PI / 180) * r];
 export const bowLine = spline(D.bow.line);
+/** Point of the resting bow in the stand's front view: a away from the hair, u from the screw. */
+export const bowAt = (a, u) => { const l = D.bow.lean * Math.PI / 180, c = Math.cos(l), s = Math.sin(l), o = D.bow.line[0][1]; return [D.bow.cup[0] - c * (a - o) - s * u, D.bow.cup[1] - s * (a - o) + c * u]; };
 const bowW = table(D.bow.line), bowR = table(D.bow.r);
 
 // ------------------------------------------------------------------ drawing
@@ -106,16 +108,16 @@ function drawPegs(g, s = 1) {
 
 export default defineSheet({
   id: 'violin', title: '小提琴與展示架', sub: '全尺寸 4/4 琴　·　琴身 356 mm　·　全長 595 mm　·　弦長 327 mm　·　弓 745 mm', unit: 'mm', grid: 50, layout: 'tall',
-  bounds: { x: [-120, 158], y: [0, 770], z: [-97, 55] },
+  bounds: { x: [-172, 153], y: [0, 712], z: [-97, 54] },
   palette: [
     { key: 'varnish', name: '琴漆 紅金', hex: '#b5531c' }, { key: 'edge', name: '琴漆 邊緣暗部', hex: '#7d2f10' }, { key: 'spruce', name: '面板 雲杉透漆', hex: '#e09a44' }, { key: 'maple', name: '背板 虎紋楓木', hex: '#d98a36' }, { key: 'flame', name: '虎紋／年輪', hex: '#7a3210' },
     { key: 'ebony', name: '指板、弦軸 烏木', hex: '#1d1a19' }, { key: 'bare', name: '琴橋 素楓木', hex: '#dcb888' }, { key: 'brass', name: '展示架 黃銅', hex: '#c79a48' }, { key: 'walnut', name: '底座 胡桃木', hex: '#4a2a1a' }, { key: 'stick', name: '弓桿 伯南布哥木', hex: '#6d2f1a' }, { key: 'silver', name: '弓 銀件', hex: '#c3c8cc' }, { key: 'hair', name: '弓毛', hex: '#efe6cf' }, { key: 'pearl', name: '貝母與弓尖片', hex: '#f0ece2' }, { key: 'gold', name: '微調器、腮托夾', hex: '#d9b25a' }, { key: 'string', name: '琴弦', hex: '#dfe2e4' },
   ],
-  notes: ['外形三個數字：上 168、腰 112、下 208；四個琴角要尖', '拱面 15.5 mm，離邊 5 mm 有一圈凹槽（反曲）再隆起', '面板、背板比側板多出 2.8 mm，沿邊 4 mm 嵌三層鑲線', 'f 孔上下兩眼一小一大，中段缺口對準琴橋', '渦捲兩圈半，越往內越向外凸', '指板仰角 7°，延長線到琴橋上方 27 mm', '弓立在琴旁，毛面朝琴；演奏時移到弦上'],
+  notes: ['外形三個數字：上 168、腰 112、下 208；四個琴角要尖', '拱面 15.5 mm，離邊 5 mm 有一圈凹槽（反曲）再隆起', '面板、背板比側板多出 2.8 mm，沿邊 4 mm 嵌三層鑲線', 'f 孔上下兩眼一小一大，中段缺口對準琴橋', '渦捲兩圈半，越往內越向外凸', '指板仰角 7°，延長線到琴橋上方 27 mm', '弓斜靠在琴後，尖端不高過渦捲；演奏時繞到前面落在弦上'],
   views: {
     front(g) {
       drawBase(g, T.base.x - T.base.w / 2, T.base.x + T.base.w / 2);
-      g.line([[T.rest.x, 20], [T.rest.x, T.rest.top]], { s: 'brass', t: 4.4 });
+      g.circle(...D.bow.cup.slice(0, 2), 7, { f: 'brass' }); g.at(...bowAt(0, 0), { rot: D.bow.lean, flip: true }, drawBow);
       g.at(0, D.lift, {}, () => {
         g.line([[0, 20 - D.lift], [0, -20]], { s: 'brass', t: T.post.r * 2 }); g.curve([[0, -24], [22, -22], [46, -10], [T.cradle.x, 4]], { s: 'brass', t: 5 }); g.curve([[0, -24], [-22, -22], [-46, -10], [-T.cradle.x, 4]], { s: 'brass', t: 5 });
         g.rect(-5.6, -D.button.out, 5.6, 1, { f: 'ebony' }, 3); for (const x of [-D.chin.clamp, D.chin.clamp]) g.rect(x - 2.8, -8, x + 2.8, 0, { f: 'gold' }, 1);
@@ -128,16 +130,15 @@ export default defineSheet({
         const tl = D.tail.half; g.shape([...tl.map(([y, w]) => [w, y]), ...tl.slice().reverse().map(([y, w]) => [-w, y])], { f: 'ebony', w: 1.5, sil: false }); g.line([[-20, 106.5], [20, 106.5]], { s: '#5a5350', w: 1.6 });
         D.strings.fret.forEach((x, i) => { g.line([[x, 106.5], [D.strings.bridge[i], 161], [D.strings.nut[i], 488], [D.strings.nut[i] * 0.55, 500 + [0, 26, 40, 13][i]]], { s: 'string', w: 1.9 - i * 0.3 }); g.circle(x, 97, 2.9, { f: 'gold', w: 0.9, sil: false }); });
         g.blob(D.chin.outline, { f: 'ebony', w: 1.6 }); g.blob(D.chin.outline.slice(9, 18).map(([x, y]) => [-60 + (x + 60) * 0.76, 25 + (y - 25) * 0.74]), { s: '#5a5350', w: 1.5 });
-        g.dim([-104, 80], [104, 80], '下寬 208', -118).dim([-84, 286], [84, 286], '上寬 168', 34).dim([-56, 188], [56, 188], '腰 112', 0).dim([-104, 0], [-104, 356], '琴身 356', 26);
+        g.dim([-104, 80], [104, 80], '下寬 208', -100).dim([-84, 286], [84, 286], '上寬 168', 34).dim([-56, 188], [56, 188], '腰 112', 0).dim([-104, 0], [-104, 356], '琴身 356', 26);
         g.note([40, 170], [122, 214], 'f 孔').note([14, 590], [46, 616], '渦捲').note([-40, 525], [-62, 560], '弦軸');
       });
-      g.circle(D.bow.x + 23.6, 24, 7.5, { f: 'brass' }); g.at(D.bow.x, D.bow.y, {}, drawBow); g.line([[T.rest.x - 12, T.rest.top], [T.rest.x + 6, T.rest.top]], { s: 'brass', t: 4.4 });
-      g.note([D.bow.x + 14, 300], [178, 330], '弓');
+      g.note(bowAt(14, 560), [-172, 470], '弓').note(bowAt(5, 44), [128, 168], '弓根');
     },
     side(g) {
-      const b = T.base, z = D.bow.z, W = D.bow;
-      g.rect(z - 4.6, W.y + 100, z + 4.6, W.y + 742, { f: 'stick', w: 1 }, 2); g.rect(z - 5, W.y + 62, z + 5, W.y + 720, { f: 'hair', w: 0.8 }); g.rect(z - 5.6, W.y + 710, z + 5.6, W.y + 745, { f: 'pearl', w: 1 }, 4); // the bow stands on the far side
-      g.line([[z - 14, 20], [z - 14, T.rest.top]], { s: 'brass', t: 4.4 }); g.rect(z - 7, W.y + 16, z + 7, W.y + 66, { f: 'ebony', w: 1 }, 2); g.rect(z - 4.2, W.y, z + 4.2, W.y + 14, { f: 'silver', w: 1 }); g.rect(z - 8, 20, z + 8, 32, { f: 'brass' }, 2);
+      const b = T.base, z = D.bow.cup[2], u = (a, k) => bowAt(a, k)[1];
+      g.rect(z - 4.4, u(20, 90), z + 4.4, u(20, 742), { f: 'stick', w: 1 }, 2); g.rect(z - 5, u(0, 64), z + 5, u(0, 716), { f: 'hair', w: 0.8 }); g.rect(z - 5.2, u(4, 712), z + 5.2, u(0, 745), { f: 'pearl', w: 1 }, 3); // the bow leans behind the post
+      g.rect(z - 5, u(20, 16), z + 5, u(4, 66), { f: 'ebony', w: 1 }, 2); g.rect(z - 4.2, D.bow.cup[1] - 2, z + 4.2, u(23, 14), { f: 'silver', w: 1 }); g.rect(z - 8, 20, z + 8, 33, { f: 'brass' }, 2);
       drawBase(g, b.z - b.d / 2, b.z + b.d / 2);
       g.line([[T.post.z, 20], [T.post.z, D.lift + T.post.top]], { s: 'brass', t: T.post.r * 2 }); g.rect(T.post.z - 10, 20, T.post.z + 10, 27, { f: 'brass' }, 2); g.circle(T.post.z, D.lift + T.post.top + 4, 6.4, { f: 'brass' });
       g.at(0, D.lift, {}, () => {
@@ -145,7 +146,7 @@ export default defineSheet({
         // neck, pegbox, scroll
         g.shape([...yz(D.neck.front), ...yz(D.neck.back).reverse()], { f: 'varnish', w: 1.6 });
         const th = Array.from({ length: 46 }, (_, i) => spiral(i * 8)), pf = yz(P.front), pb = yz(P.back);
-        g.shape(th, { f: 'varnish', w: 1.7 }); g.shape([...pf, ...pb.slice().reverse()], { f: 'varnish', w: 1.7 }); g.shape([[-33.6, 548], [-33.8, 575], [-14, 575], [-19, 554]], { f: 'varnish', s: 'none', sil: false });
+        g.shape(th, { f: 'varnish', w: 1.7 }); g.shape([...pf, ...pb.slice().reverse()], { f: 'varnish', w: 1.7 }); g.shape([[-34, 546], [-34.6, 575], [-14, 575], [-19, 554]], { f: 'varnish', s: 'none' });
         g.curve(Array.from({ length: 80 }, (_, i) => spiral(lerp(150, 880, i / 79))), { s: 'edge', w: 1.8 }); g.curve(Array.from({ length: 80 }, (_, i) => spiral(lerp(0, 880, i / 79), turnAt(lerp(0, 880, i / 79))[0] - 1.6)), { s: 'flame', w: 0.8, o: 0.7 }); g.circle(S.z, S.y, S.eye - 0.4, { f: 'varnish', w: 1.2, sil: false }); g.circle(S.z, S.y, 1.2, { f: 'edge', w: 0.6, sil: false });
         for (const [y, pz, s] of D.pegs) { if (s < 0) { g.circle(pz, y, D.peg.collar, { f: 'ebony', w: 1, sil: false }); g.ellipse(pz, y, D.peg.half, 4.2, { f: 'ebony', w: 1, sil: false }, 62); g.circle(pz, y, 1.6, { f: 'pearl', w: 0.6, sil: false }); } else g.circle(pz, y, 3.4, { f: 'ebony', w: 1, sil: false }); }
         // body
@@ -154,7 +155,7 @@ export default defineSheet({
         // fingerboard, strings, bridge, tailpiece
         const bz = (y, k) => [boardZ(y) - k, y]; g.shape([bz(486.5, 0), bz(216, 0), bz(216, 10.4), bz(350, 8.6), bz(486.5, 6.8)], { f: 'ebony', w: 1.5 }); g.shape([[-3, 486], [4.6, 486], [4.4, 490], [1, 492], [-4, 492]], { f: 'ebony', w: 1 });
         g.shape([[14, 158.6], [14, 163.4], [48.2, 161.7], [48.2, 160.2]], { f: 'bare', w: 1.4 }); void cy;
-        g.shape([[D.tail.z[0] - 7, 6], [D.tail.z[0], 5], [D.tail.z[1], 113], [D.tail.z[1] - 4, 115], [D.tail.z[1] - 9, 113]], { f: 'ebony', w: 1.4 }); g.line([[36, 97], [43.4, 95.4]], { s: 'gold', t: 4.6 });
+        g.shape([[D.tail.z[0] - 7, 6], [D.tail.z[0], 5], [D.tail.z[1], 113], [D.tail.z[1] - 4, 115], [D.tail.z[1] - 9, 113]], { f: 'ebony', w: 1.4 }); g.line([[34, 97.4], [40.6, 96]], { s: 'gold', t: 4.6 });
         g.line([[34.8, 106.5], [47.9, 161], [4.4, 488]], { s: 'string', t: 1 }); g.line([[4.4, 488], [-14, 526]], { s: 'string', w: 1.2 });
         // chin rest, clamp, end button
         g.blob([[16.6, -8.6], [21, -9], [26, -8.6], [27.6, 0], [26.4, 24], [27.4, 50], [27, 57], [23, 57.6], [18, 48], [15.6, 20]], { f: 'ebony', w: 1.5 }); g.line([[18, -5.6], [-38, -5.6]], { s: 'gold', t: 5 }); g.shape([[-36, -8], [-40, -8], [-41, 9], [-37, 9]], { f: 'gold', w: 1 });
@@ -168,6 +169,7 @@ export default defineSheet({
       const b = T.base, v = (p) => p.map(([x, z]) => [x, -z]), bow = D.bow;
       const oval = (k) => { const w = b.w / 2 - k, d = b.d / 2 - k, r = b.r - k; return [[-w + r, -d], [w - r, -d], [w, -d + r], [w, d - r], [w - r, d], [-w + r, d], [-w, d - r], [-w, -d + r]]; };
       for (const [k, s] of [[0, 1], [4, 0], [9, 0]]) { const o = oval(k), q = (i) => [b.x + o[i][0], -b.z + o[i][1]], w = b.w / 2 - k, d = b.d / 2 - k, c = (x, y) => [b.x + x * w, -b.z + y * d]; g.path([['M', ...q(0)], ['L', ...q(1)], ['Q', ...c(1, -1), ...q(2)], ['L', ...q(3)], ['Q', ...c(1, 1), ...q(4)], ['L', ...q(5)], ['Q', ...c(-1, 1), ...q(6)], ['L', ...q(7)], ['Q', ...c(-1, -1), ...q(0)], ['Z']], { f: 'walnut', s: k === 4 ? 'brass' : undefined, w: k === 4 ? 2 : 1.4, sil: !!s }); }
+      const zb = -D.bow.cup[2], tip = bowAt(12, 745)[0], butt = bowAt(20, 0)[0]; g.circle(D.bow.cup[0], zb, 8, { f: 'brass' }); g.rect(tip - 12, zb - 4.6, butt, zb + 4.6, { f: 'stick' }, 3); g.rect(bowAt(0, 700)[0], zb - 5, bowAt(0, 70)[0], zb + 5, { f: 'hair', w: 0.9 }); g.rect(bowAt(0, 66)[0], zb - 5, bowAt(18, 19)[0], zb + 5, { f: 'ebony' }, 2);
       g.circle(0, -T.post.z, 10, { f: 'brass' });
       // lower bout: ribs between two arched plates
       const cross = (side) => Array.from({ length: 49 }, (_, i) => { const x = lerp(-98, 98, i / 48), h = B.edge - B.channel + longArch(80)[side] * crossArch(Math.abs(x) / 98); return [x, side ? B.ribs[0] + h : -h]; });
@@ -180,18 +182,17 @@ export default defineSheet({
       for (const [, z, s] of D.pegs) { g.line([[-s * 12, -z], [s * 20, -z]], { s: 'ebony', t: 6.6 }); g.ellipse(s * 32, -z, 9.4, 4.2, { f: 'ebony' }); }
       g.rect(-7, -8, 7, 34.6, { f: 'varnish', w: 1.6 }, 5); g.shape([[-20.6, 7.5], [20.6, 7.5], [20.6, 16.5], [-20.6, 16.5]], { f: 'varnish', w: 1.4 }); g.rect(-6.4, -6, 6.4, 33, { f: 'varnish', w: 1 }, 4); g.line([[0, -7], [0, 34]], { s: 'flame', w: 1 });
       g.line([[0, -T.post.z], [0, 22]], { s: 'brass', t: 5, sil: false, w: 1 });
-      // bow, end on, and its cup
-      g.circle(bow.x + 23.6, -bow.z, 9, { f: 'brass' }); g.circle(T.rest.x, -bow.z + 14, 2.4, { f: 'brass' }); g.rect(bow.x, -bow.z - 7, bow.x + 20, -bow.z + 7, { f: 'ebony' }, 2); g.path([['M', bow.x, -bow.z - 5.4], ['L', bow.x + 18, -bow.z - 3.4], ['Q', bow.x + 27, -bow.z, bow.x + 18, -bow.z + 3.4], ['L', bow.x, -bow.z + 5.4], ['Z']], { f: 'stick' });
-      g.dim([b.x - b.w / 2, -b.z + b.d / 2], [b.x + b.w / 2, -b.z + b.d / 2], '278', -20).dim([b.x + b.w / 2, -b.z - b.d / 2], [b.x + b.w / 2, -b.z + b.d / 2], '152', -22);
+      g.dim([b.x - b.w / 2, -b.z + b.d / 2], [b.x + b.w / 2, -b.z + b.d / 2], '306', -20).dim([b.x + b.w / 2, -b.z - b.d / 2], [b.x + b.w / 2, -b.z + b.d / 2], '150', -22);
     },
     back(g) { // seen from behind: h = -x
       const b = T.base; drawBase(g, -b.x - b.w / 2, -b.x + b.w / 2);
-      g.line([[-T.rest.x, 20], [-T.rest.x, T.rest.top]], { s: 'brass', t: 4.4 }); g.at(-D.bow.x, D.bow.y, { flip: true }, drawBow);
+      
       g.at(0, D.lift, {}, () => {
         for (const s of [-1, 1]) g.curve([[0, -24], [s * 22, -22], [s * 46, -10], [s * T.cradle.x, 4]], { s: 'brass', t: 5 });
         g.rect(-5.6, -D.button.out, 5.6, 1, { f: 'ebony' }, 3); drawPegs(g, -1); drawHead(g, true);
         g.shape([[-16.6, 350], [-14.6, 405], [-12, 486], [12, 486], [14.6, 405], [16.6, 350]], { f: 'varnish', w: 1.5 }); g.path([['M', -10.8, 352], ['L', -10.8, 362], ['Q', -10.4, 369.5, 0, 369.5], ['Q', 10.4, 369.5, 10.8, 362], ['L', 10.8, 352], ['Z']], { f: 'maple', w: 1.4 }); drawBody(g, true);
         g.line([[0, 20 - D.lift], [0, T.post.top]], { s: 'brass', t: T.post.r * 2, o: 0.92 }); g.circle(0, T.post.top + 4, 6.4, { f: 'brass' }); g.rect(-18, T.yoke.y - 3.5, 18, T.yoke.y + 3.5, { f: 'brass' }, 3);
+        g.circle(-D.bow.cup[0], D.bow.cup[1] - D.lift, 7, { f: 'brass' }); { const o = bowAt(0, 0); g.at(-o[0], o[1] - D.lift, { rot: -D.bow.lean }, drawBow); }
         g.note([-40, 250], [-108, 420], '兩片拼的背板').note([10, 366], [60, 392], '鈕');
       });
     },

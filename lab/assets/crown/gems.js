@@ -61,14 +61,15 @@ export function brilliant(cut, w, h, { n = 8, table = 0.57, crown = 0.149, depth
 /**
  * What you see inside a stone: a many-tiered pavilion (mixed cut), drawn in to the outline and turned to face the viewer.
  * Two bounces inside a real stone send the light back up; a single mirror does the same if its normal leans only a little,
- * so every facet carries a made-up normal `n` near the axis. rnd: 0..1 generator. lean: how far the normals stray.
+ * so every facet carries a made-up normal `n` near the axis. rnd: 0..1 generator. lean: how far the normals stray. lift: tips them all towards +y, for stones
+ * that stand upright: otherwise they would mirror the dark floor.
  */
-export function foil(cut, w, h, rnd, { n = 12, depth = 0.34, tiers = [[1, 0], [0.74, 0.46], [0.48, 0.76], [0.22, 0.94]], lean = 0.42 } = {}) {
+export function foil(cut, w, h, rnd, { n = 12, depth = 0.34, tiers = [[1, 0], [0.74, 0.46], [0.48, 0.76], [0.22, 0.94]], lean = 0.42, lift = 0 } = {}) {
   const S = Math.min(w, h), oct = cut === 'emerald', f = oct ? null : OUTLINES[cut](w, h), N = oct ? 8 : n, ring = (k, z, j) => (oct ? stepRing(w, h, (1 - k) * S * 0.5, z) : Array.from({ length: N }, (_, i) => { const q = f((i + (j % 2) / 2) / N); return [q.p[0] * k, q.p[1] * k, z]; }));
   const R = tiers.map(([k, d], j) => ring(k, -d * depth * S, j)), tris = [], out = [];
   for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) { const a = R[j], b = R[j + 1], q = (i + 1) % N, o = oct ? 0 : j % 2; if (oct) { const m = [0, 1, 2].map((k) => (a[i][k] + a[q][k] + b[i][k] + b[q][k]) / 4); if (j < 2 && i % 2 === 1) tris.push([a[i], a[q], m], [a[q], b[q], m], [b[q], b[i], m], [b[i], a[i], m]); else tris.push([a[i], a[q], b[q], b[i]]); } else if (o) tris.push([a[i], a[q], b[q]], [a[i], b[q], b[i]]); else tris.push([a[i], a[q], b[i]], [a[q], b[q], b[i]]); }
   const c = [0, 0, -depth * S]; for (let i = 0; i < N; i++) tris.push([R[R.length - 1][i], R[R.length - 1][(i + 1) % N], c]);
-  for (const poly of tris) { if (Math.hypot(...cross(sub(poly[1], poly[0]), sub(poly[2], poly[0]))) < 1e-9) continue; const m = [0, 1].map((k) => poly.reduce((s, p) => s + p[k], 0) / poly.length), a = Math.atan2(-m[1], -m[0]) + (rnd() - 0.5) * 2.2, t = lean * (0.1 + 0.9 * rnd()); out.push({ n: unit([Math.cos(a) * t, Math.sin(a) * t, 1]), poly, part: 'foil' }); }
+  for (const poly of tris) { if (Math.hypot(...cross(sub(poly[1], poly[0]), sub(poly[2], poly[0]))) < 1e-9) continue; const m = [0, 1].map((k) => poly.reduce((s, p) => s + p[k], 0) / poly.length), a = Math.atan2(-m[1], -m[0]) + (rnd() - 0.5) * 2.2, t = lean * (0.1 + 0.9 * rnd()); out.push({ n: unit([Math.cos(a) * t, Math.sin(a) * t + lift, 1]), poly, part: 'foil' }); }
   return out;
 }
 // eight-sided ring of a step cut, drawn in by `inset`; long stones end in a keel
@@ -91,11 +92,11 @@ export function briolette(w, h, { n = 10, rows = 7 } = {}) {
   return solid(out, h * 6);
 }
 
-/** Pavé stone: an eight-sided single cut, crown only (its back is buried in the metal). */
+/** Pavé stone: a six-sided single cut, crown only (its back is buried in the metal). Under 30 triangles, there are hundreds. */
 export function melee(d) {
   const r = d / 2, out = [{ n: [0, 0, 1], d: d * 0.17, part: 'table' }, { n: [0, 0, -1], d: d * 0.12, part: 'back' }];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, m = a + TAU / 16; out.push(facing([Math.cos(a) * Math.sin(38 * RAD), Math.sin(a) * Math.sin(38 * RAD), Math.cos(38 * RAD)], [Math.cos(a) * r, Math.sin(a) * r, d * 0.02], 'kite'), facing([Math.cos(m) * Math.sin(21 * RAD), Math.sin(m) * Math.sin(21 * RAD), Math.cos(21 * RAD)], [Math.cos(m) * r * 0.6, Math.sin(m) * r * 0.6, d * 0.17], 'star'), { n: [Math.cos(a), Math.sin(a), 0], d: r, part: 'girdle' }); }
-  return solid(out, d * 8).filter((f) => f.part !== 'back');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, m = a + TAU / 12; out.push(facing([Math.cos(a) * Math.sin(38 * RAD), Math.sin(a) * Math.sin(38 * RAD), Math.cos(38 * RAD)], [Math.cos(a) * r, Math.sin(a) * r, d * 0.02], 'kite'), facing([Math.cos(m) * Math.sin(21 * RAD), Math.sin(m) * Math.sin(21 * RAD), Math.cos(21 * RAD)], [Math.cos(m) * r * 0.6, Math.sin(m) * r * 0.6, d * 0.17], 'star'), { n: [Math.cos(a), Math.sin(a), 0], d: r, part: 'girdle' }); }
+  return solid(out, d * 8).filter((f) => f.part !== 'back' && f.part !== 'girdle');
 }
 
 /** Any stone by name. */

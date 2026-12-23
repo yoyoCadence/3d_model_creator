@@ -12,7 +12,7 @@ export const D = {
     [-2.6, 3.2, 1.1, 2.9, 0.9, 0.5, 0.6], [-1.2, 1.7, 1.35, 1.35, 1.0, 1.0, 0.9], [-0.5, 0.8, 1.5, 0.42, 1.1, 1.22, 1.1],
     [0, 0.62, 1.88, 0.05, 0.7, 1.45, 1.2], [0.6, 0.92, 2.25, 0.3, 0.2, 1.68, 1.1], [1.2, 1.55, 2.42, 0.95, -0.4, 1.76, 0.8], [2, 2.45, 2.9, 1.8, -1.35, 2.12, 0.4],
     [3.4, 3.8, 3.4, 3.2, -2.45, 2.65, 0.1], [5.6, 5.8, 4.05, 5.5, -3.7, 3.2, 0], [8.6, 8.6, 4.8, 8.6, -4.95, 3.7, 0], [12, 12, 5.5, 12, -5.85, 4.0, 0], [17, 17, 6.05, 17, -6.45, 4.05, 0],
-    [24, 24, 6.15, 24, -6.5, 3.75, 0], [31, 31, 5.75, 31, -5.95, 3.15, 0], [38, 38, 5.05, 38, -5.05, 2.4, 0], [44, 44, 4.5, 44, -4.5, 1.7, 0], [48, 48, 4.25, 48, -4.25, 1.15, 0], [51, 51, 3.95, 51, -3.95, 0.75, 0], [53.4, 53.4, 3.1, 53.4, -3.1, 0.5, 0], [55, 55, 1.9, 55, -1.9, 0.36, 0], [55.8, 55.8, 0.4, 55.8, -0.4, 0.22, 0],
+    [24, 24, 6.15, 24, -6.5, 3.75, 0], [31, 31, 5.5, 31, -5.7, 3.1, 0], [38, 38, 4.5, 38, -4.6, 2.3, 0], [44, 44, 3.8, 44, -3.8, 1.6, 0], [48, 48, 3.6, 48, -3.6, 1.1, 0], [51, 51, 3.3, 51, -3.3, 0.75, 0], [53.4, 53.4, 2.5, 53.4, -2.5, 0.5, 0], [55, 55, 1.5, 55, -1.5, 0.36, 0], [55.8, 55.8, 0.4, 55.8, -0.4, 0.22, 0],
   ],
   eye: { s: 6.0, y: 1.25, r: 1.8 },
   gill: { q0: 8.3, q1: 14.6, a0: -66, a1: 46, flare: 27 },   // gill cover: hinge, rear edge, from belly to back (degrees), how far it stands open
@@ -20,21 +20,21 @@ export const D = {
   // fins. root: [v, s, y]; ray: [v, direction (0 back, 90 up), length]; lean: [v, sideways drift of the edge]
   // fold: waves across the fin, depth at the edge, how far folds tuck under each other, growth power, seed
   fins: {
-    tail: { zh: '尾鰭', rays: 15, splits: [0.24, 0.5, 0.76], hinge: 0, fan: 0.45, curl: [[0, -22], [0.2, -6], [0.5, 0], [0.8, 8], [1, 24]], root: [[0, 46.4, 3.7], [0.25, 47.4, 2.5], [0.5, 47.9, 0], [0.75, 47.4, -2.5], [1, 46.4, -3.7]],
-      ray: [[0, 101, 37], [0.12, 80, 41], [0.3, 44, 43.5], [0.5, 0, 45], [0.7, -44, 44], [0.88, -80, 42], [1, -101, 38]], lean: [[0, -7], [0.3, -4], [0.5, 0], [0.75, 4], [1, 7]], fold: { n: 6.2, a: 5.2, tuck: 0.62, grow: 1.7, seed: 11 } },
-    dorsal: { zh: '背鰭', rays: 11, splits: [0.34, 0.68], hinge: 31, fan: 0.12, curl: [[0, -16], [1, -12]], root: [[0, 21.5, 5.4], [0.5, 30, 5.1], [1, 38.5, 4.2]],
-      ray: [[0, 92, 11], [0.12, 86, 19], [0.35, 72, 29], [0.65, 55, 36], [0.88, 41, 37], [1, 31, 31]], lean: [[0, -1], [0.5, 1.5], [1, 5]], fold: { n: 3.1, a: 4.2, tuck: 0.55, grow: 1.8, seed: 23 } },
-    anal: { zh: '臀鰭', rays: 17, splits: [0.34, 0.68], hinge: -37, fan: 0.1, curl: [[0, 14], [1, 14]], root: [[0, 15.5, -5.7], [0.4, 27, -5.6], [0.75, 37.5, -4.5], [1, 45.5, -3.7]],
-      ray: [[0, -97, 10], [0.1, -91, 18], [0.35, -77, 29], [0.65, -60, 37], [0.88, -46, 41], [1, -37, 34]], lean: [[0, 1], [0.5, -1.5], [1, -5]], fold: { n: 4.6, a: 4.4, tuck: 0.58, grow: 1.7, seed: 37 } },
+    tail: { zh: '尾鰭', rays: 15, splits: [0.24, 0.5, 0.76], hinge: 0, fan: 0.45, curl: [[0, -22], [0.2, -6], [0.5, 0], [0.8, 8], [1, 24]], root: [[0, 46, 3.2], [0.25, 47.4, 2.1], [0.5, 47.9, 0], [0.75, 47.4, -2.1], [1, 46, -3.2]],
+      ray: [[0, 104, 25], [0.05, 95, 34.5], [0.13, 79, 40.5], [0.3, 44, 43.5], [0.5, 0, 45], [0.7, -44, 44], [0.87, -79, 41.5], [0.95, -95, 35.5], [1, -104, 26]], lean: [[0, -7], [0.3, -4], [0.5, 0], [0.75, 4], [1, 7]], fold: { n: 5.4, a: 6.3, tuck: 0.68, grow: 1.7, seed: 11 } },
+    dorsal: { zh: '背鰭', rays: 11, splits: [0.34, 0.68], hinge: 27, fan: 0.12, curl: [[0, -16], [1, -12]], root: [[0, 21.5, 5.4], [0.5, 31, 4.9], [1, 40.5, 3.5]],
+      ray: [[0, 92, 11], [0.12, 86, 19], [0.35, 72, 29], [0.65, 55, 36], [0.86, 40, 36.5], [0.95, 32, 34.5], [1, 27, 31.5]], lean: [[0, -1], [0.5, 1.5], [1, 5]], fold: { n: 2.8, a: 5, tuck: 0.55, grow: 1.8, seed: 23 } },
+    anal: { zh: '臀鰭', rays: 17, splits: [0.34, 0.68], hinge: -37, fan: 0.1, curl: [[0, 14], [1, 14]], root: [[0, 15.5, -5.7], [0.4, 27, -5.6], [0.75, 37.5, -4.1], [1, 45.5, -3.2]],
+      ray: [[0, -97, 10], [0.1, -91, 18], [0.35, -77, 29], [0.65, -60, 37], [0.86, -47, 40.5], [0.95, -41, 38], [1, -37, 33.5]], lean: [[0, 1], [0.5, -1.5], [1, -5]], fold: { n: 4.1, a: 5.2, tuck: 0.58, grow: 1.7, seed: 37 } },
     // paired fins lie in their own plane: at = [x, y, s] of the root, back / up = the plane's two directions in fish space
     pelvic: { zh: '腹鰭', pair: true, rays: 4, splits: [0.45], hinge: -80, fan: 0.1, curl: [[0, 26], [1, 20]], at: [1.3, -5.3, 12.4], back: [0.3, 0, 0.95], up: [-0.22, 0.97, 0.07], root: [[0, 0, 0], [1, 2.2, 0]],
-      ray: [[0, -88, 33], [0.35, -85, 29], [0.7, -80, 20], [1, -72, 11]], lean: [[0, 1.2], [1, -1.2]], fold: { n: 1.1, a: 1.3, tuck: 0.2, grow: 1.2, seed: 5 } },
+      ray: [[0, -88, 30.5], [0.35, -86, 30], [0.7, -83.5, 27.5], [1, -81, 23]], lean: [[0, 1.2], [1, -1.2]], fold: { n: 1.1, a: 1.3, tuck: 0.2, grow: 1.2, seed: 5 } },
     pectoral: { zh: '胸鰭', pair: true, rays: 9, splits: [0.5], hinge: 0, fan: 0.3, curl: [[0, 6], [1, -6]], at: [3.9, -1.1, 15.4], back: [0.66, -0.05, 0.75], up: [0.1, 0.98, -0.12], root: [[0, 0, 1.5], [1, 0.3, -1.5]],
       ray: [[0, 36, 8.5], [0.35, 8, 11.5], [0.7, -26, 11.5], [1, -58, 8]], lean: [[0, 0.8], [0.5, -0.4], [1, 0.8]], fold: { n: 1.6, a: 0.8, tuck: 0.2, grow: 1.6, seed: 51 } },
   },
   rod: { r: 0.8, foot: [-6.5, 6.5, 23], hold: 17.6 },          // clear rod: stands on the stone, meets the belly on the fish's right
   // leaves: [foot x, foot z, heading (0 = +z, 90 = +x), stem height, length, width, tilt up at the base]
-  leaves: [[4, 30, 28, 9, 19, 9.5, 30], [1, 31, -48, 14, 17, 8.4, 24], [7, 24, 78, 5, 17, 9, 24], [-1, 28, 200, 6, 13, 6.6, 34], [6, 28, -8, 17, 13.5, 6.4, 46]],
+  leaves: [[4, 30, 28, 9, 19, 9.5, 30], [1, 31, -48, 11, 17, 8.4, 20], [7, 24, 78, 5, 17, 9, 24], [-1, 28, 200, 6, 13, 6.6, 34], [6, 28, -4, 13, 13.5, 6.4, 40]],
 };
 
 // ---------------------------------------------------------------- shape functions (the model imports these)
@@ -88,12 +88,12 @@ export function finFlat(f, u, v, out = 0, side = 1, open = 1) {
 export function fin(f, u, v, side = 1) {
   const F = f.fold, T = tables(f), sd = F.seed + (side < 0 ? 40 : 0), ph = TAU * (F.n * v + 0.55 * wave(v * F.n * 0.55, sd) + 0.16 * u), g = u ** F.grow, big = F.a * (0.8 + 0.85 * wave(v * F.n * 0.8, sd + 9)) * g;
   const small = 0.2 * F.a * u ** 4 * Math.sin(TAU * (F.n * 3.1 * v + wave(v * 7, sd + 5))), t = v * T.n, tip = Math.abs(t - Math.floor(t) - 0.5) * 2, whole = v * f.rays, gap = Math.abs(whole - Math.floor(whole) - 0.5) * 2;
-  const v2 = clamp(v - F.tuck * u * u * Math.sin(2 * ph) / (TAU * F.n) * (0.75 + 0.6 * wave(v * 5, sd + 2))), reach = 1 - 0.018 * tip ** 3 - 0.035 * gap ** 6 + 0.035 * wave(v * f.rays * 0.7, sd + 7);
+  const v2 = clamp(v - F.tuck * smooth(0, 0.1, v) * smooth(1, 0.9, v) * u * u * Math.sin(2 * ph) / (TAU * F.n) * (0.75 + 0.6 * wave(v * 5, sd + 2))), reach = 1 - 0.016 * tip ** 3 - 0.02 * gap ** 6 * (1 + wave(v * f.rays, sd + 3)) + 0.05 * wave(v * F.n * 1.7, sd + 7) + 0.03 * wave(v * f.rays * 0.9, sd + 1);
   return finFlat(f, u * lerp(1, reach, u ** 3), v2, big * Math.sin(ph) + small, side);
 }
 /** Gill cover, standing open about its front edge. u: hinge to rear, v: belly to back. grow > 1 reaches past the plate (the red membrane under it). */
-export function gill(u, v, side = 1, grow = 1, off = 0.3) {
-  const G = D.gill, m = 2 * v - 1, q = G.q0 + (G.q1 - G.q0) * grow * u * (1 - 0.5 * Math.abs(m) ** 2.3), a = lerp(G.a0, G.a1, v) * RAD, [x, y, s] = skin(q, a), open = Math.tan(G.flare * RAD) * (q - G.q0) * (1 - 0.35 * m * m);
+export function gill(u, v, side = 1, grow = 1, height = 0.3) {
+  const G = D.gill, off = lerp(-0.2, height, smooth(0, 0.35, u)), m = 2 * v - 1, q = G.q0 + (G.q1 - G.q0) * grow * u * (1 - 0.5 * Math.abs(m) ** 2.3), a = lerp(G.a0, G.a1, v) * RAD, [x, y, s] = skin(q, a), open = Math.tan(G.flare * RAD) * (q - G.q0) * (1 - 0.35 * m * m);
   return place([side * (x + (off + open) * Math.max(0.35, Math.cos(a))), y + off * Math.sin(a), s]);
 }
 /** Leaf surface: u from stem to tip, v across. */
@@ -113,7 +113,7 @@ const [VIOLET, CRIMSON, ROSE, TEAL, COBALT, NAVY] = ['violet', 'crimson', 'rose'
 const finColour = (u) => (u < 0.5 ? mix(VIOLET, CRIMSON, u / 0.5) : mix(CRIMSON, ROSE, ((u - 0.5) / 0.5) ** 2.2));
 const FLAT = { side: ([, y, z]) => [z, y], front: ([x, y]) => [x, y], top: ([x, , z]) => [z, x] }, NEAR = { side: (p) => -p[0], front: (p) => p[2], top: (p) => p[1] };
 
-function drawFin(g, view, f, { strips = f.rays * 3, bands = 9, sides = [1], pale = 0 } = {}) {
+function drawFin(g, view, f, { strips = f.rays * 3, bands = 8, sides = [1], pale = 0 } = {}) {
   const P = FLAT[view], near = NEAR[view];
   for (const sd of sides) {
     const at = range(bands + 1, (j) => range(strips + 1, (i) => fin(f, j / bands, i / strips, sd))), cells = [];
@@ -185,14 +185,14 @@ export default defineSheet({
       drawStand(g, 'side'); drawLeaves(g, 'side'); drawFin(g, 'side', F.pelvic, { sides: [1] }); drawFin(g, 'side', F.dorsal); drawFin(g, 'side', F.anal); drawFin(g, 'side', F.tail);
       drawBody(g, 'side'); drawHead(g, 'side'); drawRod(g, 'side'); drawFin(g, 'side', F.pelvic, { sides: [-1] }); drawFin(g, 'side', F.pectoral, { sides: [-1], pale: 0.55, bands: 4 });
       g.dim([-48, 0], [45, 0], '連鰭 93', -5).dim([45, 0], [45, 95], '高 95', -8).dim(FLAT.side(place([0, 7, 47])), FLAT.side(place([0, 7, 0])), '體長 48', 26);
-      g.note(FLAT.side(place([0, 0.8, 0.4])), [33, 82], '上翹的嘴').note(FLAT.side(gill(0.8, 0.8, -1)), [30, 90], '鰓蓋張開 27°').note(FLAT.side(fin(F.pelvic, 0.8, 0.3, -1)), [36, 40], '腹鰭 31');
+      g.note(FLAT.side(place([0, 0.8, 0.4])), [33, 82], '上翹的嘴').note(FLAT.side(gill(0.8, 0.8, -1)), [30, 90], '鰓蓋張開 27°').note(FLAT.side(fin(F.pelvic, 0.8, 0.3, -1)), [36, 40], '腹鰭 30');
     },
     front(g) {
-      drawStand(g, 'front'); drawFin(g, 'front', F.tail, { bands: 6 }); drawFin(g, 'front', F.anal, { bands: 6 }); drawFin(g, 'front', F.dorsal, { bands: 6 }); drawRod(g, 'front'); drawFin(g, 'front', F.pectoral, { ...both, pale: 0.55, bands: 4 }); drawBody(g, 'front'); drawFin(g, 'front', F.pelvic, both); drawHead(g, 'front'); drawLeaves(g, 'front');
+      drawStand(g, 'front'); drawFin(g, 'front', F.tail, { bands: 4 }); drawFin(g, 'front', F.anal, { bands: 4 }); drawFin(g, 'front', F.dorsal, { bands: 4 }); drawRod(g, 'front'); drawFin(g, 'front', F.pectoral, { ...both, pale: 0.55, bands: 4 }); drawBody(g, 'front'); drawFin(g, 'front', F.pelvic, both); drawHead(g, 'front'); drawLeaves(g, 'front');
       g.dim([-D.stone.b, 0], [D.stone.b, 0], '42', -5).note(FLAT.front(fin(F.tail, 0.96, 0.03)), [14, 97], '上下葉往兩側飄').note(FLAT.front(fin(F.pectoral, 0.9, 0.5, 1)), [19, 74], '胸鰭');
     },
     top(g) {
-      drawStand(g, 'top'); drawLeaves(g, 'top'); drawFin(g, 'top', F.anal, { bands: 5 }); drawFin(g, 'top', F.pelvic, both); drawFin(g, 'top', F.tail, { bands: 6 }); drawFin(g, 'top', F.pectoral, { ...both, pale: 0.55, bands: 4 }); drawBody(g, 'top'); drawHead(g, 'top'); drawFin(g, 'top', F.dorsal, { bands: 5 });
+      drawStand(g, 'top'); drawLeaves(g, 'top'); drawFin(g, 'top', F.anal, { bands: 4 }); drawFin(g, 'top', F.pelvic, both); drawFin(g, 'top', F.tail, { bands: 4 }); drawFin(g, 'top', F.pectoral, { ...both, pale: 0.55, bands: 4 }); drawBody(g, 'top'); drawHead(g, 'top'); drawFin(g, 'top', F.dorsal, { bands: 4 });
       g.dim([D.stone.z - D.stone.a, -D.stone.b], [D.stone.z + D.stone.a, -D.stone.b], '62', -5).note(FLAT.top(place([0, 5, 30])), [-14, 19], '身體是一條 S 線');
     },
   },

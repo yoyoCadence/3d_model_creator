@@ -325,7 +325,7 @@ export const sdf = {
   union: (...f) => (p) => { let m = Infinity; for (const g of f) m = Math.min(m, g(p)); return m; },
   /** Union that melts the shapes together over a distance k. */
   blend: (k, ...f) => (p) => { let m = f[0](p); for (let i = 1; i < f.length; i++) { const b = f[i](p), h = clamp(0.5 + 0.5 * (b - m) / k); m = lerp(b, m, h) - k * h * (1 - h); } return m; },
-  cut: (a, b, k = 0) => (p) => { const x = a(p), y = -b(p); if (!k) return Math.max(x, y); const h = clamp(0.5 - 0.5 * (x - y) / k); return lerp(x, y, 1 - h) + k * h * (1 - h); },
+  cut: (a, b, k = 0) => (p) => { const x = a(p), y = -b(p); if (!k) return Math.max(x, y); const h = clamp(0.5 - 0.5 * (x - y) / k); return lerp(x, y, h) + k * h * (1 - h); },
   noise: (f, amp, fn) => (p) => f(p) + amp * fn(p),
 };
 /** Meshes a distance field with surface nets. bounds: [[x0,x1],[y0,y1],[z0,z1]], cell: grid size. Smooth normals from the field. */

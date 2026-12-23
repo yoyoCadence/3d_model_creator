@@ -1,30 +1,30 @@
 // 獨角仙 — three-view sheet. Drawn before the model; model.js reads every number from D.
 // Body numbers are in the BODY frame (z = 0 at the elytra shoulders, y = 0 on the side line); world() pitches them onto the bark.
 import { defineSheet } from '../../kit/sheet.js';
-import { table, range, lerp, rng } from '../../kit/geo.js';
+import { table, range, lerp, rng, noise } from '../../kit/geo.js';
 
 export const D = {
   y: 26.5, pitch: 8,                                    // height of the side line above the ground, nose-up angle
   // one closed skin, tail to neck: [z, half width, dorsal height, ventral depth]. Every plate is cut from it.
   body: [
     [-25.8, 0.02, -2.2, 2.22], [-25.5, 2.7, 0.2, 3.3], [-24.6, 5.2, 2.7, 4.3], [-22.8, 8.0, 5.3, 5.3], [-19.6, 10.8, 8.2, 6.4], [-15.5, 12.7, 10.5, 7.3], [-10, 13.6, 11.8, 7.8], [-4, 13.35, 11.6, 7.8],
-    [0, 12.75, 10.9, 7.7], [3.2, 12.0, 10.0, 7.5], [4.2, 11.8, 9.9, 7.4], [7, 12.0, 10.6, 7.2], [9.5, 11.6, 10.5, 6.8], [12, 10.2, 9.4, 6.1], [14.5, 8.0, 7.3, 5.1], [16.8, 5.9, 4.8, 4.0], [18, 5.0, 3.6, 3.4],
+    [0, 12.75, 10.9, 7.7], [3.2, 12.0, 10.0, 7.5], [4.2, 11.8, 9.9, 7.4], [7, 12.0, 10.6, 7.2], [9.5, 11.6, 10.5, 6.8], [12, 10.2, 9.1, 6.1], [14.5, 8.0, 6.6, 5.1], [16.8, 5.7, 3.7, 4.0], [18, 4.8, 2.6, 3.4],
   ],
   square: 2.25,                                         // section exponent: 2 = ellipse, higher = squarer shoulders
   elytra: { front: 3.5, tip: -25.2, margin: 103, hinge: [7.6, 6.6, 2.4], thick: 0.5 },
   scutellum: { front: 4.0, tip: -1.6, half: 2.9 },
   pronotum: { rear: 4.0, front: 16.6, margin: 112 },
   ventrites: [-3.4, -7.4, -11.2, -14.8, -18.2, -21.4, -24.6], // borders between the belly plates
-  head: { at: [0, -0.9, 18.6], r: [4.7, 3.3, 4.6], clypeus: [3.3, -1.9, 23.0], eye: [4.25, -0.7, 17.9], eyeR: 1.75 },
+  head: { at: [0, -0.7, 18.5], r: [4.8, 3.7, 5.0], clypeus: [3.3, -1.9, 23.0], eye: [4.25, -0.7, 17.9], eyeR: 1.75 },
   // head horn [x, y, z, r]: stem, then a fork, and each arm forks again
   horn: {
     stem: [[0, 0.6, 19.4, 3.1], [0, 2.4, 22.6, 2.25], [0, 5.2, 27.0, 1.75], [0, 9.2, 31.4, 1.5], [0, 14.0, 35.0, 1.42], [0, 18.8, 37.2, 1.5]],
-    arm: [[0, 18.8, 37.2, 1.5], [2.5, 21.3, 38.4, 1.25], [5.0, 23.0, 38.9, 1.12]],
-    outer: [[5.0, 23.0, 38.9, 1.12], [7.8, 24.4, 38.6, 0.8], [10.6, 24.8, 37.2, 0.32]],
-    inner: [[5.0, 23.0, 38.9, 1.12], [5.7, 25.4, 39.9, 0.8], [5.5, 28.0, 40.0, 0.3]],
+    arm: [[0, 18.8, 37.2, 1.5], [2.5, 21.3, 38.4, 1.25], [5.0, 23.0, 38.9, 0.98]],
+    outer: [[5.0, 23.0, 38.9, 0.98], [7.8, 24.4, 38.6, 0.8], [10.6, 24.8, 37.2, 0.32]],
+    inner: [[5.0, 23.0, 38.9, 0.98], [5.7, 25.4, 39.9, 0.8], [5.5, 28.0, 40.0, 0.3]],
   },
   // thoracic horn: short, leans forward, one small fork that hooks down
-  spine: { stem: [[0, 9.0, 7.6, 2.3], [0, 12.4, 9.8, 1.45], [0, 14.9, 12.7, 1.08], [0, 16.0, 15.8, 1.02]], tine: [[0, 16.0, 15.8, 1.02], [1.15, 16.3, 17.5, 0.76], [2.7, 15.9, 19.2, 0.28]] },
+  spine: { stem: [[0, 9.0, 7.6, 2.3], [0, 12.4, 9.8, 1.45], [0, 14.9, 12.7, 1.08], [0, 16.0, 15.8, 0.88]], tine: [[0, 16.0, 15.8, 0.84], [1.15, 16.3, 17.5, 0.7], [2.7, 15.9, 19.2, 0.28]] },
   antenna: { root: [3.4, -2.3, 20.4], elbow: [7.6, -1.4, 23.2], club: [10.4, -3.0, 26.4] },
   // legs, left side: hip in the body frame, the rest in the world [x, y, z]; toe = where the claws grip
   legs: [
@@ -34,11 +34,11 @@ export const D = {
   ],
   tarsus: { r: 0.62, claw: 2.6 },
   wing: { span: 47, chord: 18.5, fold: 0.53 },          // hind wing, unfolded; it folds at 53% of the span
-  moss: [[-24, -37, 6], [-17, -43, 4], [25, 17, 4.6], [22, -41, 3.6], [-27, 8, 3.4], [6, 27, 4], [-11, 29, 3]], // [x, z, radius]
+  moss: [[-24, -31, 5.6], [-16, -37, 3.8], [25, 17, 4.6], [22, -34, 3.6], [-27, 8, 3.4], [6, 27, 4], [-11, 29, 3]], // [x, z, radius]
   bark: {
-    top: 15, drop: 9.3, half: 33, thick: 5.4,           // an arched piece of bark: highest along the middle
-    left: [[-50, 27], [-40, 31.5], [-28, 30], [-14, 33], [0, 31.4], [12, 33.2], [24, 30.4], [33, 26]], right: [[-50, -24], [-42, -30], [-30, -31.8], [-16, -30.2], [-3, -33], [10, -31], [22, -32.4], [33, -27.5]],
-    front: [[-33, 29], [-24, 32.6], [-15, 29.6], [-6, 33], [4, 30.4], [13, 32.8], [22, 28.6], [33, 30.5]], back: [[-33, -45], [-22, -49.6], [-12, -46], [-2, -50], [9, -47], [19, -49.4], [33, -44]],
+    tail: -42, nose: 33, top: 15, drop: 9.3, half: 33, thick: 5.4,           // an arched piece of bark: highest along the middle
+    left: [[-42, 27], [-34, 31.5], [-26, 30], [-14, 33], [0, 31.4], [12, 33.2], [24, 30.4], [33, 26]], right: [[-42, -25], [-35, -30], [-27, -31.8], [-16, -30.2], [-3, -33], [10, -31], [22, -32.4], [33, -27.5]],
+    front: [[-33, 29], [-24, 32.6], [-15, 29.6], [-6, 33], [4, 30.4], [13, 32.8], [22, 28.6], [33, 30.5]], back: [[-33, -37], [-22, -41.6], [-12, -38.5], [-2, -42], [9, -39.5], [19, -41.6], [33, -36]],
   },
 };
 
@@ -52,7 +52,11 @@ export function skin(z, deg, lift = 0) {
 }
 const bk = D.bark, [bl, br, bf, bb] = [bk.left, bk.right, bk.front, bk.back].map(table);
 /** Bark, u back to front, v right to left -> [x, z]; and its smooth height. */
-export const barkAt = (u, v) => { const q = lerp(-50, 33, u), x = lerp(br(q), bl(q), v); return [x, lerp(bb(x), bf(x), u)]; };
+const splinter = noise(17);
+export const barkAt = (u, v) => { // the broken outline is splintered: teeth across the grain at the two ends, chips along the sides
+  const q = lerp(bk.tail, bk.nose, u), ends = (2 * u - 1) ** 8, flanks = (2 * v - 1) ** 8, x = lerp(br(q), bl(q), v) + flanks * 1.1 * splinter(q * 0.42, 3 * Math.sign(v - 0.5)), z = lerp(bb(x), bf(x), u);
+  return [x, z + ends * (2.4 * splinter(x * 0.5, 9 * Math.sign(u - 0.5)) + 1.1 * splinter(x * 1.3, 5))];
+};
 export const barkY = (x, z) => bk.top - bk.drop * (x / bk.half) ** 2 - 0.9 * ((z + 8) / 42) ** 2;
 
 // ------------------------------------------------------------------ drawing helpers
@@ -104,7 +108,7 @@ const dots = (g, pts, r = 0.13) => pts.forEach(([h, v]) => g.circle(h, v, r, { f
 
 export default defineSheet({
   id: 'beetle', title: '獨角仙（雄）', sub: '體長 50 mm（不含角）　·　頭角 33 mm，末端分岔兩次　·　停在一片拱形樹皮上，前身抬高 8°', unit: 'mm', grid: 5, layout: 'tall',
-  bounds: { x: [-33.2, 33.2], y: [0, 60.2], z: [-50, 37.6] },
+  bounds: { x: [-33.2, 33.2], y: [0, 60.2], z: [-43, 37.6] },
   palette: [
     { key: 'shell', name: '鞘翅 暗紅棕', hex: '#4a1c14' }, { key: 'dark', name: '前胸、角 近黑', hex: '#26100d' }, { key: 'red', name: '透紅高光', hex: '#a04a2b' }, { key: 'limb', name: '足 黑褐', hex: '#1d0f0d' },
     { key: 'hair', name: '剛毛、觸角 橘褐', hex: '#c9782e' }, { key: 'wing', name: '後翅膜 琥珀', hex: '#dfa552' }, { key: 'bark', name: '樹皮 風化灰褐', hex: '#a08c74' }, { key: 'groove', name: '樹皮裂溝', hex: '#665240' }, { key: 'moss', name: '苔', hex: '#7d9646' }, { key: 'ink', name: '輪廓、複眼', hex: '#120a09' },
@@ -113,10 +117,10 @@ export default defineSheet({
   views: {
     front(g) {
       // bark, seen on its broken end
-      const arch = (o) => range(25, (i) => { const x = lerp(-33, 33, i / 24); return [x, barkY(x, -8) - o + (i % 2 ? 0.35 : -0.25) * (o ? 0.6 : 1)]; });
+      const arch = (o) => range(25, (i) => { const x = lerp(-33, 33, i / 24); return [x, barkY(x, -8) - o - (o > 5 ? 0.8 : 0) + (i % 2 ? 0.35 : -0.25) * (o ? 0.6 : 1)]; });
       g.shape([...arch(0), ...arch(bk.thick).reverse().map(([x, y]) => [x * 0.985, Math.max(0, y)])], { f: 'bark' });
       for (const k of [1.7, 3.3]) g.curve(arch(k).map(([x, y]) => [x * 0.98, y]), { s: 'groove', w: 1.2, o: 0.7 }); for (const x of [-27, -21.5, -13, -6, 2.5, 9, 16, 24, 29]) g.line([[x, barkY(x, -8)], [x * 0.99 + 0.4, barkY(x, -8) - 2.4]], { s: 'groove', w: 2 });
-      for (const [x, w] of [[-26, 5], [-9, 4], [12, 5.5]]) g.blob(range(9, (i) => { const q = x + (i / 8 - 0.5) * w * 2; return [q, barkY(q, -8) + (i % 2 ? 0.75 : 0.25)]; }).concat([[x + w, barkY(x + w, -8) - 0.8], [x, barkY(x, -8) - 1.4], [x - w, barkY(x - w, -8) - 0.8]]), { f: 'moss', w: 0.8 });
+      for (const [x, w] of [[-25, 4], [-11, 3], [6, 4], [25, 4.6]]) g.blob(range(9, (i) => { const q = x + (i / 8 - 0.5) * w * 2; return [q, barkY(q, -8) + (i % 2 ? 0.75 : 0.25)]; }).concat([[x + w, barkY(x + w, -8) - 0.8], [x, barkY(x, -8) - 1.4], [x - w, barkY(x - w, -8) - 0.8]]), { f: 'moss', w: 0.8 });
       g.mirror((q) => { leg(q, D.legs[2], ([x, y]) => [x, y]); leg(q, D.legs[1], ([x, y]) => [x, y]); });
       // abdomen and elytra behind the pronotum
       g.shape(ringAt(-10, 0, 360, 80).map(front), { f: 'dark' }); g.shape([...ringAt(-10, 0, 103).map(front), ...ringAt(-10, -103, 0).map(front)], { f: 'shell' }); g.line([front(skin(-10, 0)), front(skin(3, 0))], { s: 'ink', w: 2 });
@@ -136,10 +140,10 @@ export default defineSheet({
       g.dim([-13.6, sideY[1]], [13.6, sideY[1]], '鞘翅寬 27', -31).dim([-tipO[0], tipO[1]], [tipO[0], tipO[1]], '角尖距 21', 7.4).dim([-33.2, 0], [-33.2, 60.2], '60', 4).note([24.4, 13.3], [27, 30], '脛節帶齒').note([4.2, 57], [17, 57.5], '第二次分岔').note([1.5, 44.5], [14, 46], '胸角小分岔');
     },
     side(g) {
-      const edge = (o, n = 40) => range(n, (i) => { const z = lerp(-49, 31.5, i / (n - 1)); return [z, barkY(0, z) - o + (jitter[i] - 0.5) * 1.1 * (o ? 0.4 : 1)]; }), low = range(30, (i) => { const z = lerp(-46, 30, i / 29); return [z, i % 3 ? 0 : 0.5]; });
-      g.shape([...edge(0), [32.4, 8], [31, 4], ...low.reverse(), [-48.5, 5], [-50, 10]], { f: 'bark' });
-      for (const [o, d] of [[2.6, 0], [5.2, 2], [7.8, 1], [10.6, 3]]) g.curve(range(16, (i) => [lerp(-47 + d, 30 - d, i / 15), 14.2 - o - 0.8 * ((lerp(-47, 30, i / 15) + 8) / 42) ** 2 + (jitter[i * 3 + d] - 0.5) * 1.1]), { s: 'groove', w: 1.6, o: 0.75 });
-      for (const [z, w] of [[-36, 7], [-3, 5], [22, 5]]) g.blob(range(11, (i) => { const q = z + (i / 10 - 0.5) * w * 2; return [q, barkY(0, q) + (i % 2 ? 0.9 : 0.35)]; }).concat([[z + w * 0.8, 12.4], [z + w * 0.3, 10.6], [z - w * 0.3, 11.6], [z - w * 0.8, 12.8]]), { f: 'moss', w: 0.8 });
+      const edge = (o, n = 40) => range(n, (i) => { const z = lerp(-42, 32.4, i / (n - 1)); return [z, barkY(0, z) - o + (jitter[i] - 0.5) * 1.1 * (o ? 0.4 : 1)]; }), low = range(30, (i) => { const z = lerp(-35, 26, i / 29); return [z, i % 3 ? 0 : 0.5]; });
+      g.shape([...edge(0), [33.4, 10], [32.6, 5], [29.5, 1.6], ...low.reverse(), [-39, 1.8], [-42, 5], [-43, 10]], { f: 'bark' });
+      for (const [o, d] of [[2.6, 0], [5.2, 2], [7.8, 1], [10.6, 3]]) g.curve(range(16, (i) => [lerp(-40 + d, 30 - d, i / 15), 14.2 - o - 0.8 * ((lerp(-40, 30, i / 15) + 8) / 42) ** 2 + (jitter[i * 3 + d] - 0.5) * 1.1]), { s: 'groove', w: 1.6, o: 0.75 });
+      for (const [z, w] of [[-32, 6], [8, 3.6], [28, 3.2]]) g.blob(range(11, (i) => { const q = z + (i / 10 - 0.5) * w * 2; return [q, barkY(23, q) + (i % 2 ? 1.5 : 0.7)]; }).concat([[z + w * 0.8, 8.4], [z + w * 0.3, 6.9], [z - w * 0.3, 7.6], [z - w * 0.8, 8.6]]), { f: 'moss', w: 0.8 });
       // belly plates, then the hard shells over them
       const E = D.elytra, P = D.pronotum;
       g.shape([...line(18, -25.8, 0, 60, -0.4), ...line(-25.8, 18, 180, 60)].map(side), { f: 'dark' });
@@ -158,7 +162,7 @@ export default defineSheet({
       fringe(g, range(14, (i) => [lerp(c[0] - 1, cl[0] - 0.3, i / 13), lerp(c[1] - 3, cl[1] - 0.8, i / 13)]), [0.35, -1], 2.3, 60); g.circle(...side(H.eye), H.eyeR, { f: 'ink' }); g.circle(side(H.eye)[0] + 0.5, side(H.eye)[1] + 0.6, 0.42, { f: '#8fa0ad', s: 'none', sil: false });
       antenna(g, side); hornView(g, side, { f: 'dark', w: 1.5 }, 'red');
       for (const L of [D.legs[2], D.legs[1], D.legs[0]]) leg(g, L, ([, y, z]) => [z, y]);
-      const t0 = side([0, 0, -25.8]), h0 = side([0, 0, 23.6]); g.dim([t0[0], 37], [h0[0], 37], '體長 50', 14).dim([-50, 0], [31.5, 0], '樹皮 82', -5).note(side(skin(-17, 0)), [-34, 43], '鞘翅整片圓拱').note(side([0, 5.2, 27]), [36, 34], '頭角先平後翹').note([-35, 10], [-42, 26], '後足向後撐');
+      const t0 = side([0, 0, -25.8]), h0 = side([0, 0, 23.6]); g.dim([t0[0], 37], [h0[0], 37], '體長 50', 14).dim([-43, 0], [33.4, 0], '樹皮 76', -5).note(side(skin(-17, 0)), [-34, 43], '鞘翅整片圓拱').note(side([0, 5.2, 27]), [36, 34], '頭角先平後翹').note([-34, 9.5], [-38, 27], '後足向後撐');
     },
     top(g) {
       const out = [...range(30, (i) => barkAt(i / 29, 1)), ...range(24, (i) => barkAt(1, 1 - i / 23)), ...range(30, (i) => barkAt(1 - i / 29, 0)), ...range(24, (i) => barkAt(0, i / 23))].map(([x, z]) => [x, -z]); g.shape(out, { f: 'bark', w: 1.6 });
@@ -181,11 +185,11 @@ export default defineSheet({
       const H = D.head, hc = top(H.at), cl = top(H.clypeus); g.mirror((q) => { q.circle(...top(H.eye), H.eyeR, { f: 'ink' }); antenna(q, top); }); g.blob([[-4.2, hc[1] + 2], [4.2, hc[1] + 2], [4.5, hc[1] - 0.6], [H.clypeus[0], cl[1] + 0.3], [1.2, cl[1] - 0.1], [-1.2, cl[1] - 0.1], [-H.clypeus[0], cl[1] + 0.3], [-4.5, hc[1] - 0.6]], { f: 'dark', w: 1.4 });
       const sp = (Q, m = 1) => dense(Q, 8).map(([x, y, z, r]) => [...top([x * m, y, z]), r]); union(g, [sp(D.spine.stem).slice(1), sp(D.spine.tine), sp(D.spine.tine, -1)], { f: 'dark', w: 1.5 }); g.curve(sp(D.spine.stem).slice(1).map(([h, v, r]) => [h - r * 0.35, v]), { s: 'red', w: 1.8 });
       hornView(g, top, { f: 'dark', w: 1.5 }, 'red');
-      const w = barkAt(0.5, 1); g.dim([-33.2, 50], [33.2, 50], '樹皮 66', 3).dim([-30, 7.6], [30, 7.6], '中足跨距 60', -49).note(top(skin(1, 0)), [36.5, 5], '三角形小盾片').note(top(skin(-15, 0)), [36.5, 27], '中縫');
+      const w = barkAt(0.5, 1); g.dim([-33.2, 43], [33.2, 43], '樹皮 66', 3).dim([-30, 7.6], [30, 7.6], '中足跨距 60', -49).note(top(skin(1, 0)), [36.5, 5], '三角形小盾片').note(top(skin(-15, 0)), [36.5, 27], '中縫');
       // detail in the empty corner: the hind wing spread out, same scale
-      const W = D.wing, ox = 57, oy = -21, q = { sil: false }, wp = wingOutline(W); g.blob(wp.map(([a, b]) => [ox + a, oy + b]), { f: 'wing', w: 1.6, ...q, o: 0.8 });
+      const W = D.wing, ox = 57, oy = -22.6, q = { sil: false }, wp = wingOutline(W); g.blob(wp.map(([a, b]) => [ox + a, oy + b]), { f: 'wing', w: 1.6, ...q, o: 0.8 });
       for (const V of wingVeins(W)) g.curve(V.pts.map(([a, b]) => [ox + a, oy + b]), { s: '#7a3f18', w: V.r * 5.2 });
-      g.line([[ox + W.span * W.fold, oy + 3.4], [ox + W.span * W.fold - 1.5, oy - 16]], { s: '#b3402a', w: 1.4, dash: '6 5' }); g.dim([ox, oy + 2], [ox + W.span, oy + 2], '後翅展開 47（同比例）', 5).note([ox + W.span * W.fold - 1, oy - 11], [ox + 36, oy - 18.5], '橫向摺線：收起時翅端往內折');
+      g.line([[ox + W.span * W.fold, oy + 3.4], [ox + W.span * W.fold - 1.5, oy - 16]], { s: '#b3402a', w: 1.4, dash: '6 5' }); g.dim([ox, oy + 2], [ox + W.span, oy + 2], '後翅展開 47（同比例）', 5).note([ox + W.span * W.fold - 1, oy - 11], [ox + 36, oy - 17], '橫向摺線：收起時翅端往內折');
     },
   },
 });

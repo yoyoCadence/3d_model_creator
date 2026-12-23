@@ -1,7 +1,8 @@
 // Looks at the lab page the way a visitor would, headless. node lab/tools/page_check.mjs <out dir> [asset id …]
+// LAB_DIR=<folder made by lab.mjs publish> checks the packed page instead.
 // Pictures of the gallery and of each asset (1280, 720 and 390 px wide), presses every control and motion once, fails on any page error or sideways scroll.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
-const LAB = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), THREE_DIR = process.env.THREE_DIR ?? '/tmp/web/node_modules/three', [out, ...ids] = process.argv.slice(2), errors = [];
+const LAB = path.resolve(process.env.LAB_DIR ?? path.join(path.dirname(new URL(import.meta.url).pathname), '..')), THREE_DIR = process.env.THREE_DIR ?? '/tmp/web/node_modules/three', [out, ...ids] = process.argv.slice(2), errors = [];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css' };
 const server = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), p = path.join(LAB, u === '/' ? 'index.html' : u); if (!p.startsWith(LAB) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); }).listen(0);
 const { chromium } = createRequire(import.meta.url)('playwright'), browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); fs.mkdirSync(out, { recursive: true });

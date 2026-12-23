@@ -15,9 +15,9 @@ export function capsules(list) {
 }
 /** A sheet of skin: rows of points [x, y, z, half thickness], as triangles. */
 export function membrane(rows) {
-  const T = []; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[0].length - 1; j++) { const [a, b, c, d] = [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]; T.push([a, b, c], [a, c, d]); }
+  const T = []; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[0].length - 1; j++) { const [a, b, c, d] = [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]; for (const q of [[a, b, c], [a, c, d]]) { const m = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k]) / 3); T.push([...q, m, Math.max(...q.map((v) => Math.hypot(v[0] - m[0], v[1] - m[1], v[2] - m[2]) + v[3]))]); } }
   const box = bounds(rows.flat());
-  return (x, y, z, far) => { if (outside(box, x, y, z) > far) return far + 1; let m = Infinity; for (const t of T) { const d = triangle(x, y, z, t[0], t[1], t[2]); if (d < m) m = d; } return m; };
+  return (x, y, z, far) => { if (outside(box, x, y, z) > far) return far + 1; let m = far + 1; for (const t of T) { const e = m + t[4], ex = x - t[3][0], ey = y - t[3][1], ez = z - t[3][2]; if (ex * ex + ey * ey + ez * ez > e * e) continue; const d = triangle(x, y, z, t[0], t[1], t[2]); if (d < m) m = d; } return m; };
 }
 function triangle(x, y, z, a, b, c) { // distance to the closest point (Ericson), minus the thickness there
   const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2], apx = x - a[0], apy = y - a[1], apz = z - a[2];

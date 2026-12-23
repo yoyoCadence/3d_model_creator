@@ -20,18 +20,19 @@ export const ropeNormal = () => texture(K.normals(64, 64, strand, 3));
 /** Sail cloth: strips sewn side by side, sun-bleached towards the peak, patched. panels = number of panels, cloths = strips across. */
 export function sailCloth({ seed, panels, cloths, size = 1024 }) {
   const n = noise(seed), r = rng(seed), tone = range(cloths, () => r.range(-1, 1)), panelTone = range(panels, () => r.range(-1, 1));
-  const cv = pixels(size, size, (u, y) => {
+  const small = pixels(420, 420, (u, y) => {
     const v = 1 - y, c = u * cloths, i = Math.min(cloths - 1, Math.floor(c)), b = v * panels, fb = b % 1, edge = Math.min(fb, 1 - fb);
-    let k = 1 + tone[i] * 0.07 + panelTone[Math.min(panels - 1, Math.floor(b))] * 0.055 + n.fbm(u * 5, v * 5, 1, 4) * 0.34 + n(u * 40, v * 160, 2) * 0.05 + n(u * 170, v * 60, 4) * 0.04;
+    let k = 1 + tone[i] * 0.07 + panelTone[Math.min(panels - 1, Math.floor(b))] * 0.055 + n.fbm(u * 5, v * 5, 1, 4) * 0.34 ;
     const damp = smooth(0.16, 0, edge) * (0.12 + 0.12 * n(u * 22, b, 5)), run = smooth(0.1, 0.5, n(u * 60, b * 0.6, 9)) * smooth(1, 0.35, fb) * 0.12; k -= damp + run; // dirt gathers along the bamboo and runs down from it
     const sun = clamp(v * 0.5 + (u > 0.8 ? (u - 0.8) * 1.4 : 0) + n.fbm(u * 3, v * 3, 8, 3) * 0.5);
-    return [lerp(0.60, 0.74, sun) * k, lerp(0.235, 0.36, sun) * k, lerp(0.125, 0.215, sun) * k];
+    return [lerp(0.47, 0.67, sun) * k, lerp(0.195, 0.355, sun) * k, lerp(0.125, 0.235, sun) * k];
   });
+  const cv = canvas(size, size, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, size, size); const slub = pixels(256, 256, (u, v) => 0.5 + n(u * 24, v * 96, 2, 0) * 0.16 + n(u * 90, v * 30, 4, 0) * 0.14); g.globalCompositeOperation = 'soft-light'; g.fillStyle = g.createPattern(slub, 'repeat'); g.fillRect(0, 0, size, size); g.globalCompositeOperation = 'source-over'; });
   const g = cv.getContext('2d'), S = size, px = S / 1024;
   for (let i = 1; i < cloths; i++) { const x = i / cloths * S; g.fillStyle = 'rgba(52,18,8,.42)'; g.fillRect(x - 1.6 * px, 0, 3.2 * px, S); g.fillStyle = 'rgba(236,170,120,.35)'; g.fillRect(x + 2 * px, 0, 1.2 * px, S); g.strokeStyle = 'rgba(240,205,160,.5)'; g.lineWidth = 1.1 * px; g.setLineDash([5 * px, 5 * px]); g.beginPath(); g.moveTo(x - 4 * px, 0); g.lineTo(x - 4 * px, S); g.moveTo(x + 5 * px, 0); g.lineTo(x + 5 * px, S); g.stroke(); }
   g.setLineDash([]);
-  const cloth = ['rgba(196,120,74,.92)', 'rgba(122,46,26,.92)', 'rgba(178,134,92,.92)', 'rgba(150,66,38,.95)'];
-  for (let k = 0; k < Math.round(panels * 1.3); k++) { // patches sit inside one panel, slightly askew
+  const cloth = ['rgba(150,82,50,.9)', 'rgba(98,42,28,.9)', 'rgba(158,112,76,.86)', 'rgba(126,60,38,.95)'];
+  for (let k = 0; k < Math.round(panels * 0.9); k++) { // patches sit inside one panel, slightly askew
     const p = Math.floor(r() * panels), w = r.range(0.05, 0.11) * S, h = r.range(0.3, 0.62) / panels * S, x = r.range(0.06, 0.86) * S, y = S - (p + 0.5) / panels * S + r.range(-0.12, 0.12) / panels * S;
     g.save(); g.translate(x, y); g.rotate(r.range(-0.12, 0.12)); g.fillStyle = 'rgba(40,14,6,.35)'; g.fillRect(-w / 2 + 2 * px, -h / 2 + 3 * px, w, h); g.fillStyle = r.pick(cloth); g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = 'rgba(0,0,0,.07)'; for (let q = 0; q < w; q += 5 * px) g.fillRect(-w / 2 + q, -h / 2, 2 * px, h);
     g.strokeStyle = 'rgba(244,214,170,.85)'; g.lineWidth = 1.8 * px; g.setLineDash([6 * px, 5 * px]); g.strokeRect(-w / 2 + 4 * px, -h / 2 + 4 * px, w - 8 * px, h - 8 * px); g.restore();
@@ -46,7 +47,11 @@ function cloud(g, x, y, s, flip, line, fill = null) { g.save(); g.translate(x, y
 /** Rows of overlapping wave scales. */
 function waves(g, x0, x1, y0, rows, R, tones) { for (let j = 0; j < rows; j++) for (let x = x0 - R; x < x1 + R; x += R * 2) { const cx = x + (j % 2 ? R : 0), cy = y0 + j * R * 0.55; for (const [k, c] of [[1, tones[0]], [0.76, tones[1]], [0.5, tones[0]], [0.26, tones[1]]]) { g.beginPath(); g.arc(cx, cy, R * k, Math.PI, 0); g.closePath(); g.fillStyle = c; g.fill(); } } }
 const planks = (g, w, h, step, dark = 'rgba(30,14,6,.55)') => { for (let y = step; y < h; y += step) { g.fillStyle = dark; g.fillRect(0, y - 2, w, 4); g.fillStyle = 'rgba(255,240,210,.14)'; g.fillRect(0, y + 2, w, 2); } };
-function weather(g, w, h, seed, amount = 0.35) { const n = noise(seed), im = g.getImageData(0, 0, w, h), d = im.data; for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) { const u = x / w, v = y / h, f = 1 + (n.fbm(u * 6, v * 6, 1, 4) * 0.5 + n(u * 150, v * 9, 3) * 0.1 - smooth(0.1, 0.55, n(u * 34, v * 1.6, 6)) * 0.28 * v) * amount * 1.4, chip = smooth(0.3, 0.36, n.fbm(u * 16, v * 9, 8, 4)) * amount * 1.6; for (let q = 0; q < 3; q++) d[k + q] = clamp(lerp(d[k + q] * f, [112, 78, 50][q], clamp(chip)), 0, 255); } g.putImageData(im, 0, 0); }
+function weather(g, w, h, seed, amount = 0.35) {
+  const n = noise(seed), paint = (fn) => canvas(360, 360, (q) => { const im = q.createImageData(360, 360); for (let y = 0, k = 0; y < 360; y++) for (let x = 0; x < 360; x++, k += 4) { const c = fn(x / 360, y / 360); for (let i = 0; i < 4; i++) im.data[k + i] = c[i]; } q.putImageData(im, 0, 0); });
+  const dirt = paint((u, v) => { const f = clamp(1 + (n.fbm(u * 6, v * 6, 1, 4) * 0.5 - 0.12 - smooth(0.1, 0.55, n(u * 34, v * 1.6, 6)) * 0.28 * v) * amount * 1.4) * 255; return [f, f, f, 255]; }), chips = paint((u, v) => [112, 78, 50, 255 * clamp(smooth(0.3, 0.36, n.fbm(u * 16, v * 9, 8, 4)) * amount * 1.6)]);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'multiply'; g.drawImage(dirt, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(chips, 0, 0, w, h);
+}
 
 /** The stern: planks below, name board, then the phoenix over the sea. Canvas spans the panel's width and height; hAt(v) = where a height sits. */
 export function sternPanel({ size = 2048, nameY, fieldY }) {

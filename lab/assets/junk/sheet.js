@@ -22,7 +22,7 @@ export const D = {
     [8.85, 0.42, [0.20, 0.55, 1.02, 1.50, 1.85, 2.10, 2.42], [2.35, 3.00, 3.75, 4.45, 5.10, 5.75, 6.95]],
     [9.6, 0.545, [0.30, 0.42, 0.60, 0.84, 1.14, 1.46, 1.98], [3.10, 3.65, 4.25, 4.85, 5.55, 6.30, 7.60]],
   ],
-  bowBoard: 0.978, eye: { s: 0.893, w: 5.0, rs: 0.031, rw: 0.4 },            // positions on the hull: s = stern to bow 0..1, w = line number 0..6
+  bowBoard: 0.978, eye: { s: 0.897, w: 5.0, rs: 0.039, rw: 0.5 },            // positions on the hull: s = stern to bow 0..1, w = line number 0..6
   bulkheads: [0.115, 0.205, 0.3, 0.395, 0.49, 0.59, 0.69, 0.785, 0.87],      // watertight compartments (隔艙)
   beam: { y: 7.3, z: 11.75, half: 2.45 },                                    // anchor beam across the bow
   decks: { main: [-3.4, 6.7], fore: [6.7, 11.1], poop: [-11.7, -7.0], foreLift: 0.36, poopY: [6.05, 6.95] },
@@ -40,11 +40,11 @@ export const D = {
     mizzen: { x: -1.15, foot: [6.6, -9.35], top: [16.3, -9.7], r: [0.16, 0.08] },
   },
   sails: {
-    main: { angle: 24, off: 0.46, camber: 0.62, belly: 0.34, scallop: 0.42, sheet: [2.2, 8.0, -11.25], groups: [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
+    main: { angle: 24, off: 0.46, camber: 0.85, belly: 0.5, scallop: 0.42, sheet: [2.2, 8.0, -11.25], groups: [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
       battens: [[3.30, 6.70, -6.60, 7.35], [3.35, 8.05, -7.45, 9.35], [3.30, 9.40, -7.95, 11.45], [3.20, 10.75, -8.10, 13.55], [3.05, 12.10, -7.90, 15.60], [2.90, 13.40, -7.30, 17.60], [2.70, 14.65, -6.30, 19.50], [2.50, 15.85, -4.90, 21.20], [2.30, 17.00, -3.20, 22.60], [2.10, 18.00, -1.40, 23.70]] },
-    fore: { angle: 27, off: 0.32, camber: 0.42, belly: 0.27, scallop: 0.32, sheet: [2.95, 5.15, 0.6], groups: [[0, 1, 2], [3, 4, 5]],
+    fore: { angle: 27, off: 0.32, camber: 0.6, belly: 0.4, scallop: 0.32, sheet: [2.95, 5.15, 0.6], groups: [[0, 1, 2], [3, 4, 5]],
       battens: [[10.55, 8.45, 4.10, 8.70], [10.75, 9.50, 3.60, 10.25], [10.90, 10.52, 3.55, 11.85], [11.00, 11.50, 3.95, 13.38], [11.05, 12.45, 4.80, 14.78], [11.05, 13.32, 6.00, 15.98], [10.95, 14.10, 7.30, 16.90]] },
-    mizzen: { angle: 17, off: 0.22, camber: 0.24, belly: 0.17, scallop: 0.22, sheet: null, groups: [[0, 1, 2], [3, 4]],
+    mizzen: { angle: 17, off: 0.22, camber: 0.34, belly: 0.27, scallop: 0.22, sheet: null, groups: [[0, 1, 2], [3, 4]],
       battens: [[-8.35, 9.55, -12.60, 9.78], [-8.35, 10.50, -13.00, 11.20], [-8.40, 11.42, -13.00, 12.60], [-8.50, 12.28, -12.50, 13.82], [-8.65, 13.05, -11.60, 14.85], [-8.80, 13.72, -10.50, 15.55]] },
   },
   pennants: { main: { y: 24.75, len: 4.6, h: 0.75 }, fore: { y: 17.75, len: 2.9, h: 0.5 }, mizzen: { y: 16.15, len: 2.2, h: 0.42 } }, wind: [0.5, -0.866], // where the wind blows to, [x, z]
@@ -155,7 +155,7 @@ export default defineSheet({
       for (const s of D.bulkheads) g.line(range(9, (i) => P(hull(s, i * 0.625))), { s: '#1d2733', w: 0.9, o: 0.5, dash: '5 4' });
       for (const w of [0.55, 1, 1.35, 1.7, 2, 2.35, 2.7, 3.5, 4.5, 5.33, 5.66]) g.line(S.map((s) => P(hull(s, w))), THIN);
       g.line(S.map((s) => P(hull(s, 4))), { s: 'dark', w: 5.5 }); g.line(S.map((s) => P(hull(s, 5))), { s: 'white', w: 3 }); g.line(S.map((s) => P(hull(s, 3))), { s: 'red', w: 2 }); g.line(S.map((s) => P(hull(s, 6))), { s: 'red', t: 0.16 });
-      g.blob(eye(1.28).map(P), { f: 'red', w: 1 }); g.blob(eye(1).map(P), { f: 'white', w: 1.4 }); { const e = hull(D.eye.s + 0.005, D.eye.w - 0.05); g.circle(e[2], e[1], 0.24, { f: 'dark', w: 1 }); g.circle(e[2] + 0.08, e[1] + 0.09, 0.06, { f: 'white', s: 'none' }); }
+      g.blob(eye(1.28).map(P), { f: 'red', w: 1 }); g.blob(eye(1).map(P), { f: 'white', w: 1.4 }); { const e = hull(D.eye.s + 0.005, D.eye.w - 0.05); g.circle(e[2], e[1], 0.31, { f: 'dark', w: 1 }); g.circle(e[2] + 0.08, e[1] + 0.09, 0.06, { f: 'white', s: 'none' }); }
       g.circle(D.beam.z, D.beam.y, 0.2, { f: 'dark' });
       // stern crest, poop rail, cabin
       g.shape([P(hull(0, 6)), [-12.35, D.crest.y1 - 0.25], [-12.15, D.crest.y1 - 0.2], P(hull(0.03, 6))], { f: 'red' });

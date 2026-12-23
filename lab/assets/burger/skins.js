@@ -49,26 +49,35 @@ export function pickle(seed) {
 }
 
 /** Lettuce leaf, heading up from its stem at (0.5, LEAF.foot). Veins are strokes that branch; the same strokes, wider and softer, make the relief. */
-export const LEAF = { foot: 0.1, size: 165 };                    // the stem's v, and how many mm the square covers
+export const LEAF = { foot: 0.1, size: 190 };                    // the stem's v, and how many mm the square covers
 export function leaf(seed) {
   const S = 1024, r = K.rng(seed), n = K.noise(seed), strokes = [];
   const grow = (x, y, a, len, w, deep) => { const pts = [[x, y]], N = 14; let q = a; for (let i = 0; i < N; i++) { q += r.range(-0.1, 0.1) + (deep ? (Math.PI / 2 - q) * 0.018 : 0); x += Math.cos(q) * len / N; y += Math.sin(q) * len / N; pts.push([x, y]); if (deep < 3 && i > 1 && (deep || i % 2)) { const s = i % 4 < 2 ? 1 : -1; if (r() < (deep ? 0.55 : 1)) grow(x, y, q + s * r.range(0.45, 0.85), len * (1 - i / N * 0.6) * r.range(0.3, 0.62) * (deep ? 0.8 : 1), w * 0.52 * (1 - i / N * 0.4), deep + 1); } } strokes.push({ pts, w }); };
   for (let i = -4; i <= 4; i++) grow(0.5, LEAF.foot, Math.PI / 2 + i * 0.36 + r.range(-0.05, 0.05), i ? 0.62 - Math.abs(i) * 0.04 : 0.8, i ? 0.011 : 0.026, i ? 1 : 0);
   for (const s of [-1, 1]) grow(0.5, LEAF.foot, Math.PI / 2 + s * 2.2, 0.3, 0.009, 1);
   const draw = (g, passes) => { g.lineCap = g.lineJoin = 'round'; for (const [k, add, color] of passes) { g.strokeStyle = color; for (const { pts, w } of strokes) for (let i = 1; i < pts.length; i++) { g.lineWidth = Math.max(0.7, (w * k * (1 - i / pts.length * 0.75) + add) * S); g.beginPath(); g.moveTo(pts[i - 1][0] * S, (1 - pts[i - 1][1]) * S); g.lineTo(pts[i][0] * S, (1 - pts[i][1]) * S); g.stroke(); } } };
-  const [pale, light, mid, deep] = ['#eef0c0', '#c3d873', '#86b437', '#55892a'].map(rgb);
-  const base = K.pixels(S / 2, S / 2, (u, v) => { const d = Math.hypot(u - 0.5, (1 - v - LEAF.foot) * 0.95), t = d * 1.7 + n.fbm(u * 6, v * 6, 0, 4) * 0.42, m = n.fbm(u * 34, v * 34, 3, 2) * 0.35; return mix(mix(mix(pale, light, smooth(0.02, 0.3, t)), mid, smooth(0.3, 0.72, t)), deep, smooth(0.75, 1.25, t + m)); });
-  const map = K.canvas(S, S, (g) => { g.drawImage(base, 0, 0, S, S); draw(g, [[2.6, 0.004, 'rgba(214,230,140,.10)'], [1.5, 0.001, 'rgba(226,238,164,.28)'], [0.7, 0, 'rgba(240,246,204,.6)']]); });
+  const [pale, light, mid, deep] = ['#dde6a2', '#a9c653', '#74a22c', '#417621'].map(rgb);
+  // between the drawn veins runs a fine net: the seams of a cell pattern, at two sizes
+  const c = cells(seed), Z = 640, net = (u, v) => { const x = u + 0.012 * n(u * 14, v * 14, 2), y = v + 0.012 * n(u * 14, v * 14, 5), a = 1 - smooth(0.02, 0.16, c(x * 26, y * 26, 0.5).gap), b = 1 - smooth(0.02, 0.2, c(x * 58, y * 58, 3.5).gap); return Math.max(a, b * 0.5); };
+  const N = new Float32Array(Z * Z); for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) N[j * Z + i] = net(i / Z, j / Z);
+  const base = K.pixels(Z, Z, (u, v) => { const d = Math.hypot(u - 0.5, (1 - v - LEAF.foot) * 0.95), t = d * 1.7 + n.fbm(u * 6, v * 6, 0, 4) * 0.42, m = n.fbm(u * 34, v * 34, 3, 2) * 0.35; return mix(mix(mix(mix(pale, light, smooth(0.02, 0.3, t)), mid, smooth(0.3, 0.72, t)), deep, smooth(0.75, 1.25, t + m)), light, N[Math.round(v * Z) * Z + Math.round(u * Z)] * 0.5 * smooth(0.1, 0.4, t)); });
+  const map = K.canvas(S, S, (g) => { g.drawImage(base, 0, 0, S, S); draw(g, [[2.6, 0.004, 'rgba(200,220,120,.07)'], [1.5, 0.001, 'rgba(214,230,142,.13)'], [0.7, 0, 'rgba(222,234,164,.26)']]); });
   const relief = K.canvas(S / 2, S / 2, (g) => { g.scale(0.5, 0.5); g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, S, S); draw(g, [[4.5, 0.012, 'rgba(30,30,30,.14)'], [2.6, 0.006, 'rgba(120,120,120,.2)'], [1.6, 0.002, 'rgba(200,200,200,.3)'], [0.8, 0, 'rgba(255,255,255,.55)']]); }), d = relief.getContext('2d').getImageData(0, 0, S / 2, S / 2).data;
-  const normalMap = K.texture(K.normals(S / 2, S / 2, (u, v) => { const x = Math.round(u * S / 2), y = Math.round(v * S / 2); return d[(y * S / 2 + x) * 4] / 255 + n(u * 30, v * 30, 6) * 0.22; }, 2.6), { wrap: false });
+  const normalMap = K.texture(K.normals(S / 2, S / 2, (u, v) => { const x = Math.round(u * S / 2), y = Math.round(v * S / 2); return d[(y * S / 2 + x) * 4] / 255 + n(u * 30, v * 30, 6) * 0.25 - 0.3 * N[Math.min(Z - 1, Math.round(v * Z)) * Z + Math.min(Z - 1, Math.round(u * Z))]; }, 3), { wrap: false });
   return { map: K.texture(map, { color: true, wrap: false }), normalMap };
 }
 
 /** Baked, egg-washed crust: soft dimples, a few long wrinkles. Tiles. */
-export function crust(seed) { const n = K.noise(seed); return K.texture(K.normals(512, 512, (u, v) => { const wr = 1 - Math.abs(n(u * 7 + n(u * 5, v * 5, 1, 5) * 0.8, v * 7, 3, 7)) * 2; return n.fbm(u * 18, v * 18, 0, 3, 18) * 0.5 + smooth(0.86, 1, wr) * -0.22 + smooth(0.55, 0.8, n(u * 46, v * 46, 8, 46)) * -0.16; }, 2.1)); }
+export function crust(seed) { const n = K.noise(seed); return K.texture(K.normals(512, 512, (u, v) => { const wr = 1 - Math.abs(n(u * 7 + n(u * 5, v * 5, 1, 5) * 0.8, v * 7, 3, 7)) * 2; return n.fbm(u * 18, v * 18, 0, 3, 18) * 0.5 + smooth(0.9, 1, wr) * -0.07 + smooth(0.55, 0.8, n(u * 46, v * 46, 8, 46)) * -0.12; }, 2.1)); }
 
 /** Round board glued from staves: every stave has its own tone and its own piece of grain. */
 export function staves(count = 6) {
   const n = K.noise(17), r = K.rng(6), tone = K.range(count, () => r()), [light, base, dark] = ['#b98249', '#8a5429', '#4e2b13'].map(rgb), S = 1024;
   return K.texture(K.pixels(S, S, (u, v) => { const x = v * count + 0.006 * n(u * 3, 0), i = Math.min(count - 1, Math.floor(x)), f = x - i, z = i * 7.3, w = n.fbm(u * 1.6 + z, v * 5, z, 3) * 1.6, ring = 0.5 + 0.5 * Math.sin((f * 2.4 + tone[i] * 5 + w) * TAU), fine = n(u * 7 + z, v * 210, z), pore = clamp(n(u * 26, v * 300, z) * 2 - 0.75), seam = 1 - smooth(0.006, 0.02, Math.min(f, 1 - f)); return mix(mix(mix(mix(light, base, clamp(0.25 + tone[i] * 0.7)), dark, ring * 0.42), light, clamp(fine * 0.5)), dark, clamp(pore * 0.7 + seam * 0.75)); }), { color: true });
 }
+
+/** Blotches of melted fat: white where the clearcoat is wet, black where the meat is dry. Tiles. */
+export function wet(seed) { const n = K.noise(seed); return K.texture(K.pixels(256, 256, (u, v) => smooth(0.4, 0.68, 0.5 + n.fbm(u * 5, v * 5, 0, 4, 5) * 1.1))); }
+
+/** Deli paper: a printed check, one crossing per tile. */
+export function check() { const [paper, one, two] = ['#efe4cb', '#d98a6c', '#bf4f38'].map(rgb); return K.texture(K.pixels(128, 128, (u, v) => { const b = (t) => smooth(0.23, 0.25, t) * smooth(0.77, 0.75, t), a = b(u) + b(v); return a > 1 ? mix(one, two, a - 1) : mix(paper, one, a * 0.8); }), { color: true }); }

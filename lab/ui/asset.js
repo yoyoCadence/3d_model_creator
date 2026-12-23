@@ -1,5 +1,5 @@
 // One asset on the stage. State lives in S; pose() applies what moves every frame, relook() what changes on a click.
-import { $, el, file, svgURL, wan } from './dom.js';
+import { $, el, load, picture, cell, svgURL, wan } from './dom.js';
 import { story } from './story.js';
 import { CATEGORIES } from './gallery.js';
 import { createSound } from '../kit/sound.js';
@@ -15,16 +15,17 @@ export function closeAsset() { token++; S.playing = false; if (model) { stage.sh
 
 export async function openAsset(item, list) {
   closeAsset(); const my = token; S = fresh(); T = {}; V = {}; held = null; fly = spread = null; runs = {}; keys.clear(); for (const u of urls) URL.revokeObjectURL(u); urls = [];
-  stageBox.dataset.state = 'loading'; stageBox.dataset.step = 'final'; stageBox.dataset.view = 'free'; $('poster').src = file(item.id, 'renders/hero.jpg'); $('poster').alt = item.name; say('正在用程式碼生成模型…');
+  stageBox.dataset.state = 'loading'; stageBox.dataset.step = 'final'; stageBox.dataset.view = 'free'; $('poster').hidden = true; $('poster').alt = item.name; say('正在用程式碼生成模型…');
   $('name').textContent = item.name; $('tagline').textContent = item.tagline; const cat = CATEGORIES.find((c) => c[0] === item.category); $('back').href = `#${cat?.[1] ?? ''}`; $('back').textContent = `← ${cat?.[0] ?? '全部資產'}`;
   const iou = Object.values(item.iou); $('facts').replaceChildren(...[['三角形', wan(item.triangles)], ['最核心的做法', item.technique], ['輪廓重疊', `${Math.round(iou.reduce((a, b) => a + b, 0) / iou.length * 100)}%`]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
   film(item); near(item, list); $('story').replaceChildren(); $('motions').replaceChildren(); $('controls').replaceChildren(); $('part-list').replaceChildren(); $('play-lines').replaceChildren(); $('time-row').hidden = true; partInfo(null); tab('play');
-  const get = (f) => fetch(file(item.id, f)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
-  try { const [m, st] = await Promise.all([get('asset.json'), get('stats.json')]); if (my !== token) return; meta = m; story($('story'), item, m, st); $('play-lines').replaceChildren(...(m.play ?? []).map((t) => el('li.dot', {}, t))); } catch { if (my === token) say('讀不到這件資產的資料'); return; }
+  let sheet; try {
+    const [{ meta: m, stats }, mod, kit] = await Promise.all([load(item.id), import(`../assets/${item.id}/sheet.js`), import('../kit/sheet.js')]); if (my !== token) return; meta = m; K = kit; sheet = mod.default;
+    $('poster').src = picture(item.id, 'renders/hero.jpg'); $('poster').hidden = false; $('sheet-img').src = keep(svgURL(K.renderSheet(sheet))); story($('story'), item, m, stats, $('sheet-img').src); $('play-lines').replaceChildren(...(m.play ?? []).map((t) => el('li.dot', {}, t)));
+  } catch (e) { console.error(e); if (my === token) say('讀不到這件資產的資料'); return; }
   await new Promise((r) => setTimeout(r, 60)); // let the poster and the text paint before the long build
   try {
-    const [{ createStage }, sheetMod, modelMod, sheetKit] = await Promise.all([import('../kit/stage.js'), import(`../assets/${item.id}/sheet.js`), import(`../assets/${item.id}/model.js`), import('../kit/sheet.js')]); if (my !== token) return; K = sheetKit;
-    $('sheet-img').src = keep(svgURL(K.renderSheet(sheetMod.default)));
+    const [{ createStage }, modelMod] = await Promise.all([import('../kit/stage.js'), import(`../assets/${item.id}/model.js`)]); if (my !== token) return;
     if (!stage) { stage = createStage(canvas, { ao: !touch, pixelRatio: Math.min(2, devicePixelRatio || 1) }); stage.orbit.addEventListener('change', () => { dirty = true; }); observe(); requestAnimationFrame(loop); }
     const t0 = performance.now(), built = (await modelMod.build({ detail: 1 })).finish(), ms = performance.now() - t0; if (my !== token) return;
     model = built; stage.backdrop(meta.backdrop ?? 'slate'); stage.show(model); for (const c of model.controls) { V[c.name] = T[c.name] = 0; } size();
@@ -81,9 +82,9 @@ function size() { const w = stageBox.clientWidth, h = stageBox.clientHeight; if 
 function observe() { const ro = new ResizeObserver(size); ro.observe(stageBox); const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }); io.observe(stageBox); }
 
 // ------------------------------------------------------------------------------------------------ steps, parts
-function film(item) { $('film').replaceChildren(...STEPS.map(([s, zh]) => el('button', { type: 'button', 'data-step': s, 'aria-pressed': String(s === 'final'), onclick: () => setStep(s) }, el('img', { src: file(item.id, `renders/${s === 'final' ? 'card' : `step-${s}`}.jpg`), alt: '', width: 720, height: 540 }), el('span', {}, zh)))); }
+function film(item) { $('film').replaceChildren(...STEPS.map(([s, zh], i) => el('button', { type: 'button', 'data-step': s, 'aria-pressed': String(s === 'final'), onclick: () => setStep(s) }, cell(item.id, i), el('span', {}, zh)))); }
 function setStep(s) { S.step = s; if (!model) { stageBox.dataset.step = s; return; } if (s === 'sheet' && S.view !== 'free') setView('free'); relook(); if (stageBox.getBoundingClientRect().top < -80) stageBox.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); }
-function near(item, list) { const i = list.indexOf(item), at = (k) => list[(i + k + list.length) % list.length]; $('near').replaceChildren(...(list.length > 1 ? [at(-1), at(1)] : []).map((x) => el('a', { href: `#${x.id}` }, el('img', { src: file(x.id, 'renders/card.jpg'), alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, x.name), el('br'), x.category)))); }
+function near(item, list) { const i = list.indexOf(item), at = (k) => list[(i + k + list.length) % list.length]; $('near').replaceChildren(...(list.length > 1 ? [at(-1), at(1)] : []).map((x) => el('a', { href: `#${x.id}` }, cell(x.id, 5), el('span', {}, el('b', {}, x.name), el('br'), x.category)))); }
 function partInfo(p) {
   const box = $('part-info'); if (!p) { box.replaceChildren(el('p.quiet', {}, '點模型上的任何一塊，或從清單選，會說明它是怎麼做的。')); return; }
   box.replaceChildren(el('b', {}, p.zh), el('p', {}, p.tech), p.note ? el('p.quiet', {}, p.note) : null, el('div.seg', {}, el('button', { type: 'button', 'aria-pressed': String(S.solo), onclick: () => { S.solo = !S.solo; partInfo(p); relook(); } }, '只看這塊'), el('button', { type: 'button', onclick: () => choose(null) }, '取消')));

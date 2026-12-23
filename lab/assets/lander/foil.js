@@ -20,14 +20,15 @@ export function folds(seed, size = 0.3, count = 7) {
   };
 }
 
-/** The same idea as a tiling normal map (whole-number wave vectors) plus a matching roughness map. slope: how steep the facets are. */
-export function foilMaps({ seed = 5, size = 1024, slope = 0.5, waves = 26 } = {}) {
-  const r = K.rng(seed), N = K.noise(seed + 1), W = range(waves, (i) => { const f = 2 + 15 * (i / waves) ** 1.6, a = r() * Math.PI * 2, x = Math.round(Math.cos(a) * f), y = Math.round(Math.sin(a) * f), l = Math.hypot(x, y) || 1; return { x: x || (y ? 0 : 1), y, p: r() * 2, k: 1 / l ** 0.95, m: r() * 30 }; });
-  const h = (u, v) => { const du = u + 0.03 * N(u * 4, v * 4, 1, 4), dv = v + 0.03 * N(u * 4, v * 4, 7, 4); return W.reduce((s, w) => s + w.k * (0.12 + 0.88 * smooth(-0.15, 0.25, N(u * 3, v * 3, w.m, 3))) * tri(2 * (w.x * du + w.y * dv) + w.p), 0); };
+/** The same idea as a tiling normal map (whole-number wave vectors) plus two roughness maps, one for foil and one for plate. slope: how steep the facets are. */
+export function foilMaps({ seed = 5, size = 1024, slope = 0.5, waves = 22 } = {}) {
+  const r = K.rng(seed), N = K.noise(seed + 1), W = range(waves, (i) => { const f = 2 + 11 * (i / waves) ** 1.9, a = r() * Math.PI * 2, x = Math.round(Math.cos(a) * f), y = Math.round(Math.sin(a) * f), l = Math.hypot(x, y) || 1; return { x: x || (y ? 0 : 1), y, p: r() * 2, k: 1 / l ** 1.12 }; });
+  const h = (u, v) => { const gate = range(4, (i) => 0.12 + 0.88 * smooth(-0.15, 0.25, N(u * 3, v * 3, i * 7.3, 3))); const du = u + 0.03 * N(u * 4, v * 4, 1, 4), dv = v + 0.03 * N(u * 4, v * 4, 7, 4); return W.reduce((s, w, i) => s + w.k * gate[i % 4] * tri(2 * (w.x * du + w.y * dv) + w.p), 0); };
   let e = 0; const q = K.rng(2), d = 1 / size; for (let i = 0; i < 400; i++) { const u = q(), v = q(); e += (h(u + d, v) - h(u - d, v)) ** 2 + (h(u, v + d) - h(u, v - d)) ** 2; }
   const normal = K.normals(size, size, h, slope / Math.sqrt(e / 800)), R = K.noise(seed + 9);
   const rough = K.pixels(512, 512, (u, v) => clamp(0.34 + 0.3 * R.fbm(u * 5, v * 5, 0, 4, 5) + 0.12 * R(u * 40, v * 40, 3, 40), 0.14, 0.8));
-  return { normal, rough };
+  const sheet = K.pixels(256, 256, (u, v) => clamp(0.4 + 0.06 * R.fbm(u * 3, v * 3, 5, 3, 3) + 0.05 * R(u * 64, v * 64, 8, 64), 0.2, 0.7)); // rolled plate: nearly even
+  return { normal, rough, sheet };
 }
 
 // ---------------------------------------------------------------- flat-face frame

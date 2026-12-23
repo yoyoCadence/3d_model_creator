@@ -1,21 +1,21 @@
 // The written part of an asset: drawing, comparison, ideas, engineering data, critique rounds, lessons, code.
-import { $, el, file } from './dom.js';
+import { el, file, picture } from './dom.js';
 import { pidSymbol } from '../kit/pid.js';
 const VIEW = { front: '前視', side: '側視', top: '俯視' }, BASIS = { 標準: 'std', 查證: 'ok', 估計: 'est' };
 const band = (tint, ...kids) => el(tint ? 'section.band.plane' : 'section.band', {}, ...kids);
 const dots = (list) => el('ul', {}, (list ?? []).map((t) => el('li.dot', {}, t)));
 
-export function story(root, item, meta, stats) {
+export function story(root, item, meta, stats, sheetURL) {
   const id = item.id, out = []; const add = (...k) => out.push(band(out.length % 2, ...k));
   if (meta.engineering) add(...engineering(meta.engineering));
   add(el('h2', {}, '圖是源頭，輪廓拿回來對'), el('div.cols', {},
-    el('a.sheetfig', { href: file(id, 'sheet.svg') }, el('img', { src: file(id, 'sheet.svg'), alt: `${meta.name}三視圖`, loading: 'lazy' })),
+    el('div.sheetfig', {}, el('img', { src: sheetURL, alt: `${meta.name}三視圖` })),
     el('div', {}, el('div.iou', {}, Object.entries(stats.iou).map(([v, n]) => el('div', { style: `--p:${n * 100}%` }, el('span', {}, VIEW[v] ?? v), el('i'), el('b', {}, `${Math.round(n * 1000) / 10}`)))),
-      el('p.quiet', { style: 'margin:14px 0' }, '數字是圖與模型輪廓的重疊率（%）。紅色是圖上有、模型沒有；藍色是模型有、圖上沒有。它只證明模型照圖做，好不好看要用眼睛判斷。'), el('img', { src: file(id, 'renders/compare.png'), alt: '輪廓比對', loading: 'lazy' }))));
+      el('p.quiet', { style: 'margin:14px 0' }, '數字是圖與模型輪廓的重疊率（%）。紅色是圖上有、模型沒有；藍色是模型有、圖上沒有。它只證明模型照圖做，好不好看要用眼睛判斷。'), el('img', { src: picture(id, 'renders/compare.png'), alt: '輪廓比對', loading: 'lazy' }))));
   add(el('h2', {}, '為什麼長這樣'), el('div.cols', {}, el('div', {}, el('p', { style: 'margin-bottom:24px;font-size:17px' }, meta.brief), el('dl.qa', {}, (meta.decisions ?? []).map((d) => el('div', {}, el('dt', {}, d.q), el('dd', {}, d.a))))),
     el('div', {}, el('h3', { style: 'margin-bottom:10px' }, '一眼認出它的三個特徵'), el('ul.feat', {}, (meta.features ?? []).map((t) => el('li', {}, t))))));
-  if (meta.rounds?.length) add(el('h2', {}, '挑了哪些毛病，怎麼改'), ...meta.rounds.map((r) => el('div.round-row', {}, el('img', { src: file(id, r.image), alt: r.title, loading: 'lazy' }), el('div', {}, el('h3', {}, r.title), el('div.two', {}, el('div', {}, el('h4', {}, '看到的問題'), dots(r.found)), el('div', {}, el('h4', {}, '怎麼改'), dots(r.fixed)))))));
-  add(el('h2', {}, '近看'), el('img', { src: file(id, 'renders/close.jpg'), alt: '四個近景', loading: 'lazy' }));
+  if (meta.rounds?.length) add(el('h2', {}, '挑了哪些毛病，怎麼改'), ...meta.rounds.map((r) => el('div.round-row', {}, el('img', { src: picture(id, r.image), alt: r.title, loading: 'lazy' }), el('div', {}, el('h3', {}, r.title), el('div.two', {}, el('div', {}, el('h4', {}, '看到的問題'), dots(r.found)), el('div', {}, el('h4', {}, '怎麼改'), dots(r.fixed)))))));
+  add(el('h2', {}, '近看'), el('img', { src: picture(id, 'renders/close.jpg'), alt: '四個近景', loading: 'lazy' }));
   if (meta.score) add(el('h2', {}, `旁人怎麼看：${meta.score.total} 分`), el('div.cols', {}, el('div', {}, el('h3', {}, '做得好的'), dots(meta.score.good)), el('div', {}, el('h3', {}, '還不夠的'), dots(meta.score.weak))));
   add(el('h2', {}, '給下一個動手的人'), el('div.cols', {}, el('ul.lessons', {}, (meta.lessons ?? []).map((t) => el('li.dot', {}, t))), el('div', {}, el('h3', { style: 'margin-bottom:8px' }, '拿它改成別的'), el('table', {}, el('tbody', {}, (meta.reuse ?? []).map((r) => el('tr', {}, el('td', {}, el('b', {}, r.want), el('br'), r.how))))))));
   add(el('h2', {}, '程式碼'), code(id, stats));

@@ -8,17 +8,17 @@ const random = (s) => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.im
 
 export const D = {
   board: { r: 88, h: 14 },
-  paper: { half: 71, rot: 17, at: [-3, 3] },                    // a square sheet, wider across the corners than the board
+  paper: { half: 71, rot: 17, at: [-3, 3], check: 11 },                    // a square sheet, wider across the corners than the board
   axis: [-14, -5],                                              // the burger stands off-centre and leaves room for the fries
-  bunB: { y: 15, h: 17, profile: [[40, 0], [51, 1], [57.5, 5], [60, 10], [59.5, 14], [57, 17]] },          // [radius, height] from the paper up to the cut
+  bunB: { y: 15, h: 16, profile: [[40, 0], [51, 1], [57.5, 4.7], [60, 9.4], [59.5, 13], [57, 16]] },          // [radius, height] from the paper up to the cut
   bunT: { y: 84, h: 42, profile: [[53, 0], [58.5, 1.6], [61.6, 6.5], [62, 12.5], [59.8, 20], [53.5, 28], [43, 34.6], [29, 39.4], [14, 41.6], [0, 42]] },
-  lettuce: { y: 33, r: 71, wave: 5.2 },
-  tomato: { y: 34, r: 34, t: 6.2, at: [[4, 25], [-23, -9], [21, -13]] },                                      // three slices, [x, z] from the axis
+  lettuce: { y: 32, r: 71, waves: [[6, 1.5, 0], [15, 3.4, 1.3], [27, 3.6, 0.4]] },                       // the edge: [waves round the leaf, height, phase]
+  tomato: { y: 34, r: 30.5, t: 5.2, at: [[-6, 28], [-21, -20], [28, -9]] },                                   // three slices, [x, z] from the axis
   patty: [{ y: 41, h: 16, r: 58.5, at: [1.5, 1] }, { y: 59, h: 16, r: 57.5, at: [-1.5, 0.5] }],
   cheese: [{ y: 59.4, half: 52, rot: 12, t: 2.5, at: [2, 1] }, { y: 77.4, half: 52.5, rot: 52, t: 2.5, at: [-1, 1.5] }],
-  pickle: { y: 78, r: 17, t: 3.6, at: [[-28, 38], [6, 46], [43, 14], [30, -34], [-44, -6]] },
-  onion: { y: 80, t: 4, rings: [[4, 26, 33], [-26, 10, 30], [24, -14, 32], [-10, -30, 27], [10, 4, 18]] }, // [x, z, ring radius]
-  drips: [[62, 13, 5], [102, 20, 6.4], [138, 10, 5], [196, 17, 6], [250, 11, 5], [318, 14, 5.4], [14, 9, 5]], // sauce: [azimuth, how far it runs down, width]
+  pickle: { y: 78, r: 17, t: 3.2, at: [[-27, 34], [11, 43], [43, 12], [28, -34], [-42, -8]] },
+  onion: { y: 80, t: 3.4, rings: [[5, 25, 33], [-25, 6, 31], [25, -14, 31], [-8, -29, 28], [6, 6, 17]] }, // [x, z, ring radius]
+  drips: [[58, 9, 6], [104, 19, 7], [128, 7, 5.5], [200, 15, 7], [262, 9, 6], [330, 13, 6.5]], // sauce: [azimuth, how far it runs down, width]
   // fries: [x, z, y of the middle, direction in degrees from +z, tilt, length, thickness]
   fries: [[61, -18, 19.4, 14, 0, 64, 8.6], [70, 12, 19.2, -9, 0, 58, 8.2], [56, 30, 19.5, -24, 0, 66, 8.8], [38, 60, 19.2, 62, 0, 52, 8.2], [64, 14, 27.6, 32, 3, 62, 8.4], [57, 24, 28.2, -40, -6, 54, 8]],
 };
@@ -26,10 +26,12 @@ export const D = {
 /** Distance from the middle to the edge of a square sheet with rounded corners, in direction a. */
 export const square = (a, half, rot, n = 10) => { const c = Math.abs(Math.cos(a - rot * RAD)), s = Math.abs(Math.sin(a - rot * RAD)); return half / (c ** n + s ** n) ** (1 / n); };
 /** The lettuce edge: three wavelengths on top of each other, as in a leaf that grew faster at the rim. Returns [radius, height]. */
-export const frill = (a) => { const L = D.lettuce, w = a + 0.12 * Math.sin(3 * a + 1); return [L.r + 2.6 * Math.sin(5 * a + 0.6) + 1.5 * Math.cos(13 * w), L.y - 4 + L.wave * (0.62 * Math.sin(11 * w) + 0.34 * Math.sin(23 * w + 1.3) + 0.18 * Math.sin(41 * w))]; };
+export const uneven = (a) => a + 0.1 * Math.sin(3 * a + 1) + 0.03 * Math.sin(8 * a); // no two waves are equally long
+export const frill = (a) => { const L = D.lettuce, w = uneven(a); return [L.r + 2.4 * Math.sin(5 * a + 0.6), L.y - 1.5 + L.waves.reduce((s, [n, h, p]) => s + h * Math.sin(n * w + p), 0)]; };
 
 /** Point on the top bun's outline: u = 0 at the pole, 1 at the cut. Returns [radius, height above the cut]. */
-const P = D.bunT.profile.slice().reverse(), arc = P.reduce((l, p, i) => (i ? [...l, l[i - 1] + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1])] : [0]), []);
+const P = (() => { const q = D.bunT.profile.slice().reverse(), N = q.length, e = (i) => (i < 0 ? [-q[1][0], q[1][1]] : i >= N ? q[N - 1] : q[i]), out = []; // Catmull-Rom, mirrored at the pole so the top is round
+  for (let i = 0; i < N - 1; i++) for (let k = 0; k < 10; k++) { const t = k / 10, [a, b, c, d] = [e(i - 1), e(i), e(i + 1), e(i + 2)]; out.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3))); } return [...out, q[N - 1]]; })(), arc = P.reduce((l, p, i) => (i ? [...l, l[i - 1] + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1])] : [0]), []);
 export const domeArc = arc[arc.length - 1];
 export const dome = (u) => { const s = clamp(u) * domeArc; let i = 1; while (i < P.length - 1 && arc[i] < s) i++; const t = (s - arc[i - 1]) / (arc[i] - arc[i - 1]); return [lerp(P[i - 1][0], P[i][0], t), lerp(P[i - 1][1], P[i][1], t)]; };
 /** Sesame: dart throwing with a minimum distance, thinning out towards the side. [u, azimuth, turn, size] */
@@ -114,17 +116,17 @@ function stack(g, V) { // back to front, bottom to top
 const [ax, az] = D.axis, B = D.board;
 const sheet = defineSheet({
   id: 'burger', title: '經典漢堡', sub: '雙層牛肉起司堡　·　漢堡 Ø 124 × 高 111 mm　·　連木盤全高 126 mm　·　木盤 Ø 176 mm', unit: 'mm', grid: 20, layout: 'tall',
-  bounds: { x: [-95, 95], y: [0, 126], z: [-97, 97] },
+  bounds: { x: [-93, 93], y: [0, 127], z: [-93, 93] },
   palette: [
     { key: 'crustDark', name: '麵包頂 深焦糖', hex: '#a3541c' }, { key: 'crust', name: '麵包 金褐', hex: '#c9782c' }, { key: 'crustGold', name: '麵包側 淺金', hex: '#e3a653' }, { key: 'crustPale', name: '麵包腰 奶黃', hex: '#f2d49a' },
     { key: 'seed', name: '白芝麻', hex: '#f8ebc8' }, { key: 'patty', name: '牛肉排', hex: '#6a3a1e' }, { key: 'char', name: '焦痕與裂縫', hex: '#33190c' }, { key: 'cheese', name: '切達起司', hex: '#f3a01e' }, { key: 'tomato', name: '番茄皮', hex: '#c42c1c' },
-    { key: 'leaf', name: '生菜', hex: '#86b53a' }, { key: 'onion', name: '紫洋蔥', hex: '#8a2e60' }, { key: 'pickle', name: '醃黃瓜', hex: '#6f7f2a' }, { key: 'sauce', name: '漢堡醬', hex: '#efb888' }, { key: 'fry', name: '薯條', hex: '#dd9a34' }, { key: 'board', name: '相思木盤', hex: '#93602f' },
+    { key: 'leaf', name: '生菜', hex: '#86b53a' }, { key: 'onion', name: '紫洋蔥', hex: '#8a2e60' }, { key: 'pickle', name: '醃黃瓜', hex: '#6f7f2a' }, { key: 'sauce', name: '蒜味美乃滋', hex: '#f3dfae' }, { key: 'fry', name: '薯條', hex: '#dd9a34' }, { key: 'board', name: '相思木盤', hex: '#93602f' },
   ],
   notes: ['第一眼：圓頂亮面麵包、垂下的起司角、波浪生菜邊', '由下往上：麵包、醬、生菜、番茄、肉、起司、肉、起司、黃瓜、洋蔥、醬、麵包', '每一層都壓著下一層，沒有一層是平的，也沒有正圓', '兩片起司錯開 40°，八個角輪流垂在肉的外側', '芝麻頂密側疏，間距至少 5 mm，方向各自不同', '薯條是配角：矮、靠邊，不搶漢堡'],
   views: {
     front(g) {
       board(g, FRONT); stack(g, FRONT); fries(g, FRONT);
-      g.dim([ax - 62, D.bunT.y + 12], [ax + 62, D.bunT.y + 12], '上層麵包 Ø 124', 39).dim([-95, 0], [-95, 126], '126', 14).dim([-B.r, 0], [B.r, 0], '木盤 Ø 176', -12);
+      g.dim([ax - 62, D.bunT.y + 12], [ax + 62, D.bunT.y + 12], '上層麵包 Ø 124', 39).dim([-93, 0], [-93, 126], '126', 14).dim([-B.r, 0], [B.r, 0], '木盤 Ø 176', -12);
       g.note([ax + 45, D.bunT.y + 31], [62, 116], '蛋液亮面').note([ax + 57, D.cheese[1].y - 4], [66, 70], '起司角垂下 15').note([ax + 70, D.lettuce.y - 2], [72, 46], '生菜波浪邊');
     },
     side(g) {
@@ -137,7 +139,8 @@ const sheet = defineSheet({
       g.circle(0, 0, B.r, { f: 'board', w: 2 }); g.circle(0, 0, B.r - 5, { s: 'boardDark', w: 1.2 });
       for (let i = -8; i <= 8; i++) { const y = i * 10 + 3, w = Math.sqrt(Math.max(0, (B.r - 6) ** 2 - y * y)); if (w > 12) g.curve([[-w, y], [-w * 0.4, y + 1.4 * Math.sin(i * 2)], [w * 0.3, y - 1.6 * Math.cos(i)], [w, y + 0.6]], { s: 'boardDark', w: i % 4 ? 0.7 : 1.4, o: 0.7 }); }
       const Q = D.paper, edge = range(160, (i) => { const a = TAU * i / 160, r = square(a, Q.half, Q.rot, 24) + 0.5 * Math.sin(a * 29) + 0.4 * Math.sin(a * 13), x = Q.at[0] + r * Math.cos(a), z = Q.at[1] + r * Math.sin(a), d = Math.hypot(x, z), k = Math.min(1, (B.r + (d - B.r) * 0.62) / d); return [x * k, -z * k]; });
-      g.shape(edge, { f: 'paper', w: 1.6 }); const r = random(5); for (let i = 0; i < 26; i++) { const a = r() * TAU, q = 52 + 26 * r(), x = q * Math.cos(a), y = q * Math.sin(a), t = r() * TAU, l = 5 + 5 * r(), far = Math.hypot(x + l * Math.cos(t) + 5 * Math.cos(t + 1.2), y + l * Math.sin(t) + 5 * Math.sin(t + 1.2)); if (far > 70) continue; g.line([[x, y], [x + l * Math.cos(t), y + l * Math.sin(t)], [x + l * Math.cos(t) + 5 * Math.cos(t + 1.2), y + l * Math.sin(t) + 5 * Math.sin(t + 1.2)]], { s: 'paperDark', w: 1 }); }
+      g.shape(edge, { f: 'paper', w: 1.6 }); // red check, printed square to the sheet
+      for (let q = -6; q <= 6; q++) for (const flip of [0, 1]) { const run = range(80, (i) => [q * Q.check, -Q.half + 1 + i * (2 * Q.half - 2) / 79]).map(([u, v]) => (flip ? [v, u] : [u, v])).map(([u, v]) => [Q.at[0] + u * Math.cos(Q.rot * RAD) - v * Math.sin(Q.rot * RAD), -(Q.at[1] + u * Math.sin(Q.rot * RAD) + v * Math.cos(Q.rot * RAD))]).filter((p) => Math.hypot(...p) < B.r + 1); if (run.length > 2 && Math.abs(q * Q.check) < Q.half - 2) g.line(run, { s: 'check', w: 5, o: 0.42 }); } const r = random(5); for (let i = 0; i < 26; i++) { const a = r() * TAU, q = 52 + 26 * r(), x = q * Math.cos(a), y = q * Math.sin(a), t = r() * TAU, l = 5 + 5 * r(), far = Math.hypot(x + l * Math.cos(t) + 5 * Math.cos(t + 1.2), y + l * Math.sin(t) + 5 * Math.sin(t + 1.2)); if (far > 70) continue; g.line([[x, y], [x + l * Math.cos(t), y + l * Math.sin(t)], [x + l * Math.cos(t) + 5 * Math.cos(t + 1.2), y + l * Math.sin(t) + 5 * Math.sin(t + 1.2)]], { s: 'paperDark', w: 1 }); }
       fries(g, null, true);
       const cx = ax, cy = -az, ring = (f, n = 260) => range(n, (i) => { const a = TAU * i / n, q = f(a); return [cx + q * Math.cos(a), cy - q * Math.sin(a)]; });
       g.shape(ring((a) => frill(a)[0]), { f: 'leaf', w: 1.6 }); for (let i = 0; i < 62; i++) { const a = TAU * i / 62; g.line([[cx + 58 * Math.cos(a), cy - 58 * Math.sin(a)], [cx + (frill(a)[0] - 0.8) * Math.cos(a + 0.03), cy - (frill(a)[0] - 0.8) * Math.sin(a + 0.03)]], { s: i % 2 ? 'leafLight' : 'leafDark', w: i % 4 ? 1 : 1.7 }); }
@@ -151,5 +154,5 @@ const sheet = defineSheet({
   },
 });
 // shades that support the palette but need no swatch
-Object.assign(sheet.colors, { pattyLight: '#96592f', cheeseLight: '#fbc04a', tomatoFlesh: '#e2604a', leafDark: '#4f7f22', leafLight: '#bcd96c', onionIn: '#f0dbe6', pickleIn: '#aab356', fryLight: '#f1c264', boardDark: '#5e3a1b', paper: '#efe5cf', paperDark: '#c9b992' });
+Object.assign(sheet.colors, { pattyLight: '#96592f', cheeseLight: '#fbc04a', tomatoFlesh: '#e2604a', leafDark: '#4f7f22', leafLight: '#bcd96c', onionIn: '#f0dbe6', pickleIn: '#aab356', fryLight: '#f1c264', boardDark: '#5e3a1b', check: '#c4503a', paper: '#efe5cf', paperDark: '#c9b992' });
 export default sheet;

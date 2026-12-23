@@ -7,7 +7,7 @@ export const D = {
   roll: { o: 15.5, y: 64.5, r: 11.5, from: 172, to: -76 }, // the scroll: o = distance outward from the seat side, angles in degrees, over the top
   outside: [[19.6, 56], [19.9, 42], [19.4, 28], [18.8, 14]], // plain outside panel under the scroll, [o, y]
   // tufting lattice. Columns run round the U: arm, corner, back, corner, arm. A button sits where column + row is even.
-  tuft: { arm: 5, corner: 4, back: 16, rows: 7, row0: 18, pitch: 9.1, frontZ: 36, cornerL: 12, depth: 3.3, button: 1.25 },
+  tuft: { arm: 5, corner: 4, back: 16, rows: 7, row0: 18, pitch: 9.1, frontZ: 36, cornerL: 12, depth: 3.3, button: 1.4 },
   corner: { r: 3, grow: 0.8 },                        // plan radius of the corner = r + grow * o: crisp inside, full outside
   front: { z: 46, round: 3 },                         // the arms end here, with a rounded, pleated edge
   // scroll panel on the arm fronts, [o, y], clockwise from the bottom inside

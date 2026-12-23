@@ -10,7 +10,7 @@ export const bez = ([a, b, c, d], n = 24) => range(n + 1, (i) => { const t = i /
 /** Joins runs of points into one closed outline, each run resampled to about `step`, so the joints between runs stay sharp. */
 export function outlineOf(runs, step) {
   const out = [], corners = [];
-  for (const r of runs) { let L = 0; for (let i = 1; i < r.length; i++) L += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); corners.push(out.length); out.push(...even(r, Math.max(2, Math.round(L / step) + 1)).slice(0, -1)); }
+  for (const r of runs) { let L = 0; for (let i = 1; i < r.length; i++) L += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); corners.push(out.length); out.push(...(r.length < 3 ? r : even(r, Math.max(2, Math.round(L / step) + 1))).slice(0, -1)); } // a two-point run is a straight edge: keep it as it is
   out.corners = corners; return out;
 }
 const area = (P) => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
@@ -22,6 +22,10 @@ export function inset(P, d) {
     const n = [-(u[1] / lu + v[1] / lv) * s, (u[0] / lu + v[0] / lv) * s], l = Math.hypot(...n) || 1, cos = Math.max(0.3, (n[0] * -u[1] + n[1] * u[0]) * s / lu / l);
     return [p[0] + n[0] / l / cos * d, p[1] + n[1] / l / cos * d];
   });
+}
+/** inset() for walls: near a sharp corner the moved points overshoot the mitre and fold back; those are dropped. P.corners is kept. */
+export function insetClean(P, d, inside) {
+  const out = [], corners = [], at = new Set(P.corners); inset(P, d).forEach((p, i) => { if (at.has(i)) corners.push(out.length); else if (inside(...p) < d - 0.05) return; out.push(p); }); out.corners = corners; return out;
 }
 /** Signed distance to a closed outline: positive inside. */
 export function distanceTo(P) {
@@ -100,7 +104,7 @@ export function plate({ outline, holes = [], rings, more = [], fill = () => true
   const near = (x, y, r) => { for (let i = -Math.ceil(r); i <= Math.ceil(r); i++) for (let j = -Math.ceil(r); j <= Math.ceil(r); j++) for (const q of buckets.get(key(x + i, y + j)) ?? []) if (Math.hypot(q[0] - x, q[1] - y) < r) return true; return false; };
   const put = (p, r) => { if (r && near(...p, r)) return; P.push(p); const k = key(...p); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(p); };
   outline.forEach((p) => put(p, 0)); holes.forEach((h) => h.forEach((p) => put(p, 0)));
-  for (const l of [{ of: outline, inside, at: rings }, ...more]) for (const d of l.at) for (const p of inset(l.of, d)) if (Math.abs(l.inside(...p) - d) < 0.04 && hole(...p) > 0.8 && inside(...p) > 0.1) put(p, 0.14); // points of a collapsed corner fail the distance test
+  for (const l of [{ of: outline, inside, at: rings }, ...more]) for (const d of l.at) for (const p of inset(l.of, d)) if (l.inside(...p) > d - 0.04 && hole(...p) > 0.8 && inside(...p) > 0.1) put(p, 0.14); // points of a collapsed corner lie too near the edge. One-sided on purpose: on a tight curve good points lie a little too far in, and dropping those tears the inlay
   for (const d of holeRings) for (const h of holes) for (const p of inset(h, -d)) if (Math.abs(hole(...p) - d) < 0.08) put(p, d * 0.7);
   const r = rng(seed), xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]), d0 = rings[rings.length - 1] + step * 0.55, h0 = (holeRings[holeRings.length - 1] ?? 0) + step * 0.4;
   for (let y = Math.min(...ys), j = 0; y < Math.max(...ys); y += step * 0.866, j++) for (let x = Math.min(...xs) + (j % 2) * step / 2; x < Math.max(...xs); x += step) { const p = [x + (r() - 0.5) * step * 0.12, y + (r() - 0.5) * step * 0.12]; if (inside(...p) > d0 && hole(...p) > h0 && fill(...p)) put(p, step * 0.55); }

@@ -24,17 +24,17 @@ export const D = {
   // roofs. eave/rise: height of the tile bed at the eave and up to the ridge at the low point; run: ridge to eave; bend: sag of the slope;
   // lift: how much the outer end rises at the [ridge, eave]; c: x where the lift starts; power: how late it comes
   roofs: {
-    mid: { x0: -2.32, x1: 2.32, c: 0, half: 2.32, eave: 4.98, rise: 1.86, run: 3.7, bend: 0.46, lift: [0.28, 0.36], power: 2.2, courses: 19 },
-    side: { x0: 1.98, x1: 5.75, c: 1.98, half: 3.77, eave: 4.3, rise: 1.74, run: 3.55, bend: 0.46, lift: [0.52, 0.5], power: 2.2, courses: 16 },
+    mid: { x0: -2.32, x1: 2.32, c: 0, half: 2.32, eave: 4.98, rise: 1.86, run: 3.7, bend: 0.46, lift: [0.28, 0.36], power: 2.2, courses: 17 },
+    side: { x0: 1.98, x1: 5.75, c: 1.98, half: 3.77, eave: 4.3, rise: 1.74, run: 3.55, bend: 0.46, lift: [0.52, 0.5], power: 2.2, courses: 14 },
   },
-  tile: { r: 0.068, len: 0.3 },
+  tile: { r: 0.075, len: 0.33 },
   // ridges. y0: top at the low point, up: extra height at the tip, tip: x of the swallowtail's point, edge: where the body ends
   ridges: {
     mid: { from: 0, edge: 2.32, tip: 3.12, y0: 7.42, up: 1.08, power: 3.1, w: 0.2 },
     side: { from: 2.1, edge: 5.75, tip: 6.4, y0: 6.55, up: 1.12, power: 3.1, w: 0.18 },
   },
   fork: { at: 0.3, spread: 0.34 },                                           // the tail splits here (0 = roof edge, 1 = tip) and opens to ± spread in z
-  dragon: { turns: 2.6, R: 0.335, y0: 1.2, y1: 3.62, r: 0.1, head: [0.06, 1.86, 0.62] },
+  dragon: { turns: 2.6, R: 0.335, y0: 1.2, y1: 3.32, r: 0.1, head: [0.06, 1.86, 0.62] },
 };
 
 /** THE roof: height of the tile bed at (x, z). s runs 0 at the ridge to 1 at the eave; it sags down the slope and lifts towards the ends. */
@@ -191,6 +191,10 @@ export default defineSheet({
       const P = D.plinth, C = D.court, W = D.wall, K = D.columns, S = RF.side, M = RF.mid, Z = (r, n = 40) => range(n + 1, (i) => lerp(-r.run, r.run, i / n));
       g.rect(C.z0, 0, C.z1, C.y, { f: 'stone' }); g.shape([[P.z1, C.y], ...range(D.steps.n - 1, (i) => { const y = C.y + (P.y - C.y) * (D.steps.n - 1 - i) / D.steps.n, z = P.z1 + D.steps.run * (i + 1); return [[z - D.steps.run, y], [z, y]]; }).flat(), [P.z1 + D.steps.run * 2, C.y]], { f: 'stone', w: 1 }); g.shape([[P.z1, C.y], [P.z1, P.y - 0.02], [P.z1 + 0.1, P.y - 0.02], [P.z1 + 0.74, C.y + 0.16], [P.z1 + 0.74, C.y]], { f: 'stone', w: 1 });
       g.rect(P.z0, C.y, P.z1, P.y, { f: 'stone', w: 1.4 }); g.rect(P.z0 - 0.06, P.y - 0.13, P.z1 + 0.06, P.y, { f: 'stone', w: 1 }, 0.03); for (let z = P.z0 + 0.2; z < P.z1 - 1; z += 1.28) g.rect(z, 0.2, z + 1.08, 0.45, { s: 'dark', w: 0.9 }, 0.05);
+      // the dragon column stands behind the outer one: its coils show front and back
+      { const N = 160, Q = range(N, (i) => { const p = dragonAt(i / (N - 1), -1); return [K.z + p[2], p[1], dragonR(i / (N - 1))]; }); for (let i = 0; i < N - 1; i += 13) { const q = Q.slice(i, i + 14); tube(g, q, q.map((p) => p[2]), 'stoneLight'); } for (let i = 3; i < N; i += 4) g.circle(Q[i][0], Q[i][1], Q[i][2] * 0.5, { w: 0.5, sil: false }); dragonHead(g, K.z + D.dragon.head[2] + 0.02, D.dragon.head[1], 0.36, false); }
+      // the eave sags towards the middle, so its low part shows under the near corner
+      for (const k of [-1, 1]) g.shape([...range(8, (i) => lerp(2.2, S.run, i / 7)).map((z) => [k * z, roofY(S, S.x0, z) - 0.2]), ...range(8, (i) => lerp(S.run, 2.2, i / 7)).map((z) => [k * z, roofY(S, S.x1, z) - 0.05])], { f: 'red', w: 1 });
       // under the front eave: column, bracket arms stepping out, hanging post
       g.rect(K.z - K.r, P.y + K.base, K.z + K.r, 3.8, { f: 'dark', w: 1.2 }); g.path([['M', K.z - 0.3, P.y], ['L', K.z + 0.3, P.y], ['L', K.z + 0.3, P.y + 0.1], ['Q', K.z + 0.42, P.y + 0.2, K.z + 0.27, P.y + K.base], ['L', K.z - 0.27, P.y + K.base], ['Q', K.z - 0.42, P.y + 0.2, K.z - 0.3, P.y + 0.1], ['Z']], { f: 'stone', w: 1.1 });
       g.rect(K.z - 0.14, 3.36, K.z + 0.14, 3.74, { f: 'red', w: 1 }, 0.05); g.shape([[K.z - 0.3, 4.75], [K.z - 0.2, 3.74], [K.z + 0.2, 3.74], [K.z + 0.42, 3.98], [K.z + 0.62, 4.2], [K.z + 0.75, 4.55]], { f: 'red', w: 1 }); for (const [z, y] of [[0.22, 3.86], [0.42, 4.08], [0.6, 4.3]]) g.rect(K.z + z - 0.06, y, K.z + z + 0.06, y + 0.1, { f: 'gold', w: 0.7 }); lotus(g, D.posts.z, 3.45, 4.5, 0.14); lotus(g, D.posts.z, 4.1, 5.0, 0.15);
@@ -205,14 +209,14 @@ export default defineSheet({
       const slab = (r, x, up, dn, f) => g.shape([...Z(r).map((z) => [z, roofY(r, x, z) + up]), ...Z(r).reverse().map((z) => [z, roofY(r, x, z) - dn])], { f, w: 1.2 });
       g.shape([...Z(M).map((z) => [z, roofY(M, M.x1, z) - 0.05]), ...Z(S).reverse().map((z) => [z, roofY(S, S.x1, z)])], { f: 'field', w: 1 }); slab(M, M.x1, 0.03, 0.16, 'tile'); g.shape([...Z(M).slice(1, -1).map((z) => [z, roofY(M, M.x1, z) + 0.21]), ...Z(M).slice(1, -1).reverse().map((z) => [z, roofY(M, M.x1, z) + 0.02])], { f: 'cream', w: 1 });
       slab(S, S.x1, 0.03, 0.16, 'tile'); g.shape([...Z(S).slice(1, -1).map((z) => [z, roofY(S, S.x1, z) + 0.21]), ...Z(S).slice(1, -1).reverse().map((z) => [z, roofY(S, S.x1, z) + 0.02])], { f: 'cream', w: 1 }); g.curve(Z(S).slice(1, -1).map((z) => [z, roofY(S, S.x1, z) + 0.12]), { s: 'field', w: 2 });
-      for (const [r, c] of [[M, 'gold'], [S, 'pink']]) for (const k of [-1, 1]) { const y = roofY(r, r.x1, r.run); g.rect(k * (r.run - 0.42), y + 0.06, k * (r.run + 0.02), y + 0.36, { f: 'cream', w: 1 }, 0.05); flower(g, k * (r.run - 0.2), y + 0.2, 0.12, c); g.circle(k * (r.run + 0.02), y + 0.01, 0.075, { f: 'tile', w: 0.8 }); }
+      for (const [r, c] of [[M, 'gold'], [S, 'pink']]) for (const k of [-1, 1]) { const y = roofY(r, r.x1, r.run); g.rect(k * (r.run - 0.42), y + 0.06, k * (r.run + 0.02), y + 0.36, { f: 'cream', w: 1 }, 0.05); flower(g, k * (r.run - 0.2), y + 0.2, 0.12, c); g.curve(range(26, (i) => { const t = i / 25, q = 0.15 * (1 - t * 0.8), a = PI + t * 9.2; return [k * (r.run - 0.18 + q * cos(a)), y + 0.52 + q * sin(a)]; }), { s: 'gold', t: 0.035 }); g.circle(k * (r.run + 0.02), y + 0.01, 0.075, { f: 'tile', w: 0.8 }); }
       // ridges end-on with the swallowtail opened front and back
       for (const [q, r] of [[RG.mid, M], [RG.side, S]]) {
         const e = q.edge, y0 = roofY(r, e, 0) + 0.02, y1 = ridgeTop(q, e), V = range(20, (i) => i / 19), X = (v) => lerp(e, q.tip, v);
         for (const k of [-1, 1]) g.shape([...V.map((v) => [k * (fork(v) + 0.14 * (1 - v)), ridgeTop(q, X(v))]), ...V.slice().reverse().map((v) => [k * max(0, fork(v) - 0.02), ridgeTop(q, X(v)) - 0.1 * (1 - v)])], { f: 'cream', w: 1.2 });
         g.rect(-0.16, y0, 0.16, y0 + 0.12, { f: 'cream', w: 1 }).rect(-q.w / 2, y0 + 0.1, q.w / 2, y1 - 0.08, { f: 'field', w: 1 }).rect(-0.16, y1 - 0.12, 0.16, y1 + 0.02, { f: 'cream', w: 1 }, 0.03);
       }
-      g.at(D.lion.z, C.y, {}, () => lionSide(g)); burner(g, D.burner.z);
+      g.at(D.lion.z, C.y, {}, () => lionSide(g)); burner(g, D.burner.z, true);
       g.dim([-S.run, 0], [S.run, 0], '出簷 7.1', -0.55).dim([W.back, 0], [K.z, 0], '前後柱距 5.35', -1.0).note([0.3, 8.42], [1.4, 8.3], '叉口前後張開').note([2.6, 5.02], [4.2, 6.1], '順坡下凹').note([-0.85, 2.85], [-3.5, 3.9], '圓窗').note([D.posts.z + 0.1, 3.55], [4.3, 3.4], '吊筒');
     },
     top(g) {
@@ -242,9 +246,11 @@ function lionSide(g) {
   g.blob([[-0.34, y + 0.1], [-0.42, y + 0.34], [-0.34, y + 0.56], [-0.26, y + 0.4], [-0.24, y + 0.2]], { f: 'stoneLight', w: 1 }); g.blob([[-0.34, y], [-0.33, y + 0.24], [-0.2, y + 0.4], [-0.06, y + 0.56], [0.16, y + 0.5], [0.22, y + 0.3], [0.1, y + 0.14], [0.12, y]], { f: 'stoneLight', w: 1.1 }); g.blob([[-0.3, y], [-0.32, y + 0.18], [-0.16, y + 0.32], [0.0, y + 0.16], [0.08, y]], { f: 'stoneLight', w: 0.9 }); g.blob([[0.1, y], [0.08, y + 0.36], [0.2, y + 0.38], [0.23, y + 0.08], [0.34, y + 0.06], [0.34, y]], { f: 'stoneLight', w: 1 });
   g.shape(range(48, (i) => { const a = i / 48 * 2 * PI, k = 0.24 + 0.018 * cos(a * 12); return [0.02 + k * cos(a), y + 0.7 + k * 1.05 * sin(a)]; }), { f: 'stoneLight', w: 1.1 }); g.blob([[0.06, y + 0.86], [0.2, y + 0.87], [0.27, y + 0.8], [0.29, y + 0.74], [0.38, y + 0.735], [0.41, y + 0.67], [0.39, y + 0.61], [0.3, y + 0.6], [0.22, y + 0.585], [0.3, y + 0.545], [0.36, y + 0.54], [0.36, y + 0.48], [0.26, y + 0.44], [0.08, y + 0.5]], { f: 'stoneLight', w: 1.1 }).curve([[0.12, y + 0.8], [0.21, y + 0.83], [0.27, y + 0.79]], { w: 1.8 }).blob([[0.37, y + 0.73], [0.41, y + 0.7], [0.38, y + 0.67]], { f: 'ink', w: 0.6, sil: false }).curve([[0.1, y + 0.64], [0.16, y + 0.56], [0.12, y + 0.48]], { w: 0.9 }); g.circle(0.21, y + 0.755, 0.03, { f: 'ink', w: 0.6, sil: false });
 }
-function burner(g, h) {
+function burner(g, h, side = false) {
   const { r, h: H } = D.burner, y = D.court.y; g.at(h, y, {}, () => {
-    for (const k of [-1, 1]) { g.curve([[k * r * 0.62, 0.42], [k * r * 0.9, 0.26], [k * r * 0.72, 0.12], [k * r * 0.8, 0.02]], { f: 'gold', s: 'gold', t: 0.11 }); g.path([['M', k * r * 0.86, 0.74], ['C', k * r * 1.5, 0.78, k * r * 1.42, 1.06, k * r * 1.16, H], ['L', k * r * 1.0, H - 0.04], ['C', k * r * 1.2, 1.0, k * r * 1.2, 0.88, k * r * 0.86, 0.86], ['Z']], { f: 'gold', w: 1 }); }
+    const leg = (k, w) => g.curve([[k * r * 0.72, 0.36], [k * r * 0.9, 0.26], [k * r * 0.76, 0.1], [k * r * 0.86, 0.02]], { f: 'gold', s: 'gold', t: w });
+    if (side) { leg(-1, 0.1); leg(0.5, 0.1); g.rect(-0.05, 0.8, 0.05, H + 0.02, { f: 'gold', w: 1 }, 0.03); }
+    else for (const k of [-1, 1]) { leg(k, 0.1); g.path([['M', k * r * 0.86, 0.78], ['C', k * r * 1.45, 0.8, k * r * 1.42, 1.06, k * r * 1.18, H + 0.02], ['L', k * r * 1.0, H], ['C', k * r * 1.2, 1.0, k * r * 1.15, 0.9, k * r * 0.86, 0.88], ['Z']], { f: 'gold', w: 1 }); }
     g.path([['M', -r * 0.5, 0.26], ['C', -r * 1.05, 0.3, -r * 1.1, 0.66, -r * 0.84, 0.74], ['L', -r, 0.84], ['L', -r, 0.92], ['L', r, 0.92], ['L', r, 0.84], ['L', r * 0.84, 0.74], ['C', r * 1.1, 0.66, r * 1.05, 0.3, r * 0.5, 0.26], ['Z']], { f: 'gold', w: 1.2 }); g.circle(0, 0.52, 0.12, { f: 'field', w: 0.9, sil: false }); g.curve([[-r * 0.8, 0.46], [-r * 0.5, 0.58], [-0.18, 0.48]], { w: 1 }).curve([[r * 0.8, 0.46], [r * 0.5, 0.58], [0.18, 0.48]], { w: 1 });
     for (const [x, t] of [[-0.05, 0.02], [0, 0], [0.05, -0.02]]) g.line([[x, 0.92], [x - t, H + 0.06]], { s: 'lantern', t: 0.012 });
   });

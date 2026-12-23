@@ -26,38 +26,40 @@ export function water(x, z, d = toHull(x, z)) {
   const nearBow = smooth(4.5, BOW, z), climb = Math.exp(-d / 0.38) * (0.07 + 0.34 * nearBow * smooth(BOW + 0.5, BOW - 1.4, z));
   const wake = smooth(STERN + 0.6, STERN - 0.5, z) * Math.exp(-((x / (0.95 + 0.16 * (STERN - z))) ** 2)) , calm = smooth(0, 1.2, Math.min(A - Math.abs(z), B - Math.abs(x)) + 0.4);
   const y = WL + swell * (0.35 + 0.65 * smooth(0, 1.6, d)) * calm + 0.36 * ridge - 0.1 * trough + climb + wake * 0.1 * n(x * 3, z * 2.2, 8);
-  const foam = Math.exp(-d / (0.16 + 0.3 * nearBow + 0.12 * n(x * 2, z * 1.1, 5))) * (0.85 + 0.5 * nearBow) + ridge * 1.25 + Math.exp(-(((c + 0.5) / 0.55) ** 2)) * fade * 0.62 + wake * 0.95 * Math.exp((z - STERN) * 0.16) + smooth(0.3, 0.55, n.fbm(x * 0.5 + 9, z * 0.5, 2, 3)) * 0.42;
+  const foam = Math.exp(-d / (0.16 + 0.3 * nearBow + 0.12 * n(x * 2, z * 1.1, 5))) * (0.85 + 0.5 * nearBow) + ridge * 1.45 + Math.exp(-(((c + 0.5) / 0.55) ** 2)) * fade * 0.8 + wake * 0.95 * Math.exp((z - STERN) * 0.16) + smooth(0.3, 0.55, n.fbm(x * 0.5 + 9, z * 0.5, 2, 3)) * 0.42;
   return [y, foam];
 }
 
 /** Colour, transmission and roughness maps in one pass; foam is lace: strong near the hull and on the crest, open cells further out. */
-function maps(W = 2048, H = Math.round(2048 * SPAN[1] / SPAN[0])) {
+function maps(W = 1536, H = Math.round(1536 * SPAN[1] / SPAN[0])) {
   const cells = K.height.leather(5, 14), fine = K.height.leather(9, 18), c = document.createElement('canvas'), t = document.createElement('canvas'); c.width = t.width = W; c.height = t.height = H;
   const gw = 220, gh = Math.round(gw * H / W), F = range(gh + 1, (j) => range(gw + 1, (i) => water((j / gh - 0.5) * SPAN[1], (i / gw - 0.5) * SPAN[0])[1]));
-  const g = c.getContext('2d'), h = t.getContext('2d'), I = g.createImageData(W, H), J = h.createImageData(W, H), a = I.data, b = J.data, deep = [22, 104, 112], shoal = [92, 184, 176];
+  const g = c.getContext('2d'), h = t.getContext('2d'), I = g.createImageData(W, H), J = h.createImageData(W, H), a = I.data, b = J.data, deep = [20, 98, 108], shoal = [88, 180, 173], mask = new Float32Array(W * H), rough = K.height.rough(6, 5, 5);
   for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k += 4) {
     const u = x / W * gw, v = y / H * gh, i = Math.floor(u), j = Math.floor(v), f = lerp(lerp(F[j][i], F[j][i + 1], u - i), lerp(F[j + 1][i], F[j + 1][i + 1], u - i), v - j), X = x / W * SPAN[0], Z = y / H * SPAN[1];
     const wx = X * 0.29 + n(X * 0.9, Z * 0.9, 1) * 0.12, wy = Z * 0.29 + n(X * 0.9, Z * 0.9, 6) * 0.12, lace = 1 - 0.62 * cells(((wx % 1) + 1) % 1, ((wy % 1) + 1) % 1) - 0.38 * fine(((wx * 2.3 % 1) + 1) % 1, ((wy * 2.3 % 1) + 1) % 1);
-    const w = smooth(0.62, 0.98, f * 1.15 + lace * 0.72 - 0.42) , light = clamp(f * 0.75 + n.fbm(X * 0.35, Z * 0.35, 4, 3) * 0.5 + 0.16);
+    const w = smooth(0.52, 1.0, f * 1.12 + lace * 0.7 - 0.42); mask[k / 4] = w * (0.75 + 0.25 * lace); const light = clamp(f * 0.75 + n.fbm(X * 0.35, Z * 0.35, 4, 3) * 0.5 + 0.16);
     for (let q = 0; q < 3; q++) a[k + q] = lerp(lerp(deep[q], shoal[q], light), [240, 247, 244][q], w); a[k + 3] = 255;
-    b[k] = 255 * (1 - w); b[k + 1] = 255 * lerp(0.16, 0.85, w); b[k + 2] = 0; b[k + 3] = 255; // red: transmission, green: roughness
+    b[k] = 255 * (1 - w); b[k + 1] = 255 * lerp(0.33, 0.9, w); b[k + 2] = 0; b[k + 3] = 255; // red: transmission, green: roughness
   }
-  g.putImageData(I, 0, 0); h.putImageData(J, 0, 0); return { color: K.texture(c, { color: true, wrap: false }), wet: K.texture(t, { wrap: false }) };
+  g.putImageData(I, 0, 0); h.putImageData(J, 0, 0); // ripples and foam share one normal map, so the foam stands proud of the water instead of looking printed on it
+  const relief = K.normals(W, H, (u, v) => { const x = Math.min(W - 1, Math.round(u * W)), y = Math.min(H - 1, Math.round(v * H)); return 0.42 * rough((u * 7) % 1, (v * 3.2) % 1) + 0.3 * mask[y * W + x]; }, 3.2);
+  return { color: K.texture(c, { color: true, wrap: false }), wet: K.texture(t, { wrap: false }), relief: K.texture(relief, { wrap: false }) };
 }
 const planar = (p) => [p[2] / SPAN[0] + 0.5, 0.5 - p[0] / SPAN[1]];
 
 /** Builds the block. Returns meshes and swell(t): moves the bones so that a wave runs from bow to stern. */
 export function buildSea(m) {
-  const N = m.n(260, 80), R = m.n(30, 10), inner = waterline(WL, N), outer = even(superellipse(A, B, E, 400).map(([z, x]) => [x, -z]), N, true).map(([x, z]) => [x, z]);
+  const N = m.n(230, 80), R = m.n(27, 10), inner = waterline(WL, N), outer = even(superellipse(A, B, E, 400).map(([z, x]) => [x, -z]), N, true).map(([x, z]) => [x, z]);
   // start both outlines at the stern and run them the same way round
   const top = range(R, (i) => range(N, (j) => { const t = (i / (R - 1)) ** 1.35, x = lerp(inner[j][0], outer[j][0], t), z = lerp(inner[j][1], outer[j][1], t); return [x, water(x, z)[0], z]; }));
   const surface = grid(top, { closeV: true, uv: (u, v, p) => planar(p), flip: true }), edge = top[R - 1], C = (h) => new THREE.Color(h);
   // the wall leans in a touch at the top, like a poured block with a broken edge
   const wall = grid([edge, edge.map(([x, y, z]) => [x * 1.004 + Math.sign(x) * 0.015, y - 0.06, z * 1.002]), ...range(5, (i) => edge.map(([x, y, z]) => [x * 1.006 + Math.sign(x) * 0.02, lerp(y - 0.14, FLOOR, i / 4), z * 1.003]))], { closeV: true, flip: true });
-  const cavity = grid(range(7, (i) => waterline(lerp(WL, 0.95, i / 6), N).map(([x, z], j) => (i ? [x, lerp(WL, 0.95, i / 6), z] : top[0][j]))), { closeV: true }), bottom = K.fan(edge.map(([x, , z]) => [x, FLOOR + 0.004, z]));
-  K.tint(wall, ([, y]) => C('#0f5a66').lerp(C('#5fb9b4'), smooth(FLOOR, WL, y) ** 1.4)); K.tint(cavity, () => '#7cc4bd'); K.tint(bottom, () => '#0f4f5c');
-  const { color, wet } = maps(), ripple = K.bump('rough', { repeat: [7, 3.2], strength: 1.6 }, 6, 5, 5), resin = { transmission: 0.82, thickness: 1.1, ior: 1.22, specularIntensity: 0.9, side: THREE.FrontSide };
-  const wetMat = new THREE.MeshPhysicalMaterial({ ...resin, map: color, transmissionMap: wet, roughnessMap: wet, roughness: 1, normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35) }), block = new THREE.MeshPhysicalMaterial({ ...resin, vertexColors: true, roughness: 0.12, transmission: 0.74 });
+  const cavity = merge(K.fan(waterline(0.95, N).map(([x, z]) => [x, 0.95, z]), true), grid(range(7, (i) => waterline(lerp(WL, 0.95, i / 6), N).map(([x, z], j) => (i ? [x, lerp(WL, 0.95, i / 6), z] : top[0][j]))), { closeV: true })), bottom = K.fan(edge.map(([x, , z]) => [x, FLOOR + 0.004, z]));
+  K.tint(wall, ([, y]) => C('#0f5a66').lerp(C('#5fb9b4'), smooth(FLOOR, WL, y) ** 1.4)); K.tint(cavity, () => '#1d6a70'); K.tint(bottom, () => '#0f4f5c');
+  const { color, wet, relief } = maps(), resin = { transmission: 0.82, thickness: 1.1, ior: 1.22, specularIntensity: 0.6, envMapIntensity: 0.5, side: THREE.FrontSide };
+  const wetMat = new THREE.MeshPhysicalMaterial({ ...resin, map: color, transmissionMap: wet, roughnessMap: wet, roughness: 1, normalMap: relief, normalScale: new THREE.Vector2(0.7, 0.7) }), block = new THREE.MeshPhysicalMaterial({ ...resin, vertexColors: true, roughness: 0.12, transmission: 0.74 });
 
   // swell: bones along z carry the surface, one still bone holds the floor
   const count = 11, zs = range(count, (i) => lerp(-A, A, i / (count - 1))), root = new THREE.Bone(), waves = zs.map((z, i) => { const b = new THREE.Bone(); b.name = `Swell_${i}`; b.position.set(0, WL, z); root.add(b); return b; }); root.name = 'SeaFloor';

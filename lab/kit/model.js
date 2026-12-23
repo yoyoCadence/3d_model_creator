@@ -73,7 +73,7 @@ export class Model {
     for (const p of this.parts) if (!p.explode) { box.setFromObject(p.outer, true); p.explode = p.step === 'block' ? new THREE.Vector3() : box.getCenter(c).clone().sub(mid).multiplyScalar(0.9); if (p.explode.length() > size * 0.5) p.explode.setLength(size * 0.5); }
     this.bounds = all; this.rest = [];
     this.rig.traverse((o) => { this.rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
-    this.root.traverse((o) => { if (o.isMesh) { o.castShadow = !(o.material.transparent || o.material.transmission > 0 || o.userData.noShadow); o.receiveShadow = true; o.userData.mat = o.material; } });
+    this.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.userData.shadow ?? !(o.material.transparent || o.material.transmission > 0 || o.userData.noShadow); o.receiveShadow = true; Object.defineProperty(o.userData, 'mat', { value: o.material, writable: true, configurable: true, enumerable: false }); /* hidden, or the GLB exporter writes every texture into the node's extras */ } });
     return this;
   }
   reset() { for (const [o, p, q, s] of this.rest) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); } }
@@ -87,7 +87,7 @@ export class Model {
     for (const p of this.parts) p.outer.visible = p.step === 'block' ? name === 'block' : STEPS.indexOf(p.step) <= at;
     this.clay(grey);
   }
-  clay(on) { this.root.traverse((o) => { if (o.isMesh && o.userData.mat) o.material = on ? (o.userData.mat.side === THREE.DoubleSide ? CLAY2 : CLAY) : o.userData.mat; }); }
+  clay(on) { this.root.traverse((o) => { if (o.isInstancedMesh && (o.tints ??= o.instanceColor)) o.instanceColor = on ? null : o.tints; if (o.isMesh && o.userData.mat) o.material = on ? (o.userData.mat.side === THREE.DoubleSide ? CLAY2 : CLAY) : o.userData.mat; }); }
   stats() {
     let triangles = 0, meshes = 0; const mats = new Set();
     this.root.traverse((o) => { if (!o.isMesh || o.userData.cap || this.parts.find((p) => p.step === 'block' && p.outer === top(o))) return; meshes++; mats.add(o.userData.mat); triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
@@ -112,7 +112,7 @@ export function instances(geometry, material, list, name = '') {
   list.forEach((x, i) => { m.setMatrixAt(i, x.isMatrix4 ? x : x.m); if (!x.isMatrix4 && x.color !== undefined) m.setColorAt(i, c.set(x.color)); });
   m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); return m;
 }
-export const group = (...o) => { const g = new THREE.Group(); g.add(...o.flat().filter(Boolean)); return g; };
+export const group = (...o) => { const g = new THREE.Group(), l = o.flat().filter(Boolean); if (l.length) g.add(...l); return g; };
 export const at = (o, p = [0, 0, 0], r = [0, 0, 0], s = 1) => { o.position.set(...p); o.rotation.set(...r.map((a) => a * Math.PI / 180)); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); return o; };
 
 /**

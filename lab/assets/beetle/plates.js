@@ -11,7 +11,7 @@ export const crowd = (t, k = 0.8) => t - k * Math.sin(2 * Math.PI * t) / (2 * Ma
  *   thick        wall thickness; the inner skin and the rim close the plate, so it stays solid when it opens
  *   relief       (u, v, p, d) -> mm outward; d = distance to the nearest edge in mm
  *   uv           (u, v, p) -> texture coordinates
- * Returns { outer, inner } so that the lining can have its own material.
+ * Returns { outer (with the rim), inner } so that the lining can have its own material and never shows in a joint.
  */
 export function plate(at, nu, nv, { thick = 0.45, roll = 0.7, depth = 0.32, relief = null, uv = null, k = 0.8, inner = 3 } = {}) {
   const us = range(nu, (i) => crowd(i / (nu - 1), k)), vs = range(nv, (j) => crowd(j / (nv - 1), k)), P = us.map((u) => vs.map((v) => at(u, v)));
@@ -29,7 +29,7 @@ export function plate(at, nu, nv, { thick = 0.45, roll = 0.7, depth = 0.32, reli
   const rim = (a, b, next) => { const g = K.grid([a, b]), m = g.attributes.normal; let w = 0; a.forEach((p, i) => { w += m.getX(i) * (p[0] - next[i][0]) + m.getY(i) * (p[1] - next[i][1]) + m.getZ(i) * (p[2] - next[i][2]); }); rims.push(w < 0 ? K.grid([a, b], { flip: true }) : g); };
   const col = (R, j) => R.map((r) => r[j]);
   rim(Q[0], I[0], Q[1]); rim(Q[nu - 1], I[nu - 1], Q[nu - 2]); rim(col(Q, 0), col(I, 0), col(Q, 1)); rim(col(Q, nv - 1), col(I, nv - 1), col(Q, nv - 2));
-  return { outer: K.grid(Q, { flip: s < 0, uv: uvAt }), inner: K.merge(lining, ...rims) };
+  return { outer: K.merge(K.grid(Q, { flip: s < 0, uv: uvAt }), ...rims), inner: lining };
 }
 
 /** Tiling normal map of small pits, one per cell at a random place: the punctures of a beetle's shell. */
@@ -46,7 +46,7 @@ export function pits({ size = 512, cells = 14, r = 0.17, strength = 1.6, seed = 
 // one bristle: three-sided, tapering, bending towards +z; 1 long
 const strand = (() => { const g = K.grid([[0, 0, 0.026], [0.55, 0.09, 0.018], [1, 0.3, 0.002]].map(([y, z, r]) => K.circlePts(r, 3).map(([a, b]) => [a, y, z + b])), { closeV: true, flip: true }); return g; })();
 /** Many bristles in one draw call. list: { p, dir, bend, len, w } — bend: the way the tip leans. */
-export function bristles(list, material, seed = 1, colors = ['#a8571c', '#c9782e', '#dd9a4c', '#8d4817']) {
+export function bristles(list, material, seed = 1, colors = ['#96591f', '#b8752f', '#cd9650', '#7a4519']) {
   const r = K.rng(seed);
   return K.instances(strand, material, list.map(({ p, dir, bend, len, w = 1 }) => ({ m: K.mat4({ p, y: dir, up: bend, s: [len * w, len, len] }), color: r.pick(colors) })));
 }

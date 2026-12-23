@@ -1,0 +1,200 @@
+{
+ "triangles": 248928,
+ "meshes": 40,
+ "materials": 28,
+ "parts": 24,
+ "buildMs": 10184,
+ "glbKB": 3403,
+ "files": [
+  "sheet.js",
+  "model.js"
+ ],
+ "codeChars": 49897,
+ "iou": {
+  "front": 0.951,
+  "side": 0.98,
+  "top": 0.976
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Swim",
+   "zh": "擺鰭",
+   "period": 3.6,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [],
+ "live": null,
+ "partList": [
+  {
+   "name": "Tail",
+   "zh": "尾鰭",
+   "step": "form",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "TailRays",
+   "zh": "尾鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "Dorsal",
+   "zh": "背鰭",
+   "step": "form",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "DorsalRays",
+   "zh": "背鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "Anal",
+   "zh": "臀鰭",
+   "step": "form",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "AnalRays",
+   "zh": "臀鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "PelvicL",
+   "zh": "左腹鰭",
+   "step": "part",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "PelvicLRays",
+   "zh": "左腹鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "PelvicR",
+   "zh": "右腹鰭",
+   "step": "part",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "PelvicRRays",
+   "zh": "右腹鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "PectoralL",
+   "zh": "左胸鰭",
+   "step": "part",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "PectoralLRays",
+   "zh": "左胸鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "PectoralR",
+   "zh": "右胸鰭",
+   "step": "part",
+   "tech": "鰭膜：放射狀曲面＋窗簾式皺褶",
+   "note": "皺褶從根部的零往外長大，邊緣用「正弦＋兩倍頻率回收」互相疊住"
+  },
+  {
+   "name": "PectoralRRays",
+   "zh": "右胸鰭的鰭條",
+   "step": "detail",
+   "tech": "分叉鰭條：每次分叉往兩側散開",
+   "note": ""
+  },
+  {
+   "name": "Body",
+   "zh": "身體與嘴",
+   "step": "form",
+   "tech": "放樣：上緣點與下緣點配成一圈",
+   "note": "嘴是一個往上斜的環，環往內縮就是口腔，往外鼓就是嘴唇"
+  },
+  {
+   "name": "Nostrils",
+   "zh": "鼻孔",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Scales",
+   "zh": "鱗片",
+   "step": "detail",
+   "tech": "陣列：逐片貼著身體長出來",
+   "note": "每片前緣貼平、後緣微翹；沿身體的步距等於片高的八成，所以頭尾自動變小"
+  },
+  {
+   "name": "GillL",
+   "zh": "左鰓蓋",
+   "step": "part",
+   "tech": "貼著頭部的帶厚曲面，繞前緣張開",
+   "note": "下面露出的紅膜是鬥魚示威時的「鬍子」"
+  },
+  {
+   "name": "EyeL",
+   "zh": "左眼",
+   "step": "part",
+   "tech": "車削：凹盤虹膜＋透明角膜",
+   "note": ""
+  },
+  {
+   "name": "GillR",
+   "zh": "右鰓蓋",
+   "step": "part",
+   "tech": "貼著頭部的帶厚曲面，繞前緣張開",
+   "note": "下面露出的紅膜是鬥魚示威時的「鬍子」"
+  },
+  {
+   "name": "EyeR",
+   "zh": "右眼",
+   "step": "part",
+   "tech": "車削：凹盤虹膜＋透明角膜",
+   "note": ""
+  },
+  {
+   "name": "Stone",
+   "zh": "黑石座",
+   "step": "part",
+   "tech": "線腳＋雜訊：上面磨亮，側面劈開",
+   "note": ""
+  },
+  {
+   "name": "Rod",
+   "zh": "透明支桿",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Leaves",
+   "zh": "水榕",
+   "step": "part",
+   "tech": "帶厚度的葉面＋葉脈",
+   "note": ""
+  }
+ ]
+}

@@ -55,15 +55,15 @@ export function clumps(P) {
 }
 /** Where the shoots end: points spread over every dome, minus those buried in a neighbour. { p, dir, lit } lit = 0 deep .. 1 on top. */
 export function tufts(P, density = 1) {
-  const C = clumps(P), q = rng(P.seed + 100), out = [], N = Math.round(17 * density), L = D.needle;
+  const C = clumps(P), q = rng(P.seed + 100), out = [], N = Math.round(16 * density), L = D.needle;
   C.forEach((c, i) => {
-    const turn = q() * TAU, core = [c.r - L * 0.78, c.h - L * 0.74];
+    const turn = q() * TAU, core = [c.r - L * 0.66, c.h - L * 0.8];
     for (let j = 0; j < N; j++) {
       const s = lerp(-0.05, 1, ((j + 0.5) / N) ** 1.15), a = turn + j * 2.39996, k = Math.sqrt(Math.max(0, 1 - s * s)), d = [Math.cos(a) * k, Math.max(s, 0.02), Math.sin(a) * k];
-      const p = [c.c[0] + d[0] * core[0], c.c[1] + 0.35 + d[1] * core[1], c.c[2] + d[2] * core[0]].map((v) => v + q.range(-0.16, 0.16));
-      if (C.some((b, m) => m !== i && p[1] > b.c[1] && ((p[0] - b.c[0]) ** 2 + (p[2] - b.c[2]) ** 2) / (b.r - L * 0.62) ** 2 + ((p[1] - b.c[1]) / (b.h - L * 0.45)) ** 2 < 1)) continue;
-      const l = Math.hypot(d[0], s * 0.9 + 0.42, d[2]); // shoots of a pine turn up to the light
-      out.push({ p, dir: [d[0] / l, (s * 0.9 + 0.42) / l, d[2] / l], lit: clamp(0.25 + 0.55 * s + 0.35 * (p[1] - P.c[1]) / P.h) });
+      const p = [c.c[0] + d[0] * core[0], c.c[1] + 0.22 + d[1] * core[1], c.c[2] + d[2] * core[0]].map((v) => v + q.range(-0.16, 0.16));
+      if (C.some((b, m) => m !== i && p[1] > b.c[1] && ((p[0] - b.c[0]) ** 2 + (p[2] - b.c[2]) ** 2) / (b.r - L * 0.5) ** 2 + ((p[1] - b.c[1]) / (b.h - L * 0.45)) ** 2 < 1)) continue;
+      const up = s * 0.8 + 0.6, l = Math.hypot(d[0], up, d[2]); // shoots of a pine turn up to the light
+      out.push({ p, dir: [d[0] / l, up / l, d[2] / l], lit: clamp(0.25 + 0.55 * s + 0.35 * (p[1] - P.c[1]) / P.h) });
     }
   });
   return out;
@@ -110,7 +110,7 @@ function tree(g, view) {
   items.push([near(D.jin.path[2]) * 0.2 + (view === 'top' ? 26 : view === 'side' ? 2 : 1), () => {
     const L = limb(D.jin.path.map((a, i) => [...a, D.jin.r[i]]), p, 30); g.blob(L.out.filter((_, i) => i % 2 === 0), { f: 'dead', w: 1.6 });
     for (const k of [0.3, 0.6]) g.curve(range(8, (i) => L.side(2 + i * 3, k)), { s: '#a2937c', w: 1 });
-    const [a, b] = [D.jin.path[2], D.jin.path[3]].map(p); g.curve([a, [lerp(a[0], b[0], 0.6), a[1] + 1.4], [b[0] + (view === 'front' ? 0.6 : 0.2), b[1] + 2.6]], { s: 'dead', t: 0.42 });
+    const [a, b] = [D.jin.path[2], D.jin.path[3]].map(p); g.curve([a, [lerp(a[0], b[0], 0.6), a[1] + 1.4], [b[0] + (view === 'front' ? 1.2 : 0.4), b[1] + 3.2]], { s: 'dead', t: 0.42 });
   }]);
   // branches and pads
   for (const P of D.pads) {
@@ -127,7 +127,7 @@ function pad(g, P, view) {
   for (const c of C) { g.blob(shape(c, 0.985, 0), { f: 'needleDark', s: 'none', sil: false }); if (view !== 'top') g.blob(shape(c, 0.8, c.h * 0.22), { f: 'needle', s: 'none', sil: false, o: 0.75 }); else g.blob(shape(c, 0.72, 0), { f: 'needle', s: 'none', sil: false, o: 0.7 }); }
   const seen = T.filter((t) => (view === 'top' ? t.dir[1] > 0.45 : near(t.dir) > -0.25 || t.dir[1] > 0.85)), fans = [[], [], []];
   seen.forEach((t, i) => { if (i % 3 === 2) return; const o = p(t.p), d = p(t.dir), l = Math.hypot(...d), a0 = l > 0.25 ? Math.atan2(d[1], d[0]) : q() * TAU, wide = lerp(3.1, 1.15, clamp(l)), n = 5; for (let k = 0; k < n; k++) { const a = a0 + wide * (k / (n - 1) - 0.5) * 2 * 0.62 + q.range(-0.06, 0.06), L = D.needle * q.range(0.72, 1); fans[t.lit > 0.72 ? 2 : t.lit > 0.45 ? 1 : 0].push(['M', ...o], ['L', o[0] + Math.cos(a) * L, o[1] + Math.sin(a) * L]); } });
-  fans.forEach((f, i) => f.length && g.path(f, { s: ['#1d3524', '#5d8045', 'tip'][i], w: [1, 1, 1.1][i] }));
+  fans.forEach((f, i) => f.length && g.path(f, { s: ['#142c26', '#4f7c58', 'tip'][i], w: [1, 1, 1.1][i] }));
   if (view !== 'top') seen.filter((t, i) => t.lit > 0.8 && i % 9 === 0).forEach((t) => { const o = p(t.p); g.line([[o[0], o[1] + 1.1], [o[0] + 0.1, o[1] + 2.0]], { s: 'candle', w: 3 }); });
 }
 
@@ -161,9 +161,9 @@ export default defineSheet({
   id: 'bonsai', title: '黑松盆栽', sub: '模樣木　·　樹與盆高約 55 cm，連花几 64 cm　·　樹冠寬 57 cm　·　盆 40 × 26 cm', unit: 'cm', grid: 5, layout: 'tall',
   bounds: { x: [-27.6, 29.2], y: [0, 63.8], z: [-17.2, 16] },
   palette: [
-    { key: 'needleDark', name: '內層針葉', hex: '#28432c' }, { key: 'needle', name: '針葉', hex: '#41653a' }, { key: 'tip', name: '受光的葉尖', hex: '#93a957' }, { key: 'candle', name: '新芽', hex: '#dccb92' },
+    { key: 'needleDark', name: '內層針葉', hex: '#1c3a31' }, { key: 'needle', name: '針葉', hex: '#346048' }, { key: 'tip', name: '受光的葉尖', hex: '#86a765' }, { key: 'candle', name: '新芽', hex: '#dccb92' },
     { key: 'bark', name: '樹皮', hex: '#75614f' }, { key: 'barkLit', name: '樹皮高處', hex: '#94826d' }, { key: 'barkDark', name: '皮溝', hex: '#2f241d' }, { key: 'dead', name: '神枝與舍利', hex: '#ddd3c1' },
-    { key: 'moss', name: '苔', hex: '#71893c' }, { key: 'stone', name: '景石', hex: '#8b8d8a' }, { key: 'glaze', name: '盆 海鼠釉', hex: '#2f566b' }, { key: 'clay', name: '露胎', hex: '#7d4a35' }, { key: 'wood', name: '花几 紅木', hex: '#5a2c1e' },
+    { key: 'moss', name: '苔', hex: '#5f7236' }, { key: 'stone', name: '景石', hex: '#8b8d8a' }, { key: 'glaze', name: '盆 海鼠釉', hex: '#2f566b' }, { key: 'clay', name: '露胎', hex: '#7d4a35' }, { key: 'wood', name: '花几 紅木', hex: '#5a2c1e' },
   ],
   notes: ['樹幹是主角：S 形、下粗上細，粗細不均，根部外張', '九個葉片層層分開，片與片之間要看得到天空', '葉片上緣圓、下緣平；從下面看得到小枝', '枝條從彎的外側長出；最長的落枝往右下垂', '一處神枝、一條舍利，灰白色，只放在下段正面', '盆淺、偏右留白，樹種在左側三分之一處'],
   views: {

@@ -1,13 +1,14 @@
 // A Chinese dragon along any path: body with raised scales, dorsal fin, legs that grip, flame tufts, sculpted head.
 // Returns geometries grouped by what they are made of, so stone and glazed-porcelain dragons share this file.
 import * as K from '../../kit/index.js';
+import { carveOut } from './carving.js';
 const { THREE, lerp, clamp, smooth, range, TAU, sdf } = K;
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 const geo = (tris) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(2), 3)); g.setIndex(range(tris.length * 3)); return g; };
 
 /** One scale: 1 long towards +z (the tail), 1 wide, keeled along the middle. */
 function scaleGeo() {
-  const L = [-0.44, 0, 0], R = [0.44, 0, 0], l = [-0.5, 0.02, 0.5], r = [0.5, 0.02, 0.5], T = [0, 0.13, 1.05], C = [0, 0.2, 0.42];
+  const L = [-0.44, 0, 0], R = [0.44, 0, 0], l = [-0.5, 0.02, 0.5], r = [0.5, 0.02, 0.5], T = [0, 0.05, 1.12], C = [0, 0.15, 0.42];
   const g = geo([[C, R, L], [C, r, R], [C, T, r], [C, l, T], [C, L, l]]); return K.smoothNormals(g);
 }
 /** One dorsal spike standing on +y, swept back towards +z. */
@@ -16,7 +17,7 @@ function spikeGeo() {
   const g = geo([[a, s, b], [a, T, s], [s, T, b], [a, b, q], [a, q, T], [q, b, T]]); g.computeVertexNormals(); return g;
 }
 /** Tapered, flattened lick of flame through a few points: manes, elbow tufts, tail plumes, beards. */
-export function flame(pts, r, { seg = 7, ring = 6, flat = 0.45, tip = 0.06 } = {}) {
+export function flame(pts, r, { seg = 6, ring = 5, flat = 0.45, tip = 0.06 } = {}) {
   return K.sweep(pts, { r: (t) => r * (0.55 + 0.75 * Math.sin(Math.min(1, t * 1.9 + 0.25) * Math.PI / 2)) * (1 - t ** 1.7 * (1 - tip)), seg, ring, shape: (t, R) => range(ring, (i) => [R * Math.cos(TAU * i / ring), R * flat * Math.sin(TAU * i / ring)]) });
 }
 
@@ -27,7 +28,7 @@ export function dragonHead(cell = 0.036) {
     ...both((k) => S.sphere([k * 0.1, 0.17, 0.63], 0.068)), ...both((k) => S.capsule([k * 0.08, 0.24, 0.26], [k * 0.27, 0.3, -0.08], 0.062, 0.045)), ...both((k) => S.ellipsoid([k * 0.21, -0.08, -0.02], [0.1, 0.15, 0.18])));
   const lips = S.union(...both((k) => S.capsule([k * 0.1, -0.05, 0.64], [k * 0.2, -0.1, 0.12], 0.042, 0.05)));
   const jaw = S.blend(0.07, S.capsule([0, -0.2, -0.06], [0, -0.34, 0.42], 0.13, 0.075), ...both((k) => S.capsule([k * 0.15, -0.17, 0], [k * 0.08, -0.32, 0.46], 0.055, 0.045)), S.sphere([0, -0.37, 0.48], 0.075));
-  const f = S.cut(S.blend(0.05, skull, lips, jaw), S.union(...both((k) => S.sphere([k * 0.2, 0.17, 0.17], 0.075)), S.box([0, -0.17, 0.42], [0.075, 0.05, 0.34], 0.03)), 0.03);
+  const f = carveOut(S.blend(0.05, skull, lips, jaw), S.union(...both((k) => S.sphere([k * 0.2, 0.17, 0.17], 0.075)), S.box([0, -0.17, 0.42], [0.075, 0.05, 0.34], 0.03)), 0.03);
   const skin = K.sdfMesh(f, [[-0.38, 0.38], [-0.5, 0.42], [-0.42, 0.78]], cell);
   const horn = [], mane = [], tooth = [], eye = [], pupil = [], whisker = [];
   for (const k of [1, -1]) {
@@ -59,18 +60,18 @@ export function dragon({ path, out, r, head, legs = [], n = 160, ring = 12, tone
   if (tone) K.tint(body, (p, q, [u, v]) => tone('skin', u, Math.max(0, -Math.cos(v * TAU))));
   const scales = [], spikes = []; let row = 0;
   for (let s = len * 0.015; s < len * 0.97;) {
-    const u = S.findIndex((x) => x >= s) / M, F = frame(u), size = Math.max(F.r * 0.62, 0.02) * scale, d = 0.92 * size / F.r, k = Math.floor(2.0 / d);
-    for (let j = -k; j <= k; j++) { const a = (j + (row % 2 ? 0.5 : 0)) * d; if (Math.abs(a) > 2.12) continue; const p = skinAt(F, a, -size * 0.04), nn = F.N.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.B, Math.sin(a)); scales.push({ m: K.mat4({ p, y: nn.addScaledVector(F.T, -0.16), up: F.T, s: size }), color: tone ? tone('scale', u, Math.abs(a) / 2.1) : '#ffffff' }); }
-    s += size * 0.78; row++;
+    const u = S.findIndex((x) => x >= s) / M, F = frame(u), size = Math.max(F.r * 0.62, 0.02) * scale, d = 0.92 * size / F.r, k = Math.ceil(1.8 / d);
+    for (let j = -k; j <= k; j++) { const a = (j + (row % 2 ? 0.5 : 0)) * d; if (Math.abs(a) > 1.85) continue; const p = skinAt(F, a, -size * 0.04), nn = F.N.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.B, Math.sin(a)); scales.push({ m: K.mat4({ p, y: nn.addScaledVector(F.T, -0.09), up: F.T, s: size }), color: tone ? tone('scale', u, Math.abs(a) / 2.1) : '#ffffff' }); }
+    s += size * 0.74; row++;
   }
   for (let s = len * 0.02, i = 0; s < len * 0.96; i++) { const u = S.findIndex((x) => x >= s) / M, F = frame(u), h = F.r * finH * (i % 2 ? 0.8 : 1.05); spikes.push(K.mat4({ p: skinAt(F, 0, -F.r * 0.02), y: F.N, up: F.T, s: [h * 0.9, h, h * 0.95] })); s += h * 0.72; }
   const limb = [], claw = [], mane = [];
   for (const L of legs) {
     const F = frame(L.u), hip = skinAt(F, L.side * 1.75, -F.r * 0.35), paw = V(L.paw), nn = V(L.n).normalize(), knee = hip.clone().lerp(paw, 0.45).addScaledVector(nn, L.knee ?? F.r * 1.5).addScaledVector(F.T, F.r * 0.5), R = F.r;
     const ankle = paw.clone().addScaledVector(nn, R * 0.5).lerp(knee, 0.12);
-    limb.push(K.sweep([hip, hip.clone().lerp(knee, 0.55).addScaledVector(nn, R * 0.12), knee, knee.clone().lerp(ankle, 0.55), ankle, paw.clone().addScaledVector(nn, R * 0.18)].map((p) => p.toArray()), { r: (t) => R * lerp(0.62, 0.3, smooth(0, 0.75, t)) + R * 0.12 * smooth(0.8, 1, t), seg: 14, ring: 8 }));
+    limb.push(K.sweep([hip, hip.clone().lerp(knee, 0.55).addScaledVector(nn, R * 0.12), knee, knee.clone().lerp(ankle, 0.55), ankle, paw.clone().addScaledVector(nn, R * 0.18)].map((p) => p.toArray()), { r: (t) => R * lerp(0.62, 0.3, smooth(0, 0.75, t)) + R * 0.12 * smooth(0.8, 1, t), seg: 10, ring: 7 }));
     const fwd = paw.clone().sub(knee); fwd.addScaledVector(nn, -fwd.dot(nn)).normalize(); const side = new THREE.Vector3().crossVectors(nn, fwd);
-    for (const a of [-0.95, -0.32, 0.32, 0.95]) { const d = fwd.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a)), q = (x, h) => paw.clone().addScaledVector(d, R * x).addScaledVector(nn, R * h).toArray(); limb.push(K.sweep([q(0, 0.25), q(0.45, 0.42), q(0.85, 0.22)], { r: (t) => R * (0.2 - 0.05 * t), seg: 5, ring: 6 })); claw.push(K.sweep([q(0.8, 0.26), q(1.08, 0.24), q(1.3, 0)], { r: (t) => R * 0.13 * (1 - t * 0.85), seg: 5, ring: 5 })); }
+    for (const a of [-0.95, -0.32, 0.32, 0.95]) { const d = fwd.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a)), q = (x, h) => paw.clone().addScaledVector(d, R * x).addScaledVector(nn, R * h).toArray(); limb.push(K.sweep([q(0, 0.25), q(0.45, 0.42), q(0.85, 0.22)], { r: (t) => R * (0.2 - 0.05 * t), seg: 3, ring: 5 })); claw.push(K.sweep([q(0.8, 0.26), q(1.08, 0.24), q(1.3, 0)], { r: (t) => R * 0.13 * (1 - t * 0.85), seg: 4, ring: 4 })); }
     const back = F.T.clone().multiplyScalar(R * 1.6); for (const [k, h] of [[1, 0.5], [0.75, 1.0], [0.6, 0.05]]) mane.push(flame([knee, knee.clone().addScaledVector(back, k * 0.5).addScaledVector(nn, R * h * 0.5), knee.clone().addScaledVector(back, k * 1.05).addScaledVector(nn, R * h)].map((p) => p.toArray()), R * 0.24, { seg: 6, ring: 5 }));
   }
   { const F = frame(0.985), R = r(0.7); for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { const d = F.T.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.N, Math.sin(a)), l = R * (3.4 - Math.abs(a) * 1.1), e = F.T.clone().multiplyScalar(R * 0.8); mane.push(flame([F.p, F.p.clone().addScaledVector(d, l * 0.45), F.p.clone().addScaledVector(d, l * 0.72).add(e), F.p.clone().addScaledVector(d, l * 0.9).addScaledVector(e, 1.8)].map((p) => p.toArray()), R * 0.4, { seg: 7, ring: 5 })); } }
