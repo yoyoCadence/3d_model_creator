@@ -29,7 +29,7 @@ def mats():
         beard=m("beard", "#6E4123", 0.7, noise=0.22, noise_scale=30, bump="strand", bump_strength=0.7), beard_lit=m("beard_lit", "#8C5830", 0.7, noise=0.20, noise_scale=30, bump="strand", bump_strength=0.7),
         steel=m("steel", "#AEB6C0", 0.36, noise=0.08, noise_scale=5, bump_strength=0.10, **metal), dark_steel=m("dark_steel", "#727B88", 0.42, noise=0.12, noise_scale=6, bump_strength=0.14, **metal),
         inner=m("inner", "#4B4F57", 0.7, metal=0.5, noise=0.05), brass=m("brass", "#D0A044", 0.33, noise=0.07, bump_strength=0.08, **{**metal, "edge": 0.10}), mail=m("mail", "#8D949D", 0.45, metal=0.85, noise=0.10, bump="mail", bump_strength=0.9),
-        crimson=m("crimson", "#9B2A2C", 0.8, noise=0.10, noise_scale=10, bump="cloth", bump_strength=0.25), cape=m("cape", "#93262A", 0.82, noise=0.08, noise_scale=7, bump="cloth", bump_strength=0.22), cape_in=m("cape_in", "#5A1A20", 0.85, noise=0.08),
+        crimson=m("crimson", "#9B2A2C", 0.8, noise=0.10, noise_scale=10, bump="wool", bump_strength=0.32), cape=m("cape", "#93262A", 0.82, noise=0.08, noise_scale=7, bump="wool", bump_strength=0.32), cape_in=m("cape_in", "#5A1A20", 0.85, noise=0.08),
         crest=m("crest", "#B0302E", 0.7, noise=0.20, noise_scale=40, bump="strand", bump_strength=0.7),
         fur=m("fur", "#6A5442", 0.85, noise=0.25, noise_scale=40, bump="strand", bump_strength=0.7), fur_lit=m("fur_lit", "#8E7560", 0.85, noise=0.25, noise_scale=40, bump="strand", bump_strength=0.7),
         quilt=m("quilt", "#54423A", 0.85, noise=0.08, noise_scale=12, bump="quilt", bump_strength=0.85), leather=m("leather", "#5E3C25", 0.62, noise=0.14, noise_scale=14, edge=0.03, bump="leather", bump_strength=0.3),
@@ -1108,8 +1108,10 @@ def recipe_anvil():
     bc.COLLIDER.update(scale=1.20, shin=0.085)
     J, M, fig, parts = everything()
     # what the cape feels of his armour: the back plate, the shoulders; the crest's tail the fur
-    cape, crest = "".join(f"_onlycapeB{i}" for i in range(5)), "_onlyhairCrest"
-    bc.COLLIDER["extra"] += [("softBack" + cape, "chest", (0, 0.010, 1.40), (0, 0.010, 1.10), 0.165), ("softFur" + crest, "chest", (0, 0.03, 1.48), (0, 0.03, 1.36), 0.175)]
+    cape, crest = "_onlycapeB", "_onlyhairCrest"
+    bc.COLLIDER["extra"] += [*[(f"softBack{s}{cape}", "chest", (x, 0.026, 1.42), (x, 0.012, 1.08), 0.165) for s, x in (("L", 0.085), ("R", -0.085))], ("softMail" + cape, "hips", (0, 0.0, 1.00), (0, 0.0, 0.76), 0.225), ("softFur" + crest, "chest", (0, 0.03, 1.48), (0, 0.03, 1.36), 0.175)]
+    for s in "LR":
+        bc.COLLIDER["extra"].append((f"softGreave{s}{cape}", f"shin.{s}", J[f"knee.{s}"], J[f"ankle.{s}"], 0.115))
     # and the strip of cloth in front his thighs in their tassets
     for s, sx in (("L", 1), ("R", -1)):
         hip, kn = np.array(J[f"hip.{s}"]), np.array(J[f"knee.{s}"])

@@ -16,11 +16,11 @@
     "Attack"
   ],
   "height_m": 1.956,
-  "build_seconds": 337.2,
+  "build_seconds": 318.8,
   "hits": {
     "Attack": {
       "hit": 0.875
     }
   },
-  "glb_bytes": 9982656
+  "glb_bytes": 10000868
 }
