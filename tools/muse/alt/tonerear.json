@@ -1,0 +1,4 @@
+{"comment": "A73, for tonefit.py: the headdress once more, now that its ruffle is seen from behind down to the bow, and the hair beside it; keys as in tonefit.json",
+ "meshes": {
+  "A65 headdress": {"blur": 0.8, "kinds": ["red"], "smooth": [4, 14], "limit": 12},
+  "A45 tails": {"blur": 0.6, "kinds": ["black"], "smooth": [2, 30], "limit": 8, "not": ["side"]}}}
