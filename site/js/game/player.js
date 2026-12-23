@@ -95,6 +95,16 @@ export class Player {
 
   get alive() { return this.state !== 'dead'; }
 
+  // another body for the same fighter (the hero changing character in mid-run): health, meters and everyone's hold on this fighter
+  // stay, what the old body was doing does not (a burst paid for but not yet landed is paid back)
+  wear(actor) {
+    this.a = actor;
+    if (this.bursting) this.burst = BURST.full;
+    this.atk = this.buf = this.faceTo = this.lunge = this.aimTarget = null;
+    this.lungeT = this.animSpeed = this.chain = 0;
+    this.chainT = 9;
+  }
+
   // drop = metres above the ground (opponents arrive by leaping in)
   spawn(x, y, z, yaw = 0, drop = 0) {
     this.pos.set(x, y, z);
