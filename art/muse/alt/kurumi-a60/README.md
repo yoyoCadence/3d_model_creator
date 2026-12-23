@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.58](../../../../docs/muse-base/audit/kurumi-method-review.md#458-實驗-a60手與燧發槍重做)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A65](../kurumi-a65/) 的 `Kurumi-A65-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A66](../kurumi-a66/) 的 `Kurumi-A66-Game.glb`，要換到遊戲請用那一版。**
 
 | 檔案 | 用途 |
 |---|---|

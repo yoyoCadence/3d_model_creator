@@ -9,6 +9,8 @@ surface through it. A loop is one band out to the end, round and back; a tail of
 black trim is a strip along the edge of the net that goes up and down in small pleats. The picture is painted: light on
 the folds and shade from what lies in front, in the tones of the drawing.
 Weights are those of the pieces that are replaced.
+A66 (--spec bowlace.json, a spec "from" bows.json): replaces the bows of a finished model ("mesh"). The trim is as drawn: a dark
+seam, a smooth band, small pressed pleats and an even outer edge, with a lobe where the tail has its corner.
 """
 import argparse
 import io
@@ -34,17 +36,22 @@ ap.add_argument('--skirt', default=str(Path(__file__).with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec, base = json.load(open(args.spec)), json.load(open(args.skirt))
+if 'from' in spec:  # another spec with other values; "trims" = by the name of the part
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    whole['parts'] = [{**p, 'trim': spec['trims'].get(p['name'], p.get('trim', []))} for p in whole['parts']]
+    spec = {**whole, **spec}
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv, bv = (views[k] for k in ('front', 'side', 'back'))
 S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
 g = Glb(args.src)
 OFF = np.array([-0.0028, 0, -0.044])
-body = np.array(g.view(g.mesh('A1 projected body')['primitives'][0]['attributes']['POSITION']), float) + OFF
+body = np.array(g.view(g.mesh(spec.get('body', 'A1 projected body'))['primitives'][0]['attributes']['POSITION']), float) + OFF
 fx = {k: refviews.feet_x(loaded, k, body) for k in ('front', 'side')}
 MID = base['mirror'] / 2
 x0 = (MID - fv['cx']) / S + fx['front']
-OLD, TIERS, NEW = 'A39 skirt', 'A51 skirt tiers', 'A52 bows'
+SKIRT, TIERS, NEW = 'A39 skirt', spec.get('tiers', 'A51 skirt tiers'), spec.get('name', 'A52 bows')
+OLD = spec.get('mesh', SKIRT)  # bows that go, or the skirt they are a part of
 TEX = spec['texels']
 
 
@@ -124,6 +131,17 @@ def trim(t, at, wide, high, flip, rng):
     wave = np.sin(2 * np.pi * a)
     k = np.linspace(0, 1, 5)[:, None]
     much = t.get('wave', 0.9) * np.minimum(w / 4, 1)
+    if 'band' in t:  # A66: flat, with a dark seam and pressed pleats that are painted; the outer edge is nearly even
+        N = N * (-1 if flip else 1)  # outwards on both sides of the body
+        a = q / q[-1] * n
+        a = a + 0.3 * np.sin(1.7 * a + 5 * rng.random()) + 0.13 * np.sin(4.1 * a)
+        much = np.interp(q / q[-1], *np.array(t['pleats'], float).T)
+        k = np.linspace(0, 1, 5)[:, None]
+        w = w + t['ripple'] * much * (np.abs(np.sin(np.pi * a)) ** 0.5 - 0.7)
+        up = 0.55 + k * (t.get('stand', 0.2) + t['wave'] * much * np.sin(np.pi * a) * np.sin(0.7 * a + 1))
+        Q = P[None] + out[None] * (k * w - 0.7 * (1 - k))[..., None] + N[None] * up[..., None]
+        f = np.cross(np.gradient(Q, axis=1), -np.gradient(Q, axis=0))
+        return Q, a, w, q[-1], N, bool((f * N).sum(-1).mean() < 0)
     # it begins a little inside the edge, so that no crack shows
     Q = P[None] + out[None] * (k * w * (1 + 0.1 * np.cos(4 * np.pi * a) * k) - 0.7 * (1 - k))[..., None] + N[None] * (k ** 0.8 * much * wave + t.get('lift', 0.25))[..., None]
     f = np.cross(np.gradient(Q, axis=1), -np.gradient(Q, axis=0))  # which side of the strip is the outer one
@@ -172,8 +190,12 @@ def look(m, P, dx=0.0, dy=0.0):
 
 tm = g.mesh(TIERS)['primitives'][0]
 tiers = [(px(np.array(g.view(tm['attributes']['POSITION']), float)), np.array(g.view(tm['indices'])).reshape(-1, 3).astype(int))]
-keep = ~np.isin(piece[idx[:, 0]], spec['drop'])
-tiers.append((px(old['POSITION'].astype(float)), idx[keep]))
+if OLD == SKIRT:
+    keep = ~np.isin(piece[idx[:, 0]], spec['drop'])
+    tiers.append((px(old['POSITION'].astype(float)), idx[keep]))
+else:
+    q = g.mesh(SKIRT)['primitives'][0]
+    tiers.append((px(np.array(g.view(q['attributes']['POSITION']), float)), np.array(g.view(q['indices'])).reshape(-1, 3).astype(int)))
 floor = {k: ndi.maximum_filter(deepest(tiers, sg), 3) for k, sg in (('front', 1), ('back', -1))}
 
 rng = np.random.default_rng(52)
@@ -206,7 +228,7 @@ for p in spec['parts']:
             low = np.maximum(look(floor[p['view']], Q) + 0.8 - sg * Q[..., 2], 0)  # over the skirt, too
             low = np.where(low > 12, 0, low)
             Q[..., 2] += sg * ndi.gaussian_filter(ndi.maximum_filter(low, (5, 7), mode='nearest'), (1.5, 3), mode='nearest')
-            parts.append(dict(p=p, side=side, P=Q, a=a, w=w, long=long, n=n, flip=back, kind='trim'))
+            parts.append(dict(p=p, side=side, P=Q, a=a, w=w, long=long, n=n, flip=back, kind='trim', t=t))
 
 # --- shade: what lies in front of a place, blurred ----------------------------------------------------------------------
 faces = lambda P: quads(P.shape[0], P.shape[1] - 1)
@@ -225,6 +247,21 @@ def dark(P, view):
     for a, w in zip(t, (1.3 - t) / (1.3 - t).sum()):  # towards the light
         d = d + w * np.clip((look(m, P, -5 * a * sg, 8 * a) - sg * P[..., 2] - 1.0) / 4, 0, 1)
     return ndi.gaussian_filter(d, 3)
+
+
+def pressed(t, a, k, wide, share):
+    """A66, light on a trim: dark seam, smooth band with a light line at its end, flat pleats with dark gaps between them"""
+    band, much = (np.interp(share, *np.array(t[n], float).T)[None] for n in ('band', 'pleats'))
+    up = (k * wide - 0.7 * (1 - k)) if len(k) else k  # px from the edge of the cloth
+    one, r = a % 1, np.random.default_rng(66)
+    tone = r.uniform(-1, 1, int(a.max()) + 3)[np.floor(a - a.min()).astype(int)]
+    gap = np.exp(-(np.minimum(one, 1 - one) / 0.11) ** 2)
+    fold = 0.1 * tone + 0.16 * np.cos(2 * np.pi * (one - 0.32)) - 0.4 * gap
+    in_ = np.clip((up - band) / 0.5, 0, 1)
+    s = 0.42 - np.interp(share, *np.array(t.get('dim', [[0, 0]]), float).T)[None] + 0.05 * np.sin(2.3 * a)[None] + much * in_ * (fold[None] + 0.1)
+    s = s - 0.45 * np.clip((t.get('seam', 0.8) - up) / 0.35, 0, 1)
+    s = s + 0.22 * np.exp(-((up - band) / 0.32) ** 2) * (band > 0.3)
+    return s - 0.22 * np.exp(-((up - band - 0.8) / 0.4) ** 2) * much
 
 
 tiles, groups = [], {}
@@ -248,6 +285,9 @@ for i, q in enumerate(parts):
         wave = np.sin(2 * np.pi * a)[None]
         slope = np.cos(2 * np.pi * a)[None]
         s = 0.5 + k ** 0.6 * (0.22 * wave - 0.2 * slope) - 0.35 * np.exp(-k / 0.12)
+        if 'band' in q['t']:
+            share = (np.arange(w) + 0.5) / w
+            s = pressed(q['t'], a, k, np.interp(share, np.linspace(0, 1, len(q['w'])), q['w']), share)
         mid = q['P'][2]
         seen = np.ones(s.shape, bool)
         s = s - 0.4 * spec['shadow'] * np.interp((np.arange(w) + 0.5) / w, np.linspace(0, 1, len(mid)), dark(mid, p['view']))[None]
@@ -260,7 +300,7 @@ for (c, _), l in groups.items():  # tones by the share of all parts of one colou
     lev = np.quantile(s, e) + e * 1e-6
     for i in l:
         q = parts[i]
-        img = ramp(np.interp(q['s'], lev, e), spec['colours'][c])
+        img = ramp(np.interp(q['s'], lev, e) * q.get('t', {}).get('most', 1), spec['colours'][c])
         if q['kind'] == 'cloth':
             u, v = q['uv_px']
             for edge, wide, colour, much in q['p'].get('lines', []):
@@ -268,7 +308,10 @@ for (c, _), l in groups.items():  # tones by the share of all parts of one colou
                 img = over(img, colour, much * np.clip(1.5 - np.abs(d - wide) / wide, 0, 1))
         else:
             k = ((np.arange(len(img)) + 0.5) / len(img))[:, None]
-            img = over(img, (122, 104, 110), np.broadcast_to(0.45 * np.clip((k - 0.86) / 0.08, 0, 1), img.shape[:2]))
+            img = over(img, (122, 104, 110), np.broadcast_to(q['t'].get('rim', 0.45) * np.clip((k - 0.86) / 0.08, 0, 1), img.shape[:2]))
+            if 'band' in q['t']:  # the side away from the light
+                dull = ramp(0.45 * np.interp(q['s'], lev, e), spec['colours']['black'])
+                tiles.append((-i - 1, over(dull, (112, 96, 102), np.broadcast_to(0.7 * np.clip((k - 0.84) / 0.08, 0, 1), img.shape[:2]))))
         tiles.append((i, img))
         if q['kind'] == 'cloth':
             inner = spec['colours'][q['p'].get('inside', 'red inside')]
@@ -311,7 +354,7 @@ def push(q, P, key, flip):
     F.append((f[:, ::-1] if flip else f) + sum(map(len, V)))
     V.append(model(P).reshape(-1, 3))
     UV.append(np.stack([(x + u * im.shape[1]) / AW, (y + v * im.shape[0]) / AH], -1).reshape(-1, 2))
-    src = np.isin(piece, q['p']['old'])
+    src = np.isin(piece, q['p']['old'] if OLD == SKIRT else [2 * abs(key + (key < 0)), 2 * abs(key + (key < 0)) + 1])
     d, i = cKDTree(was[src]).query(P.reshape(-1, 3), k=8)
     w = 1 / (d + 1.0) ** 2
     w = (dense[src][i] * w[..., None]).sum(1) / w.sum(1)[:, None]
@@ -328,12 +371,18 @@ for i, q in enumerate(parts):
         n = normals(q['at'], q['u'], q['v']) * (-1 if q['flip'] else 1)
         push(q, q['P'] - 0.45 * n, -i - 1, not q['flip'])
     else:
-        push(q, q['P'] - 0.25 * q['n'][None], i, not q['flip'])
+        push(q, q['P'] - 0.25 * q['n'][None], -i - 1 if 'band' in q['t'] else i, not q['flip'])
 V, F, UV, J, W = (np.vstack(a) for a in (V, F, UV, J, W))
 
-gone = np.isin(piece, spec['drop'])
-g.grow(OLD, gone, {k: v[:0] for k, v in old.items()}, np.zeros((0, 3), int))
+if OLD == SKIRT:
+    gone = np.isin(piece, spec['drop'])
+    g.grow(OLD, gone, {k: v[:0] for k, v in old.items()}, np.zeros((0, 3), int))
+else:
+    assert piece.max() + 1 == 2 * len(parts), 'the weights come part by part from the old bows'
+    gone = np.ones(len(piece), bool)
 g.add_mesh(NEW, V, F, None, J, W, OLD, uv=UV, image=jpg.getvalue())
-g.pack()
+if OLD != SKIRT:
+    g.drop(OLD)
+g.pack(**({} if OLD == SKIRT else dict(textures=True)))
 g.save(args.out)
 print(args.out, len(V), 'vertices,', len(F), 'faces, atlas', atlas.shape[:2], len(jpg.getvalue()) // 1024, 'KB; kept of the old mesh', int((~gone).sum()), 'vertices')
