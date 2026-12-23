@@ -1044,8 +1044,22 @@ Artifact 發布狀態（2026-12-02）：
     - **熔淵銘文**：`build_magma.py` 的 `GLYPHS`（八個字：開花的枝、地上的日、翼、火、眼、兩石間的蛇、山、拉開的弓）＋`glyph()`（粗細有變化的鑿刻筆畫）。八根石碑四面都有，外加邊框，巨劍血槽兩面也是；地形與碰撞 JSON 不變
     - 對照圖 `assets/renders/anime-blender/kai_rebuild_before_after.jpg`、`assets/renders/game/magma_runes_before_after.jpg`
 
+
+82. [x] 段落 112：**鐵砧・布蘭：整個人重做**，並補上金屬、布料、毛髮三種共用技術
+    - 新檔 `blender/build_fantasy.py`（奇幻組入口，鐵砧與翠羽共用；舊指令 `build_character.py -- --char anvil` 會轉到這裡）、`blender/build_anvil.py`（配方與動作）、`blender/forge_parts.py`（打鐵工具箱：`rope` 包邊、`stud` 鉚釘、`relief` 浮雕徽記、`bowl`／`arm_plate` 甲片、`polygon`、`complexion` 臉色與疤痕、`shares`）
+    - 造型：濃密紅鬍（編尾束銅環）、疤痕、帶鼻樑護片與羽飾的頭盔、鎖甲護頸、有中脊的胸甲＋鐵砧徽記、三層護肩、絎縫墊衣、腿甲片與鎖甲裙、前襟、毛領披風（鐵砧紋＋回紋邊）、七片木板拼的圓盾、會拿在手上轉的戰錘
+    - 動作：站著時錘頭拄地；走路把錘扛在肩上；跑步躲在盾後、錘低垂；重擊是舉盾、過頂、跨步砸地。命中影格 21（0.875 秒）。錘是骨頭 `hammer`（`bc.EXTRA_BONES`），能在手裡滑動與翻轉（`grip()`／`hold()`／`guard()`）
+    - **距離場法線** `STYLE["field_normals"]`：法線取自距離場的梯度，不是面的平均。拋光金屬邊緣不再有撕裂的高光
+    - **自帶 UV** `STYLE["own_uv"]`：網格件（布、皮帶、包邊）自己知道怎麼攤平，貼圖使用率 19 % → 58 %，碎片 5340 → 2229
+    - **遠景版不再破洞** `STYLE["drop_covered"]`：減面前先拿掉被別的零件緊緊蓋住的面，甲片（`lined(..., plate=True)`）在遠景版不留內襯；`obj["least"]` 指定某零件至少留多少面（臉、盾緣）
+    - **髮絲方向** `bump="strand"`：`ink_parts.grain()` 記下每撮頭髮的走向，明暗與凹凸順著走（原本的 `"hair"` 是水平紋，彎的地方會像繩圈）
+    - 數字：123,668 面（遊戲內 112,992，1.8 MB）、LOD1 20,016、LOD2 17,049；10 條布料骨鏈；glTF 0 錯誤；`game_check`、`level_check story` ember／magma 通關；每格更新 0.07 毫秒
+    - `main.js` 加 `stands: 1.86`（帽纓不算身高）。緋槍用改過的共用工具重建一次確認沒變（103,171 面，差 33 面來自衣襬更平順）
+    - 對照圖 `assets/renders/blender/anvil_rebuild_before_after.jpg`
+    - 遠景版直接重建：`--detail 0.45 --tris 20000 --tex 1024`、`--detail 0.22 --tris 14000 --tex 512`
+
 待辦（下一步建議）：
-- 舊做法（球和管子拼成）的角色剩 `anvil`、`verdant`：可用 `sdf.py`／`ink_parts.py`／`anime_parts.py` 逐一重做
+- 進行中：段落 113 `verdant` 重做，配方在 `blender/build_verdant.py`（已能完整建置，造型與動作還在修；`assets/` 裡仍是舊模型）。完成後刪掉 `build_character.py` 的 `recipe_verdant`
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

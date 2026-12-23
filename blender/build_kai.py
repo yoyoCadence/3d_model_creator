@@ -5,11 +5,12 @@ import math
 
 import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 import anime_parts as ap
 import build_character as bc
 import ink_parts as ip
+from anime_parts import facing, lathe, lined
 from build_character import cyl_between, ellipsoid, key_loc, key_rot, make_mat, mirror_joints, rounded_box, torus  # noqa: F401
 from sdf import blend, egg, mirrored, step, tube  # noqa: F401
 
@@ -287,30 +288,6 @@ def sash_sheet(n=256, m=1024):
 
 # ---- clothes ----------------------------------------------------------------------------------------------------------------------------
 BOX = lambda x, y0, y1, z0, z1: ((-x, y0, z0), (x, y1, z1))                           # noqa: E731
-
-
-def lined(obj, wall, inner, rim):
-    """Give a single sheet a lining in another colour and a trim along its edges."""
-    obj.data.materials.append(inner)
-    obj.data.materials.append(rim)
-    m = bc.solidify(obj, wall, rim_mat_offset=2)
-    m.material_offset, m.offset = 1, -1
-    n = len(obj.data.vertices)
-    bc.apply_modifiers(obj)
-    obj["wall"], obj["cloth"] = n, True
-    bc.shade(obj, True, 50)
-    return obj
-
-
-def facing(obj, centre):
-    """Turn a sheet so that its faces look away from a point (or from an axis: give (x, y))."""
-    c = np.array(centre)
-    s = 0.0
-    for f in obj.data.polygons:
-        s += float(np.array(f.normal)[: len(c)] @ (np.array(f.center)[: len(c)] - c)) * f.area
-    if s < 0:
-        obj.data.flip_normals()
-    return obj
 
 
 def coat(J, fig, M):
@@ -706,10 +683,10 @@ def spear(M):
     for i, z in enumerate((-0.560, -0.360, -0.150, 0.170)):
         add(torus(f"shaft_ring{i}", at(z), 0.0142, 0.0036, M["gold"], seg=20, mseg=6))
     # butt: a gold cap and a steel spike
-    add(_lathe("butt_cap", [(low - 0.052, 0.0100), (low - 0.040, 0.0165), (low - 0.022, 0.0135), (low - 0.006, 0.0175), (low + 0.010, 0.0140), (low + 0.016, 0.0128)], at(0), M["gold"]))
-    add(_lathe("butt_spike", [(-SPEAR_BUTT, 0.0008), (-SPEAR_BUTT + 0.030, 0.0075), (low - 0.048, 0.0110)], at(0), M["steel"]))
+    add(lathe("butt_cap", [(low - 0.052, 0.0100), (low - 0.040, 0.0165), (low - 0.022, 0.0135), (low - 0.006, 0.0175), (low + 0.010, 0.0140), (low + 0.016, 0.0128)], at(0), M["gold"]))
+    add(lathe("butt_spike", [(-SPEAR_BUTT, 0.0008), (-SPEAR_BUTT + 0.030, 0.0075), (low - 0.048, 0.0110)], at(0), M["steel"]))
     # socket
-    add(_lathe("socket", [(neck - 0.060, 0.0128), (neck - 0.056, 0.0170), (neck - 0.040, 0.0150), (neck + 0.020, 0.0165), (neck + 0.045, 0.0235), (neck + 0.066, 0.0225), (neck + 0.082, 0.0140), (neck + 0.120, 0.0105)], at(0), M["gold"]))
+    add(lathe("socket", [(neck - 0.060, 0.0128), (neck - 0.056, 0.0170), (neck - 0.040, 0.0150), (neck + 0.020, 0.0165), (neck + 0.045, 0.0235), (neck + 0.066, 0.0225), (neck + 0.082, 0.0140), (neck + 0.120, 0.0105)], at(0), M["gold"]))
     for sg in (-1, 1):
         add(ellipsoid(f"spear_gem{sg}", at(neck + 0.056, y=0.0205 * sg), (0.0125, 0.0070, 0.0160), M["flame"], 16, 10))
     # horns: two flames of gold on either side of the socket
@@ -759,15 +736,6 @@ def spear(M):
     return parts
 
 
-def _lathe(name, prof, at, mat, n=None):
-    """A turned piece round the shaft: [(z, radius), ...]."""
-    n = n or ip.fewer(16, 8)
-    rows = [[(at.x + r * math.cos(2 * math.pi * i / n), at.y + r * math.sin(2 * math.pi * i / n), at.z + z) for i in range(n)] for z, r in prof]
-    o = facing(ip.grid_mesh(name, rows, mat, closed=True), (at.x, at.y))
-    bc.shade(o, True, 40)
-    return o
-
-
 def hands(J, M):
     """Black gloves, the fingers closed: the right round the spear, the left ready to take it."""
     out = []
@@ -795,36 +763,15 @@ HAND = {"R": (WRIST_R, GRIP, UP), "L": (WRIST_L, GRIP_L, UP_L)}
 
 
 def take(arm, side, f, point, up, pole, frame=None, roll=0.0):
-    """One hand closed on a shaft that runs along `up` through `point`, the wrist in line with the forearm. frame: a bone these are
-    given in (as they stand in the rest pose)."""
-    import bpy
-    wrist, grip, rest = HAND[side]
-    point, up, pole = Vector(point), Vector(up).normalized(), Vector(pole)
-    if frame:
-        bpy.context.scene.frame_set(f)
-        T = arm.pose.bones[frame].matrix.to_3x3() @ arm.data.bones[frame].matrix_local.to_3x3().inverted()
-        up, pole, point = T @ up, T @ pole, ap.on(arm, frame, f, point)
-    bpy.context.scene.frame_set(f)
-    elbow, w0 = arm.pose.bones[f"upper_arm.{side}"].head.copy(), wrist - grip
-    for _ in range(4):
-        R = Matrix.Rotation(math.radians(roll), 3, up) @ ap.frame_of(up, elbow - point) @ ap.frame_of(rest, w0).inverted()
-        ap.reach(arm, side, f, point + R @ w0, wrist, pole)
-        bpy.context.scene.frame_set(f)
-        elbow = arm.pose.bones[f"forearm.{side}"].head.copy()
-    ap.turn(arm, f"hand.{side}", f, R)
+    ap.take(arm, side, HAND[side], f, point, up, pole, frame=frame, roll=roll)
 
 
 def slide(arm, f, by):
-    """The spear run through his hand, `by` toward its point."""
-    b = arm.pose.bones["spear"]
-    b.location = (0, by, 0)
-    b.keyframe_insert("location", frame=f)
+    ap.slide(arm, "spear", f, by)
 
 
 def along(arm, f, by):
-    """A point of the shaft, measured from where the right hand holds it in the rest pose, and the way the shaft runs."""
-    a, b = ap.on(arm, "spear", f, GRIP + UP * by), ap.on(arm, "spear", f, GRIP + UP * (by + 0.1))
-    return a, (b - a).normalized()
+    return ap.along(arm, "spear", f, GRIP, UP, by)
 
 
 PLANTED = dict(point=(-0.330, -0.165, 1.046), up=(-0.045, 0.030, 1.0), pole=(-0.60, 0.80, -0.30))             # upright, its butt on the ground

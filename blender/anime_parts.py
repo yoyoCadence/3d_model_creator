@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 
 import bmesh
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
@@ -358,6 +359,44 @@ def pleated(name, mat, rim, z_top, r_top, z_ref, r_ref, hem, yscale=0.85, pleats
     return obj
 
 
+# ---- sheets, turned pieces ---------------------------------------------------------------------------------------------------------------
+def lined(obj, wall, inner, rim, plate=False):
+    """Give a single sheet a lining in another colour and a trim along its edges. plate: armour, whose lining a coarser model can do without."""
+    obj.data.materials.append(inner)
+    obj.data.materials.append(rim)
+    m = bc.solidify(obj, wall, rim_mat_offset=2)
+    m.material_offset, m.offset = 1, -1
+    n = len(obj.data.vertices)
+    bc.apply_modifiers(obj)
+    obj["wall"], obj["cloth"] = n, True
+    bc.shade(obj, True, 50)
+    if plate:
+        if bc.DETAIL < 1:                                    # (it would come through the face once that has few vertices)
+            unline(obj, n)
+        del obj["wall"], obj["cloth"]
+    return obj
+
+
+def facing(obj, centre):
+    """Turn a sheet so that its faces look away from a point (or from an axis: give (x, y))."""
+    c = np.array(centre)
+    s = 0.0
+    for f in obj.data.polygons:
+        s += float(np.array(f.normal)[: len(c)] @ (np.array(f.center)[: len(c)] - c)) * f.area
+    if s < 0:
+        obj.data.flip_normals()
+    return obj
+
+
+def lathe(name, prof, at, mat, n=None):
+    """A turned piece round the shaft: [(z, radius), ...]."""
+    n = n or ip.fewer(16, 8)
+    rows = [[(at.x + r * math.cos(2 * math.pi * i / n), at.y + r * math.sin(2 * math.pi * i / n), at.z + z) for i in range(n)] for z, r in prof]
+    o = facing(ip.grid_mesh(name, rows, mat, closed=True), (at.x, at.y))
+    bc.shade(o, True, 40)
+    return o
+
+
 # ---- the body -----------------------------------------------------------------------------------------------------------------------
 class Figure:
     """A body as fields (torso, one arm and one leg a side) and the weights of whatever lies on it, for the shared rig J."""
@@ -407,7 +446,7 @@ class Figure:
         if tris and bc.DETAIL < 1:                       # (levels of detail: clothes give up more than faces and hands)
             tris = int(tris * (0.72 if bc.DETAIL > 0.3 else 0.66))
         obj = sdf.mesh(name, field, *box, step_mm / 1000, mat, keep=keep, tris=tris, rounds=rounds)
-        edge = near_edge(obj, 2 if bc.DETAIL == 1 else 1) if wall else None
+        edge = near_edge(obj, 2) if wall and bc.DETAIL == 1 else None
         if wall:
             if rim is not None:
                 obj.data.materials.append(rim)
@@ -417,17 +456,22 @@ class Figure:
             obj["wall"] = n
             bc.shade(obj, True, 60)
         self.skin(obj, hand)
-        if wall:                                         # nobody sees the lining behind the first rings along the edges
-            bm = bmesh.new(); bm.from_mesh(obj.data); bm.verts.ensure_lookup_table()
-            gone = [f for f in bm.faces if all(v.index >= n and not edge[v.index - n] for v in f.verts)]
-            bmesh.ops.delete(bm, geom=gone, context="FACES")
-            bm.to_mesh(obj.data); bm.free()
+        if wall:
+            unline(obj, n, edge)
             del obj["wall"]
         return obj
 
     def skin(self, obj, hand=True):
         sdf.skin(obj, self.weights(ip.skin_points(obj), hand))
         return obj
+
+
+def unline(obj, n, edge=None):
+    """Nobody sees the lining behind the first rings along the edges. n: vertices of the outer face; edge: which of them keep theirs (near_edge; None: none do)."""
+    bm = bmesh.new(); bm.from_mesh(obj.data); bm.verts.ensure_lookup_table()
+    gone = [f for f in bm.faces if all(v.index >= n and (edge is None or not edge[v.index - n]) for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(obj.data); bm.free()
 
 
 def near_edge(obj, rings):
@@ -564,3 +608,35 @@ def reach(arm, side, frame, target, tip, pole):
     turn(arm, up, frame, frame3(E - S, pole) @ frame3(a0, bend0).inverted())
     turn(arm, fo, frame, frame3(T - E, pole) @ frame3(f0, bend0).inverted())
     return T
+
+
+def take(arm, side, hand, f, point, up, pole, frame=None, roll=0.0):
+    """A closed hand on a shaft that runs along `up` through `point`, the wrist in line with the forearm. hand: (wrist, middle of the grip, the way
+    the thumb points), all at rest. frame: a bone point, up and pole are given in (as they stand in the rest pose)."""
+    wrist, grip, rest = hand
+    point, up, pole = Vector(point), Vector(up).normalized(), Vector(pole)
+    if frame:
+        bpy.context.scene.frame_set(f)
+        T = arm.pose.bones[frame].matrix.to_3x3() @ arm.data.bones[frame].matrix_local.to_3x3().inverted()
+        up, pole, point = T @ up, T @ pole, on(arm, frame, f, point)
+    bpy.context.scene.frame_set(f)
+    elbow, w0 = arm.pose.bones[f"upper_arm.{side}"].head.copy(), wrist - grip
+    for _ in range(4):
+        R = Matrix.Rotation(math.radians(roll), 3, up) @ frame_of(up, elbow - point) @ frame_of(rest, w0).inverted()
+        reach(arm, side, f, point + R @ w0, wrist, pole)
+        bpy.context.scene.frame_set(f)
+        elbow = arm.pose.bones[f"forearm.{side}"].head.copy()
+    turn(arm, f"hand.{side}", f, R)
+
+
+def slide(arm, bone, f, by):
+    """A shaft run through the hand that holds it, `by` along its own bone (which points up the shaft)."""
+    b = arm.pose.bones[bone]
+    b.location = (0, by, 0)
+    b.keyframe_insert("location", frame=f)
+
+
+def along(arm, bone, f, grip, up, by):
+    """A point of a shaft, measured from where it is held in the rest pose, and the way it runs there."""
+    a, b = on(arm, bone, f, grip + up * by), on(arm, bone, f, grip + up * (by + 0.1))
+    return a, (b - a).normalized()
