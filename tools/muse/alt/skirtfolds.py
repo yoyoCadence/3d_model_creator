@@ -16,6 +16,8 @@ point, also where it goes back under itself.
 A61 (--spec skirtover.json) is a spec "from" another one with some values changed, and one tier with a new hem.
 A66 (--spec waistfront.json): "cast" = the shade of the bows on the cloth below them.
 A69 (--spec skirtdrawn.json --ids DIR of tonecheck.py --mesh): "drawn" = the light and dark of the folds taken from the drawing.
+A76 (--spec skirtlining.json --ids): "sheet": "in" = a lining with only its inner side, so it hangs lower on the far side of
+the skirt and not in front of the legs, as in the drawing; "again" = shade close below the tiers above, on top of the drawn tones; "sides" = the outline at her sides; "shift" = the lace higher or lower by angle.
 A62 (--spec waist.json): the ruffles at the waist traced as well, the belt narrower with the panels that are drawn.
 """
 import argparse
@@ -49,7 +51,7 @@ def read(path):
     s = json.load(open(path))
     if 'from' in s:  # another spec with other values; "change" = by the name of the tier
         whole = read(Path(path).with_name(s['from']))
-        whole['tiers'] = [{**t, **s['change'].get(t['name'], {})} for t in whole['tiers']]
+        whole['tiers'] = [{**t, **s['change'].get(t['name'], {})} for t in whole['tiers']] + s.get('more', [])
         s = {**whole, **s}
     return s
 
@@ -88,6 +90,9 @@ def tier(t):
     pr = np.array(t['profile'], float)
     arc = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]
     row, wide = (PchipInterpolator(arc / arc[-1], pr[:, k]) for k in (0, 1))
+    if 'sides' in t:
+        at, n = tier({k: v for k, v in t.items() if k != 'sides'})
+        return sided(t, at), n
     if 'crumple' in t:
         return crumpled(t, *tier({k: v for k, v in t.items() if k != 'crumple'}))
     if 'trace' in t:
@@ -130,6 +135,20 @@ def tier(t):
         return np.stack([deg, wide(v) + out * w, row(v) + low * v ** 1.5 + t.get('drop', 0) * np.maximum(np.cos(np.radians(deg)), 0)], -1), \
             (1 - 2 * np.where(i % 2 == 0, y, 1 - y)) * w
     return at, n
+
+
+def sided(t, at):
+    """A76: the outline that the front and the back view show at her sides: at = [middle, half, soft] in degrees; in = [row, px that
+    the cloth goes in (negative: out)]; down = px that the hem hangs lower"""
+    k = t['sides']
+    mid, half, soft = k['at']
+
+    def bent(u, v):
+        Q, height = at(u, v)
+        w = np.clip((half + soft - np.abs(np.abs((Q[..., 0] + 180) % 360 - 180) - mid)) / soft, 0, 1)
+        w = w * w * (3 - 2 * w)
+        return Q + np.stack([0 * w, -w * np.interp(Q[..., 2], *np.array(k['in'], float).T), w * k.get('down', 0) * v ** 3], -1), height
+    return bent
 
 
 def crumpled(t, at, n):
@@ -352,6 +371,12 @@ def panels(img, deg, y, high, spec_):
     return img
 
 
+def lift(t, deg):
+    """A76: px from the hem to the middle of the lace, by angle"""
+    k = t['lace']
+    return k['up'] + (np.interp(np.abs((deg + 180) % 360 - 180), *np.array(k['shift'], float).T) if 'shift' in k else 0)
+
+
 def drawn(t, at, u, v, up, img):
     """A69: the tones of the drawing on the cloth (drawntone.py), smoothed along the folds. The front view gives way to the side
     view at `turn` degrees; between two views the folds of the model stay"""
@@ -363,10 +388,11 @@ def drawn(t, at, u, v, up, img):
     X, Y, Z = (ndi.map_coordinates(P[..., j], [v * t['rows'], u * (P.shape[1] - 1)], order=1, mode='nearest') for j in range(3))
     free = np.ones_like(up)
     if 'lace' in t:
-        free = 1.0 * ((up < t['lace']['up'] - t['lace']['low'] - 1.5) | (up > t['lace']['up'] + t['lace']['high'] + 1.5))
+        middle = lift(t, q[..., 0])
+        free = 1.0 * ((up < middle - t['lace']['low'] - 1.5) | (up > middle + t['lace']['high'] + 1.5))
     seen = []
     for view, face in (('front', np.cos(a)), ('back', -np.cos(a)), ('side', np.sin(a)), ('other side', -np.sin(a))):
-        s, w = drawing.at(view, t['old'][0], t['colour'], X, Y, Z, k.get('in', 1))
+        s, w = drawing.at(view, t['old'][0], t['colour'], X, Y, Z, k.get('in', 1), k.get('least', 24))
         seen.append((view, s, w * free, face))
     s, have = mix(seen, k.get('turn', 45), k.get('sharp', 12))
     du, dv = k.get('blur', [0.7, 2.5])
@@ -402,6 +428,9 @@ def paint(t, at, h):
     if args.ids and t.get('drawn'):
         img = shaded(t, at, u, v, up, low, img)
         img = drawn(t, at, u, v, up, img)
+        if 'again' in t:
+            much = np.interp(np.abs((at(u, v)[0][..., 0] + 180) % 360 - 180), *np.array(t['again_by'], float).T)[..., None]
+            img = img + much * (shaded({'contact': t['again']}, at, u, v, up, low, img, cast=False) - img)
     return trimmed(t, at, u, v, along, whole, up, low, img)
 
 
@@ -416,11 +445,11 @@ def trimmed(t, at, u, v, along, whole, up, low, img):
         img = panels(img, at(u, v)[0][..., 0], up, up[0] + 0.5, t['panels'])
     if 'lace' in t:
         k = t['lace']
-        img = lace(img, along[None], whole, k['up'] - up, k)
+        img = lace(img, along[None], whole, lift(t, at(u, v)[0][..., 0]) - up, k)
     return img if args.ids and t.get('drawn') else shaded(t, at, u, v, up, low, img)
 
 
-def shaded(t, at, u, v, up, low, img):
+def shaded(t, at, u, v, up, low, img, cast=True):
     if 'gathers' in t:  # A68: the strip below the red line is gathered there: how dark the valleys, how dark below the line, px from the hem to the line
         much, top, high = t['gathers']
         count, line = t['pleats'][0], high + 0.6 * np.maximum(low - 366, 0)
@@ -437,7 +466,7 @@ def shaded(t, at, u, v, up, low, img):
         w = ndi.gaussian_filter(w, (0.8, 1.2), mode=('nearest', 'wrap'))
         i = np.clip(q[..., 2] - R0, 0, RN - 1), q[..., 0] * 2 % AN
         img = over(img, img * [0.2, 0.15, 0.17], ndi.map_coordinates(w, i, order=1, mode='grid-wrap'))
-    if 'cast' in spec:  # A66: shade of the bows on the cloth under and below them
+    if cast and 'cast' in spec:  # A66: shade of the bows on the cloth under and below them
         q = at(u, v)[0]
         i = np.clip(q[..., 2] - R0, 0, RN - 1), q[..., 0] * 2 % AN
         img = over(img, img * [0.3, 0.25, 0.28], ndi.map_coordinates(shadow, i, order=1, mode='grid-wrap'))
@@ -512,16 +541,8 @@ if 'cast' in spec:
         shadow[k:] = np.maximum(shadow[k:], (cover < 900)[:RN - k] * much * np.exp(-(k / reach) ** 2))
     shadow = ndi.gaussian_filter(shadow, (1.5, 2), mode=('nearest', 'wrap'))
 
-tiles, parts = [], []
-for t in spec['tiers']:
-    at, n = tier(t)
-    room, eased = t.get('room', 1.5), ease(t.get('slope', spec['slope']))
-    h = t['tex']
-    tiles.append((t['name'], paint(t, at, h)))
-    m = t.get('columns', n * t.get('steps', 0))
-    u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(0, 1, t['rows'] + 1))
-    parts.append((t['name'], under(at(np.where(u == 1, 0, u), v)[0], room), u, v, False, t))
-    # inside
+def inside(t, at, n, room):
+    """the sheet that shows the inner side of a tier"""
     u, v, s = shade(at, 24, -1)
     if 'inside_crease' in t:  # small pleats and a dark root on the side that shows where the cloth stands up: how much, how many
         much, many = t['inside_crease']
@@ -532,8 +553,22 @@ for t in spec['tiers']:
         dull = over(dull, t['rim'][0], t['rim'][1] * np.clip((v - 0.93) / 0.03, 0, 1))
     tiles.append((t['name'] + ' inside', dull))
     m = t['columns'] // 2 if 'columns' in t else n * max(4, t['steps'] // 2)
-    u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, 4))
+    u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, t['rows'] + 1 if 'sheet' in t else 4))
     parts.append((t['name'] + ' inside', under(at(np.where(u == 1, 0, u), v)[0], room) - np.array([0, 0.4, 0]), u, v, True, t))
+
+
+tiles, parts = [], []
+for t in spec['tiers']:
+    at, n = tier(t)
+    room, eased = t.get('room', 1.5), ease(t.get('slope', spec['slope']))
+    h = t['tex']
+    m = t.get('columns', n * t.get('steps', 0))
+    if t.get('sheet') != 'in':
+        tiles.append((t['name'], paint(t, at, h)))
+        u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(0, 1, t['rows'] + 1))
+        parts.append((t['name'], under(at(np.where(u == 1, 0, u), v)[0], room), u, v, False, t))
+    if t.get('sheet') != 'out':
+        inside(t, at, n, room)
     if t.get('casts', True):
         q = under(at(*np.meshgrid(np.arange(UW) / UW, np.linspace(0, 1, 120)))[0], room)
         seen[np.clip(np.round(q[..., 2] - R0).astype(int), 0, RN - 1), np.round(q[..., 0] * 2).astype(int) % AN] = True
@@ -608,6 +643,8 @@ if 'drop' in spec:
     tex['index'] = g.add_texture(MESH, b.getvalue())
     kept = f'kept of the old mesh {int((~gone).sum())} vertices, {len(b.getvalue()) // 1024} KB'
 g.add_mesh(NEW, V, F, None, J, W, MESH, uv=UV, image=jpg.getvalue())
+if spec.get('one side'):  # every tier has a sheet for each side, like in the game (gamebuild.py)
+    g.d['materials'][g.mesh(NEW)['primitives'][0]['material']]['doubleSided'] = False
 if 'drop' not in spec:
     g.drop(MESH)
     kept = MESH + ' is gone'

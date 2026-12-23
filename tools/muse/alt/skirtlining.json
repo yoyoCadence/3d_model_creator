@@ -1,0 +1,13 @@
+{"comment": "A76, for skirtfolds.py --spec with --ids (the directory of tonecheck.py --mesh \"A69 skirt tiers\" on the input): skirtdrawn.json with the outline and the shades that placing the pictures over the drawing showed to be wrong. sheet = only the outer or the inner side of a tier (one side: the material shows front faces only); hem = [degrees from the front, row]; more = new tiers: the lining, low at the front and the back, up at her sides. sides: at = [middle, half, soft] in degrees, in = [row, px that the cloth goes in], down = px that the hem hangs lower. lace: shift = [degrees from the front, px up]. drawn: least = colourfulness from which on the drawing counts as red (24), lower: with the deep shades below a tier; again = contact once more on top of the drawn tones, again_by = [degrees from the front, share].",
+ "from": "skirtdrawn.json", "mesh": "A69 skirt tiers", "name": "A76 skirt tiers", "over_mesh": ["A70 bows"], "one side": true,
+ "change": {
+ "over": {"sides": {"at": [90, 22, 22], "in": [[318, 0], [328, 2.5], [340, 5.5], [350, 4.5], [358, 0.5], [368, -2.5]], "down": 1.5}},
+ "red": {"sides": {"at": [90, 22, 22], "in": [[360, 2], [376, 4], [392, 2], [400, -2], [412, -2], [420, 0], [436, -3]]},
+  "lace": {"up": 30, "low": 16.5, "high": 10.5, "every": 19, "holes": [3.9, 1.35], "dense": 0.9, "thread": [62, 47, 53], "ground": [0.96, 0.94, 0.94], "scallop": 0.48, "rim": 1.5,
+   "shift": [[0, -3.2], [13, -1.3], [22, -2], [35, -1.8], [52, -1], [66, 1.2], [75, 1.5], [85, 3.5], [122, 4.5], [135, 1], [143, -0.3], [158, 0], [166, 0.7], [180, -1.2]]},
+  "drawn": {"blur": [0.7, 3.5], "fine": 0.3, "sharp": 12, "turn": 50, "least": 13}, "again": [0.9, 6, 0.45, 13], "again_by": [[0, 0.4], [30, 0.5], [40, 0.8], [48, 0.8], [56, 0], [124, 0], [132, 0.8], [140, 0.8], [150, 0.5], [180, 0.4]]},
+ "inner": {"sheet": "out",
+  "hem": [[0, 466], [10, 464], [22, 463.5], [28, 460], [34, 462], [52, 465], [58, 470], [66, 469], [71, 455], [86, 455], [91, 462], [100, 465], [107, 465], [113, 472], [120, 472], [128, 465], [148, 465], [170, 465.5], [180, 463]]}},
+ "more": [{"name": "lining", "sheet": "in", "colour": "inside", "old": [14, 15], "profile": [[414, 111], [436, 125], [450, 133], [462, 138], [476, 141]],
+  "hem": [[0, 481], [28, 481], [42, 477], [50, 471], [57, 465], [68, 458], [106, 458], [115, 467], [122, 474], [142, 475.5], [155, 478], [180, 479]],
+  "regular": [21, 1.2], "out": 2, "in": 2, "turn": 60, "lean": 1.1, "gather": 1.0, "steps": 6, "rows": 6, "tex": 24, "inside_from": 0.0, "covers": false, "casts": false}]}

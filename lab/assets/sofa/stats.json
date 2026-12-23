@@ -1,0 +1,174 @@
+{
+ "triangles": 247168,
+ "meshes": 27,
+ "materials": 15,
+ "parts": 18,
+ "buildMs": 6347,
+ "glbKB": 2867,
+ "files": [
+  "sheet.js",
+  "model.js"
+ ],
+ "codeChars": 53607,
+ "iou": {
+  "front": 0.976,
+  "side": 0.972,
+  "top": 0.972
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Sit",
+   "zh": "坐下",
+   "period": 7,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Press1",
+   "zh": "按壓右坐墊",
+   "kind": "press"
+  },
+  {
+   "name": "Press2",
+   "zh": "按壓中坐墊",
+   "kind": "press"
+  },
+  {
+   "name": "Press3",
+   "zh": "按壓左坐墊",
+   "kind": "press"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "TuftedShell",
+   "zh": "拉扣皮面",
+   "step": "form",
+   "tech": "單一剖面掃掠＋菱形高度場",
+   "note": "扶手、轉角、靠背是同一張網格；格線的對角線就是摺線，所以谷底是銳利的"
+  },
+  {
+   "name": "Buttons",
+   "zh": "包皮鈕扣",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "OutsidePanel",
+   "zh": "外側素皮",
+   "step": "form",
+   "tech": "同一平面曲線掃掠",
+   "note": ""
+  },
+  {
+   "name": "BackStitches",
+   "zh": "背面雙車線",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "ScrollPanels",
+   "zh": "渦形面板",
+   "step": "part",
+   "tech": "左右邊界表＋隆起面",
+   "note": ""
+  },
+  {
+   "name": "FrontNails",
+   "zh": "扶手銅釘",
+   "step": "detail",
+   "tech": "沿輪廓等距陣列",
+   "note": ""
+  },
+  {
+   "name": "FrontRail",
+   "zh": "座前橫檔",
+   "step": "part",
+   "tech": "剖面掃掠＋直褶高度場",
+   "note": ""
+  },
+  {
+   "name": "BaseNails",
+   "zh": "底緣銅釘",
+   "step": "detail",
+   "tech": "沿曲面取點陣列",
+   "note": ""
+  },
+  {
+   "name": "Cushion1",
+   "zh": "右坐墊",
+   "step": "form",
+   "tech": "方形映射的隆起面＋皺褶雜訊",
+   "note": ""
+  },
+  {
+   "name": "Cushion2",
+   "zh": "中坐墊",
+   "step": "form",
+   "tech": "方形映射的隆起面＋皺褶雜訊",
+   "note": ""
+  },
+  {
+   "name": "Cushion3",
+   "zh": "左坐墊",
+   "step": "form",
+   "tech": "方形映射的隆起面＋皺褶雜訊",
+   "note": ""
+  },
+  {
+   "name": "Deck",
+   "zh": "座面底布",
+   "step": "part",
+   "tech": "圓角板",
+   "note": ""
+  },
+  {
+   "name": "DustCover",
+   "zh": "底部防塵布",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Frame",
+   "zh": "櫸木骨架",
+   "step": "part",
+   "tech": "沿平面曲線掃掠＋擠出",
+   "note": "平常看不到，拆開才看得見；捲頂裡面是一根沿 U 形走的圓木"
+  },
+  {
+   "name": "Webbing",
+   "zh": "座面織帶",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Legs",
+   "zh": "車旋木腳",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Casters",
+   "zh": "銅腳輪",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Throw",
+   "zh": "羊毛蓋毯",
+   "step": "detail",
+   "tech": "沿側視曲線的帶厚度面＋垂摺",
+   "note": ""
+  }
+ ]
+}

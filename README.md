@@ -2,6 +2,19 @@
 
 遊戲用 3D 角色開發：用**免費工具**做出兩個角色，並比較各工具的效果。
 
+## 資產實驗室
+
+先畫三視圖，再用程式碼寫成的精細模型：玩具、工程儀控（閥、傳送器）、機械、生物、建築與載具、生活器物。每一件都留著設計過程，很多可以親手操作。
+
+- **直接看**：<https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj>（私人頁面，用擁有者的 Claude 帳號登入）
+- **在自己電腦上看**：裝 Node.js 18 以上，在 repo 根目錄跑下面這行，再開 <http://localhost:8123/>
+
+```bash
+node lab/tools/serve.mjs
+```
+
+做法、指令與怎麼新增一件：[lab/README.md](lab/README.md)
+
 ## Muse 夥伴作品集
 
 時崎狂三為非官方、非營利粉絲創作。[中英文聲明與 v30 三視圖](art/muse/studies/kurumi-v30/) · [v29 髮型](art/muse/studies/kurumi-v29/) · [v28 模型](art/muse/studies/kurumi-v28/) · [v27 模型](art/muse/studies/kurumi-v27/) · [v26 動漫光影](art/muse/studies/kurumi-v26/) · [v25 光影](art/muse/studies/kurumi-v25/) · [v24 模型](art/muse/studies/kurumi-v24/) · [v23 模型](art/muse/studies/kurumi-v23/) · [v22 模型](art/muse/studies/kurumi-v22/) · [v21 模型](art/muse/studies/kurumi-v21/) · [v20 模型](art/muse/studies/kurumi-v20/) · [v19 Pocket](art/muse/studies/kurumi-v19/Kurumi-v19-Pocket.glb)

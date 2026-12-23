@@ -1,0 +1,201 @@
+{
+ "triangles": 234854,
+ "meshes": 75,
+ "materials": 18,
+ "parts": 24,
+ "buildMs": 7260,
+ "glbKB": 3983,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "grow.js"
+ ],
+ "codeChars": 69116,
+ "iou": {
+  "front": 0.893,
+  "side": 0.887,
+  "top": 0.972
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Breeze",
+   "zh": "微風",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [],
+ "live": null,
+ "partList": [
+  {
+   "name": "Trunk",
+   "zh": "樹幹、根盤與主枝",
+   "step": "form",
+   "tech": "距離場融合＋沿枝座標的樹皮起伏",
+   "note": "17 條變徑曲線融成一張皮；樹皮的高度場同時推網格、產生法線與顏色，所以裂縫對得上"
+  },
+  {
+   "name": "Shari",
+   "zh": "舍利（剝皮露出的白木）",
+   "step": "form",
+   "tech": "同一張皮沿遮罩切開",
+   "note": "白木比樹皮低 0.3 cm，邊緣的樹皮往外捲，像傷口癒合"
+  },
+  {
+   "name": "Jin",
+   "zh": "神枝裂端",
+   "step": "detail",
+   "tech": "掃掠：帶稜的變徑截面",
+   "note": ""
+  },
+  {
+   "name": "PadDrop",
+   "zh": "葉片：落枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "161 個芽、137 段小枝"
+  },
+  {
+   "name": "PadLap",
+   "zh": "葉片：前右枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "43 個芽、37 段小枝"
+  },
+  {
+   "name": "PadBack",
+   "zh": "葉片：後枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "158 個芽、126 段小枝"
+  },
+  {
+   "name": "PadLeft",
+   "zh": "葉片：左枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "155 個芽、122 段小枝"
+  },
+  {
+   "name": "PadRightUp",
+   "zh": "葉片：右上枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "98 個芽、83 段小枝"
+  },
+  {
+   "name": "PadLeftUp",
+   "zh": "葉片：左上枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "55 個芽、43 段小枝"
+  },
+  {
+   "name": "PadFront",
+   "zh": "葉片：前枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "46 個芽、36 段小枝"
+  },
+  {
+   "name": "PadBackUp",
+   "zh": "葉片：後上枝",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "62 個芽、53 段小枝"
+  },
+  {
+   "name": "PadCrown",
+   "zh": "葉片：樹冠",
+   "step": "part",
+   "tech": "空間殖民長小枝＋針葉陣列",
+   "note": "166 個芽、128 段小枝"
+  },
+  {
+   "name": "Pot",
+   "zh": "盆身",
+   "step": "form",
+   "tech": "線腳：剖面沿圓角長方形走一圈",
+   "note": "釉在稜線變薄露出胎色，在凹處積厚；盆底有兩個排水孔"
+  },
+  {
+   "name": "PotFeet",
+   "zh": "雲足",
+   "step": "part",
+   "tech": "放樣：沿盆角走的雲形托足",
+   "note": ""
+  },
+  {
+   "name": "Soil",
+   "zh": "盆土與苔丘",
+   "step": "form",
+   "tech": "高度場：土丘＋苔墊",
+   "note": ""
+  },
+  {
+   "name": "Moss",
+   "zh": "苔的絨毛",
+   "step": "detail",
+   "tech": "陣列：三面小錐",
+   "note": ""
+  },
+  {
+   "name": "Gravel",
+   "zh": "化妝砂",
+   "step": "detail",
+   "tech": "陣列：不規則小石",
+   "note": ""
+  },
+  {
+   "name": "Stones",
+   "zh": "景石與玉龍草",
+   "step": "detail",
+   "tech": "切面石：多個半空間削出稜面",
+   "note": ""
+  },
+  {
+   "name": "StandTop",
+   "zh": "花几面：攢框裝板",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "Waist",
+   "zh": "束腰",
+   "step": "part",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "Legs",
+   "zh": "三彎腿",
+   "step": "part",
+   "tech": "放樣：沿轉角對角線的 S 形",
+   "note": ""
+  },
+  {
+   "name": "Apron",
+   "zh": "雲紋牙條",
+   "step": "part",
+   "tech": "擠出：雲形下緣",
+   "note": ""
+  },
+  {
+   "name": "Carving",
+   "zh": "雲紋浮雕",
+   "step": "detail",
+   "tech": "掃掠：螺線",
+   "note": ""
+  },
+  {
+   "name": "LegCarving",
+   "zh": "腿上卷雲",
+   "step": "detail",
+   "tech": "掃掠：螺線貼在腿面",
+   "note": ""
+  }
+ ]
+}

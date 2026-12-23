@@ -1,0 +1,264 @@
+{
+ "triangles": 170875,
+ "meshes": 84,
+ "materials": 23,
+ "parts": 31,
+ "buildMs": 6346,
+ "glbKB": 1733,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "plate.js",
+  "wood.js"
+ ],
+ "codeChars": 84075,
+ "iou": {
+  "front": 0.972,
+  "side": 0.933,
+  "top": 0.992
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Play",
+   "zh": "取弓演奏",
+   "period": 14,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Pluck",
+   "zh": "撥弦",
+   "period": 2.6,
+   "loop": false,
+   "runs": 4
+  }
+ ],
+ "controls": [
+  {
+   "name": "Pegs",
+   "zh": "轉弦軸",
+   "kind": "step"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "TopPlate",
+   "zh": "面板（雲杉）",
+   "step": "form",
+   "tech": "由輪廓長出拱面：距離場＋三角剖分",
+   "note": "高度＝長拱 × 橫拱，離邊 6 mm 內改成凹槽與圓邊；f 孔是真的開孔"
+  },
+  {
+   "name": "BackPlate",
+   "zh": "背板（虎紋楓木）",
+   "step": "form",
+   "tech": "由輪廓長出拱面",
+   "note": "兩片對拼；虎紋同時畫進底層法線，清漆層保持平滑，轉動時條紋會跟著動"
+  },
+  {
+   "name": "Purfling",
+   "zh": "三層鑲線",
+   "step": "detail",
+   "tech": "同一張剖分依離邊距離切出來",
+   "note": "和面板共用頂點，沒有縫也不會互相穿插"
+  },
+  {
+   "name": "PurflingBack",
+   "zh": "背板鑲線",
+   "step": "detail",
+   "tech": "同一張剖分依離邊距離切出來",
+   "note": ""
+  },
+  {
+   "name": "Ribs",
+   "zh": "側板",
+   "step": "form",
+   "tech": "輪廓內縮 2.8 mm 後立起",
+   "note": "六片在琴角相接，面板與背板各多出 2.8 mm"
+  },
+  {
+   "name": "Blocks",
+   "zh": "襯條與木塊",
+   "step": "part",
+   "tech": "沿輪廓的階梯剖面＋擠出",
+   "note": ""
+  },
+  {
+   "name": "BassBar",
+   "zh": "低音梁",
+   "step": "part",
+   "tech": "放樣",
+   "note": ""
+  },
+  {
+   "name": "SoundPost",
+   "zh": "音柱",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Label",
+   "zh": "琴內標籤",
+   "step": "detail",
+   "tech": "貼圖",
+   "note": ""
+  },
+  {
+   "name": "Neck",
+   "zh": "琴頸與琴踵",
+   "step": "form",
+   "tech": "放樣：前緣線＋後緣線之間的 U 形截面",
+   "note": ""
+  },
+  {
+   "name": "Scroll",
+   "zh": "弦軸箱與渦捲",
+   "step": "form",
+   "tech": "螺旋掃掠：半徑越小、寬度越大",
+   "note": "同一張皮從弦軸箱走到渦眼，共兩圈半；每圈的外緣比外面那圈的底高 5～11 mm"
+  },
+  {
+   "name": "Fingerboard",
+   "zh": "指板（烏木）",
+   "step": "part",
+   "tech": "放樣：弧面 R42，底面挖空",
+   "note": "面朝琴橋仰 7°"
+  },
+  {
+   "name": "Nut",
+   "zh": "上弦枕",
+   "step": "part",
+   "tech": "放樣",
+   "note": ""
+  },
+  {
+   "name": "Bridge",
+   "zh": "琴橋",
+   "step": "part",
+   "tech": "擠出＋變薄，腳底貼合拱面",
+   "note": ""
+  },
+  {
+   "name": "Saddle",
+   "zh": "下弦枕",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Tailpiece",
+   "zh": "拉弦板",
+   "step": "part",
+   "tech": "放樣：中脊微凸",
+   "note": ""
+  },
+  {
+   "name": "FineTuners",
+   "zh": "微調器",
+   "step": "detail",
+   "tech": "車削＋滾花",
+   "note": ""
+  },
+  {
+   "name": "EndButton",
+   "zh": "尾鈕與尾繩",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "ChinRest",
+   "zh": "腮托",
+   "step": "part",
+   "tech": "由輪廓長出曲面（同面板的做法）",
+   "note": ""
+  },
+  {
+   "name": "ChinClamp",
+   "zh": "腮托夾",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Strings",
+   "zh": "四條弦",
+   "step": "detail",
+   "tech": "掃掠：每條粗細不同",
+   "note": ""
+  },
+  {
+   "name": "PegG",
+   "zh": "弦軸 G",
+   "step": "part",
+   "tech": "車削＋放樣",
+   "note": ""
+  },
+  {
+   "name": "PegE",
+   "zh": "弦軸 E",
+   "step": "part",
+   "tech": "車削＋放樣",
+   "note": ""
+  },
+  {
+   "name": "PegD",
+   "zh": "弦軸 D",
+   "step": "part",
+   "tech": "車削＋放樣",
+   "note": ""
+  },
+  {
+   "name": "PegA",
+   "zh": "弦軸 A",
+   "step": "part",
+   "tech": "車削＋放樣",
+   "note": ""
+  },
+  {
+   "name": "Bow",
+   "zh": "琴弓",
+   "step": "part",
+   "tech": "掃掠：八角漸變為圓的彎桿",
+   "note": "演奏時移到弦上；弓毛的高度由四條弦的支撐函數算出，不會穿過弦"
+  },
+  {
+   "name": "Base",
+   "zh": "胡桃木底座",
+   "step": "part",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "BaseInlay",
+   "zh": "底座銅線",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Post",
+   "zh": "黃銅立柱、托架與琴頸叉",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "StandPads",
+   "zh": "皮革護套",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "BowRest",
+   "zh": "弓座與弓叉",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": ""
+  }
+ ]
+}

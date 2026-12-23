@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代實驗 A76（Claude）：[kurumi-a76](../art/muse/alt/kurumi-a76/)（成品 `Kurumi-A76-Lining.glb`；減面的遊戲版 `Kurumi-A76-Game.glb` **取代 A75 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。裙子襯裡只在對側看得見、蕾絲高度依角度對準、補回黑色外層下的深影。整件裙子正面色差 9.6→8.6，全身正面 ΔE 9.29→9.06，四個方向都下降；側面紅布略差。新工具 `placecheck.py` 列出每個部位差幾 px。審查 §4.74、run.sh 第 74 步。下一步（A77）：側面的手（高約 5 px）、吊襪蝴蝶結（偏內 2–4 px）與大腿內側。
 - 狂三替代實驗 A75（Claude）：[kurumi-a75](../art/muse/alt/kurumi-a75/)（成品 `Kurumi-A75-Wisps.glb`；減面的遊戲版 `Kurumi-A75-Game.glb` **取代 A74 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。瀏海與臉旁補上 5 束細髮、9 束髮的邊緣對準參考圖。額頭色差 9.99→7.00、臉部吻合度 0.854→0.903。審查 §4.73、run.sh 第 73 步。下一步（A76）：裙子各層，目前是全身色差總量最大的部位（ΔE 4.4–6.2，面積也最大）。
 - 狂三替代實驗 A74（Claude）：[kurumi-a74](../art/muse/alt/kurumi-a74/)（成品 `Kurumi-A74-Frame.glb`；減面的遊戲版 `Kurumi-A74-Game.glb` **取代 A73 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。臉的四周與後頸：額頭加上瀏海的陰影、下顎外緣加上深色髮束、左下顎收窄 2 px、後髮下緣與頸側改成小髮束。額頭色差 13.46→9.99、後頸 10.03→7.95。審查 §4.72、run.sh 第 72 步。下一步（A75）：瀏海補上參考圖的細髮，髮束改細。
 - 狂三替代實驗 A73（Claude）：[kurumi-a73](../art/muse/alt/kurumi-a73/)（成品 `Kurumi-A73-Rear.glb`；減面的遊戲版 `Kurumi-A73-Game.glb` **取代 A72 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。從背面看的頭飾：紅荷葉邊一路垂到蝴蝶結、補上黑色滾邊、紅繩改細改暗。頭飾紅布在背面的相關係數 0.24→0.78、色差 9.00→5.67。審查 §4.71、run.sh 第 71 步。下一步（A74）：後頸與後髮下緣，露出的皮膚比參考圖多。
@@ -1160,6 +1161,14 @@ Artifact 發布狀態（2026-12-02）：
     - `viewer.js` 新彈簧預設 `lantern`（吊掛物：不管手怎麼轉都垂直向下）；LOD：`--lod`（布料切粗、貼圖 1024）
     - 檢查：`game_check` 兩人、`boss_check witch`（ember／magma）、`level_check story frost cuberanger`（打贏巫后）、`spring_probe`、`validate_gltf` 60 個 0 錯誤、`plain_check`
     - 對照圖 `assets/renders/voxel/voxel_rebuild_before_after.jpg`
+
+90. [ ] 段落 119：**資產實驗室**（`lab/`；使用者 2026-12-23：先畫三視圖再用程式碼建模、要有頁面看設計過程、至少 8 件、工程儀控一類、玩具要「真的能動」）
+    - 看：https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj 或 `node lab/tools/serve.mjs`；規則與指令全在 `lab/README.md`
+    - 工具箱 `lab/kit/`（幾何、距離場、貼圖、ASME 法蘭／螺栓／表頭、P&ID 符號、可操作機構與互鎖、合成音效、剖面）、`lab/tools/lab.mjs`（畫圖、輪廓 IoU、稽核、截圖、GLB、打包）、`lab/ui/`（頁面）
+    - 完成 10 件：留聲機、小提琴、獨角仙、戎克船、燕尾脊廟門、黑松盆栽、章魚、經典漢堡、鬥魚、拉扣皮沙發（各 13–25 萬面，稽核乾淨，正／側輪廓重疊 0.89–0.98）
+    - 半成品（資料夾裡有圖或初版，`catalog.json` 不列，頁面看不到）：`crown`、`ferris`、`lander`（模型已成形，缺檢討與文字）；`cv`、`xv`、`gacha`、`mouse`、`bricks` 製作中；`ft`、`tw`、`sneaker`、`typewriter` 只有三視圖；`pt`、`tt`、`fe`、`clockwork`、`cube`、`musicbox`、`robot`、`marble`、`arcade` 未開始
+    - 待確認：使用者說的「Intercis」超音波流量計查不到這個廠牌，先做一般管段式多聲道時差型
+    - 陷阱：一次開 30 個代理會在十分鐘內用完額度而一件都沒完成；同時 5–8 個、做完一件補一件才有產出
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）

@@ -83,6 +83,15 @@ Artifact 不提供 `.glb` → 先產生 base64 文字檔，再把 `assets/.../x.
 python3 -c "import base64,glob;[open(g+'.b64.txt','w').write(base64.b64encode(open(g,'rb').read()).decode()) for g in glob.glob('assets/arena/*.glb')+glob.glob('assets/web/models/*/*.glb')+glob.glob('assets/game/*/*.glb') if not g.endswith('_raw.glb')]"
 ```
 
+資產實驗室（`lab/`，和角色／遊戲無關，獨立的一套）：先畫三視圖（`sheet.js` 的 `D` 是唯一尺寸來源）→ 用 three.js 程式碼建模（`model.js`）→ 輪廓比對與稽核 → 至少三輪檢討。做新資產前先讀 `lab/README.md`，挑一件做法相近的當起點。
+```bash
+node lab/tools/serve.mjs                                    # 本機看頁面：http://localhost:8123
+node lab/tools/lab.mjs check|shot|motion|build <id>         # THREE_DIR=/tmp/web/node_modules/three；build 還要 PACK_DIR=/tmp/web
+node lab/tools/page_check.mjs <輸出夾> [id …]                # 頁面檢查（改 lab/ui 之後跑）
+node lab/tools/lab.mjs publish <輸出夾>                      # 打包成少量檔案，再上傳
+```
+已發布：https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj（更新時用同一個 artifact：每件的 `*.js`、`pack.json`、`renders/film.jpg` ＋ `catalog.json`，不要另開新的）。
+
 ## 結構
 - `config/characters.json` — 角色設定（配色、形狀語言、AI 提示詞）
 - `blender/` — Blender 程序化建模/烘焙/匯出腳本
