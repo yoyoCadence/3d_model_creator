@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.56](../../../../docs/muse-base/audit/kurumi-method-review.md#456-實驗-a58襪口與靴子的緞帶尾後腦重畫)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A70](../kurumi-a70/) 的 `Kurumi-A70-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A71](../kurumi-a71/) 的 `Kurumi-A71-Game.glb`，要換到遊戲請用那一版。**
 
 | 檔案 | 用途 |
 |---|---|

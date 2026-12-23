@@ -99,6 +99,7 @@
 | `skirtdrawn.json`（`skirtfolds.py --spec … --ids 目錄`） | A69：裙褶的明暗取自參考圖（`drawn` = 平滑幾 px、從幾度起改用側面圖、交接多快），細網蕾絲（`lace.holes` = 孔距、孔半徑）；目錄是 `tonecheck.py --mesh` 對輸入模型的輸出 |
 | `bowdrawn.json`（`bows.py --spec … --ids 目錄`）、`drawntone.py` | A70：腰部蝴蝶結的明暗取自參考圖；`drawntone.py` 是 `skirtfolds.py` 與 `bows.py` 共用的取樣程式。目錄是 `tonecheck.py --mesh "A66 bows" --by piece` 對輸入模型的輸出 |
 | `tonefit.py`、`tonefit.json` | A70：通用版，任何有貼圖的部位都能用。把「參考圖減模型」的明度差加回貼圖，形狀不變；`smooth` = 沿髮絲或布紋平滑幾個貼圖像素、`limit` = 最大變化量。先用 `headpose.py` 加轉頭動作，再跑 `tonecheck.py --fit` 產生輸入目錄 |
+| `tonefine.json`（`tonefit.py --spec … --before 前一版`） | A71：小於 2 px 的細節。`crisp` = 放大零件自己的細褶、`strands` = 沿髮絲加亮絲、`grow` = 貼圖先放大、`before` = 哪幾片換回前一版的貼圖。`tonecheck.py` 的 `fine` 欄是細節量，可看出還差多少 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |

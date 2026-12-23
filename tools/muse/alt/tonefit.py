@@ -10,6 +10,13 @@ gets the difference of the views that see it from the front. What no view sees f
 out. Colours keep to the relation of lightness and hue that the picture of the part already has.
 Spec: {"meshes": {name: {"blur": px, "turn": degrees where the side takes over, "much": 0 .. 1, "kinds": ["red", "black"],
 "smooth": [u, v] texels over which the change of hair and ribbons is evened out along the strands, "limit": L}}}
+
+A71 (tonefine.json): detail finer than two px. The drawing has 1.5 to 4 times as much of it as the model (tonecheck.py, "fine"),
+but laid on from the drawing it smears wherever the folds are not at the same place. So only its strength is taken:
+"crisp": {"black": gain, "red": gain} = more of the part's own detail finer than "over" px, not within "seam" px of another
+colour; "strands": {"long": px, "widths": [[px, L], ..]} = fine light hairs down the picture, evenly wide on the clump;
+"grow": [u, v] = more texels first; "most_fine" = most change in L; "soft" (whole spec) = px by which both pictures are evened
+before they are compared; "before": pieces that come back from the version before (--before), "much": 0 = nothing else.
 """
 import argparse
 import io
@@ -35,6 +42,7 @@ ap.add_argument('src')
 ap.add_argument('out')
 ap.add_argument('--ids', required=True)
 ap.add_argument('--spec', default=str(Path(__file__).with_name('tonefit.json')))
+ap.add_argument('--before', help='the version before, for the pieces that the spec wants back')
 ap.add_argument('--show', help='directory for the pictures before and after')
 args = ap.parse_args()
 spec = json.load(open(args.spec))
@@ -69,7 +77,7 @@ for shot, (view, dump) in SHOTS.items():
     top, wide = v['bot'] - 1.02 * size, W / s.k / 2
     draw = ref.transform((W, H), Image.Transform.EXTENT, (v['cx'] - wide, top, v['cx'] + wide, top + 1.04 * size), Image.Resampling.BICUBIC)
     draw = np.asarray(draw)[:, ::-1] if shot == 'mside' else np.asarray(draw)
-    s.draw, s.mine = (ndi.gaussian_filter(rgb2lab(np.asarray(a) / 255.), (0.4 * s.k, 0.4 * s.k, 0)) for a in (draw, colour))
+    s.draw, s.mine = (ndi.gaussian_filter(rgb2lab(np.asarray(a) / 255.), (spec.get('soft', 0.4) * s.k, spec.get('soft', 0.4) * s.k, 0)) for a in (draw, colour))
     code = np.asarray(ids).astype(int)
     exact = (np.abs((code - 8) % [12, 16, 16]) < 1).all(-1)
     s.mesh = np.where(exact, (code[..., 0] - 8) // 12, -1)
@@ -109,12 +117,66 @@ def texels(uv, F, W, H):
     return face, bary
 
 
+def fine_detail(k, light, ids, own, have, P, F, uv):
+    """what the drawing has more of between the lines that both show; no place of the drawing is used, only how strong it is"""
+    H, W = light.shape
+    kd = np.full((H, W), -1)
+    kd[have] = own
+    grid = np.zeros((H, W))
+    rng = np.random.default_rng(k.get('seed', 1))
+    T, E = uv[F] * [W, H], P[F] * 801
+    a, b, c, d = T[:, 1, 0] - T[:, 0, 0], T[:, 1, 1] - T[:, 0, 1], T[:, 2, 0] - T[:, 0, 0], T[:, 2, 1] - T[:, 0, 1]
+    det = np.where(np.abs(a * d - b * c) < 1e-9, np.nan, a * d - b * c)[:, None]
+    e1, e2 = E[:, 1] - E[:, 0], E[:, 2] - E[:, 0]
+    along = np.stack([np.linalg.norm((d[:, None] * e1 - b[:, None] * e2) / det, axis=1), np.linalg.norm((a[:, None] * e2 - c[:, None] * e1) / det, axis=1)], 1)
+    mid = np.clip(T.mean(1).astype(int), 0, [W - 1, H - 1])
+    of = ids[mid[:, 1], mid[:, 0]]  # piece of every face
+    for i, box in enumerate(ndi.find_objects(ids + 1)):
+        if box is None:
+            continue
+        step = np.nanmedian(along[of == i], axis=0) if (of == i).any() else np.nanmedian(along, axis=0)  # px per texel in u, v
+        m = ids[box] == i
+        add = np.zeros(m.shape)
+        if 'crisp' in k:
+            s = np.clip(k.get('over', 2) / step[::-1], 0.5, 60)
+            for c in np.unique(kd[box][m]):
+                q = m & (kd[box] == c)
+                even = ndi.gaussian_filter(light[box] * q, s, mode='constant') / np.maximum(ndi.gaussian_filter(1.0 * q, s, mode='constant'), 1e-6)
+                gain = k['crisp'].get('black red skin'.split()[c], 1) if c < 3 else 1
+                other = m & ~q
+                if other.any():  # not at the border with another colour: a seam would fray
+                    gain = 1 + (gain - 1) * np.clip(ndi.distance_transform_edt(~other, sampling=step[::-1]) / k.get('seam', 1) - 0.5, 0, 1)
+                add += np.where(q, (gain - 1) * (light[box] - even), 0)
+        if 'strands' in k:  # across: hairs of these widths; along: they fade in and out
+            z, wide = k['strands'], m.shape[1]
+            q = of == i
+            at = np.clip((T.mean(1)[q, 0] - box[1].start).astype(int), 0, wide - 1)
+            some = np.array([np.nanmedian(along[q, 0][at == x]) if (at == x).any() else np.nan for x in range(wide)])
+            x = np.arange(wide)
+            some = np.interp(x, x[~np.isnan(some)], some[~np.isnan(some)])
+            place = np.r_[0, np.cumsum(some)][:-1]  # px around the clump: the picture is not evenly stretched
+            size = int(np.ceil(place[-1] + some[-1])) * 5  # five samples per px
+            for width, amp in z['widths']:
+                n = ndi.gaussian_filter1d(ndi.gaussian_filter1d(rng.standard_normal((m.shape[0], size)), z['long'] / step[1], axis=0), width * 5 / 2.355, axis=1, mode='wrap')
+                n = np.exp(z.get('light', 0.6) * n / n.std())  # light hairs on a darker ground
+                n = ndi.map_coordinates((n - n.mean()) / n.std(), np.meshgrid(np.arange(m.shape[0]), place * 5, indexing='ij'), order=1, mode='grid-wrap')
+                add += np.where(m, amp * n, 0)
+        lim = k.get('most_fine', 8)
+        grid[box] += np.where(m, lim * np.tanh(add / lim), 0)
+    return grid[have]
+
+
 def fit(name, k):
     prim = g.mesh(name)['primitives'][0]
     F = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int)
     uv = np.array(g.view(prim['attributes']['TEXCOORD_0']), float)
-    img = np.asarray(Image.open(io.BytesIO(g.image(name))).convert('RGB')) / 255.
+    img = Image.open(io.BytesIO(g.image(name))).convert('RGB')
+    if 'grow' in k:  # room for finer lines
+        img = img.resize([int(a * b) for a, b in zip(img.size, k['grow'])], Image.Resampling.BICUBIC)
+    img = np.asarray(img) / 255.
     H, W = img.shape[:2]
+    if 'before' in k:  # pieces that were better in the version before
+        old = np.asarray(Image.open(io.BytesIO(Glb(args.before).image(name))).convert('RGB').resize((W, H))) / 255.
     lab = rgb2lab(img)
     face, bary = texels(uv, F, W, H)
     have = face >= 0
@@ -124,6 +186,8 @@ def fit(name, k):
     kinds = [KIND[c] for c in k.get('kinds', ['red', 'black'])]
     turn = np.radians(k.get('turn', 50))
     even = (flat(np.cos(turn)) / flat(np.sin(turn))) ** 6
+    if k.get('much') == 0:  # only the fine detail
+        k = dict(k, **{'not': list(shots)})
     total, weight, seen = np.zeros(len(f)), np.zeros(len(f)), np.zeros(len(f))
     for shot, s in shots.items():
         if shot in k.get('not', []):
@@ -178,13 +242,16 @@ def fit(name, k):
         x = splu((L + diags(3 * a / size + fade)).tocsc()).solve(3 * b / size)
         out[m] = (seen * c + (1 - seen) * (x[same[f]] * w).sum(1))[m]
     out = np.clip(out * k.get('much', 1), -k.get('limit', 14), k.get('limit', 14))
+    E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
+    _, piece = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(P), len(P))), directed=False)
+    ids = np.full((H, W), -1)
+    ids[have] = piece[f[:, 0]]
+    if 'before' in k:
+        m = np.isin(ids, k['before'])
+        lab[m] = rgb2lab(old)[m]
     if 'smooth' in k:  # along the strands: texels across (u) and down (v) the picture, every piece by itself
-        E = np.r_[F[:, [0, 1]], F[:, [1, 2]]]
-        _, piece = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(P), len(P))), directed=False)
         grid = np.zeros((2, H, W))
         grid[0][have], grid[1][have] = out, 1
-        ids = np.full((H, W), -1)
-        ids[have] = piece[f[:, 0]]
         for i, box in enumerate(ndi.find_objects(ids + 1)):
             if box is None:
                 continue
@@ -192,6 +259,9 @@ def fit(name, k):
             a, b = (ndi.gaussian_filter(x[box] * m, k['smooth'][::-1], mode='constant') for x in grid)
             grid[0][box][m] = (a / np.maximum(b, 1e-6))[m]
         out = grid[0][have]
+    fine = 'crisp' in k or 'strands' in k  # detail finer than two px: more of the part's own, or fine hairs
+    if fine:
+        out += fine_detail(k, lab[..., 0], ids, own, have, P, F, uv)
     # colours: hue by lightness as in the picture of the part
     new = lab[have].copy()
     for kd in kinds:
@@ -202,9 +272,14 @@ def fit(name, k):
         e = np.quantile(l[:, 0], np.linspace(0, 1, 13))
         mid = np.array([l[(l[:, 0] >= a) & (l[:, 0] <= b)].mean(0) for a, b in zip(e[:-1], e[1:])])
         mid = mid[np.r_[True, np.diff(mid[:, 0]) > 0.2]]
-        want = np.clip(l[:, 0] + out[m], min(6, e[0]), max(e[-1], k.get('most', 0)))
+        want = np.clip(l[:, 0] + out[m], min(6, e[0]), max(e[-1], k.get('most', 0)) + 6 * fine)
+        keep = np.clip(1 - np.maximum(0, l[:, 0] - want) / 8, 0, 1)  # much darker: the hue of the dark tones, none of its own
         for j in (1, 2):
-            new[np.where(m)[0], j] += np.interp(want, mid[:, 0], mid[:, j]) - np.interp(l[:, 0], mid[:, 0], mid[:, j])
+            to, was = np.interp(want, mid[:, 0], mid[:, j]), np.interp(l[:, 0], mid[:, 0], mid[:, j])
+            if fine:
+                new[np.where(m)[0], j] = to + (l[:, j] - was) * keep
+            else:
+                new[np.where(m)[0], j] += to - was
         new[np.where(m)[0], 0] = want
     pic = lab.copy()
     pic[have] = new
