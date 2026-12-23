@@ -62,14 +62,14 @@ const filterBody = (g, x) => { // bonnet, bowl and drain look the same from the 
 const boltRows = (g, n, bc, c) => { for (const k of [-1, 1]) for (const v of stations(n, bc / 2)) { const i = V.ff / 2 - F.t, o = FACE + F.t; for (const [a, b] of [[i - 19, i], [o, o + 19]]) g.rect(k * a, c + v - 15.9, k * b, c + v + 15.9, { f: 'steel', w: 1 }, 2); for (const [a, b] of [[i - 24, i - 19], [o + 19, o + 24]]) g.rect(k * a, c + v - 9.5, k * b, c + v + 9.5, { f: 'steel', w: 1 }); } };
 
 export default defineSheet({
-  id: 'xv', title: '氣動開關閥 XV／SDV', sub: 'NPS 4 Class 300 全通徑浮動球閥　·　彈簧復歸齒條齒輪執行機構（失氣關 FC）　·　面對面 305 mm　·　1 組完整附件', unit: 'mm', grid: 50, layout: 'tall',
+  id: 'xv', title: '氣動開關閥 XV／SDV', sub: 'NPS 4 Class 300 全通徑浮動球閥　·　彈簧復歸齒條齒輪執行機構（失氣關 FC）　·　面對面 305 mm　·　總高 751 mm', unit: 'mm', grid: 50, layout: 'tall',
   bounds: { x: [-END, END], y: [0, TOP], z: [-F.od / 2, R.gaugeZ] },
   palette: [
     { key: 'valve', name: '閥體 銀灰漆', hex: '#98a2a8' }, { key: 'act', name: '執行機構 鋁擠型', hex: '#2a629b' }, { key: 'cap', name: '端蓋 鑄鋁', hex: '#1f4a78' }, { key: 'pipe', name: '管線與配對法蘭', hex: '#6d757b' },
     { key: 'steel', name: '不鏽鋼（支架、管件、螺栓）', hex: '#c3c8cc' }, { key: 'black', name: '極限開關盒、線圈', hex: '#2b2f34' }, { key: 'red', name: '指示器 關 SHUT', hex: '#c92a20' }, { key: 'yellow', name: '指示器 開 OPEN', hex: '#f3b90a' },
     { key: 'alu', name: '電磁閥體、調壓過濾器', hex: '#a9afb3' }, { key: 'bronze', name: '消音器 燒結青銅', hex: '#a9824a' }, { key: 'dial', name: '壓力表面', hex: '#f4f4f0' },
   ],
-  notes: ['由下往上五層：管線、球閥、ISO 5211 支架、執行機構、開關盒', '附件各守一區：左前調壓過濾器，正前電磁閥，右前線圈，上方開關盒', '擠型截面有散熱溝與四個螺栓凸角，不是方盒', '小齒輪節圓半徑 28：行程 28 × π/2 = 44.0 mm，剛好 90°', '虛線是內部（關閉位置）：球、閥座、活塞與齒條、小齒輪', '消音器朝下，雨水進不去'],
+  notes: ['由下往上五層：管線、球閥、ISO 5211 支架、執行機構、開關盒', '附件分區：左前過濾器、正前電磁閥、右前線圈、上方開關盒', '擠型截面有散熱溝與四個螺栓凸角，不是方盒', '小齒輪節圓半徑 28：行程 28 × π/2 = 44.0 mm，剛好 90°', '虛線是內部（關閉位置）：球、閥座、活塞與齒條、小齒輪', '消音器朝下，雨水進不去'],
   views: {
     front(g) {
       const hid = { s: '#22384d', w: 1.1, dash: '5 4' };
@@ -84,7 +84,7 @@ export default defineSheet({
       for (const y of stations(8, V.studs, 0)) { g.rect(V.closure, cl + y - 13, V.closure + 16, cl + y + 13, { f: 'steel', w: 1 }, 1); g.rect(V.closure + 16, cl + y - 8, V.closure + 21, cl + y + 8, { f: 'steel', w: 1 }); }
       boltRows(g, 8, F.bc, cl);
       g.shape([[-46, up(92)], [46, up(92)], [40, up(108)], [48, up(118)], [48, up(136)], [-48, up(136)], [-48, up(118)], [-40, up(108)]], { f: 'valve', w: 1.4 });
-      g.rect(-36, cl - 72, 26, cl - 32, { f: 'steel', w: 1 }, 2); for (const y of [-42, -52, -62]) g.line([[-29, cl + y], [18, cl + y]], { w: y === -42 ? 3 : 1.2 });
+      g.rect(-36, cl - 20, 26, cl + 20, { f: 'steel', w: 1 }, 2); for (const y of [11, 1, -9]) g.line([[-29, cl + y], [18, cl + y]], { w: y === 11 ? 3 : 1.2 }); g.rect(-19, cl - 113, 11, cl - 98, { f: 'valve', w: 1.2 }, 2); g.rect(-13, cl - 121, 5, cl - 113, { f: 'steel', w: 1 }, 1);
       // bracket (open to the front), gland, stem, coupling
       const K = D.bracket, w = K.w / 2; g.rect(-w, up(K.y0), w, up(K.y1), { f: 'steel' }, 7); g.rect(-w + K.t, up(K.y0 + K.t), w - K.t, up(K.y1 - K.t), { f: '#59636b', w: 1 }, 4);
       for (const x of [-36, 36]) g.rect(x - 7.5, up(144), x + 7.5, up(150), { f: '#aab0b5', w: 0.8 }); g.rect(-34, up(146), 34, up(155), { f: 'steel', w: 1 }, 1); for (const x of [-26, 26]) g.rect(x - 6.5, up(155), x + 6.5, up(164), { f: 'steel', w: 1 }); g.rect(-15, up(155), 15, up(170), { f: 'steel', w: 1 }); g.rect(-D.coupling.r, up(D.coupling.y0), D.coupling.r, up(208), { f: '#aeb5ba' });
@@ -114,7 +114,7 @@ export default defineSheet({
       for (const [q, c] of [[R.x - R.port - 24, R.x - R.port], [R.x + R.port, R.x + R.port + 24]]) g.rect(q, up(R.y) - 9, c, up(R.y) + 9, { f: 'steel', w: 1 }, 2); g.rect(-9, yc - S.y - 24, 9, yc - S.y, { f: 'steel', w: 1 }, 2);
       g.rect(-84, up(176), -w, up(212), { f: 'steel', w: 1 }); g.rect(R.x - R.port, up(R.y) - 14, R.x + R.port, up(R.y) + 14, { f: 'alu' }, 4); g.rect(R.x - R.half, up(R.y) - 22, R.x + R.half, up(R.y) + 22, { f: 'alu' }, 5); filterBody(g, R.x);
       g.circle(R.x, up(R.y), R.gauge, { f: 'steel' }); g.circle(R.x, up(R.y), R.gauge - 3.5, { f: 'dial', w: 1 }); g.line([[R.x, up(R.y)], [R.x + 9, up(R.y) + 11]], { s: 'red', w: 2 });
-      g.dim([-V.ff / 2, cl - 127], [V.ff / 2, cl - 127], '面對面 305', -16).dim([-END, 0], [-END, TOP], `總高 ${TOP}`, 24).dim([-e, yc + A.up], [e, yc + A.up], '426', 150)
+      g.dim([-V.ff / 2, cl - 127], [V.ff / 2, cl - 127], '面對面 305', -16).dim([-END, 0], [-END, TOP], `總高 ${TOP}`, 24)
         .note([B.dome - 6, t + 30], [150, t + 34], '開關指示器').note([h - 20, y0 + 70], [170, t - 6], '極限開關盒').note([S.coil[1] - 8, yc - 14], [252, yc - 40], '電磁閥線圈').note([34, yc - S.y - 24], [252, yc - 78], '消音器').note([w - 3, up(176)], [252, up(170)], 'ISO 5211 支架').note([V.closure + 10, cl + V.studs], [252, up(144)], '分體螺栓').note([a.x, up(R.y + 21)], [-250, up(R.y + 60)], '氣源隔離閥').note([R.x - 20, up(R.y - 60)], [-236, up(R.y - 60)], '調壓過濾器');
     },
     side(g) { // seen from -x: the front of the valve (z+) is on the right
@@ -135,7 +135,7 @@ export default defineSheet({
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 2; g.circle(D.spring.ring * Math.cos(a), yc + D.spring.ring * Math.sin(a), D.spring.r, { s: '#6f97bf', w: 1, dash: '5 4' }); } g.circle(0, yc, 12, { f: 'steel', w: 1 }); g.circle(0, yc, 6.5, { f: '#aab0b5', w: 1 });
       // filter regulator, gauge to the front, isolation valve nearest
       g.rect(z - R.half + 2, up(R.y) - 22, z + R.half, up(R.y) + 22, { f: 'alu' }, 5); filterBody(g, z); g.rect(z + R.half, up(R.y) - 7, z + R.half + 14, up(R.y) + 7, { f: 'steel', w: 1 }); g.rect(z + R.half + 13, up(R.y) - R.gauge, R.gaugeZ, up(R.y) + R.gauge, { f: 'steel' }, 4); g.circle(z, up(R.y), 13, { f: 'steel', w: 1 }); g.rect(z - 6, up(R.y + 18), z + 6, up(R.y + 25), { f: 'yellow' }, 2); g.circle(z, up(R.y), 4.7, { f: '#5a6167', w: 1 });
-      g.dim([-F.od / 2, cl], [F.od / 2, cl], '法蘭 Ø 254', -186).dim([-A.w, yc + A.up], [A.w, yc + A.up], '174', 26).dim([-F.od / 2, 0], [-F.od / 2, cl], '管中心 165', 20).note([70, yc - 88], [112, up(178) - 122], '散熱溝');
+      g.dim([-F.od / 2, cl], [F.od / 2, cl], '法蘭 Ø 254', -186).dim([-A.w, yc + A.up], [A.w, yc + A.up], '174', 26).dim([-F.od / 2, 0], [-F.od / 2, cl], '管中心 165', 20).note([-84, yc + 56], [-112, yc + 128], '散熱溝');
     },
     top(g) { // front is down
       for (const k of [-1, 1]) { g.rect(k * (D.shoe.x - D.shoe.w / 2), -D.shoe.d / 2, k * (D.shoe.x + D.shoe.w / 2), D.shoe.d / 2, { f: 'pipe' }); for (const v of [70, -70]) g.circle(k * D.shoe.x, v, 6, { f: '#4a5157', w: 0.8 }); }
@@ -153,7 +153,7 @@ export default defineSheet({
       const h = B.w / 2, d = B.d / 2; g.rect(-h - 2, -d - 2, h + 2, d + 2, { f: 'black' }, 16); g.rect(-h + 5, -d + 5, h - 5, d - 5, { s: '#59626a', w: 1 }, 12); for (const p of [1, -1]) for (const q of [1, -1]) g.circle(p * (h - 12), q * (d - 12), 5, { f: 'steel', w: 1 });
       g.circle(0, 0, B.dome + 4, { f: 'black', s: '#59626a' }); g.circle(0, 0, B.dome, { f: '#1c2024', s: '#79828a', w: 1 }); for (const [s, c] of [[-133, 'red'], [47, 'red'], [-43, 'yellow'], [137, 'yellow']]) { const q = Array.from({ length: 13 }, (_, i) => (s + 86 * i / 12) * Math.PI / 180); g.shape([...q.map((t) => [30 * Math.cos(t), 30 * Math.sin(t)]), ...q.slice().reverse().map((t) => [18 * Math.cos(t), 18 * Math.sin(t)])], { f: c, w: 0.8 }); }
       g.rect(-h - 18, -33, -h, -3, { f: 'yellow' }, 4); g.rect(-h - 14, 7, -h, 37, { f: 'steel' }, 2); g.rect(h, -33, h + 14, -3, { f: 'steel' }, 2); g.curve([[98, -118], [100, -119], [113, -106], [124, -70], [112, -26], [h + 12, -18]], { f: 'black', s: '#3a4046', t: 17 });
-      g.dim([-A.body, w], [A.body, w], '擠型本體 300', 62).note([R.x + 14, -R.gaugeZ + 6], [40, -R.gaugeZ - 22], '壓力表朝前');
+      g.dim([-A.body, w], [A.body, w], '擠型本體 300', 50).dim([-e, w], [e, w], '執行機構 426', 74).note([R.x + 14, -R.gaugeZ + 6], [40, -R.gaugeZ - 22], '壓力表朝前');
     },
   },
 });

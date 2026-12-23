@@ -11,7 +11,7 @@ export const D = {
     inlet: [[-184, 0, 50.8, 50.8], [-150, 0, 50.8, 50.8], [-120, 6, 49, 54], [-92, 14, 45, 64], [-62, 19, 38, 78], [-24, 19, 36, 82]],
     outlet: [[16, -76, 38, 68], [50, -74, 38, 68], [80, -64, 40, 62], [110, -40, 46, 56], [138, -13, 50, 52], [158, 0, 50.8, 50.8], [184, 0, 50.8, 50.8]],
     gallery: { x: -8, y0: -18, y1: 56, r: 86, round: 14 }, bowl: { x: 4, y: -70, rx: 74, ry: 44, rz: 72 }, wall: 14,
-    neck: { r: 113, y0: 88, y1: 116 }, drain: { r: 21, y: -134 },
+    neck: { r: 113, y0: 84, y1: 116 }, drain: { r: 21, y: -134 },
     guide: 66.3, counter: [74, 99.8], recess: [88, 113.6], web: [60, 67.2, -24.6], // bores [r, floor]: cage guide, cage flange, bonnet gasket, seat ring
     outline: { // what the casting looks like from the front, flange to flange
       top: [[-152, 66], [-138, 67], [-122, 71], [-109, 80], [-113, 90], [-113, 116], [113, 116], [113, 90], [100, 78], [96, 60], [97, 44], [106, 34], [120, 38], [136, 53], [152, 66]],
@@ -22,13 +22,13 @@ export const D = {
   seat: [[52.5, -44], [59.7, -44], [59.7, -22.4], [66.9, -22.4], [66.9, -15], [56.5, -15], [52.5, -19]],
   plug: { r: 55.35, y0: -20.2, y1: 54, ring: [43.5, 49.5, 50.3], cup: 43, web: [12, 32], top: 41, hub: 17, holes: [29, 7.5, 4] },
   cage: { r0: 55.6, r1: 66, y0: -14.8, y1: 108, lip: [72.6, 100.2], win: [-12.5, 38.5], count: 4, half: [5, 36] }, // window half width at the bottom and at the top, mm along the wall
-  bonnet: { r: 112, y0: 116.1, y1: 150, spigot: [73.6, 112.2], neck: [[70, 150], [68.5, 153], [61, 163], [54, 176], [51, 184], [51, 189]], seat: 190, boss: 35.5, top: 256, bore: 6.7, box: [12.75, 168], bc: 93, n: 8 },
+  bonnet: { r: 112, y0: 116.1, y1: 150, spigot: [73.6, 112.2], neck: [[70, 150], [68.5, 153], [61, 163], [54, 176], [51, 184], [51, 189]], seat: 190, boss: 35.5, top: 256, bore: 6.7, box: [12.75, 168], bc: 93, n: 8, studs: [86, 181] },
   packing: { flange: [264.2, 276, 38, 18], studs: 27, studTop: 297 },
   stem: { r: 6.35, y0: 13, y1: 368 }, nuts: [316, 332], disc: { r: 31, y: 332.2 }, block: { y0: 336, y1: 404, w: 23, d: 20 }, pin: 370,
   rod: { r: 9.55, y0: 374, y1: 806 }, adjuster: { y0: 474, y1: 506, r: 25 }, springSeat: { y: 506.2, r: 70 },
   spring: { r: 58, wire: 12.7, y0: 514.2, y1: 771.8, turns: 8 },
   // leg: [y, x of the web, half width in z]; barrel: [y, outer radius]
-  yoke: { collar: [57, 190.2, 224], lock: [50, 224.3, 246], leg: [[196, 47, 26], [226, 62, 25], [262, 70, 25], [350, 77, 28], [450, 84, 35], [520, 87, 42]], legT: 9, rib: 16, barrel: [[452, 85], [540, 90], [772, 98]], wall: 10, crown: 548, plate: [108, 772, 790], port: 781 },
+  yoke: { collar: [57, 190.2, 224], lock: [50, 224.3, 246], leg: [[196, 47, 26], [226, 62, 25], [262, 70, 25], [350, 77, 28], [450, 82, 35], [520, 83, 42]], legT: 9, rib: 16, barrel: [[452, 85], [540, 90], [772, 98]], wall: 10, crown: 548, plate: [108, 772, 790], port: 781 },
   casing: { r: 203, t: 4, rim: 832, bc: 190, n: 20,
     low: [[28, 790.2], [104, 790.2], [112, 792.4], [160, 821], [169, 827.8], [203, 827.8]], up: [[203, 839.6], [171, 839.6], [164.5, 843], [161, 852], [152, 877], [141, 891], [122, 898.5], [70, 903], [17, 904.5]], vent: 932 },
   diaphragm: { t: 3.5, plate: 134, hold: 168, centre: 805 }, dplate: { r: 134, y: 808.7, t: 5, lip: 824 },
@@ -55,7 +55,7 @@ function gauge(g, x, y, r, a) { g.circle(x, y, r, { f: 'bolt' }); g.circle(x, y,
 
 // ---- pieces shared by the views
 const legSide = (s) => [...Yk.leg.map(([y, x]) => [s * (x + Yk.legT), y]), ...Yk.leg.map(([y, x]) => [s * (x - Yk.legT), y]).reverse()];
-const legRib = (s) => [...Yk.leg.map(([y, x]) => [s * (x + Yk.legT + (y > 210 ? 7 : 2)), y]), ...Yk.leg.map(([y, x]) => [s * (x + Yk.legT), y]).reverse()];
+const legRib = (s) => [...Yk.leg.map(([y, x]) => [s * (x + Yk.legT + (y > 210 && y < 480 ? 7 : 1)), y]), ...Yk.leg.map(([y, x]) => [s * (x + Yk.legT), y]).reverse()];
 function casing(g) {
   drum(g, 13, 900, 914, 'steel'); g.shape([[-19, 914], [19, 914], [19, 921], [11, C.vent], [-11, C.vent], [-19, 921]], { f: 'steel' });
   g.shape(mir(C.low), { f: 'act' }); g.shape([[104, 790.2], [112, 792.4], [160, 821], [169, 827.8], [80, 827.8], [60, 790.2]], shade); g.shape(mir(C.up), { f: 'act' });
@@ -165,7 +165,7 @@ export default defineSheet({
         g.shape([...inBot, [-67.2, -18], [-67.2, -24.6], [-60, -24.6], [-60, -44], [-68, -56], [-70, -70], [-62, -90], [-40, -106], [4, -114], ...ouBot, [184, -127], [152, -127], ...B.outline.bottom, [-152, -127], [-184, -127]], { f: 'body' });
         // bonnet, trim
         cut(g, [[6.7, 112.2], [73.6, 112.2], [73.6, 116], [112, 116], [112, 150], ...D.bonnet.neck, [51, 190], [35.5, 190], [35.5, 256], [12.75, 256], [12.75, 168], [6.7, 168]], { f: bodyDk });
-        for (const s of [-1, 1]) { g.rect(s * 93 - 9.5, 74, s * 93 + 9.5, 181, { f: 'bolt', w: 1 }); nut(g, s * 93, 150, 33, 19); }
+        for (const s of [-1, 1]) { g.rect(s * 93 - 9.5, 86, s * 93 + 9.5, 181, { f: 'bolt', w: 1 }); nut(g, s * 93, 150, 33, 19); }
         const K = D.cage, U = D.plug; g.rect(-K.r1, K.win[0], K.r1, K.win[1], { f: '#f0d899', s: 'none' }); cut(g, [[K.r0, K.y0], [K.r1, K.y0], [K.r1, K.win[0]], [K.r0, K.win[0]]], { f: 'cage' }); cut(g, [[K.r0, K.win[1]], [K.r1, K.win[1]], [K.r1, K.lip[1]], [K.lip[0], K.lip[1]], [K.lip[0], K.y1], [K.r0, K.y1]], { f: 'cage' });
         cut(g, D.seat, { f: 'seat' }); cut(g, [[60, -24.4], [67, -24.4], [67, -22.5], [60, -22.5]], { f: 'gasket', w: 0.6 }); cut(g, [[58, 108.2], [72.4, 108.2], [72.4, 112], [58, 112]], { f: 'gasket', w: 0.6 });
         cut(g, [[U.cup, U.y0], [51, U.y0], [U.r, -15.9], [U.r, U.ring[0]], [U.ring[2], U.ring[0]], [U.ring[2], U.ring[1]], [U.r, U.ring[1]], [U.r, U.y1], [U.top, U.y1], [U.top, U.web[1]], [36.5, U.web[1]], [36.5, U.web[0]], [U.cup, U.web[0]]], { f: 'plug' }); g.shape(mir([[21.5, U.web[0]], [21.5, U.web[1]], [U.hub, U.web[1]], [U.hub, 50]]), { f: 'plug' }); cut(g, [[U.ring[2], U.ring[0]], [55.6, U.ring[0]], [55.6, U.ring[1]], [U.ring[2], U.ring[1]]], { f: 'ptfe', w: 0.7 });
@@ -175,7 +175,7 @@ export default defineSheet({
         // yoke, spring, casing
         const L = Yk.leg, T = Yk.legT, [, b1, b2] = Yk.barrel, w = Yk.wall;
         g.shape(mir([[80, 548], [b2[1] - w, 772]]), { f: '#1f4f4a', s: 'none' });
-        cut(g, [[35.8, 190.2], [57, 190.2], ...L.slice(1).map(([y, x]) => [x + T + 7, y]), [b1[1], 540], [b2[1], 772], [108, 772], [108, 790], [17, 790], [17, 772], [b2[1] - w, 772], [b1[1] - w, 548], ...L.slice(1).reverse().map(([y, x]) => [x - T, y]), [52, 224], [35.8, 224]], { f: 'act' });
+        cut(g, [[35.8, 190.2], [57, 190.2], ...L.slice(1).map(([y, x]) => [x + T + (y < 480 ? 7 : 0), y]), [b1[1], 540], [b2[1], 772], [108, 772], [108, 790], [17, 790], [17, 772], [b2[1] - w, 772], [b1[1] - w, 548], ...L.slice(1).reverse().map(([y, x]) => [x - T, y]), [52, 224], [35.8, 224]], { f: 'act' });
         cut(g, [[35.6, 224.3], [50, 224.3], [50, 246], [35.6, 246]], { f: 'bolt' }); g.rect(108, 771, 122, 791, { f: 'act' }, 2); g.rect(56, 777, 122, 785, { f: '#e8ecea', w: 0.8 }); g.rect(56, 785, 64, 794, { f: '#e8ecea', s: 'none' });
         const S = D.spring, step = (S.y1 - S.y0 - 12.7) / (S.turns * 2); for (let i = 0; i < S.turns * 2; i++) { const y = S.y0 + 6.4 + step * i, s = i % 2 ? 1 : -1; g.line([[s * S.r, y], [-s * S.r, y + step]], { s: '#8f3324', t: 11, sil: false }); } for (let i = 0; i <= S.turns * 2; i++) g.circle((i % 2 ? 1 : -1) * S.r, S.y0 + 6.4 + step * i, 6.35, { f: 'spring' });
         drum(g, D.rod.r, D.rod.y0, D.rod.y1, 'steel'); drum(g, D.stem.r, D.stem.y0, D.stem.y1, 'steel');

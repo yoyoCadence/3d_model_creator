@@ -2,19 +2,19 @@
 import { defineSheet } from '../../kit/sheet.js';
 
 export const D = {
-  capsule: { r: 25, wall: 1.4, lip: 22.4, flat: 11.5, count: 58 },               // 50 mm capsule; lip = smallest inside radius, so toys must fit a 44.8 mm ball
+  capsule: { r: 25, wall: 1.4, lip: 22.4, flat: 11.5, count: 54 },               // 50 mm capsule; lip = smallest inside radius, so toys must fit a 44.8 mm ball
   feet: { r: 15, h: 14, x: 116, z: 178 },
   stand: { w: 288, z0: -210, z1: 210, y0: 12, y1: 80, r: 26, wall: 4 },          // short stand; its front ledge carries tray and coins
-  tray: { w: 100, z0: 113, z1: 194, y: 70, r: 14 },
+  tray: { w: 100, z0: 113, z1: 194, y: 70, r: 14, guard: 100 },
   body: { w: 260, z0: -204, z1: 110, r: 22, y0: 80, y1: 292, wall: 4 },          // mechanism housing
   waist: { y0: 288, y1: 304, out: 4 },
   hood: { w: 254, z1: 107, y0: 302, y1: 514, r: 20, t: 3, back: -92 },            // clear front, wrapped round both sides
   crown: { y0: 512, y1: 526, out: 4 },
   lid: { y0: 527, y1: 578 },
-  hopper: { x: 122, z0: -135, z1: 103, slope: 38 },                               // inside of the bin; funnel angle in degrees
+  hopper: { x: 122, z0: -135, z1: 100, slope: 38 },                               // inside of the bin; funnel angle in degrees
   card: { w: 204, h: 98, y: 458, z: 101 },
   // the train: knob, shaft, 10-tooth pinion, 50-tooth face gear under the wheel's rim -> one turn of the knob = one pocket of five
-  wheel: { z: -35, pockets: 5, at: 51, hole: 26.5, r: 90, y0: 241, y1: 275, teeth: 50, pinion: 10, pitch: 84 },
+  wheel: { z: -35, pockets: 5, at: 51, hole: 26.5, chamfer: 3.3, r: 90, y0: 241, y1: 275, teeth: 50, pinion: 10, pitch: 84 },
   deck: { y0: 236, y1: 240, hole: 29 },                                           // plate the capsules slide on, with one outlet at the back
   knob: { y: 228, r: 40, z0: 134, z1: 176 },
   unit: { x: 94, y0: 168, y1: 292, z0: 110, z1: 134 },                            // coin unit: a cast box on the front panel
@@ -68,16 +68,18 @@ export default defineSheet({
       g.rect(-B.w / 2 - D.crown.out, D.crown.y0, B.w / 2 + D.crown.out, D.crown.y1, { f: 'red', w: 1.6 }, 5);
       g.path([['M', -130, D.lid.y0], ['L', 130, D.lid.y0], ['L', 130, 552], ['Q', 129, 566, 112, 571], ['Q', 60, 578, 0, 578], ['Q', -60, 578, -112, 571], ['Q', -129, 566, -130, 552], ['Z']], { f: 'red', w: 1.8 }).curve([[-116, 562], [-60, 569], [0, 570.5], [60, 569], [116, 562]], { s: '#f39a86', w: 2.4 });
       g.circle(0, 543, 10, { f: 'steel', sil: false }).rect(-1.5, 536, 1.5, 550, { f: 'dark', sil: false }); g.rect(-6, 520, 6, 536, { f: 'steel', sil: false }, 4);
+      g.rect(-D.tray.w / 2 + 4, S.y1 - 8, D.tray.w / 2 - 4, D.tray.guard, { f: 'clear', o: 0.55, sil: false }, 4); // clear guard, so nothing rolls off
       // coins on the ledge
       for (const [x, , n] of C.stack) { g.rect(x - C.r, 80, x + C.r, 80 + n * C.t, { f: 'yellow' }, 0.8); for (let i = 1; i < n; i++) g.line([[x - C.r, 80 + i * C.t], [x + C.r, 80 + i * C.t]], { w: 0.8 }); }
       g.dim([-144, 0], [144, 0], '腳座 288', -30).dim([-144, 0], [-144, 578], '578', 26).dim([-94, 168], [94, 168], '投幣機構 188', -13).dim([-40, K.y], [40, K.y], '旋鈕 Ø 80', 0);
-      g.note([-46, 284], [-178, 330], '硬幣小窗').note([C.slot, 306], [-178, 366], '投幣口').note([64, 272], [172, 300], '退幣鈕').note([D.cup.x, 112], [-178, 120], '退幣杯').note([0, 543], [172, 552], '鎖與鑰匙').note([30, 110], [172, 60], '取物口活板');
+      g.note([-46, 284], [-148, 330], '硬幣小窗').note([C.slot, 306], [-148, 366], '投幣口').note([64, 272], [172, 300], '退幣鈕').note([D.cup.x, 112], [-148, 122], '退幣杯').note([0, 543], [172, 552], '鎖與鑰匙').note([30, 110], [172, 60], '取物口活板');
     },
     side(g) { // h = z, the front points right; the near wall is taken away
       for (const k of [-1, 1]) g.rect(k * D.feet.z - D.feet.r, 0, k * D.feet.z + D.feet.r, D.feet.h, { f: 'dark' }, 4);
-      g.rect(S.z0, S.y0, S.z1, S.y1, { f: 'red', w: 1.8 }, 9); g.rect(S.z0 + 5, S.y0 + 5, S.z1 - 5, S.y1 - 5, { f: '#5b2a28', sil: false }, 5); g.rect(-44, 20, 92, 70, { f: 'steel', sil: false }, 3).note([20, 44], [-232, 52], '錢箱');
+      g.rect(S.z0, S.y0, S.z1, S.y1, { f: 'red', w: 1.8 }, 9); g.rect(S.z0 + 5, S.y0 + 5, S.z1 - 5, S.y1 - 5, { f: '#5b2a28', sil: false }, 5); g.rect(-44, 20, 92, 70, { f: 'steel', sil: false }, 3).note([20, 34], [58, 34], '錢箱');
       g.shape([[D.tray.z0, 82], [D.tray.z0, 66], [D.tray.z1 + 4, 66], [D.tray.z1 + 4, 84], [D.tray.z1, 84], [D.tray.z1, 70], [D.tray.z0 + 3, 70], [D.tray.z0 + 3, 82]], { f: 'dark', sil: false });
       g.rect(B.z0, B.y0, B.z1, B.y1, { f: 'red', w: 1.8 }); g.rect(B.z0 + 4, B.y0 + 2, B.z1 - 4, B.y1, { f: '#7a332c', sil: false }); g.rect(B.z1 - 4, 82, B.z1, 288, { f: 'cream', sil: false });
+      g.rect(D.tray.z1 - 3, 70, D.tray.z1, D.tray.guard, { f: 'clear' });
       // chute and capsules on their way
       const fl = D.chute.floor; g.shape([...fl, ...fl.slice().reverse().map(([z, y], i) => [z - (i > 3 ? 2.4 : 0), y - 2.4])], { f: 'white', sil: false }); g.path([['M', -117, 236], ['L', -57, 236], ['L', -57, 214], ['L', 100, 150], ['L', 100, 85], ['L', -98, 169], ['Q', -117, 178, -117, 190], ['Z']], { f: 'white', o: 0.4, sil: false });
       ball(g, -80, 189, 2, 40); ball(g, 26, 145, 1, -70); g.curve([[-60, 178], [-20, 160], [2, 152]], { s: 'yellow', w: 2.4 }).line([[-6, 160], [3, 151], [-8, 149]], { s: 'yellow', w: 2.4 });
@@ -104,7 +106,7 @@ export default defineSheet({
       g.rect(B.z0 - 3, D.waist.y0, B.z1 + D.waist.out, D.waist.y1, { f: 'red', w: 1.6 }, 5).rect(B.z0 - 3, D.crown.y0, B.z1 + D.crown.out, D.crown.y1, { f: 'red', w: 1.6 }, 5);
       g.path([['M', B.z0, D.lid.y0], ['L', B.z1, D.lid.y0], ['L', B.z1, 552], ['Q', B.z1 - 1, 566, B.z1 - 20, 571], ['Q', 40, 578, -47, 578], ['Q', -140, 578, B.z0 + 20, 571], ['Q', B.z0 + 1, 566, B.z0, 552], ['Z']], { f: 'red', w: 1.8 });
       g.rect(B.z1, 533, B.z1 + 5, 553, { f: 'steel' }, 2).rect(B.z1 + 5, 540, B.z1 + 14, 546, { f: 'steel' }).rect(B.z1 + 13, 533, B.z1 + 34, 553, { f: 'steel' }, 8); g.circle(B.z0 + 2, D.lid.y0 - 1, 5, { f: 'steel' });
-      g.dim([S.z0, 0], [S.z1, 0], '腳座 420', -30).dim([B.z0, 206], [B.z1, 206], '機身 314', -118).note([-86, 296], [-232, 330], '隧道蓋：只讓一顆過').note([49, 246], [226, 262], '10 齒 → 50 齒').note([82, 206], [226, 196], '棘輪').note([W.z, 300], [-232, 390], '攪拌錐').note([-20, 164], [-232, 152], '滑道 23°').note([121, 262], [226, 330], '投幣轉鼓').note([W.z + 80, 262], [226, 296], '五格轉盤');
+      g.dim([S.z0, 0], [S.z1, 0], '腳座 420', -30).dim([B.z0, 206], [B.z1, 206], '機身 314', -118).note([-86, 296], [-232, 330], '隧道蓋').note([49, 246], [216, 262], '齒輪 10:50').note([82, 206], [226, 196], '棘輪').note([W.z, 300], [-232, 390], '攪拌錐').note([-20, 164], [-232, 152], '滑道 23°').note([121, 262], [226, 330], '投幣轉鼓').note([W.z + 80, 262], [226, 296], '五格轉盤');
     },
     top(g) {
       const f = (z) => -z;
@@ -119,7 +121,7 @@ export default defineSheet({
       g.path([['M', 0, z0 + 21], ['L', 14, z0 + 20], ['L', 50, z0 + 62], ['Q', 28, z0 + 82, 0, z0 + 81], ['Z']], { f: 'steel', sil: false, o: 0.92 });
       g.line([[0, f(-196)], [0, f(104)]], { w: 1.2, dash: '8 5' }); g.path([['M', -8, f(-190)], ['L', -100, f(-190)], ['Q', -116, f(-190), -116, f(-174)], ['L', -116, f(80)], ['Q', -116, f(96), -100, f(96)], ['L', -8, f(96)]], { s: '#f39a86', w: 2 });
       g.rect(-10, f(110), 10, f(115), { f: 'steel', sil: false }).rect(-2, f(115), 2, f(144), { f: 'steel', sil: false }); for (const [x, z] of C.stack) g.circle(x, f(z), C.r, { f: 'yellow', sil: false }).circle(x, f(z), C.r - 3, { w: 0.8 });
-      g.dim([-S.w / 2, f(S.z0)], [S.w / 2, f(S.z0)], '288', 24).note([40, z0 + 60], [172, z0 + 90], '隧道蓋與出口孔').note([60, z0], [172, z0 + 20], '五格轉盤 Ø 180').note([0, f(150)], [-172, f(168)], '托盤 100 × 81').note([129, f(178)], [172, f(196)], '硬幣 Ø 26');
+      g.dim([-S.w / 2, f(S.z0)], [S.w / 2, f(S.z0)], '288', 24).note([40, z0 + 60], [166, z0 + 90], '隧道蓋').note([60, z0], [166, z0 + 20], '五格轉盤').note([0, f(150)], [-150, f(168)], '托盤').note([129, f(178)], [172, f(196)], '硬幣 Ø 26');
     },
   },
 });
