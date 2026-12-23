@@ -36,7 +36,7 @@ export const ROSTER = [
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype): the alternative
   // line's model (art/muse/alt/kurumi-a79/) with this game's clips, put in by blender/muse_alt.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/game/muse/kurumi-game.glb', lod: 'assets/game/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
-    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse A79），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
+    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse A81），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
   { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/game/rinne/rinne.glb', lod: 'assets/game/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
     outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
