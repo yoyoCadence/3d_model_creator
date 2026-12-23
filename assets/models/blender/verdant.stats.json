@@ -1,9 +1,9 @@
 {
   "character": "verdant",
-  "vertices": 16046,
-  "triangles": 31940,
-  "bones": 19,
-  "spring_chains": 15,
+  "vertices": 51817,
+  "triangles": 99535,
+  "bones": 20,
+  "spring_chains": 22,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Cast"
   ],
-  "height_m": 2.024,
-  "build_seconds": 100.0,
+  "height_m": 1.96,
+  "build_seconds": 329.0,
   "hits": {
     "Cast": {
       "hit": 0.75
     }
   },
-  "glb_bytes": 3567276
+  "glb_bytes": 8462652
 }
