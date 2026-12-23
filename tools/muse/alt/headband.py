@@ -9,6 +9,8 @@ the folds, the colours of the drawing; the band with its crossed cords, the blac
 
 A64 (--spec headfold.json): the front ruffle traced point by point (the method of A57). With two turns per fold both flanks
 of a fold hang over alike, which looks like a row of boxes; the drawn cloth falls to one side, away from the middle.
+
+A65 (--spec headlace.json): the black trim in front of the band is lace with a scalloped edge.
 """
 import argparse
 import io
@@ -22,7 +24,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 
 import refviews
 from glbedit import Glb
-from rings import clip, quads
+from rings import clip, lacework, quads, scallop
 
 ap = argparse.ArgumentParser()
 ap.add_argument('ref')
@@ -31,10 +33,17 @@ ap.add_argument('out')
 ap.add_argument('--spec', default=str(Path(__file__).with_name('headband.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
-spec = json.load(open(args.spec))
-if 'from' in spec:  # another spec with other values
-    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
-    spec = {**whole, **spec, **{k: {**whole[k], **v} for k, v in spec.items() if isinstance(v, dict) and k in whole}}
+
+
+def load(path):
+    spec = json.load(open(path))
+    if 'from' in spec:  # another spec with other values
+        whole = load(Path(path).with_name(spec['from']))
+        spec = {**whole, **spec, **{k: {**whole[k], **v} for k, v in spec.items() if isinstance(v, dict) and k in whole}}
+    return spec
+
+
+spec = load(args.spec)
 MESH, NEW = spec.get('mesh', 'A44 headdress'), spec.get('name', 'A50 headdress')
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
@@ -206,10 +215,21 @@ front, rear = ((traced if 'trace' in spec[k] else ruffle)(k, r) for k, r in (('f
 nf, nr = (4 * len(spec[k]['trace']) if 'trace' in spec[k] else 12 * (len(spec[k]['folds']) - 1) for k in ('front ruffle', 'rear ruffle'))
 lumps = lambda deg, v: 1.2 + v * 1.4 * np.cos(np.radians(deg) * 38 + 1.5 * np.sin(np.radians(deg) * 7)) + 0.6 * v * np.cos(np.radians(deg) * 23 + 1)
 lace = between('band front', 'lace', wave=lumps)
+if 'trim' in spec:  # flat lace: `ripple` px off the surface, longer by `reach`, shorter by `deep` between the lobes
+    t = spec['trim']
+    lobe = lambda u: scallop((u - 0.5) * t['lobes'], t['round'])
+    flat = between('band front', 'lace', wave=lambda deg, v: t['off'] + v * t['ripple'] * np.cos(np.radians(deg) * 23 + 1.5 * np.sin(np.radians(deg) * 7)))
+    lace = lambda u, v: flat(u, v * (t['reach'] - t['deep'] * (1 - lobe(u))))
 band = between('band front', 'band rear', swell=1.2)
 
 
 def black(u, v, s):
+    if 'trim' in spec:
+        P = lace(u[:1] * 0 + u[:1], np.ones_like(u[:1]))[0]
+        x = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))][None]
+        high = np.linalg.norm(lace(u, np.ones_like(v)) - lace(u, np.zeros_like(v)), axis=-1)
+        img = ramp(np.clip(0.3 + 0.55 * s, 0, 1), *[(k, c) for k, *c in t['colours']])
+        return lacework(img, x, (1 - v) * high, {**t, 'high': high}, t['dark'], t['light'])
     img = ramp(s, (0.2, (20, 18, 22)), (0.6, (42, 38, 44)), (0.95, (78, 72, 78)))
     return over(img, (104, 92, 98), 0.5 * np.clip((v - 0.88) / 0.06, 0, 1))
 
@@ -251,8 +271,9 @@ def lining(u, v, s):
 
 strip('front ruffle', front, nf, 8, 80, cloth(RED, 0.35, 0.75, crease=spec['front ruffle'].get('crease')), False, -1)
 strip('front ruffle under', front, nf, 8, 48, cloth(INNER, 0.2, 0.3), True, 1)
-strip('lace', lace, 288, 2, 24, black, False, -1)
-strip('lace under', lace, 288, 2, 12, black, True, 1)
+fine = (spec['trim']['lobes'] * 8, 4, 72, 36) if 'trim' in spec else (288, 2, 24, 12)
+strip('lace', lace, *fine[:3], black, False, -1)
+strip('lace under', lace, *fine[:2], fine[3], black, True, 1)
 strip('seam', between('band front', 'front root'), 96, 1, 8, lining, False, 1)
 strip('seam under', between('band front', 'front root'), 96, 1, 8, lining, True, 1)
 strip('lining', between('front root', 'inside'), 64, 2, 8, lining, False, 1)
@@ -296,7 +317,7 @@ g.view(p, g.buf)[:] = X - OFF
 X = np.array(g.view(p))
 g.d['accessors'][p].update(min=X.min(0).tolist(), max=X.max(0).tolist())
 del X
-if 'hairline' in spec:  # below this row in front (nearer than this depth) there is skin between the clumps, not scalp
+if spec.get('hairline'):  # below this row in front (nearer than this depth) there is skin between the clumps, not scalp
     row, near = spec['hairline']
     prim = g.mesh('Rounded scalp hair.001')['primitives'][0]
     at = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}

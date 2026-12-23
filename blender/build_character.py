@@ -1,16 +1,14 @@
-"""Procedural, game-ready stylized character builder for Blender 4.x (no AI, 100% free).
+"""The shared pipeline of every procedural character (Blender 4.x, no AI, no cost). Not run by itself: the build_*.py of
+each style bring the recipes (RECIPES, STYLE) and call main().
 
-Pipeline (each step is a real game-art technique, see docs/research.md):
-  1. Blockout body with a Skin modifier on a joint graph  -> manifold, riggable base mesh
-  2. Hard-surface props (armour, weapons) from primitives + bevel/solidify modifiers
-  3. Procedural "hand-painted" materials (noise variation, top-down gradient, edge highlights)
-  4. Armature from the same joint graph, auto weights for the body, rigid weights for props
-  5. Smart-UV + Cycles bake -> one texture set (BaseColor w/ AO, ORM, Emissive) = 1 draw call
-  6. Idle + action animations, export glTF binary (.glb)
+  1. A recipe returns the joints, the parts [(object, bone | "skinned" | "spring:a,b")] and the clips
+  2. Armature from the joints, spring chains and collider bones; weights by bone, by chain or brought by the part
+  3. Procedural materials (noise, top-down gradient, edge highlights, fine relief: cloth, metal, leather, strand ...)
+  4. UV: smart projection, or a part's own layout (STYLE["own_uv"]); Cycles bakes one texture set (BaseColor, ORM, Normal, Emissive)
+  5. Coarse versions: --detail (fewer steps), --tris (what is left is decimated), --tex
+  6. The shared clips (Walk, Run, Jump, Wave, Hit) and the recipe's own, export as .glb with the moment of each hit
 
-Usage:
-  blender -b --factory-startup -P blender/build_character.py -- --char anvil \
-      --out assets/models/blender/anvil.glb [--tex 2048]
+  blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
 """
 from __future__ import annotations
 
@@ -322,6 +320,21 @@ def add_bump(nt, bsdf, kind, strength):
         links.new(wave("X", 140.0), mul.inputs[0])
         links.new(wave("Z", 140.0), mul.inputs[1])
         h = mul.outputs[0]
+    elif kind == "wool":  # felted cloth: a fine nap and soft creases. Never beats against the texels as the threads of "cloth" do
+        def cloud(scale, detail, k):
+            t = nodes.new("ShaderNodeTexNoise")
+            t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = scale, detail
+            links.new(tc.outputs["Object"], t.inputs["Vector"])
+            m = nodes.new("ShaderNodeMath")
+            m.operation = "MULTIPLY"
+            m.inputs[1].default_value = k
+            links.new(t.outputs["Fac"], m.inputs[0])
+            return m.outputs[0]
+        mul = nodes.new("ShaderNodeMath")
+        mul.operation = "ADD"
+        links.new(cloud(230.0, 2.0, 0.45), mul.inputs[0])
+        links.new(cloud(17.0, 3.0, 1.6), mul.inputs[1])
+        h = mul.outputs[0]
     elif kind == "leather":  # pebbled grain
         t = nodes.new("ShaderNodeTexNoise")
         t.inputs["Scale"].default_value = 90.0
@@ -599,6 +612,7 @@ def build_armature(J, R=None):
                 e.head, e.tail, e.parent = a1, a1 + (a1 - a0).normalized() * 0.02, b
         for name, bone, a0, a1, r in COLLIDER["extra"]:
             a0, a1 = Vector(a0), Vector(a1)
+            assert len(name) <= 54, f"collider name too long, Blender would cut off its radius: {name}"      # ("_onlycape" stands for every cape...)
             b, e = eb.new(f"cap_{name}_{int(round(r * 1000))}"), eb.new(f"cap_{name}_end")
             b.head, b.tail, b.parent = a0, a1, eb[bone]
             e.head, e.tail, e.parent = a1, a1 + (a1 - a0).normalized() * 0.02, b
@@ -636,147 +650,6 @@ TEMPLATES = {
         "ankle.L": (0.105, 0.02, 0.09), "toe.L": (0.105, -0.11, 0.03),
     },
 }
-
-
-def recipe_verdant():
-    H = 2.05  # staff reaches above the head
-    J = mirror_joints({
-        "hips": (0, 0, 0.95), "spine": (0, 0, 1.10), "chest": (0, 0, 1.27),
-        "neck": (0, 0, 1.43), "head": (0, 0, 1.48), "head_top": (0, 0, 1.76),
-        "shoulder.L": (0.14, 0, 1.37), "elbow.L": (0.31, 0.01, 1.14),
-        "wrist.L": (0.43, -0.03, 0.92), "hand_end.L": (0.47, -0.05, 0.84),
-        "hip.L": (0.085, 0, 0.90), "knee.L": (0.10, -0.02, 0.50),
-        "ankle.L": (0.105, 0.02, 0.09), "toe.L": (0.105, -0.11, 0.03),
-    })
-    R = {"hips": (0.145, 0.11), "spine": (0.115, 0.09), "chest": (0.145, 0.105), "neck": 0.05,
-         "shoulder": 0.06, "elbow": 0.045, "wrist": 0.038, "hip": 0.085, "knee": 0.058,
-         "ankle": 0.045, "toe": 0.04}
-    M = dict(
-        skin=make_mat("skin", "#EDBE9C", 0.55, noise=0.05, height=H),
-        hair=make_mat("hair", "#8A3B22", 0.6, noise=0.2, noise_scale=40, height=H, bump="hair", bump_strength=0.5),
-        cloak=make_mat("cloak", "#1F6F5C", 0.8, noise=0.14, noise_scale=8, height=H, bump="cloth", bump_strength=0.35),
-        gold=make_mat("gold", "#D8B45A", 0.38, 0.9, noise=0.08, edge=0.3, height=H, bump="metal", bump_strength=0.1),
-        leather=make_mat("leather", "#6B4A2F", 0.65, noise=0.14, noise_scale=14, height=H, bump="leather", bump_strength=0.3),
-        tights=make_mat("tights", "#2E3B35", 0.85, noise=0.08, noise_scale=10, height=H, bump="cloth", bump_strength=0.3),
-        wood=make_mat("wood", "#6E4A2E", 0.75, noise=0.2, noise_scale=24, height=H, bump="wood", bump_strength=0.45),
-        eye_white=make_mat("eye_white", "#F2EEE6", 0.3, noise=0.0, height=H),
-        iris=make_mat("iris", "#2F7A55", 0.2, noise=0.0, height=H),
-        glint=make_mat("glint", "#FFFFFF", 0.1, noise=0.0, emit_strength=1.0, height=H),
-        lip=make_mat("lip", "#B25A4C", 0.5, noise=0.0, height=H),
-        crystal=make_mat("crystal", "#5FF2E6", 0.1, noise=0.05, emit_strength=2.0, height=H),
-        eye=make_mat("eye", "#1F3A33", 0.12, noise=0.0, height=H),
-    )
-    parts = []
-    body = build_body(J, R, M["tights"])
-    parts.append((body, None))
-
-    hc = Vector((0, -0.005, 1.585))
-    parts += [
-        (ellipsoid("head", hc, (0.12, 0.125, 0.14), M["skin"]), "head"),
-        (ellipsoid("nose", hc + Vector((0, -0.124, -0.02)), (0.018, 0.02, 0.022), M["skin"], 12, 8), "head"),
-        (ellipsoid("bangs", hc + Vector((0, -0.085, 0.085)), (0.115, 0.06, 0.05), M["hair"], 20, 10, rot=(0.35, 0, 0)), "head"),
-        (ellipsoid("hair_back", hc + Vector((0, 0.045, 0.0)), (0.125, 0.11, 0.15), M["hair"]), "head"),
-        (ellipsoid("braid", hc + Vector((0.11, -0.05, -0.15)), (0.03, 0.03, 0.09), M["hair"], 12, 10), "head"),
-        (ellipsoid("mouth", hc + Vector((0, -0.117, -0.062)), (0.017, 0.006, 0.0055), M["lip"], 12, 6), "head"),
-    ]
-    for sx in (-1, 1):
-        parts += [
-            (ellipsoid(f"eye{sx}", hc + Vector((0.045 * sx, -0.108, 0.01)), (0.024, 0.012, 0.027), M["eye_white"], 14, 8), "head"),
-            (ellipsoid(f"iris{sx}", hc + Vector((0.043 * sx, -0.117, 0.008)), (0.014, 0.008, 0.019), M["iris"], 12, 8), "head"),
-            (ellipsoid(f"pupil{sx}", hc + Vector((0.043 * sx, -0.1225, 0.008)), (0.007, 0.004, 0.01), M["eye"], 10, 6), "head"),
-            (ellipsoid(f"glint{sx}", hc + Vector((0.038 * sx, -0.1255, 0.016)), (0.0045, 0.003, 0.0045), M["glint"], 8, 6), "head"),
-            (rounded_box(f"brow{sx}", hc + Vector((0.047 * sx, -0.116, 0.052)), (0.028, 0.008, 0.006), M["hair"], 0.003, 2,
-                         rot=(0, -0.2 * sx, 0)), "head"),
-        ]
-    # hood: sphere shell, face opening cut, peaked tip pulled back
-    hood = ellipsoid("hood", hc + Vector((0, 0.03, 0.03)), (0.16, 0.175, 0.185), M["cloak"], 32, 20)
-    bm = bmesh.new(); bm.from_mesh(hood.data)
-    cz = hc.z + 0.03
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co.y < hc.y - 0.02 and v.co.z < cz + 0.11) or v.co.z < cz - 0.17],
-                     context="VERTS")
-    for v in bm.verts:
-        t = max(0.0, (v.co.z - cz) / 0.185)
-        b = max(0.0, (v.co.y - hc.y) / 0.2)
-        v.co.y += 0.16 * t ** 2 * (0.3 + b)
-        v.co.z += 0.02 * t ** 2 - 0.05 * (t * b) ** 2
-    bm.to_mesh(hood.data); bm.free()
-    hood.data.materials.append(M["gold"])
-    solidify(hood, 0.014, rim_mat_offset=1); subsurf(hood, 1); apply_modifiers(hood); shade(hood, True, 180)
-    parts.append((hood, "head"))
-
-    # cloak: back-half cone shell with gold rim
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=40, radius1=0.40, radius2=0.17, depth=1.05)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0.02, 0.88))
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.03], context="FACES")
-    for v in bm.verts:  # gentle cloth folds
-        a = math.atan2(v.co.y, v.co.x)
-        v.co.y += 0.012 * math.sin(a * 9) * (1.4 - v.co.z)
-    cloak = mesh_from_bmesh("cloak", bm)
-    set_mat(cloak, M["cloak"], [M["gold"]])
-    solidify(cloak, 0.014, rim_mat_offset=1); subsurf(cloak, 1); apply_modifiers(cloak); shade(cloak, True, 180)
-    parts.append((cloak, radial_springs("clothCloak", 1.22, 0.36, 0.21, 0.4, segs=4, parent="chest", centre=(0, 0.02),
-                                        angles=[math.radians(a) for a in (20, 55, 90, 125, 160)])))
-    # capelet: short shoulder cape over the cloak -> reads as "hooded cloak" in silhouette (v2)
-    cap = ellipsoid("capelet", (0, 0.01, 1.20), (0.30, 0.22, 0.25), M["cloak"], 40, 24)
-    bm = bmesh.new(); bm.from_mesh(cap.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < 1.16 or v.co.z > 1.445], context="VERTS")
-    for v in bm.verts:  # soft folds + slightly longer at the back
-        a = math.atan2(v.co.y, v.co.x)
-        k = max(0.0, (1.30 - v.co.z) / 0.14)
-        v.co.x += 0.012 * math.cos(a) * math.sin(a * 10) * k
-        v.co.y += 0.012 * math.sin(a) * math.sin(a * 10) * k
-        if v.co.y > 0:
-            v.co.z -= 0.05 * k * (v.co.y / 0.22)
-    bm.to_mesh(cap.data); bm.free()
-    cap.data.materials.append(M["gold"])
-    solidify(cap, 0.012, rim_mat_offset=1); subsurf(cap, 1); apply_modifiers(cap); shade(cap, True, 180)
-    parts.append((cap, "chest"))
-    parts.append((ellipsoid("clasp", (0, -0.2, 1.33), (0.03, 0.02, 0.03), M["gold"], 16, 10), "chest"))
-
-    # bodice, belt, skirt
-    parts += [
-        (corset((0, 0, 0.98), (0, 0, 1.33), M["leather"]), "chest"),
-        (torus("belt", (0, 0, 0.99), 0.145, 0.025, M["leather"], scale=(1, 0.8, 1.2)), "hips"),
-        (rounded_box("buckle", (0, -0.12, 0.99), (0.03, 0.01, 0.028), M["gold"], 0.006), "hips"),
-        (rounded_box("pouch", (0.13, -0.06, 0.95), (0.04, 0.03, 0.045), M["leather"], 0.015, 3, rot=(0, 0, 0.5)), "hips"),
-    ]
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=0.25, radius2=0.155, depth=0.36)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.80))
-    for v in bm.verts:
-        v.co.y *= 0.82
-    skirt = mesh_from_bmesh("skirt", bm)
-    set_mat(skirt, M["cloak"], [M["gold"]])
-    solidify(skirt, 0.012, rim_mat_offset=1); subsurf(skirt, 1); apply_modifiers(skirt); shade(skirt, True, 180)
-    parts.append((skirt, radial_springs("skirt", 0.92, 0.62, 0.17, 0.25, n=10, segs=2, parent="hips", yscale=0.82)))
-
-    for s, sx in (("L", 1), ("R", -1)):
-        parts += [
-            (cyl_between(f"bracer.{s}", Vector(J[f"elbow.{s}"]).lerp(Vector(J[f"wrist.{s}"]), 0.25), J[f"wrist.{s}"],
-                         0.05, 0.044, M["leather"], 16), f"forearm.{s}"),
-            (torus(f"bracer_ring.{s}", J[f"wrist.{s}"], 0.044, 0.008, M["gold"],
-                   rot=Vector((0, 0, 1)).rotation_difference(Vector(J[f"wrist.{s}"]) - Vector(J[f"elbow.{s}"])).to_euler()),
-             f"forearm.{s}"),
-            (ellipsoid(f"hand.{s}", (Vector(J[f"wrist.{s}"]) + Vector(J[f"hand_end.{s}"])) / 2, (0.038, 0.034, 0.055),
-                       M["skin"], 16, 12), f"hand.{s}"),
-            (cyl_between(f"boot.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.03)), Vector(J[f"ankle.{s}"]) + Vector((0, 0, -0.02)),
-                         0.066, 0.052, M["leather"], 18), f"shin.{s}"),
-            (torus(f"boot_cuff.{s}", Vector(J[f"knee.{s}"]) + Vector((0, 0, -0.03)), 0.066, 0.012, M["leather"]), f"shin.{s}"),
-            (rounded_box(f"boot_foot.{s}", Vector(J[f"ankle.{s}"]) + Vector((0, -0.04, -0.045)), (0.05, 0.11, 0.045),
-                         M["leather"], 0.03, 3), f"foot.{s}"),
-        ]
-    # staff with crystal
-    sx_, sy_ = -0.455, -0.045
-    parts += [
-        (cyl_between("staff", (sx_, sy_, 0.0), (sx_, sy_, 1.78), 0.02, 0.026, M["wood"], 12), "hand.R"),
-        (torus("staff_ring_a", (sx_, sy_, 1.70), 0.03, 0.008, M["gold"]), "hand.R"),
-        (torus("staff_ring_b", (sx_, sy_, 1.05), 0.026, 0.007, M["gold"]), "hand.R"),
-        (torus("staff_crescent", (sx_, sy_, 1.91), 0.10, 0.014, M["gold"], rot=(math.pi / 2, 0, 0), seg=36), "hand.R"),
-        (ellipsoid("crystal", (sx_, sy_, 1.91), (0.045, 0.045, 0.085), M["crystal"], 6, 4), "hand.R"),
-    ]
-    actions = {"Idle": idle_keys, "Cast": verdant_cast_keys}
-    return J, R, M, parts, H, actions
 
 
 # ----------------------------------------------------------------------------------------
@@ -1041,19 +914,6 @@ def set_clip_extras(path, extras):
     head = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack("<II", len(js), 0x4E4F534A)
     with open(path, "wb") as f:
         f.write(head + js + rest)
-
-
-@hit(21)  # hammer sweeps through the space in front
-@hit(18)  # spell released at full reach (14) + a few frames of flight
-def verdant_cast_keys(arm):
-    P = arm.pose.bones
-    seq = [(1, 0, 0, 0), (14, -60, 30, -8), (24, -70, 40, -10), (40, 0, 0, 0)]
-    for f, ua, fa, ch in seq:
-        key_rot(P["upper_arm.R"], f, x=ua * 0.7, z=-ua * 0.3)
-        key_rot(P["forearm.R"], f, x=fa)
-        key_rot(P["upper_arm.L"], f, x=ua * 0.5, z=ua * 0.4)
-        key_rot(P["chest"], f, x=ch)
-        key_rot(P["head"], f, x=ch * 0.8)
 
 
 # ----------------------------------------------------------------------------------------
@@ -1411,7 +1271,7 @@ def add_blink_shape_key(obj):
     print(f"  blink shape key on {sum(1 for _ in groups)} eye groups")
 
 
-RECIPES = {"verdant": recipe_verdant}                     # (more are added by the build_*.py of each style)
+RECIPES = {}                                              # (filled by the build_*.py of each style)
 
 
 def true_normals(obj):

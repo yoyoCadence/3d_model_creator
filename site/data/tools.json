@@ -37,7 +37,7 @@
       "name": "布丁",
       "role": "甜點魔法少女",
       "team": "pink",
-      "height": 1.03,
+      "height": 1.07,
       "group": "chibi"
     },
     {
@@ -45,7 +45,7 @@
       "name": "可可",
       "role": "巧克力小騎士",
       "team": "brown",
-      "height": 1.15,
+      "height": 1.17,
       "group": "chibi"
     },
     {
@@ -53,7 +53,7 @@
       "name": "鐵鷹 MK-II",
       "role": "重裝機甲",
       "team": "orange",
-      "height": 2.36,
+      "height": 2.33,
       "group": "mecha"
     },
     {
@@ -61,7 +61,7 @@
       "name": "夜梟 RX-9",
       "role": "隱形狙擊機",
       "team": "violet",
-      "height": 2.22,
+      "height": 2.25,
       "group": "mecha"
     },
     {
@@ -108,7 +108,7 @@
       "licence": "輸出歸你所有",
       "pipeline": [
         "設計規格",
-        "距離場身體與衣甲（一體的頭頸、墊衣、胸甲、靴子）＋畫好的徽記、木盾、臉色",
+        "距離場身體與衣甲（一體的頭頸、墊衣、胸甲、靴子）＋畫好的徽記、木盾、臉色、葉裙與披風刺繡",
         "鉚釘、包邊、皮帶、鬍鬚／髮束逐件生成；武器有自己的骨頭，雙骨 IK 讓手真的握住",
         "彈簧骨：披風／前襟／裙襬／辮子／帽纓，附膠囊碰撞",
         "程序化 bump（布紋/錘紋/皮革/木紋/鎖甲/絎縫/髮絲）",
@@ -129,13 +129,12 @@
         "不需要顯示卡，一台 CPU 約 6 分鐘"
       ],
       "cons": [
-        "每個角色約 900 行腳本，前期投入大",
-        "翠羽仍是舊版（下一輪重做）"
+        "每個角色約 900 行腳本，前期投入大"
       ],
       "models": {
         "anvil": {
           "glb": "assets/models/blender/anvil.glb",
-          "seconds": 337.2,
+          "seconds": 318.8,
           "triangles": 123668,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
           "rig": "20 骨（含戰錘）＋披風、前襟、帽纓彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Attack",
@@ -151,7 +150,7 @@
               "glb": "assets/models/blender/anvil_lod1.glb",
               "triangles": 20016,
               "texture": 1024,
-              "bytes": 3573924,
+              "bytes": 3613944,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -165,7 +164,7 @@
               "glb": "assets/models/blender/anvil_lod2.glb",
               "triangles": 17049,
               "texture": 512,
-              "bytes": 2854736,
+              "bytes": 2898132,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -186,10 +185,10 @@
         },
         "verdant": {
           "glb": "assets/models/blender/verdant.glb",
-          "seconds": 112.5,
-          "triangles": 31940,
+          "seconds": 329,
+          "triangles": 99535,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
+          "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/verdant_studio_three_quarter.png",
             "studio_front": "assets/renders/blender/verdant_studio_front.png",
@@ -200,9 +199,9 @@
           "lods": [
             {
               "glb": "assets/models/blender/verdant_lod1.glb",
-              "triangles": 15042,
+              "triangles": 19931,
               "texture": 1024,
-              "bytes": 1599092,
+              "bytes": 3718224,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -214,9 +213,9 @@
             },
             {
               "glb": "assets/models/blender/verdant_lod2.glb",
-              "triangles": 6040,
+              "triangles": 14072,
               "texture": 512,
-              "bytes": 967352,
+              "bytes": 2611944,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -387,37 +386,37 @@
       "licence": "輸出歸你所有",
       "native_scale": true,
       "pipeline": [
-        "2.5 頭身比例、共用臉部產生器 chibi_head_face()",
-        "層疊大眼（眼白/虹膜環/漸層虹膜/瞳孔/三個高光/眼皮）",
-        "布丁：雙丸子頭＋蝴蝶結＋雙馬尾、三層荷葉邊裙、糖果杖",
-        "可可：鮮奶油霜淇淋頂冠＋櫻桃、巧克力片胸甲、焦糖披風、餅乾盾、巧克力棒劍",
-        "烘焙平塗貼圖 + Clearcoat 亮漆",
-        "Blink morph + 共用動作庫（Idle/Walk/Run/Jump/Wave/Hit）+ 角色專屬動作",
-        "Spring bones 次級動態：披風／裙襬／長髮／飄帶骨鏈＋腿部膠囊碰撞，viewer 即時模擬",
-        "SDF 式臉部陰影（卡通渲染）：臉部依頭部座標＋光線角度畫一條乾淨的明暗分界，不再有法線造成的碎斑"
+        "2.5 頭身；頭、身體用距離場做成一整塊（下巴、臉頰、脖子沒有接縫）",
+        "畫好的大眼睛、腮紅、唇色與裙邊圖案（貼圖用程式畫，不靠頂點色）",
+        "布丁：雙馬尾＋鮮奶油髮髻、淋上糖霜的百褶裙、薄荷大蝴蝶結、頂著馬卡龍和草莓的糖果杖",
+        "可可：巧克力片胸甲、焦糖披風（鬆餅格內裡）、咬了一口的餅乾盾、沾巧克力的餅乾劍配蝴蝶餅護手、杯子蛋糕王冠",
+        "髮束逐束排在頭上，各自有髮絲與光澤帶",
+        "武器有自己的骨頭，雙骨 IK 讓手真的握住",
+        "彈簧骨：雙馬尾、裙襬、蝴蝶結飄帶、披風、腰間糖果，附膠囊碰撞",
+        "Cycles 烘焙貼圖 + Clearcoat 亮漆；Blink morph"
       ],
       "scores": {
         "shape": 5,
-        "texture": 4,
+        "texture": 5,
         "topology": 4,
         "game_ready": 5
       },
       "pros": [
-        "布丁 164 零件／6.5 萬面、可可 118 零件／4.7 萬面：細節最多的一組",
-        "亮面公仔質感（KHR clearcoat），眨眼動畫（morph target）",
-        "臉部是共用函式：換眼色/眉形/嘴型就能做出新角色（可可只花一個段落）"
+        "亮面公仔質感；布丁 9.3 萬面、可可 9.0 萬面，兩級遠景版直接用較少的步數重建",
+        "食物造型是一組共用零件（草莓、馬卡龍、擠花、糖霜、糖針），換配方就能做新角色",
+        "走路時裙子、披風、頭髮都會動，手一直握著武器"
       ],
       "cons": [
-        "面數較高，手機遊戲需做 LOD（減到 1–2 萬面）",
-        "髮束為圓柱狀，近看不如手工雕刻的扁平髮片"
+        "頭很大，低頭或後仰的動作要另外收小角度，不能直接套一般身材的動作",
+        "髮束仍是一束一束的塑膠公仔造型，不是寫實頭髮"
       ],
       "models": {
         "pudding": {
           "glb": "assets/models/chibi/pudding.glb",
-          "seconds": 53.9,
-          "triangles": 64988,
+          "seconds": 254,
+          "triangles": 92761,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl + Blink",
+          "rig": "20 骨（含糖果杖）＋雙馬尾、裙襬、蝴蝶結彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/pudding_studio_three_quarter.png",
             "studio_front": "assets/renders/chibi/pudding_studio_front.png",
@@ -428,9 +427,9 @@
           "lods": [
             {
               "glb": "assets/models/chibi/pudding_lod1.glb",
-              "triangles": 14885,
+              "triangles": 19918,
               "texture": 1024,
-              "bytes": 1810116,
+              "bytes": 4125660,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -442,10 +441,10 @@
             },
             {
               "glb": "assets/models/chibi/pudding_lod2.glb",
-              "triangles": 5980,
+              "triangles": 12780,
               "texture": 512,
-              "bytes": 1057564,
-              "dropped_parts": 44,
+              "bytes": 2148884,
+              "dropped_parts": 0,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -465,10 +464,10 @@
         },
         "cocoa": {
           "glb": "assets/models/chibi/cocoa.glb",
-          "seconds": 64,
-          "triangles": 46612,
+          "seconds": 262.2,
+          "triangles": 89815,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
+          "rig": "20 骨（含劍）＋披風、裙襬、糖果彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/cocoa_studio_three_quarter.png",
             "studio_front": "assets/renders/chibi/cocoa_studio_front.png",
@@ -479,9 +478,9 @@
           "lods": [
             {
               "glb": "assets/models/chibi/cocoa_lod1.glb",
-              "triangles": 14992,
+              "triangles": 19896,
               "texture": 1024,
-              "bytes": 1531140,
+              "bytes": 4001176,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -493,9 +492,9 @@
             },
             {
               "glb": "assets/models/chibi/cocoa_lod2.glb",
-              "triangles": 5988,
+              "triangles": 11115,
               "texture": 512,
-              "bytes": 876796,
+              "bytes": 2095104,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -526,38 +525,36 @@
       "licence": "輸出歸你所有",
       "native_scale": true,
       "pipeline": [
-        "裝甲板：兩段式倒角（大切角＋小圓角）＋內嵌面板線",
-        "Weighted Normal 平滑大平面",
-        "液壓活塞、球關節、分節手指",
-        "鐵鷹：飛彈莢艙、推進器、警示條紋、MK-II／07 標記",
-        "夜梟：貓頭鷹頭盔＋雙光學鏡、折疊羽翼刃、破邊斗篷、爪足、長狙擊槍",
-        "PBR 烤漆＋邊緣磨損＋法線貼圖",
-        "19 骨 + 共用動作庫 + Aim／Snipe",
-        "Spring bones 次級動態：披風／裙襬／長髮／飄帶骨鏈＋腿部膠囊碰撞，viewer 即時模擬"
+        "裝甲：沿截面放樣的切角外殼，倒角、內嵌面板、刻線都是真的幾何；法線依面積加權，大平面平整、只有倒角反光",
+        "機構：液壓桿、鉸鏈鼓、分節風琴管、散熱百葉、推進噴嘴、螺帽、可握住武器的分節手指",
+        "鐵鷹：鷹首頭盔、六聯飛彈莢艙、鳥翼背包、光束步槍、隊徽盾牌",
+        "夜梟：貓頭鷹臉盤（放射羽片）與雙光學眼、斗篷般收攏的機械翅膀、羽紋布條、爪足、雙手持握的長狙",
+        "編號、隊徽、警示條紋、羽紋都是程式畫的貼圖；倒角處有掉漆磨損",
+        "武器與翅膀各有自己的骨頭：雙骨 IK 讓手握住槍、槍口真的指向目標；腳用 IK 踩穩",
+        "夜梟的三條布尾是彈簧骨，附膠囊碰撞"
       ],
       "scores": {
-        "shape": 4,
-        "texture": 4,
-        "topology": 5,
+        "shape": 5,
+        "texture": 5,
+        "topology": 4,
         "game_ready": 5
       },
       "pros": [
-        "鐵鷹 192／夜梟 198 個硬表面零件：面板線、活塞、手指、標記都是真實幾何",
-        "乾淨的低面數（3.6–4.5 萬面）＋烘焙法線，適合即時引擎",
-        "剛性零件綁骨，機械動作不會變形；同一套零件函式換比例＋配色就是新機體"
+        "鐵鷹 421／夜梟 439 個零件，面板線、活塞、手指都是真實幾何（8.2／9.5 萬面），兩級遠景版直接用較少步數重建",
+        "剛性零件綁骨，機械動作不會變形；翅膀會在跳躍、瞄準時張開",
+        "一套硬表面工具（mecha_parts.py）：給截面和配色就是新的裝甲"
       ],
       "cons": [
-        "造型仍以方塊為基礎，曲面感不及手工 subD 建模",
-        "面板線靠幾何內嵌，極近距離仍可看出簡化",
-        "深色塗裝要關掉曲率邊緣高光（pointiness 在大平面會整片變亮）"
+        "造型以多邊形切面為主，不適合流線曲面的機體",
+        "零件多，貼圖要靠緊密排版才夠清楚（2048 時約用掉一半面積）"
       ],
       "models": {
         "ironhawk": {
           "glb": "assets/models/mecha/ironhawk.glb",
-          "seconds": 56.5,
-          "triangles": 36180,
-          "texture": "2048 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Aim",
+          "seconds": 316.8,
+          "triangles": 82300,
+          "texture": "2048 BaseColor/ORM/Emissive",
+          "rig": "22 骨（含步槍、雙翼）+ Idle/Walk/Run/Jump/Wave/Hit/Aim",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/ironhawk_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/ironhawk_studio_front.png",
@@ -568,9 +565,9 @@
           "lods": [
             {
               "glb": "assets/models/mecha/ironhawk_lod1.glb",
-              "triangles": 15009,
+              "triangles": 24268,
               "texture": 1024,
-              "bytes": 1732984,
+              "bytes": 3318880,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -582,10 +579,10 @@
             },
             {
               "glb": "assets/models/mecha/ironhawk_lod2.glb",
-              "triangles": 10049,
+              "triangles": 13900,
               "texture": 512,
-              "bytes": 1093108,
-              "dropped_parts": 381,
+              "bytes": 2133748,
+              "dropped_parts": 0,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -605,10 +602,10 @@
         },
         "nightowl": {
           "glb": "assets/models/mecha/nightowl.glb",
-          "seconds": 54,
-          "triangles": 44504,
-          "texture": "2048 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
+          "seconds": 333.1,
+          "triangles": 95026,
+          "texture": "2048 BaseColor/ORM/Emissive",
+          "rig": "22 骨（含狙擊槍、雙翼）＋布尾彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/nightowl_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/nightowl_studio_front.png",
@@ -619,9 +616,9 @@
           "lods": [
             {
               "glb": "assets/models/mecha/nightowl_lod1.glb",
-              "triangles": 14986,
+              "triangles": 24248,
               "texture": 1024,
-              "bytes": 2100928,
+              "bytes": 3420964,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -633,10 +630,10 @@
             },
             {
               "glb": "assets/models/mecha/nightowl_lod2.glb",
-              "triangles": 9429,
+              "triangles": 14440,
               "texture": 512,
-              "bytes": 1322320,
-              "dropped_parts": 848,
+              "bytes": 2146632,
+              "dropped_parts": 0,
               "validation": {
                 "errors": 0,
                 "warnings": 1,

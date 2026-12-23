@@ -1,0 +1,10 @@
+{"comment": "A72, for tailroot.py. Model frame of the left side (height 1, x out, y up, z front). dense = px of every clump that get twice as many rings; drop = pieces that go (a loop of hair like a wire, in one view only); start = |x| of the old root; point = px over which loose hairs run out of the tail. left, right: knot = middle of the bundle, direction in which it leaves, length = px along the old line where the new one meets it, spread = px of the old line over which the rings are laid out again, bundle = radius in px, narrow = size of the clumps in it, full = where they have their size again (0 .. 1), rise, meet = how strongly the ends lead the line. bow: pieces of the back loops, turned about the knot (angle, grown from soft px on). band: around the bundle, from_to = px from its start",
+ "mesh": "A45 tails",
+ "start": 0.061,
+ "left": {"knot": [0.064, 0.915, 0.012], "direction": [0.45, 0.88, -0.15], "length": 22, "spread": 50, "bundle": 4.5, "narrow": 0.4, "full": 0.9, "rise": 1.2, "meet": 0.8},
+ "right": {"knot": [0.064, 0.915, 0.012], "direction": [0.3, 0.95, -0.1], "length": 26, "spread": 55, "bundle": 5.5, "narrow": 0.4, "full": 0.9, "rise": 1.2, "meet": 0.8},
+ "point": 14,
+ "bow": {"mesh": "A59 side bows", "left": [4, 5], "right": [6, 7], "pivot": [0.0675, 0.9185, 0.026], "angle": 18, "soft": 14, "grow": 1.12},
+ "band": {"from_to": [0.5, 7.5], "corners": [6, 42], "over": 0.5, "bulge": 1.0, "deep": 0.35, "pleats": 14, "tile": [330, 140, 352, 60], "colours": [[0, 72, 22, 32], [0.3, 118, 41, 54], [0.6, 158, 62, 77], [0.85, 182, 77, 92], [1, 197, 96, 109]]},
+ "dense": 70,
+ "drop": [16]}

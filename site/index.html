@@ -313,7 +313,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
 </div>
 
 <script type="module">
-import { Viewer, PRESETS, fetchGLB } from './js/viewer.js';
+import { Viewer, PRESETS, fetchGLB, meshoptDecoder } from './js/viewer.js';
 
 const SCORE_LABELS = { shape: '造型還原', texture: '貼圖品質', topology: '拓撲／面數', game_ready: '進遊戲可用度' };
 const PRESET_NOTES = {
@@ -595,8 +595,9 @@ function setupModelDownload() {
     try {
       note.textContent = ' 打包中…';
       const { zipSync } = await import(FFLATE);
+      const { plainGLB } = await import('./js/plain_glb.js');     // (online the models are packed; what one takes away is ordinary glTF)
       const files = {}, list = [[m.glb, `${base}.glb`, m.triangles], ...(m.lods || []).map((l, i) => [l.glb, `${base}_lod${i + 1}.glb`, l.triangles])];
-      for (const [src, name] of list) files[name] = [await fetchGLB(src), { level: 0 }];  // GLB is already compressed
+      for (const [src, name] of list) files[name] = [await plainGLB(await fetchGLB(src), meshoptDecoder), { level: 3 }];
       const readme = [`${chars[state.char].name}（${state.char}）— ${t.name}`, '',
         ...list.map(([, name, tris]) => `${name}: ${Number(tris).toLocaleString('en-US')} triangles`), '',
         `Rig: ${m.rig || '—'}`, `Texture: ${m.texture || '—'}`, `Licence: ${t.licence || '—'}`, '',

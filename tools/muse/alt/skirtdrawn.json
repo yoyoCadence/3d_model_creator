@@ -1,0 +1,8 @@
+{"comment": "A69, for skirtfolds.py --spec with --ids (the directory of tonecheck.py --mesh \"A68 skirt tiers\" on the input): skirtshade.json with the tones of the folds taken from the drawing. drawn: blur = px along the hem and down the folds, turn = degrees from the front (and the back) where the side view takes over, sharp = how quickly, fine = how much of the computed fine creases stays, in = px that the mask of a tier shrinks (1), own and seam = how much of the computed folds stays where two views meet and how many degrees wide (0.8, 12). lace: holes = [apart, radius] of a fine net, rim = thickness of the outline, scallop = how deep the scallops are cut.", 
+ "from": "skirtshade.json", "mesh": "A68 skirt tiers", "name": "A69 skirt tiers", 
+ "change": {
+ "peplum": {"drawn": {"blur": [0.5, 1.2], "fine": 0.3}}, 
+ "over": {"drawn": {"blur": [0.7, 3.5], "fine": 0.3, "sharp": 12, "turn": 57}, "tex": 208}, 
+ "red": {"drawn": {"blur": [0.7, 5], "fine": 0.3, "sharp": 12, "turn": 50}, "lace": {"up": 30, "low": 16, "high": 11, "every": 19, "holes": [3.9, 1.35], "dense": 0.96, "thread": [54, 41, 48], "scallop": 0.48, "rim": 1.5}}, 
+ "under": {"drawn": {"blur": [0.6, 2.5], "fine": 0.3, "sharp": 12, "turn": 50}, "tex": 208}, 
+ "inner": {"most": 0.85}}}

@@ -1,10 +1,10 @@
-// The four arena braziers as live objects. The level GLB has them merged into its iron / brass / fire meshes,
-// so those triangles are cut out at load and each brazier is rebuilt here (same shapes as
-// blender/build_arena.py). Knock one over (a blow, a shot, a boss shell blast) and it topples away from the
+// The four arena braziers as live objects (model: blender/build_props.py; their fire: flames.js). A level that
+// still has them merged into its iron / brass / fire meshes loses those triangles at load. Knock one over (a blow, a shot, a boss shell blast) and it topples away from the
 // hit, spilling a patch of fire that burns opponents standing in it. It is the hero's fire: it never burns
 // the player. The braziers stand back up, relit, at the start of each wave.
 import * as THREE from 'three';
 import { NO_OUTLINE } from '../viewer.js';
+import { kitPiece } from './props.js';
 
 export const FIRE = { R: 1.5, time: 7, tick: 0.4, dmg: 6 };
 const RING = 6.2;      // build_arena.py: radius 6.2 at 45 deg + k * 90 deg
@@ -18,47 +18,14 @@ export const brazierSpots = () => [0, 1, 2, 3].map((k) => {
   return { x: RING * Math.cos(a), z: -RING * Math.sin(a) };
 });
 
-const mat = (color, rough, metal, emissive = null, ei = 0) => {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-  if (emissive) { m.emissive.set(emissive); m.emissiveIntensity = ei; }
-  m.userData.outlineParameters = NO_OUTLINE;
-  return m;
-};
-const glow = (c, o = 1) => {
-  const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-  m.userData.outlineParameters = NO_OUTLINE;
-  return m;
-};
-
-// a cylinder from a to b (CylinderGeometry runs along +Y)
-function strut(a, b, r0, r1, material) {
-  const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 6), material);
-  m.position.copy(a).addScaledVector(d, 0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-  return m;
-}
-
-function kit() {
-  const cut = Math.acos(0.3);  // keep the half-ellipsoid below 0.06 m over its centre (the bowl's open top)
-  return {
-    iron: mat('#4a4744', 0.6, 0.8), brass: mat('#c9a045', 0.4, 0.9),
-    fire: mat('#ff6a1a', 0.5, 0, '#ff6a1a', 2.2), core: mat('#ffc25a', 0.5, 0, '#ffc25a', 3.5),
-    bowl: new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, cut, Math.PI - cut).scale(0.38, 0.2, 0.38).translate(0, 1.0, 0),
-    rim: new THREE.TorusGeometry(0.37, 0.035, 6, 24).rotateX(Math.PI / 2).translate(0, 1.06, 0),
-    flame: new THREE.ConeGeometry(0.26, 0.75, 10, 1, true).translate(0, 1.375, 0),
-    flameCore: new THREE.ConeGeometry(0.15, 0.45, 8, 1, true).translate(0, 1.225, 0),
-    tongue: new THREE.ConeGeometry(0.2, 1, 8, 1, true).translate(0, 0.5, 0),  // fire patch flames (scaled per flame)
-    scorch: new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
-  };
-}
-
 export class Braziers {
   // lights: the game's flicker entries { L, base } for the four braziers (same order)
-  constructor(scene, level, fx, lights) {
+  constructor(scene, level, fx, lights, flames) {
     this.scene = scene;
     this.level = level;
     this.fx = fx;
-    this.K = kit();
+    this.flames = flames;
+    this.scorch = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
     this.fires = [];
     this.items = brazierSpots().map((s, k) => this._build(s, lights[k]));
     this._strip(level.scene);
@@ -84,25 +51,20 @@ export class Braziers {
   }
 
   _build(s, light) {
-    const K = this.K, outer = new THREE.Group(), inner = new THREE.Group();
+    const outer = new THREE.Group(), inner = kitPiece('brazier');
     outer.position.set(s.x, 0, s.z);
     outer.add(inner);
-    for (let j = 0; j < 3; j++) {
-      const b = (2 * Math.PI * j) / 3;
-      inner.add(strut(new THREE.Vector3(0.32 * Math.cos(b), 0, -0.32 * Math.sin(b)), new THREE.Vector3(0, 0.9, 0), 0.035, 0.03, K.iron));
-    }
-    const bowl = new THREE.Mesh(K.bowl, K.iron);
-    bowl.material = K.iron.clone();
-    bowl.material.side = THREE.DoubleSide;
-    const flames = [new THREE.Mesh(K.flame, K.fire), new THREE.Mesh(K.flameCore, K.core)];
-    inner.add(bowl, new THREE.Mesh(K.rim, K.brass), ...flames);
-    inner.traverse((o) => { if (o.isMesh) { o.castShadow = !flames.includes(o); o.receiveShadow = true; } });
+    const flame = this._flame(0.92, 0.46);  // (its anchor's scale is the fire's)
+    flame.on.position.y = 1.0;
+    inner.add(flame.on);
     this.scene.add(outer);
     // the level's own collider for this brazier (removed while it lies on the floor)
     const col = this.level.colliders.find((c) => c.type === 'cyl' && Math.hypot(c.x - s.x, c.z - s.z) < 0.05)
       || { type: 'cyl', x: s.x, z: s.z, r: 0.42, y0: 0, y1: 1.8 };
-    return { ...s, outer, inner, flames, light, col, up: true, t: 0, dir: null, axis: null };
+    return { ...s, outer, inner, flame, light, col, up: true, t: 0, dir: null, axis: null };
   }
+
+  _flame(h, w) { return this.flames.add({ on: new THREE.Object3D(), h, w }); }
 
   // knocked over toward dir (a unit vector on the ground)
   topple(it, dir) {
@@ -163,18 +125,17 @@ export class Braziers {
     const x = it.x + it.dir.x * (PIVOT + 1.15), z = it.z + it.dir.z * (PIVOT + 1.15);
     const y = Math.max(FLOOR, this.level.terrain(x, z)) + 0.01;
     const obj = new THREE.Group(), tongues = [];
-    const scorch = new THREE.Mesh(this.K.scorch, new THREE.MeshBasicMaterial({ color: '#1e120a', transparent: true, opacity: 0.5,
+    const scorch = new THREE.Mesh(this.scorch, new THREE.MeshBasicMaterial({ color: '#1e120a', transparent: true, opacity: 0.5,
       depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     scorch.material.userData.outlineParameters = NO_OUTLINE;
     scorch.scale.setScalar(FIRE.R);
     obj.add(scorch);
     for (let k = 0; k < 9; k++) {  // flame tongues scattered over the patch, each flickering on its own beat
       const a = k * 2.4 + Math.random(), r = k ? FIRE.R * (0.25 + 0.5 * Math.random()) : 0;
-      const m = new THREE.Mesh(this.K.tongue, glow(k % 3 ? '#ff7a2a' : '#ffc25a', 0.85));
-      m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      const h = 0.45 + Math.random() * 0.5 - r * 0.15;
-      tongues.push({ m, h, w: 0.6 + Math.random() * 0.5, ph: Math.random() * 6, sp: 7 + Math.random() * 6 });
-      obj.add(m);
+      const h = 0.62 + Math.random() * 0.5 - r * 0.2, fl = this._flame(h, 0.34 + Math.random() * 0.12);
+      fl.on.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      tongues.push({ fl, ph: Math.random() * 6, sp: 7 + Math.random() * 6 });
+      obj.add(fl.on);
     }
     obj.position.set(x, y, z);
     this.scene.add(obj);
@@ -186,7 +147,7 @@ export class Braziers {
 
   _endFire(f) {
     this.scene.remove(f.obj);
-    for (const t of f.tongues) t.m.material.dispose();
+    for (const t of f.tongues) this.flames.remove(t.fl);
     f.obj.children[0].material.dispose();
     f.it.light.base = 0;
   }
@@ -200,7 +161,7 @@ export class Braziers {
       // falls like a stick (accelerating), then a small bounce on the rim
       const ang = LIE * u * u - (land > 0 && land < 0.25 ? 0.12 * Math.sin((Math.PI * land) / 0.25) : 0);
       it.outer.quaternion.setFromAxisAngle(it.axis, ang);
-      for (const m of it.flames) m.scale.setScalar(Math.max(0.01, 1 - it.t / 0.25));
+      it.flame.on.scale.setScalar(Math.max(0.01, 1 - it.t / 0.25));
       if (!it.spilled && u >= 1) {
         it.spilled = true;
         this._spill(it);
@@ -211,8 +172,7 @@ export class Braziers {
       f.t += dt;
       const fade = Math.min(1, (FIRE.time - f.t) / 1.5);
       for (const t of f.tongues) {
-        const s = Math.max(0.01, fade) * (0.75 + 0.35 * Math.abs(Math.sin(f.t * t.sp + t.ph)));
-        t.m.scale.set(t.w * Math.max(0.01, fade), t.h * s, t.w * Math.max(0.01, fade));
+        t.fl.on.scale.setScalar(Math.max(0.01, fade) * (0.85 + 0.2 * Math.abs(Math.sin(f.t * t.sp + t.ph))));
       }
       f.obj.children[0].material.opacity = 0.5 * Math.min(1, (FIRE.time + 2 - f.t) / 2);
       if ((f.emberT = (f.emberT || 0) + dt) > 0.12 && fade > 0) {
@@ -246,7 +206,7 @@ export class Braziers {
       it.outer.position.set(it.x, 0, it.z);
       it.inner.position.set(0, 0, 0);
       it.outer.quaternion.identity();
-      for (const m of it.flames) m.scale.setScalar(1);
+      it.flame.on.scale.setScalar(1);
       it.light.L.position.set(it.x, 1.55, it.z);
       it.light.base = 6;
       if (!this.level.colliders.includes(it.col)) this.level.colliders.push(it.col);
@@ -264,7 +224,8 @@ export class Braziers {
   dispose() {
     for (const f of this.fires) this._endFire(f);
     this.fires = [];
-    for (const it of this.items) this.scene.remove(it.outer);
+    for (const it of this.items) { this.scene.remove(it.outer); this.flames.remove(it.flame); }
+    this.scorch.dispose();
     this.items = [];
   }
 }

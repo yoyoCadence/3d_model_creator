@@ -91,6 +91,19 @@
 | `headband.py`／`headband.json`／`spring_headband.json` | A50：頭飾。`folds` 是荷葉邊每個轉折點（根部角度、正面圖的欄與列、深度），`turn` 是布料擺動的角度（超過 90 會翻折），`lean` 讓瓣寬谷窄，`deep` 放大起伏。`--atlas` 輸出貼圖。鏡頭檔含頭轉 20° 的側面，要用 `headpose.py` 的模型 |
 | `headfold.json`（`headband.py --spec`） | A64：頭飾兩排荷葉邊沿著畫逐點描。`trace` 是邊緣的欄、列、深度，`round` 是求中間線時抹平的範圍，`crease` 是根部的細褶（深淺、長度），`foot` 是後片往下收的範圍與力道，`tone` 是後排正反面的明暗，`turning` 是光線轉到側面的角度，`hairline` 是頭皮裁到哪一列。其餘數值用 `from` 沿用 `headband.json` |
 | `edgestat.py` | 正面圖頭飾前緣荷葉邊的下緣，逐欄和參考圖比較 |
+| `yokelace.json`（`yoke.py --spec`）／`headlace.json`（`headband.py --spec`） | A65：項圈、肩帶與頭飾黑邊的蕾絲。`lace`／`trim`：`lobes` 是瓣數，`deep` 是瓣間縮短的比例，`hang` 是瓣往下垂的 px（負值往上立），`round` 是瓣的形狀，`border`、`rim`、`thread`、`holes`、`net` 是粗邊的寬度與各部分的深淺，`eyelet`、`mesh` 是孔距與網格大小。畫法在 `rings.py` 的 `scallop`、`lacework` |
+| `bowlace.json`（`bows.py --spec`）／`waistfront.json`（`skirtfolds.py --spec`） | A66：腰部蝴蝶結的黑邊、結底下的荷葉邊、蝴蝶結在裙上的影子。`trims` 依零件名稱：`width` 是寬度，`band` 是壓褶前的平滑黑帶 px，`pleats` 是壓褶的強度，`dim`／`most` 是壓暗；沿途的位置都用 0～1 的比例。`cast` 是影子的深淺與往下的 px，前後分開。先跑裙子，再跑蝴蝶結 |
+| `sleeveruffle.json`（`armsleeve.py --spec`） | A67：袖子的荷葉邊改成杯形、綁帶下的布板鼓起、蝴蝶結的圈離開荷葉邊、緞帶兩面明暗拉近。`uneven`、`ragged` 是褶的不規則程度，`puff` 是布板沿手臂各處鼓起的 px，`loops off` 是圈與荷葉邊的距離 |
+| `skirtshade.json`（`skirtfolds.py --spec`） | A68：每層下緣正下方的接觸陰影（`contact` = 多強、幾 px、遠處多強、幾 px），紅線以下的抓褶（`gathers` = 褶谷多暗、紅線下多暗、紅線離下緣幾 px；褶數用 `pleats` 的第一個數），明暗對齊參考圖 |
+| `tonecheck.py` | A69：全身每個部位（或每一片）和參考圖的明度、明暗幅度、色彩、相關係數與色差，依可改善的量排序；`--mesh` 另存該部位落定後的頂點位置 |
+| `skirtdrawn.json`（`skirtfolds.py --spec … --ids 目錄`） | A69：裙褶的明暗取自參考圖（`drawn` = 平滑幾 px、從幾度起改用側面圖、交接多快），細網蕾絲（`lace.holes` = 孔距、孔半徑）；目錄是 `tonecheck.py --mesh` 對輸入模型的輸出 |
+| `bowdrawn.json`（`bows.py --spec … --ids 目錄`）、`drawntone.py` | A70：腰部蝴蝶結的明暗取自參考圖；`drawntone.py` 是 `skirtfolds.py` 與 `bows.py` 共用的取樣程式。目錄是 `tonecheck.py --mesh "A66 bows" --by piece` 對輸入模型的輸出 |
+| `tonefit.py`、`tonefit.json` | A70：通用版，任何有貼圖的部位都能用。把「參考圖減模型」的明度差加回貼圖，形狀不變；`smooth` = 沿髮絲或布紋平滑幾個貼圖像素、`limit` = 最大變化量。先用 `headpose.py` 加轉頭動作，再跑 `tonecheck.py --fit` 產生輸入目錄 |
+| `tonefine.json`（`tonefit.py --spec … --before 前一版`） | A71：小於 2 px 的細節。`crisp` = 放大零件自己的細褶、`strands` = 沿髮絲加亮絲、`grow` = 貼圖先放大、`before` = 哪幾片換回前一版的貼圖。`tonecheck.py` 的 `fine` 欄是細節量，可看出還差多少 |
+| `tailroot.py`、`tailroot.json`、`tonetie.json` | A72：雙馬尾的髮束在蝴蝶結後方收成一把再散開，加綁髮的緞帶圈，後側緞帶環轉向背面；`tonetie.json` 是改形狀後再取一次明暗的規格 |
+| `headrear.py`、`headrear.json`、`backpanel.json`、`tonerear.json` | A73：從背面看的頭飾。後方荷葉邊的末段繞過馬尾根部垂到綁結，根部畫上黑色滾邊；`backpaint.py --spec backpanel.json --again` 只重畫後片的布與紅繩，頭髮不動 |
+| `nape.py`、`browshade.py`、`framecheck.py` | A74：臉的四周與後頸。`nape.py` 換掉後髮下緣的三角形、加上沿下顎輪廓的髮束、重畫後髮下方的髮絲、調整脖子與左下顎；`browshade.py` 依瀏海遮住的視野把陰影畫進臉的貼圖；`framecheck.py` 量額頭、臉、下顎旁、後頸和參考圖的色差 |
+| `wisps.py` | A75：瀏海的細髮。依 `wisps.json` 移動髮束的左右邊緣，並用參考圖正面的座標加上細髮束 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |

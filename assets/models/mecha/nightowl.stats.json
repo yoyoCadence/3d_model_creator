@@ -1,9 +1,9 @@
 {
   "character": "nightowl",
-  "vertices": 23780,
-  "triangles": 44504,
-  "bones": 19,
-  "spring_chains": 5,
+  "vertices": 50865,
+  "triangles": 95026,
+  "bones": 22,
+  "spring_chains": 3,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Snipe"
   ],
-  "height_m": 2.198,
-  "build_seconds": 60.0,
+  "height_m": 2.249,
+  "build_seconds": 333.1,
   "hits": {
     "Snipe": {
-      "hit": 1.1667
+      "hit": 1.0833
     }
   },
-  "glb_bytes": 4660888
+  "glb_bytes": 11534060
 }

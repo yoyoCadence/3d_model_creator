@@ -23,9 +23,9 @@ BOX = lambda x, y0, y1, z0, z1: ((-x, y0, z0), (x, y1, z1))                     
 
 def mats():
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **k)                         # noqa: E731
-    cloth = dict(bump="cloth", bump_strength=0.22)
+    cloth = dict(bump="wool", bump_strength=0.32)
     return dict(
-        skin=m("skin", "#EFC3A4", 0.5, noise=0.03), lip=m("lip", "#C2655A", 0.45, noise=0.0), lip_dark=m("lip_dark", "#7A3630", 0.5, noise=0.0),
+        skin=m("skin", "#EFC3A4", 0.5, noise=0.03), lip=m("lip", "#C2655A", 0.45, noise=0.0), brow=m("brow", "#5A2A18", 0.7, noise=0.0), iris_rim=m("iris_rim", "#123D30", 0.2, noise=0.0), iris_lit=m("iris_lit", "#63C39A", 0.2, noise=0.0), eye_shade=m("eye_shade", "#B9A79E", 0.35, noise=0.0), lip_dark=m("lip_dark", "#7A3630", 0.5, noise=0.0),
         eye_white=m("eye_white", "#F4F0E8", 0.5, noise=0.0), iris=m("iris", "#2C8C63", 0.5, noise=0.0), ink=m("ink", "#35190F", 0.5, noise=0.0), wash=m("wash", "#A3614B", 0.6, noise=0.0), fold=m("fold", "#B0745A", 0.6, noise=0.0),
         hair=m("hair", "#8A3A1E", 0.55, noise=0.20, noise_scale=36, bump="strand", bump_strength=0.7), hair_lit=m("hair_lit", "#B4582A", 0.55, noise=0.18, noise_scale=36, bump="strand", bump_strength=0.7),
         cloak=m("cloak", "#1F6F5C", 0.82, noise=0.08, noise_scale=7, **cloth), cloak_in=m("cloak_in", "#174A40", 0.85, noise=0.08, **cloth),
@@ -34,7 +34,7 @@ def mats():
         leather=m("leather", "#74502F", 0.6, noise=0.14, noise_scale=14, edge=0.04, bump="leather", bump_strength=0.3), dark_leather=m("dark_leather", "#402B1C", 0.6, noise=0.12, noise_scale=14, edge=0.02, bump="leather", bump_strength=0.3),
         gold=m("gold", "#DDB557", 0.33, metal=0.9, noise=0.06, edge=0.08, bump="metal", bump_strength=0.08),
         wood=m("wood", "#7E5735", 0.7, noise=0.20, noise_scale=22, edge=0.10, bump="wood", bump_strength=0.35), vine=m("vine", "#4C7A3A", 0.7, noise=0.15, noise_scale=20), sprig=m("sprig", "#5DAA5A", 0.6, noise=0.12, noise_scale=14),
-        plume=m("plume", "#2E9A78", 0.6, noise=0.06), crystal=m("crystal", "#5FF2E6", 0.12, noise=0.05, emit_strength=2.0), potion=m("potion", "#7BE8A0", 0.2, noise=0.0, emit_strength=0.8), cork=m("cork", "#A98355", 0.9, noise=0.1))
+        plume=m("plume", "#2E9A78", 0.6, noise=0.06), crystal=m("crystal", "#2FD6C8", 0.12, noise=0.05, emit_strength=0.9), potion=m("potion", "#54D184", 0.2, noise=0.0, emit_strength=0.45), cork=m("cork", "#A98355", 0.9, noise=0.1))
 
 
 UPPER, FORE = 0.263, 0.227
@@ -211,8 +211,8 @@ def figure(J):
 
 
 # ---- head --------------------------------------------------------------------------------------------------------------------------------------
-EYES = dict(x=0.156, z=-0.030, w=0.094, up=0.054, low=0.032, tilt=0.022, gaze=-0.003, iris=0.054, lash=0.019, wing=0.022,
-            brow=[(0.062, 0.088), (0.115, 0.112), (0.175, 0.120), (0.240, 0.104), (0.290, 0.070)], brow_w=[0.012, 0.022, 0.020, 0.013, 0.002])
+EYES = dict(x=0.156, z=-0.030, w=0.092, up=0.049, low=0.030, tilt=0.020, gaze=-0.003, iris=0.052, lash=0.017, wing=0.018,
+            brow=[(0.066, 0.098), (0.115, 0.112), (0.175, 0.119), (0.240, 0.106), (0.292, 0.074)], brow_w=[0.014, 0.021, 0.018, 0.012, 0.002])
 
 
 def head_parts(M):
@@ -232,7 +232,7 @@ def head_parts(M):
         freckles.append(([(x, z), (x + 0.002, z)], rng.uniform(0.006, 0.010), "#B87552", 0.8))
     fp.complexion(head, o, M["skin"], [(0.215, -0.150, 0.095, 0.062, "#E26F5A", 0.40), (0, -0.160, 0.050, 0.040, "#DE7058", 0.32), (0.160, 0.036, 0.120, 0.036, "#B5664E", 0.34), (0.255, 0.000, 0.040, 0.030, "#2E8C70", 0.25),
                                         (0, -0.335, 0.060, 0.022, "#B9705A", 0.35)], freckles)
-    parts = [(o, "skinned")] + ip.eyes(head, M, EYES) + ip.lips(head, M["lip"], M["lip_dark"], w=0.062, up=0.016, low=0.022)
+    parts = [(o, "skinned")] + ip.eyes(head, M, EYES) + ip.lips(head, M["lip"], M["lip_dark"], w=0.070, up=0.017, low=0.023, smile=0.009)
     return head, parts
 
 
@@ -343,14 +343,14 @@ def hood_field(F):
     """The hood, and the yoke it runs out into on the capelet F."""
     c, h = np.array(HEAD_C), HEAD_H
     s = lambda x, y, z: tuple(c + np.array((x, y, z)) * h)                            # noqa: E731
-    f = blend(0.055, egg(s(0, 0.125, 0.085), (0.500 * h, 0.565 * h, 0.560 * h)), cone(s(0, 0.30, 0.36), s(0, 0.74, 0.30), 0.30 * h, 0.165 * h), tube([(*s(0, 0.72, 0.31), 0.170 * h), (*s(0, 0.90, 0.17), 0.105 * h), (*s(0, 0.98, -0.02), 0.040 * h)]),
+    f = blend(0.055, egg(s(0, 0.105, 0.095), (0.515 * h, 0.605 * h, 0.590 * h)), cone(s(0, 0.24, 0.30), s(0, 0.64, 0.05), 0.360 * h, 0.190 * h),
               cone(s(0, 0.24, -0.12), (0, 0.030, 1.425), 0.420 * h, 0.108), cone((0, 0.016, 1.450), (0, 0.012, 1.385), 0.088, 0.122))
 
     def folded(P):
         q = (P - c) / h
-        g = smin(f(P), F(P) - 0.0045, 0.045)
+        g = smin(f(P) + 0.045 * step(1.478 - P[:, 2], 0.0, 0.075), F(P) - 0.0045, 0.045)      # lies flat where it ends
         a = np.arctan2(q[:, 0], q[:, 1] - 0.1)               # folds running from the point of the hood down to the collar
-        return g - 0.0050 * (np.abs(np.sin(a * 4.5 + 0.3 * np.sin(3 * a))) ** 0.8 - 0.45) * step(q[:, 1], -0.10, 0.35) * step(-q[:, 2], -0.20, 0.45) * step(q[:, 2], -0.85, -0.50)
+        return g - 0.0105 * (np.abs(np.sin(a * 3.5 + 0.3 * np.sin(3 * a))) ** 0.8 - 0.45) * step(q[:, 1], -0.10, 0.35) * step(-q[:, 2], -0.35, 0.30) * step(q[:, 2], -0.95, -0.60)
     return folded
 
 
@@ -361,7 +361,7 @@ def arch(z):
     return np.where(q < -0.10, np.interp(q, [-0.80, -0.45, -0.10], [36, 55, 63]), w)
 
 
-YOKE = lambda deg: np.interp(deg, [0, 30, 60, 90, 130, 180], [1.378, 1.384, 1.412, 1.428, 1.392, 1.350])          # noqa: E731  (where the hood ends, by degrees from the front)
+YOKE = lambda deg: np.interp(deg, [0, 30, 60, 90, 130, 180], [1.378, 1.387, 1.418, 1.435, 1.400, 1.350])          # noqa: E731  (where the hood ends, by degrees from the front)
 
 
 def hood(fig, F, M):
@@ -409,7 +409,7 @@ def capelet(J, fig, F, M):
 
     def keep(P):
         front = P[:, 1] < 0
-        return (P[:, 2] > HEM(P[:, 0], P[:, 1])) & (P[:, 2] < 1.420) & ~(front & (np.abs(P[:, 0]) < OPEN(P[:, 2]))) & (np.hypot(P[:, 0], P[:, 1] - 0.012) > 0.094)
+        return (P[:, 2] > HEM(P[:, 0], P[:, 1])) & (P[:, 2] < 1.456) & ~(front & (np.abs(P[:, 0]) < OPEN(P[:, 2]))) & (np.hypot(P[:, 0], P[:, 1] - 0.012) > 0.094)
     o = fig.shell("capelet", F, ((-0.42, -0.28, 1.13), (0.42, 0.24, 1.46)), M["cloak"], keep=keep, step_mm=7.0, tris=3000, wall=0.0045, rim=M["gold"], hand=False)
     o["texel"] = 1.15
     parts.append((o, "skinned"))
@@ -791,11 +791,13 @@ def staff(M):
     add(lathe("ferrule", [(0.004, 0.0030), (0.006, 0.0120), (0.030, 0.0215), (0.075, 0.0225), (0.080, 0.0250), (0.088, 0.0250), (0.092, 0.0215)], Vector(at(0)), M["gold"], n=ip.fewer(16, 8)))
     for z, rr in ((0.905, 0.0225), (1.245, 0.0225), (1.600, 0.0275)):
         add(lathe(f"collar{z}", [(-0.013, rr - 0.003), (-0.012, rr + 0.0015), (-0.007, rr + 0.0015), (-0.005, rr - 0.0005), (0.005, rr - 0.0005), (0.007, rr + 0.0015), (0.012, rr + 0.0015), (0.013, rr - 0.003)], Vector(at(z)), M["gold"], n=ip.fewer(18, 9)))
-    add(bc.cyl_between("staff_grip", Vector(at(GRIP.z - 0.085)), Vector(at(GRIP.z + 0.085)), 0.0168, 0.0168, M["dark_leather"], ip.fewer(16, 8), cap=False))
+    wrap = [(-0.081, 0.0170), (-0.080, 0.0208), (-0.070, 0.0208), (-0.045, 0.0172), (0.045, 0.0172), (0.070, 0.0208), (0.080, 0.0208), (0.081, 0.0170)]
+    add(lathe("staff_grip", wrap, Vector(at(GRIP.z)), M["dark_leather"], n=ip.fewer(18, 8)))
     if bc.DETAIL == 1:
         q = np.linspace(0, 1, 60)
         g = q * 2 * math.pi * 9
-        add(rope("staff_winding", np.stack([GRIP.x + 0.0172 * np.cos(g), GRIP.y + 0.0172 * np.sin(g), GRIP.z - 0.082 + 0.164 * q], axis=1), 0.0020, M["leather"], sides=4))
+        e = 0.0004 + np.interp(-0.076 + 0.152 * q, *np.array(wrap).T)
+        add(rope("staff_winding", np.stack([GRIP.x + e * np.cos(g), GRIP.y + e * np.sin(g), GRIP.z - 0.076 + 0.152 * q], axis=1), 0.0020, M["leather"], sides=4))
     # the crown
     arcs = [([(0.0, 0.0, -0.040), (-0.030, 0.000, 0.020), (-0.074, 0.000, 0.075), (-0.098, 0.004, 0.155), (-0.080, 0.006, 0.235), (-0.030, 0.004, 0.290), (0.020, 0.000, 0.292), (0.036, -0.002, 0.262)], (0.0165, 0.0150, 0.0135, 0.0110, 0.0085, 0.0060, 0.0040, 0.0020)),
             ([(0.0, 0.0, -0.040), (0.028, 0.002, 0.015), (0.070, 0.004, 0.060), (0.096, 0.002, 0.125), (0.092, -0.002, 0.195), (0.066, -0.004, 0.236), (0.044, -0.004, 0.228)], (0.0155, 0.0140, 0.0120, 0.0095, 0.0070, 0.0045, 0.0020)),
@@ -1009,9 +1011,11 @@ def recipe_verdant():
     R = {"hips": (0.128, 0.098), "spine": (0.092, 0.074), "chest": (0.116, 0.086), "neck": 0.034, "shoulder": 0.039, "elbow": 0.030, "wrist": 0.023, "hip": 0.078, "knee": 0.050, "ankle": 0.038, "toe": 0.034}
     bc.COLLIDER.update(scale=1.12, shin=0.056)
     J, M, fig, parts = everything()
-    cape, front = "".join(f"_onlycapeC{i}" for i in range(6)), "_onlylockR_onlybraidL"
-    bc.COLLIDER["extra"] += [("softBack" + cape, "chest", (0, 0.006, 1.30), (0, 0.006, 1.12), 0.110), ("softSkirt" + cape, "hips", (0, 0.0, 0.94), (0, 0.0, 0.74), 0.190),
+    cape, front = "_onlycapeC", "_onlylockR_onlybraidL"
+    bc.COLLIDER["extra"] += [("softBack" + cape, "chest", (0, 0.006, 1.30), (0, 0.006, 1.12), 0.110), ("softSkirt" + cape, "hips", (0, 0.0, 0.94), (0, 0.0, 0.74), 0.225),
                              ("softChest" + front, "chest", (0, -0.030, 1.33), (0, -0.030, 1.15), 0.120)]
+    for s in "LR":                                           # her heels kick up under the cloak
+        bc.COLLIDER["extra"].append((f"softBoot{s}{cape}", f"shin.{s}", J[f"knee.{s}"], J[f"ankle.{s}"], 0.092))
     clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Cast": cast_keys}
     return J, R, M, parts, H, clips
 

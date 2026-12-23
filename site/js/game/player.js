@@ -254,9 +254,13 @@ export class Player {
     this.pos.z += this.vel.z * dt;
     if (!(this.hopping && this.through)) L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
     // opponents simply walking stop at the brink of lava; a blow, a dodge or a lunge does carry them in
-    if (this.team === 'foe' && this.grounded && this.state === 'move' && L.isLava(this.pos.x, this.pos.z, this.pos.y)) {
-      this.pos.x = x0;
-      this.pos.z = z0;
+    // (so do they at a ledge they would drop off with lava just beyond: no steering in the air)
+    if (this.team === 'foe' && this.grounded && this.state === 'move' && L.lavaY !== null) {
+      const { x, y, z } = this.pos;
+      if (L.isLava(x, z, y) || (L.groundAt(x, z, y, PHYS.step, A.radius * 0.5) < y - PHYS.snap && L.isLava(x + this.vel.x * 0.35, z + this.vel.z * 0.35, y))) {
+        this.pos.x = x0;
+        this.pos.z = z0;
+      }
     }
     const moved = Math.hypot(this.pos.x - x0, this.pos.z - z0) / Math.max(dt, 1e-4);
     if (this.grounded) {  // walls eat velocity: sliding along them keeps only the tangential part

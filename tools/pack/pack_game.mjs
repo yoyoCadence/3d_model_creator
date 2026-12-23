@@ -2,6 +2,9 @@
 // cheaper to draw. The sources stay as they are (Blender, other engines and the comparison page read those).
 //   (cd /tmp/web && npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer sharp)
 //   PACK_DIR=/tmp/web node tools/pack/pack_game.mjs [name ...]        e.g. rinne rinne_lod1 magma; none = all
+//   PACK_DIR=/tmp/web node tools/pack/pack_game.mjs --page [name ...]  every model of the comparison page, all its triangles
+//       kept, to assets/web/models/** (not in git): the online copy of that page serves these (one version of it may
+//       hold 256 MiB, and the originals no longer fit)
 //
 // - clips: tracks that never leave the rest pose are dropped (the game's mixer falls back to the rest pose by
 //   itself), and those on spring_ bones (SpringBones overwrites them); the rest are resampled
@@ -15,7 +18,7 @@ import { createRequire } from 'node:module';
 
 const R = createRequire(path.join(process.env.PACK_DIR || '/tmp/web', 'x.js'));
 const { NodeIO, Accessor } = await import(R.resolve('@gltf-transform/core'));
-const { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } = await import(R.resolve('@gltf-transform/extensions'));
+const { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization, KHRTextureTransform } = await import(R.resolve('@gltf-transform/extensions'));
 const F = await import(R.resolve('@gltf-transform/functions'));
 const { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } = await import(R.resolve('meshoptimizer'));
 const sharp = R('sharp');
@@ -281,36 +284,64 @@ async function fillGaps(doc) {
   return n ? `gaps filled in ${n} textures` : '';
 }
 
+// tiled UVs run far past 0..1, where they cannot be stored as short integers: squeeze each material's into 0..1 and let
+// its texture transform undo it (16 bits over 40 repeats of a 512 px texture: a third of a texel)
+function fitUV(doc) {
+  const ext = doc.createExtension(KHRTextureTransform), use = new Map();
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const uv = p.getAttribute('TEXCOORD_0'), mat = p.getMaterial();
+    if (uv && mat) use.set(mat, (use.get(mat) || new Set()).add(uv));
+  }
+  for (const [mat, uvs] of use) {
+    const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (const uv of uvs) { const a = uv.getMin([]), b = uv.getMax([]); for (const k of [0, 1]) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], b[k]); } }
+    const infos = [mat.getBaseColorTexture() && mat.getBaseColorTextureInfo(), mat.getNormalTexture() && mat.getNormalTextureInfo()].filter(Boolean);
+    if (!infos.length || (lo[0] >= 0 && lo[1] >= 0 && hi[0] <= 1 && hi[1] <= 1)) continue;
+    const at = lo.map(Math.floor), size = Math.ceil(Math.max(hi[0] - at[0], hi[1] - at[1]));
+    for (const uv of uvs) for (let i = 0, e = []; i < uv.getCount(); i++) { uv.getElement(i, e); uv.setElement(i, [(e[0] - at[0]) / size, (e[1] - at[1]) / size]); }
+    for (const i of infos) i.setExtension('KHR_texture_transform', ext.createTransform().setOffset(at).setScale([size, size]));
+  }
+}
+
 async function pack(src, out, cut, tex) {
   const doc = await io.read(path.join(ROOT, src)), log = [], level = src.startsWith('assets/level/');
   doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
   const filled = await fillGaps(doc);
   if (filled) log.push(filled);
-  if (doc.getRoot().listAnimations().length) log.push(clips(doc));
+  if (level) fitUV(doc);
+  if (doc.getRoot().listAnimations().length && !page) log.push(clips(doc));   // (other engines may want every track)
   if (doc.getRoot().listSkins().length) log.push(body(doc, cut));
   await doc.transform(
     F.resample({ tolerance: 1e-4 }),
     F.prune({ keepAttributes: true, keepExtras: true, keepLeaves: true }),
     F.dedup({ propertyTypes: ['Accessor', 'Texture'] }),   // (not materials: the game goes by their names)
-    F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 86, effort: 90, ...(tex ? { resize: [tex, tex] } : {}) }),
+    F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: level ? 76 : 86, effort: 90, ...(tex ? { resize: [tex, tex] } : {}) }),
     F.reorder({ encoder: MeshoptEncoder }),
-    F.quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 13, quantizeColor: 16, quantizeWeight: 8, quantizeGeneric: 12, pattern: level ? /^(?!_|POSITION)/ : /^(?!_)/ }));   // (a level's floor lies millimetres over its terrain: exact)
+    F.quantize({ quantizePosition: level ? 16 : 14, quantizeNormal: 8, quantizeTexcoord: level ? 16 : 13, quantizeColor: level ? 8 : 16, quantizeWeight: 8, quantizeGeneric: 12, pattern: /^(?!_)/ }));   // (a level's floor lies millimetres over its terrain: steps of 1 mm)
   doc.createExtension(KHRMeshQuantization).setRequired(true);   // (quantize() forgets it when positions stay as they are)
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   const bytes = await io.writeBinary(doc), to = path.join(ROOT, out);
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.writeFileSync(to, bytes);
   const json = src.replace(/\.glb$/, '.json');   // a level's heightmap, colliders, theme
-  if (level) fs.writeFileSync(path.join(ROOT, out.replace(/\.glb$/, '.json')), JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, json), 'utf8'))));
+  if (level && fs.existsSync(path.join(ROOT, json))) fs.writeFileSync(path.join(ROOT, out.replace(/\.glb$/, '.json')), JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, json), 'utf8'))));
   console.log(`${out}  ${(fs.statSync(path.join(ROOT, src)).size / 1e6).toFixed(2)} -> ${(bytes.length / 1e6).toFixed(2)} MB  ${log.join('  ')}`);
 }
 
-// what the game loads: the roster's files and the levels
-const text = fs.readFileSync(path.join(ROOT, 'site/js/game/main.js'), 'utf8'), only = new Set(process.argv.slice(2));
-const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma'].map((n) => `level/${n}`));
-for (const name of new Set(jobs)) {
-  const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
-  if (only.size && !only.has(id)) continue;
-  const lod = LOD[id];
-  await pack(lod?.from || src, `assets/game/${name}.glb`, lod || (/_lod\d$/.test(id) ? {} : FULL[id] || FULL.other), lod?.tex);
+const args = process.argv.slice(2), page = args[0] === '--page';
+if (page) args.shift();
+const only = new Set(args);
+if (page) {
+  const list = new Set([...fs.readFileSync(path.join(ROOT, 'site/data/tools.json'), 'utf8').matchAll(/assets\/models\/[\w./-]+\.glb/g)].map((m) => m[0]));
+  for (const src of list) if (!only.size || only.has(path.basename(src, '.glb'))) await pack(src, src.replace('assets/models/', 'assets/web/models/'), {});
+} else {
+  // what the game loads: the roster's files and the levels
+  const text = fs.readFileSync(path.join(ROOT, 'site/js/game/main.js'), 'utf8');
+  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'props'].map((n) => `level/${n}`));
+  for (const name of new Set(jobs)) {
+    const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
+    if (only.size && !only.has(id)) continue;
+    const lod = LOD[id];
+    await pack(lod?.from || src, `assets/game/${name}.glb`, lod || (/_lod\d$/.test(id) ? {} : FULL[id] || FULL.other), lod?.tex);
+  }
 }
