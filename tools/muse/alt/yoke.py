@@ -6,6 +6,9 @@ Replaces the meshes of A29, A32 and A33, whose colours were projected from the d
 the straps lie on it, and everything here takes its weights from the skin below it, so that cloth and skin move as one;
 the tails of the bow keep the spring bones of the old ones. The method is that of the sleeves (armsleeve.py): shape from
 lines of the drawing, colour from the light on the shape, by rank, in the colours that the drawing has there.
+
+A65 (--spec yokelace.json): the ruffles are lace with scalloped edges, as drawn. Runs on a finished model: `mesh` is the one
+to replace, the springs of the bow's tails are read from it.
 """
 import argparse
 import io
@@ -20,7 +23,7 @@ from scipy.spatial import cKDTree
 
 import refviews
 from glbedit import Glb
-from rings import quads
+from rings import lacework, quads, scallop
 
 here = Path(__file__)
 ap = argparse.ArgumentParser()
@@ -32,6 +35,10 @@ ap.add_argument('--skirt', default=str(here.with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
 spec, base = (json.load(open(p)) for p in (args.spec, args.skirt))
+if 'from' in spec:  # another spec with other values
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    more = {k: {**whole['frills'][k], **v} for k, v in spec['frills'].items()}
+    spec = {**whole, **spec, 'frills': {**whole['frills'], **more}}
 _, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv = views['front'], views['side']
@@ -39,10 +46,14 @@ S, SS = fv['bot'] - fv['top'], sv['bot'] - sv['top']
 MID = base['mirror'] / 2
 OFF = np.array([-0.0028, 0, -0.044])
 SKIN, TAILS, NEW, TEX, COL = 'A55 skin', 'A29 choker ribbon', spec['name'], spec['texels'], spec['colours']
-CHOKER = 'A33 choker'
+CHOKER = spec.get('mesh', 'A33 choker')
 g = Glb(args.src)
 read = lambda m: {k: np.array(g.view(i)) for k, i in g.mesh(m)['primitives'][0]['attributes'].items()}
-skin, old = read(SKIN), read(TAILS)
+skin, old = read(SKIN), read(TAILS if 'mesh' not in spec else CHOKER)
+if 'mesh' in spec:  # of the whole mesh only the tails: what hangs on their bones
+    tie = [i for i, j in enumerate(g.d['skins'][0]['joints']) if spec['tie'] in g.d['nodes'][j].get('name', '')]
+    of = (np.isin(old['JOINTS_0'], tie) & (old['WEIGHTS_0'] > 0)).any(1)
+    old = {k: v[of] for k, v in old.items()}
 some = skin['POSITION'].astype(float) + OFF
 x0 = (MID - fv['cx']) / S + refviews.feet_x(loaded, 'front', some)
 fs = refviews.feet_x(loaded, 'side', some)
@@ -129,6 +140,9 @@ def frill(surface, q, closed):
     def at(a, v):
         a, v = np.broadcast_arrays(np.asarray(a, float), np.clip(v, 0, 1))
         k_ = (a % 1 if closed else np.clip(a, 0, 1)) * n
+        if 'lace' in q:  # shorter between the lobes, which hang down (or stand up)
+            lobe = scallop(k_ / 2 * q['lace']['lobes'], q['lace']['round'])
+            v = v * (1 - q['lace']['deep'] * (1 - lobe))
         i = np.clip(k_.astype(int), 0, n - 1)
         s = k_ - i
         x, y = (np.where(i % 2 == 0, bends[0](s)[j], bends[1](s)[j]) for j in (0, 1))
@@ -137,6 +151,8 @@ def frill(surface, q, closed):
         P, N, E = surface(way, v)
         w = v ** q['gather']
         P = P + N * ((O[i] + (O[i + 1] - O[i]) * y) * w)[..., None] + E * ((H[i] + (H[i + 1] - H[i]) * y) * v ** 1.5)[..., None]
+        if 'lace' in q:
+            P = P - UP * (q['lace']['hang'] * (lobe - 0.6) * v ** 2)[..., None]
         return P, (1 - 2 * np.where(i % 2 == 0, y, 1 - y)) * w, N
     return at
 
@@ -161,12 +177,17 @@ def make(name, at, q, both, closed):
     s = ndi.gaussian_filter1d(s, 3, axis=1, mode=mode) + q['crease'] * crease / crease.std() * (1 - v) ** 0.7 - q['under'] * np.exp(-v / 0.14)
     img = ramp(rank(s, lift > -0.45) ** q['dark'], COL[q['colour']])
     up = (1 - v) * high
-    img = over(img, COL['dark'], 0.55 * np.clip(1.4 - np.abs(up - 1.1 * q['hem']) / 0.3, 0, 1))
-    img = over(img, np.array(COL[q['colour']][-1][1:]) * 1.1, 0.55 * np.clip(1.4 - np.abs(up - 0.25) / 0.4, 0, 1))
+    if 'lace' in q:
+        img = lacework(img, a * around, up, {**q['lace'], 'high': high}, COL['dark'], COL[q['colour']][-1][1:])
+    img = img if 'lace' in q else over(img, COL['dark'], 0.55 * np.clip(1.4 - np.abs(up - 1.1 * q['hem']) / 0.3, 0, 1))
+    img = img if 'lace' in q else over(img, np.array(COL[q['colour']][-1][1:]) * 1.1, 0.55 * np.clip(1.4 - np.abs(up - 0.25) / 0.4, 0, 1))
     inner = ndi.gaussian_filter1d(0.75 * light(-n, -out) - 0.2 * lift, 3, axis=1, mode=mode)
     tiles[name] = img
-    tiles[name + ' in'] = (ramp(0.45 * rank(inner), COL[q['colour']]) * (0.6 + 0.35 * v)[..., None])[::2, ::2]
-    na, nv = q['folds'][0] * 2 * 7, max(4, int(high / 2.4))
+    img = ramp(0.45 * rank(inner), COL[q['colour']]) * (0.6 + 0.35 * v)[..., None]
+    if 'lace' in q:
+        img = lacework(img, a * around, up, {**q['lace'], 'high': high}, np.array(COL['dark']) * 0.75, COL[q['colour']][3][1:])
+    tiles[name + ' in'] = img[::2, ::2]
+    na, nv = q['folds'][0] * 2 * (q['lace']['columns'] if 'lace' in q else 7), max(4, int(high / 2.4))
     a, v = np.meshgrid(np.linspace(0, 1, na + 1), np.linspace(0, 1, nv + 1))
     P, _, out = at(a, v)
     n = unit(cross(a, v)) * turned
@@ -371,6 +392,19 @@ for side, l in W['tails'].items():
         F = PchipInterpolator(a / a[-1], F)(np.linspace(0, 1, 27))
         P = np.stack([F[:, 0] - MID, F[:, 1], table(W['tail col'], F[:, 1])[:, 0] + W['tail turn'] * (i == 0) * np.linspace(0, 1, 27) ** 0.5], 1)
         E.append(off_skin(P, W['clear']))
+    if 'lace' in spec['frills']['collar']:  # the tails hang in front of the ruffle
+        lobes = next(p['P'] for p in parts if p['name'] == 'collar').reshape(-1, 3)
+        need = np.zeros(27)
+        for i in range(27):
+            for P in (E[0][i], E[1][i], (E[0][i] + E[1][i]) / 2):
+                hit = np.hypot(*(lobes[:, :2] - P[:2]).T) < 2.2
+                if hit.any():
+                    need[i] = max(need[i], P[2] - lobes[hit, 2].min() + 1.0)
+        need = ndi.maximum_filter1d(need, 5)
+        for i in range(1, 27):  # and come back to the skin slowly
+            need[i] = max(need[i], need[i - 1] - 0.12)
+        need = ndi.gaussian_filter1d(need, 2, mode='nearest')
+        E = [P - np.stack([0 * need, 0 * need, need], 1) for P in E]
     ribbon(('tail', side), *E, 0.6, lambda x: -0.3 * np.exp(-x / 0.1) + 0.05 * np.sin(8 * x), 0.5, 'tail')
 q = np.linspace(0, 1, 201)
 lev = np.quantile(np.concatenate([s[::3, ::3].ravel() for _, s, _, front in tones if front == 1]), q) + q * 1e-6

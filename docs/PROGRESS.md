@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代實驗 A65（Claude）：[kurumi-a65](../art/muse/alt/kurumi-a65/)（成品 `Kurumi-A65-Lace.glb`；減面的遊戲版 `Kurumi-A65-Game.glb` **取代 A64 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。項圈兩層荷葉邊、肩帶與頭飾黑邊由緞面改成蕾絲：扇形邊切進網格，網紋畫在貼圖上（`yoke.py --spec yokelace.json`、`headband.py --spec headlace.json`）；蝴蝶結的尾巴改垂在項圈前面。審查 §4.63、run.sh 第 63 步。下一步（A66）：前蝴蝶結荷葉邊的紅色鋸齒接縫；之後候選：袖口與裙擺的蕾絲邊、短褲顏色、JawOpen 上唇鋸齒。
 - 狂三替代實驗 A64（Claude）：[kurumi-a64](../art/muse/alt/kurumi-a64/)（成品 `Kurumi-A64-Ruffle.glb`；減面的遊戲版 `Kurumi-A64-Game.glb` **取代 A63 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。頭飾前後兩排紅色荷葉邊沿著畫逐點描（`headband.py --spec headfold.json`），方塊狀的褶改成圓的深褶；前排下緣和參考圖的平均差距 1.85→1.08 px。後排陰影方向相反、背面的橫向硬邊、瀏海間的深色頭皮也修了。審查 §4.62、run.sh 第 62 步。下一步（A65）：項圈兩層荷葉邊與頭飾黑邊改成有扇形邊的蕾絲；之後候選：前蝴蝶結荷葉邊的紅色鋸齒接縫、短褲顏色、JawOpen 上唇鋸齒。
 - 狂三替代實驗 A63（Claude）：[kurumi-a63](../art/muse/alt/kurumi-a63/)（成品 `Kurumi-A63-Hair.glb`；減面的遊戲版 `Kurumi-A63-Game.glb` **取代 A62 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。瀏海、臉側髮束與雙馬尾的貼圖由投影改成沿髮束畫的髮絲（`hairpaint.py`），45° 的斑塊消失；臉側髮束改從瀏海底下出來。正面 ΔE 10.67→10.91（畫的髮絲不逐條對齊）。遊戲裡膚色太白查過不成立。審查 §4.61、run.sh 第 61 步。下一步（A64）：頭飾前緣的紅色荷葉邊改成圓的深褶；之後候選：項圈上緣的蕾絲、前蝴蝶結荷葉邊的紅色鋸齒接縫、短褲顏色、JawOpen 上唇鋸齒。
 - 狂三替代實驗 A62（Claude）：[kurumi-a62](../art/muse/alt/kurumi-a62/)（成品 `Kurumi-A62-Waist.glb`；`A62 skirt tiers` 取代 `A61 skirt tiers`；減面的遊戲版 `Kurumi-A62-Game.glb` **取代 A61 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。腰部三層荷葉邊照參考圖重描、腰帶收窄並換成畫裡的紅板與蕾絲板。腰部寬度平均誤差 8.5→2.4 px（新工具 `widthcheck.py`）。審查 §4.60、run.sh 第 60 步。下一步（A63）：遊戲畫面裡膚色太白；之後候選：前蝴蝶結荷葉邊的紅色鋸齒接縫、短褲顏色、JawOpen 上唇鋸齒。
