@@ -2,14 +2,20 @@
 // filters for swings and impacts, pitched sweeps for jumps and shots, a two-note horn for each wave.
 // The context starts on the first click (browsers only allow audio after the player interacts).
 
+// what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
+const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
+  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8 };
+
 export class Sfx {
   constructor() {
     this.ctx = null;
     this.muted = false;
     this.volume = 1;  // player setting, 0..1
+    this.tonic = 147;  // Hz: horn and jingles sound in the key of the music
+    this.onstart = null;  // (ctx) => ...: the first time sound is allowed
   }
 
-  _level() { return this.muted ? 0 : 0.55 * this.volume; }
+  _level() { return this.muted ? 0 : 1.5 * this.volume; }
 
   setVolume(v) {
     this.volume = v;
@@ -29,6 +35,7 @@ export class Sfx {
       this.noise = ctx.createBuffer(1, n, n);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.onstart?.(ctx);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
@@ -80,7 +87,7 @@ export class Sfx {
   // vol: 0..1 (callers fade far-away sounds); kind: projectile flavour for 'shoot'
   play(name, vol = 1, kind = '') {
     if (!this.ctx || this.muted || vol <= 0.01) return;
-    const t = this.ctx.currentTime + 0.005, v = vol;
+    const t = this.ctx.currentTime + 0.005, v = vol * (TRIM[name] || 1);
     switch (name) {
       case 'swing':  // whoosh
         this._noise(t, { dur: 0.2, f0: 700, f1: 2600, q: 1.4, vol: 0.35 * v, attack: 0.04 });
@@ -142,8 +149,8 @@ export class Sfx {
           this._noise(t, { dur: 1.6, type: 'lowpass', f0: 200, f1: 60, vol: 0.25 * v, attack: 0.3 });
           break;
         }
-        this._tone(t, { dur: 0.55, type: 'sawtooth', f0: 220, f1: 218, vol: 0.22 * v, attack: 0.06, lp: 900 });
-        this._tone(t + 0.5, { dur: 0.8, type: 'sawtooth', f0: 330, f1: 326, vol: 0.22 * v, attack: 0.06, lp: 1000 });
+        this._tone(t, { dur: 0.55, type: 'sawtooth', f0: this.tonic * 1.5, f1: this.tonic * 1.485, vol: 0.22 * v, attack: 0.06, lp: 900 });
+        this._tone(t + 0.5, { dur: 0.8, type: 'sawtooth', f0: this.tonic * 2, f1: this.tonic * 1.98, vol: 0.22 * v, attack: 0.06, lp: 1000 });
         break;
       case 'charge':  // the boss crouching: a rising servo whine over a rumble
         this._tone(t, { dur: 0.75, type: 'sawtooth', f0: 90, f1: 360, vol: 0.14 * v, attack: 0.1, lp: 1200 });
@@ -217,10 +224,10 @@ export class Sfx {
         [523, 659, 784, 1047].forEach((f) => this._tone(t + 0.02, { dur: 0.7, type: 'triangle', f0: f, f1: f * 1.005, vol: 0.1 * v, attack: 0.01 }));
         break;
       case 'won':
-        [523, 659, 784, 1047].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f, vol: 0.25 * v }));
+        [4, 5.04, 6, 8].forEach((f, i) => this._tone(t + i * 0.13, { dur: 0.35, type: 'triangle', f0: f * this.tonic, vol: 0.25 * v }));
         break;
       case 'lost':
-        [440, 392, 349, 330].forEach((f, i) => this._tone(t + i * 0.22, { dur: 0.45, type: 'triangle', f0: f, vol: 0.22 * v }));
+        [3, 2.67, 2.38, 2].forEach((f, i) => this._tone(t + i * 0.22, { dur: 0.45, type: 'triangle', f0: f * this.tonic, vol: 0.22 * v }));
         break;
       case 'skill':  // an E skill: a rising airy sweep under a bright chime
         this._noise(t, { dur: 0.35, f0: 400, f1: 2600, q: 0.9, vol: 0.3 * v, attack: 0.06 });

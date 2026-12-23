@@ -240,7 +240,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 
 <div class="tools plate" id="tools" hidden>
   <button class="btn" type="button" id="menuBtn">暫停</button>
-  <button class="btn" type="button" id="muteBtn" aria-pressed="true">音效</button>
+  <button class="btn" type="button" id="muteBtn" aria-pressed="true">聲音</button>
 </div>
 
 <div class="keys plate" id="keys" hidden>
@@ -307,7 +307,8 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <span id="pShkL">畫面震動</span><button class="switch" id="pShk" type="button" role="switch" aria-labelledby="pShkL"><i></i></button><span></span>
         <span id="pResL">畫質</span><div class="diff" id="pRes" role="radiogroup" aria-labelledby="pResL"></div><span></span>
         <small id="pResT"></small>
-        <label for="pVol">音量</label><input type="range" id="pVol" min="0" max="100" step="5"><output id="pVolV" for="pVol"></output>
+        <label for="pVol">音效</label><input type="range" id="pVol" min="0" max="100" step="5"><output id="pVolV" for="pVol"></output>
+        <label for="pMus">音樂</label><input type="range" id="pMus" min="0" max="100" step="5"><output id="pMusV" for="pMus"></output>
       </div>
       <div class="actions">
         <button class="btn" id="pReset" type="button">恢復預設</button>
@@ -334,6 +335,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <script type="module">
 import { Game, ROSTER, WAVES, DIFFS, LEVELS } from './js/game/main.js';
 import { Sfx } from './js/game/sfx.js';
+import { Music, SONGS, tuneUp } from './js/game/music.js';
 
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -597,6 +599,7 @@ const hud = (game) => {
     el.style.transform = `translate(${s.x}px, ${s.y}px)`;
     el.firstElementChild.style.transform = `scaleX(${f.hp / f.maxHp})`;
   }
+  score();
   edges(game);
   if (touch && $('touchHint').hidden === false && game.stats.time > 6) $('touchHint').hidden = true;
   if (touch) $('padDodge').classList.toggle('cool', p.dodgeCd > 0);
@@ -674,6 +677,39 @@ setChoice('diff', diff);
 window.__game = game;  // headless tests step the simulation through this
 game.hud = hud;
 
+// ---- music: the piece belongs to the arena, how much of the band plays to the fight ---------------------
+let music = null, lastFoe = -1e9;
+sfx.onstart = (ctx) => {
+  music = window.__music = new Music(ctx);
+  applySound();
+  score();
+  music.build().then(() => music.start());
+};
+document.addEventListener('visibilitychange', () => { if (sfx.ctx) (document.hidden ? sfx.ctx.suspend() : sfx.ctx.resume()).catch(() => {}); });
+
+function applySound() {
+  sfx.setVolume(prefs.vol / 100);
+  music?.setVolume(sfx.muted ? 0 : prefs.music / 100);
+  music?.light(prefs.quality === 'low');
+}
+
+function score() {
+  const at = game.levelId, open = !$('card').hidden, t = performance.now();
+  sfx.tonic = 130.81 * 2 ** (SONGS[at].tonic / 12);
+  if (!music) return;
+  music.scene(at);
+  const foes = game.enemies.filter((f) => f.alive), boss = foes.find((f) => f.boss);
+  if (foes.length) lastFoe = t;
+  // (between two waves the drums go on for a breath; after the last blow the jingle comes first)
+  if (game.mode === 'won') music.mood('won', music.ctx.currentTime + 0.6);
+  else if (game.mode === 'lost') music.mood('lost', music.ctx.currentTime + 0.8);
+  else if (game.mode !== 'play') music.mood('title');
+  else music.mood(boss ? 'boss' : t - lastFoe < 3500 ? 'fight' : 'calm');
+  if (boss?.rage) music.enrage();
+  const p = game.player;
+  music.muffle(game.mode !== 'play' ? 0 : open ? 0.62 : p && p.hp < 0.25 * p.maxHp ? 0.38 : 0);
+}
+
 // ---- screens ------------------------------------------------------------------------------------------
 // 'select' (before a run), 'pause' (during one), 'result' (after one)
 let cardKind = 'select';
@@ -692,6 +728,7 @@ function openCard(kind) {
   $('diff').hidden = $('mode').hidden = $('level').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
+  score();
   if (document.pointerLockElement) document.exitPointerLock?.();
   $('card').firstElementChild.scrollTop = 0;
   (kind === 'result' ? $('again') : $('go')).focus({ preventScroll: true });
@@ -762,14 +799,14 @@ addEventListener('keydown', (e) => {
 function toggleMute() {
   sfx.setMuted(!sfx.muted);
   $('muteBtn').setAttribute('aria-pressed', String(!sfx.muted));
-  $('muteBtn').textContent = sfx.muted ? '靜音' : '音效';
+  $('muteBtn').textContent = sfx.muted ? '靜音' : '聲音';
+  applySound();
   store.set('ember.mute', sfx.muted ? '1' : '0');
 }
 $('muteBtn').addEventListener('click', () => { sfx.unlock(); toggleMute(); });
-if (store.get('ember.mute') === '1') toggleMute();
 
-// ---- settings (remembered): look speed, inverted vertical look, camera drifting behind a runner, shake, volume ----
-const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, vol: 100, quality: 'auto' };
+// ---- settings (remembered): look speed, inverted vertical look, camera drifting behind a runner, shake, volumes ----
+const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, vol: 100, music: 60, quality: 'auto' };
 let prefs = (() => { try { return { ...PREFS0, ...JSON.parse(store.get('ember.prefs') || '{}') }; } catch { return { ...PREFS0 }; } })();
 if (prefs.autoRes === false) prefs.quality = 'high';   // (an older save: "never lower the resolution")
 delete prefs.autoRes;
@@ -780,11 +817,13 @@ function applyPrefs() {
   if (game.quality !== prefs.quality) game.setQuality(prefs.quality);
   for (const b of $('pRes').children) b.setAttribute('aria-checked', String(b.dataset.k === prefs.quality));
   $('pResT').textContent = (QUALITIES[prefs.quality] || QUALITIES.auto)[1];
-  sfx.setVolume(prefs.vol / 100);
+  applySound();
   $('pSens').value = prefs.sens;
   $('pSensV').textContent = `×${prefs.sens.toFixed(1)}`;
   $('pVol').value = prefs.vol;
   $('pVolV').textContent = `${prefs.vol}%`;
+  $('pMus').value = prefs.music;
+  $('pMusV').textContent = `${prefs.music}%`;
   for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) $(id).setAttribute('aria-checked', String(prefs[k]));
 }
 function setPref(k, v) {
@@ -794,6 +833,7 @@ function setPref(k, v) {
 }
 $('pSens').addEventListener('input', (e) => setPref('sens', +e.target.value));
 $('pVol').addEventListener('input', (e) => setPref('vol', +e.target.value));
+$('pMus').addEventListener('input', (e) => { sfx.unlock(); setPref('music', +e.target.value); });
 $('pVol').addEventListener('change', () => { sfx.unlock(); sfx.play('hit'); });  // hear the new level
 for (const [id, k] of [['pInv', 'invert'], ['pFol', 'follow'], ['pShk', 'shake']]) {
   $(id).addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref(k, !prefs[k]); });
@@ -821,6 +861,7 @@ function closePrefs() {
 $('setBtn').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); openPrefs(); });
 $('pDone').addEventListener('click', () => { sfx.play('click'); closePrefs(); });
 applyPrefs();
+if (store.get('ember.mute') === '1') toggleMute();
 
 // touch buttons
 const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
@@ -851,6 +892,7 @@ async function boot(saved = {}) {
     game.render();
     openCard('select');
     window.__ready = true;
+    tuneUp(() => new Promise((r) => (window.requestIdleCallback && !music ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, music ? 0 : 30))));   // the instruments, while he chooses
   } catch (e) {
     $('loading').replaceChildren(Object.assign(document.createElement('p'), { className: 'err', textContent: `載入失敗：${e.message}。重新整理頁面再試一次。` }));
     throw e;

@@ -2,6 +2,9 @@
 // cheaper to draw. The sources stay as they are (Blender, other engines and the comparison page read those).
 //   (cd /tmp/web && npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer sharp)
 //   PACK_DIR=/tmp/web node tools/pack/pack_game.mjs [name ...]        e.g. rinne rinne_lod1 magma; none = all
+//   PACK_DIR=/tmp/web node tools/pack/pack_game.mjs --page [name ...]  every model of the comparison page, all its triangles
+//       kept, to assets/web/models/** (not in git): the online copy of that page serves these (one version of it may
+//       hold 256 MiB, and the originals no longer fit)
 //
 // - clips: tracks that never leave the rest pose are dropped (the game's mixer falls back to the rest pose by
 //   itself), and those on spring_ bones (SpringBones overwrites them); the rest are resampled
@@ -306,7 +309,7 @@ async function pack(src, out, cut, tex) {
   const filled = await fillGaps(doc);
   if (filled) log.push(filled);
   if (level) fitUV(doc);
-  if (doc.getRoot().listAnimations().length) log.push(clips(doc));
+  if (doc.getRoot().listAnimations().length && !page) log.push(clips(doc));   // (other engines may want every track)
   if (doc.getRoot().listSkins().length) log.push(body(doc, cut));
   await doc.transform(
     F.resample({ tolerance: 1e-4 }),
@@ -325,12 +328,20 @@ async function pack(src, out, cut, tex) {
   console.log(`${out}  ${(fs.statSync(path.join(ROOT, src)).size / 1e6).toFixed(2)} -> ${(bytes.length / 1e6).toFixed(2)} MB  ${log.join('  ')}`);
 }
 
-// what the game loads: the roster's files and the levels
-const text = fs.readFileSync(path.join(ROOT, 'site/js/game/main.js'), 'utf8'), only = new Set(process.argv.slice(2));
-const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'props'].map((n) => `level/${n}`));
-for (const name of new Set(jobs)) {
-  const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
-  if (only.size && !only.has(id)) continue;
-  const lod = LOD[id];
-  await pack(lod?.from || src, `assets/game/${name}.glb`, lod || (/_lod\d$/.test(id) ? {} : FULL[id] || FULL.other), lod?.tex);
+const args = process.argv.slice(2), page = args[0] === '--page';
+if (page) args.shift();
+const only = new Set(args);
+if (page) {
+  const list = new Set([...fs.readFileSync(path.join(ROOT, 'site/data/tools.json'), 'utf8').matchAll(/assets\/models\/[\w./-]+\.glb/g)].map((m) => m[0]));
+  for (const src of list) if (!only.size || only.has(path.basename(src, '.glb'))) await pack(src, src.replace('assets/models/', 'assets/web/models/'), {});
+} else {
+  // what the game loads: the roster's files and the levels
+  const text = fs.readFileSync(path.join(ROOT, 'site/js/game/main.js'), 'utf8');
+  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'props'].map((n) => `level/${n}`));
+  for (const name of new Set(jobs)) {
+    const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
+    if (only.size && !only.has(id)) continue;
+    const lod = LOD[id];
+    await pack(lod?.from || src, `assets/game/${name}.glb`, lod || (/_lod\d$/.test(id) ? {} : FULL[id] || FULL.other), lod?.tex);
+  }
 }

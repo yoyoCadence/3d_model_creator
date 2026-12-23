@@ -54,7 +54,7 @@ async function fetchGLTF(url, onProgress) {
 
 // three's decoder is WebAssembly; where a page may not run that, the plain JavaScript one does the same, slower
 let decoder = null;
-const meshoptDecoder = () => (decoder ??= import('three/addons/libs/meshopt_decoder.module.js')
+export const meshoptDecoder = () => (decoder ??= import('three/addons/libs/meshopt_decoder.module.js')
   .then(({ MeshoptDecoder: D }) => { if (!D.supported) throw new Error('no WebAssembly'); return D.ready.then(() => D); })
   .catch(() => import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder_reference.js').then((m) => m.MeshoptDecoder)));
 
