@@ -23,7 +23,6 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_character as bc  # noqa: E402
-import build_chibi  # noqa: E402,F401
 import ink_brush  # noqa: E402
 import ink_parts as ip  # noqa: E402
 from build_anime import strand  # noqa: E402
