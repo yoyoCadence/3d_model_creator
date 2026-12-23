@@ -15,7 +15,7 @@ const sharp = R('sharp');
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.resolve(HERE, '../../../..');
-const [out, a = path.join(ROOT, 'art/muse/alt/kurumi-a79/Kurumi-A79-Profile.glb'),
+const [out, a = path.join(ROOT, 'art/muse/alt/kurumi-a81/Kurumi-A81-Legwear.glb'),
   b = path.join(ROOT, 'art/muse/studies/kurumi-v30/Kurumi-v30-Pocket.glb')] = process.argv.slice(2);
 if (!out) throw new Error('node build.mjs <outdir>');
 fs.mkdirSync(path.join(out, 'js'), { recursive: true });
