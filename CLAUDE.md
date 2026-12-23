@@ -45,7 +45,8 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
 | 機甲（程序化） | `blender/build_mecha.py`（鐵鷹在 `build_ironhawk.py`、夜梟在 `build_nightowl.py`，硬表面工具 `mecha_parts.py`） | `--char ironhawk|nightowl`；LOD1 用 `--detail 0.45 --tex 1024`（**不要** `--tris`，會壓壞編號）、LOD2 用 `--detail 0.22 --tris 14000 --tex 512` |
-| 其他風格（程序化） | `build_voxel.py`／`build_ink.py` | `--char cuberanger|witch`、`mobai|qinglian` |
+| 體素（程序化） | `blender/build_voxel.py`（遊俠在 `build_cuberanger.py`、魔女在 `build_witch.py`，體素工具 `voxel_parts.py`） | `--char cuberanger|witch`；遠景版加 `--lod`；每個零件一個 `Part`（自己的體素格與方向），五官用 `sprite()` 像素圖；圖集滿了就把角色的 `texels` 調小 |
+| 水墨（程序化） | `blender/build_ink.py` | `--char mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
 

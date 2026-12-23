@@ -69,7 +69,7 @@
       "name": "方塊遊俠",
       "role": "探險家",
       "team": "teal",
-      "height": 1.62,
+      "height": 1.68,
       "group": "voxel"
     },
     {
@@ -77,7 +77,7 @@
       "name": "方塊魔女",
       "role": "藥水魔女",
       "team": "purple",
-      "height": 1.9,
+      "height": 1.85,
       "group": "voxel"
     },
     {
@@ -663,38 +663,38 @@
       "licence": "輸出歸你所有",
       "native_scale": true,
       "pipeline": [
-        "2 cm 體素網格（以公尺繪製方塊/橢球/膠囊/圓錐）",
-        "每個體素記錄色票＋所屬骨骼；`--char` 多角色",
-        "面剔除＋Greedy meshing：同色、同骨、AO 均勻的相鄰面合併成大四邊形（AO 有漸層的面保留單格）",
-        "±5% 色彩抖動（手工感）",
-        "自發光材質：提燈（暖橘）／藥水（螢光綠）",
-        "魔女裙下半部依左右分給大腿骨 → 走路時腿不會穿出裙子",
-        "魔女斗篷＋長髮掛 5 條骨鏈（spring bones）：這些體素依「頂點位置」算權重 → 相鄰體素共用的角點權重相同、彎曲不會裂開；不做 greedy 合併、與身體之間保留封閉面",
-        "19 骨剛性綁定 + 共用動作庫 + Swing／Cast"
+        "每個零件一個自己的體素格（1.5 cm），手臂、武器順著骨頭擺正，不再是斜放的階梯",
+        "每個體素記錄材質、色階、跟著誰動；五官、徽章、星圖用像素圖直接畫在表面",
+        "共用圖集：每個體素面 7–8 texel，烘進顏色、近處與遠處的陰影、倒角法線、粗糙度、金屬、發光",
+        "顏色都在貼圖裡 → 三角形只看形狀，同一平面不管幾種顏色都是一個矩形",
+        "手肘、膝蓋、腰是逐層漸變的權重，只在關節附近切開；看不見的面剔除，共面的零件自動錯開",
+        "裙子、斗篷、雙辮、圍巾、貓尾是彈簧骨；提燈與帽尖星星用「吊掛」預設，永遠垂直向下",
+        "手握武器用雙骨 IK；魔女跑步時站在掃帚上衝浪；眼皮是平時捲起的一片，用形變蓋下"
       ],
       "scores": {
-        "shape": 4,
-        "texture": 4,
+        "shape": 5,
+        "texture": 5,
         "topology": 4,
         "game_ready": 5
       },
       "pros": [
-        "遊俠 27,847／魔女 32,505 個體素，各 3–4 秒建好；造型改一行就能重出",
-        "不需貼圖：顏色與 AO 都在頂點色，檔案小",
-        "每個體素直接綁骨，動作不會變形；裙子／斗篷可依位置分骨",
-        "Greedy meshing 後面數減 40–57%（遊俠 22k→9.7k、魔女 29.6k→17.8k；魔女加物理後斗篷／長髮不合併 → 21.2k），外觀不變"
+        "遊俠 83,663／魔女 78,763 個體素（舊版約 3 萬），三角形只有 9,286／33,866",
+        "每塊體素都有圓角反光，金屬、玻璃、布料看得出不同質感",
+        "造型用程式碼描述：改一個數字或一格像素就能重出，20–45 秒建好",
+        "一套體素工具（voxel_parts.py），給色盤和零件就是新角色"
       ],
       "cons": [
         "體素風格的曲線（帽簷、圍巾）只能用階梯近似",
-        "物理部分（魔女斗篷）擺動時體素會剪切變形，不再是完美方塊"
+        "布料擺動時體素會略微剪切，不再是完美方塊",
+        "圖集每個面各自一塊，貼圖比頂點色版大（2048 四張）"
       ],
       "models": {
         "cuberanger": {
           "glb": "assets/models/voxel/cuberanger.glb",
-          "seconds": 2.6,
-          "triangles": 9694,
-          "texture": "頂點色（體素 AO）",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Swing",
+          "seconds": 23,
+          "triangles": 9286,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "19 骨＋提燈、馬尾、圍巾 4 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Swing",
           "renders": {
             "studio_three_quarter": "assets/renders/voxel/cuberanger_studio_three_quarter.png",
             "studio_front": "assets/renders/voxel/cuberanger_studio_front.png",
@@ -704,18 +704,34 @@
           },
           "validation": {
             "errors": 0,
-            "warnings": 1,
+            "warnings": 2,
             "codes": {
+              "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "lods": [
+            {
+              "glb": "assets/models/voxel/cuberanger_lod1.glb",
+              "triangles": 8732,
+              "bytes": 2171444,
+              "validation": {
+                "errors": 0,
+                "warnings": 2,
+                "codes": {
+                  "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ]
         },
         "witch": {
           "glb": "assets/models/voxel/witch.glb",
-          "seconds": 3.8,
-          "triangles": 21184,
-          "texture": "頂點色（體素 AO）",
-          "rig": "19 骨 + 斗篷／長髮 5 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
+          "seconds": 43.9,
+          "triangles": 33866,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "21 骨（含掃帚、藥瓶）＋裙、斗篷、雙辮等 19 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
           "renders": {
             "studio_three_quarter": "assets/renders/voxel/witch_studio_three_quarter.png",
             "studio_front": "assets/renders/voxel/witch_studio_front.png",
@@ -725,11 +741,27 @@
           },
           "validation": {
             "errors": 0,
-            "warnings": 1,
+            "warnings": 2,
             "codes": {
+              "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "lods": [
+            {
+              "glb": "assets/models/voxel/witch_lod1.glb",
+              "triangles": 29910,
+              "bytes": 4969956,
+              "validation": {
+                "errors": 0,
+                "warnings": 2,
+                "codes": {
+                  "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -1648,6 +1680,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 58
+    "checked": 60
   }
 }

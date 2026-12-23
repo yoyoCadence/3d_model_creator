@@ -33,7 +33,7 @@ const LOD = {
   'kurumi-game_lod1': { from: 'assets/models/muse/kurumi-game.glb', err: 0.0012, attr: 0.04, tex: 1024 },
 };
 const FULL = { rinne: { err: 0.00012 }, 'kurumi-game': { err: 0.00012 }, cuberanger: {}, witch: {}, other: { err: 0.0002, cloth: true } };   // cloth: leave it alone, see loose()
-// (a fifth of a millimetre: not to be seen. The voxel two are light already, and all hard steps between bones)
+// (a fifth of a millimetre: not to be seen. The voxel figures are left as built: every edge is where a colour or a bone ends)
 const EYE = /ocular|iris|eyelid|lash|clock/i;   // actor.js gives these materials no outline
 
 const FACE = /ocular|iris|eyelid|lash|clock|porcelain skin|rinne porcelain/i;

@@ -27,8 +27,8 @@ export const ROSTER = [
   { id: 'cocoa', name: '可可', role: '巧克力小騎士', group: 'Q版', url: 'assets/game/chibi/cocoa.glb', lod: 'assets/game/chibi/cocoa_lod1.glb', shading: 'pbr' },
   { id: 'ironhawk', name: '鐵鷹 MK-II', role: '重裝機甲', group: '機甲', url: 'assets/game/mecha/ironhawk.glb', lod: 'assets/game/mecha/ironhawk_lod1.glb', shading: 'pbr' },
   { id: 'nightowl', name: '夜梟 RX-9', role: '隱形狙擊機', group: '機甲', url: 'assets/game/mecha/nightowl.glb', lod: 'assets/game/mecha/nightowl_lod1.glb', shading: 'pbr' },
-  { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/game/voxel/cuberanger.glb', shading: 'pbr' },
-  { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/game/voxel/witch.glb', shading: 'pbr' },
+  { id: 'cuberanger', name: '方塊遊俠', role: '探險家', group: '體素', url: 'assets/game/voxel/cuberanger.glb', lod: 'assets/game/voxel/cuberanger_lod1.glb', shading: 'pbr', stands: 1.6 },
+  { id: 'witch', name: '方塊魔女', role: '藥水魔女', group: '體素', url: 'assets/game/voxel/witch.glb', lod: 'assets/game/voxel/witch_lod1.glb', shading: 'pbr', stands: 1.76 },
   { id: 'mobai', name: '墨白', role: '水墨劍客', group: '水墨', url: 'assets/game/ink/mobai.glb', lod: 'assets/game/ink/mobai_lod1.glb', shading: 'ink' },
   { id: 'qinglian', name: '青蓮', role: '撐傘俠女', group: '水墨', url: 'assets/game/ink/qinglian.glb', lod: 'assets/game/ink/qinglian_lod1.glb', shading: 'ink', stands: 1.7 },
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype), rebuilt from

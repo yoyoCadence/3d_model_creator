@@ -1,14 +1,14 @@
 {
   "character": "witch",
-  "voxels": 32505,
-  "voxel_size_m": 0.02,
-  "greedy": true,
-  "vertices": 42368,
-  "triangles": 21184,
-  "bones": 19,
-  "spring_chains": 5,
-  "materials": 2,
-  "texture_size": 0,
+  "voxels": 78763,
+  "voxel_size_m": 0.015,
+  "parts": 23,
+  "vertices": 59263,
+  "triangles": 33866,
+  "bones": 21,
+  "spring_chains": 19,
+  "materials": 1,
+  "texture_size": 2048,
   "animations": [
     "Idle",
     "Walk",
@@ -18,11 +18,12 @@
     "Hit",
     "Cast"
   ],
+  "height_m": 1.846,
   "hits": {
     "Cast": {
       "hit": 0.8333
     }
   },
-  "build_seconds": 3.8,
-  "glb_bytes": 2976880
+  "build_seconds": 43.9,
+  "glb_bytes": 7030708
 }
