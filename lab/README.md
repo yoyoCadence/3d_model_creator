@@ -86,9 +86,25 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - `check` 的稽核要乾淨，三個視圖 IoU ≥ 0.90（細桿、樹葉、索具為主的可以低一點，但要在 `lessons` 說明原因）。**IoU 只證明模型照圖做，不證明好看**；好不好看靠截圖自己看。
 - `history/` 是真實過程。沒看過的圖不要寫進檢討。
 
+## 真的能動
+
+標準：**機構照真的方式運作**，不是擺姿勢。齒輪有正確齒比，鎖扣先放開才能打開，球照重力走，狀態會停在使用者留下的樣子。
+
+| 寫法 | 用途 |
+|---|---|
+| `m.motion(name, { zh, period, loop, trigger, runs, sounds, hint }, (t, run) => …)` | 一段會自己跑完的過程。`trigger: 'Knob'` 讓使用者直接點那個零件啟動；`runs: 6` 讓每次結果不同（扭蛋）；`loop: false` 會停在最後的樣子 |
+| `m.control(name, { zh, part, kind, time, when, why, sound, sound2, names }, (v, values) => …)` | 用手操作、狀態會留著的零件。`toggle` 開關、`press` 按住、`step` 一格一格轉（滾輪）、`slide` 推拉。`when`／`why` 是互鎖（先開蓋才能換配重） |
+| `m.play({ zh, keys }, (dt, { keys, pressed, values }) => …)` | 要一直自己跑的東西（螢幕上的遊戲、模擬）。只在頁面裡，不進 GLB |
+
+- `fn(0)` 一定是靜止姿勢。`control` 可以改自己材質的 `emissiveIntensity`（燈、LED），頁面看得到，GLB 不會有。
+- 要跑物理的（彈珠、落下的扭蛋、散落的積木）：在 `build()` 裡用固定步長、固定亂數種子先算好軌跡存成表，動作只查表，這樣可以倒帶、可以匯出、每次都一樣。
+- `asset.json` 寫 `"open": { "motion": "Build", "t": 0 }`，頁面會停在那個動作的開頭等人按（例：散落一桌的積木）。
+- 聲音在 `kit/sound.js`，全部合成：`click clack snap ratchet coin pop thud slide whirr beep note`。
+- 截圖：`"motion":"Get","t":3,"run":2`、`"set":{"Lid":1}`、`"live":2,"keys":["ArrowRight"]`；`motion` 指令會把每個控制與動作都拍一輪；個別鏡頭寫在 `shots.motion`、`shots.control.<名稱>`。
+
 ## 分類
 
-`asset.json` 的 `category` 五選一：`工程儀控`、`機械`、`生物`、`建築與載具`、`生活器物`。頁面依分類排列，`order` 決定分類內的順序。
+`asset.json` 的 `category` 六選一：`玩具與電玩`、`工程儀控`、`機械`、`生物`、`建築與載具`、`生活器物`。頁面依分類排列，`order` 決定分類內的順序。
 
 ## 工程儀控
 

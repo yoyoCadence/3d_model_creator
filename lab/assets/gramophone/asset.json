@@ -1,6 +1,7 @@
 {
  "name": "留聲機",
  "en": "Morning-glory gramophone",
+ "category": "機械",
  "kind": "古董機械",
  "order": 1,
  "backdrop": "slate",

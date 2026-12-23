@@ -8,7 +8,7 @@ export const STEP_NAMES = { sheet: '三視圖', block: '粗形', form: '主體',
 
 export class Model {
   constructor(sheet, { detail = 1 } = {}) {
-    this.sheet = sheet; this.detail = detail; this.parts = []; this.motions = [];
+    this.sheet = sheet; this.detail = detail; this.parts = []; this.motions = []; this.controls = []; this.values = {}; this.live = null;
     this.root = new THREE.Group(); this.root.name = sheet.id;
     this.rig = new THREE.Group(); this.rig.name = 'Rig'; this.root.add(this.rig); // move this to move the whole object
   }
@@ -35,8 +35,32 @@ export class Model {
   /**
    * A motion. fn(t) sets absolute positions / rotations / scales of groups or bones, t in seconds from 0 to period; fn(0) must equal
    * fn(period) when loop is true. Only node transforms: that is what can be baked into a GLB clip. At rest nothing has been called.
+   *   trigger  part name(s) a visitor may click to start it (the knob of a machine)
+   *   runs     number of different outcomes: fn(t, run) gets run = 0 … runs-1, a new one every time it is started; each is its own GLB clip
+   *   sounds   [{ t, kind, f, gain }], kinds in kit/sound.js. A function (run) => list is fine too
+   *   hint     one short line shown next to the button
    */
-  motion(name, { zh = name, period = 4, loop = true } = {}, fn) { this.motions.push({ name, zh, period, loop, fn }); }
+  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, hint = '' } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, hint, fn }); }
+  /**
+   * Something a visitor works by hand, and that stays the way it was left. All controls act together, on top of a motion.
+   * fn(v, values) poses the nodes for the value v; fn(0) must be the rest pose. values holds the current value of every control.
+   *   kind   'toggle'  a click moves v between 0 and 1 (plug, door, switch, valve)
+   *          'press'   v is 1 while held down (button, key)
+   *          'step'    every click or wheel notch adds 1, v is unbounded and eased (scroll wheel, selector, dial). steps: n makes it wrap after n
+   *          'slide'   v in 0..1 follows a slider or a vertical drag on the part (stroke, throttle)
+   *   part   part name(s) that react to the pointer; default: the control's own name
+   *   time   seconds a toggle or step takes
+   *   when   (values) => true while it can be worked; otherwise the page shows `why` (an interlock: lid first, coin first)
+   *   sound  kind at the start, sound2 kind at the end (kit/sound.js)
+   *   names  words for the button: ['打開', '關上']
+   * A control may also set emissiveIntensity on its own materials (lamps, LEDs, screens); that part is seen in the page, not in the GLB.
+   */
+  control(name, { zh = name, part = name, kind = 'toggle', time = 0.6, steps = 0, when = null, why = '', sound = null, sound2 = null, names = null, hint = '' } = {}, fn) { this.controls.push({ name, zh, part: [part].flat(), kind, time, steps, when, why, sound, sound2, names, hint, fn }); this.values[name] = 0; }
+  /**
+   * For things that must run on their own in the page (a game on a screen, a simulation): tick(dt, input) is called every frame while the
+   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. zh: how to play. Page only, never in the GLB.
+   */
+  play(opts, tick) { this.live = { zh: '', keys: [], ...opts, tick }; }
 
   /** Called once by the lab after build(). */
   finish() {
@@ -51,7 +75,9 @@ export class Model {
     return this;
   }
   reset() { for (const [o, p, q, s] of this.rest) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); } }
-  pose(name, t) { this.reset(); const m = this.motions.find((x) => x.name === name); if (m) m.fn(m.loop ? t % m.period : Math.min(t, m.period)); }
+  pose(name, t = 0, run = 0) { this.reset(); const m = this.motions.find((x) => x.name === name); if (m) m.fn(m.loop ? t % m.period : Math.min(t, m.period), run % m.runs); for (const c of this.controls) if (this.values[c.name] !== 0 || c.used) { c.used = true; c.fn(this.values[c.name], this.values); } }
+  /** Puts controls at given values, e.g. set({ Lid: 1 }); call pose() afterwards. */
+  set(values) { for (const k of Object.keys(this.values)) this.values[k] = values?.[k] ?? 0; return this; }
   explode(k) { for (const p of this.parts) p.outer.position.copy(p.explode).multiplyScalar(k); }
   /** Shows the model as it stood at a step. clay: null = automatic (everything before 'final' is clay). */
   step(name, clay = null) {

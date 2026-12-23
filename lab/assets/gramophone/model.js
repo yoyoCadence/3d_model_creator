@@ -93,7 +93,9 @@ export function build({ detail = 1 } = {}) {
 
   // ---------------------------------------------------------------- motions
   const T = 60 / 78; // one turn at 78 rpm
-  m.motion('Play', { zh: '播放', period: T * 6 }, (t) => { const k = t / (T * 6) * TAU; spin.rotation.y = -t / T * TAU; arm.rotation.y = -0.02 + 0.012 * Math.sin(k); arm.position.y = pivot[1] + 0.35 * Math.sin(k * 6); });
-  m.motion('Wind', { zh: '上發條', period: 4 }, (t) => { crank.rotation.x = -(t / 4) * TAU * 3; });
+  m.motion('Play', { zh: '播放', period: T * 6, trigger: 'Turntable' }, (t) => { const k = t / (T * 6) * TAU; spin.rotation.y = -t / T * TAU; arm.rotation.y = -0.02 + 0.012 * Math.sin(k); arm.position.y = pivot[1] + 0.35 * Math.sin(k * 6); });
+  m.motion('Wind', { zh: '上發條', period: 4, trigger: 'Crank', sounds: Array.from({ length: 12 }, (_, i) => ({ t: i / 3, kind: 'ratchet', gain: 0.5 })) }, (t) => { crank.rotation.x = -(t / 4) * TAU * 3; });
+  // lift first, then swing: the needle must never drag across the record
+  m.control('ToneArm', { zh: '唱臂', time: 1.1, sound: 'click', sound2: 'thud', names: ['抬起移開', '放回唱片'] }, (v) => { const up = Math.min(1, v * 2.5), out = Math.max(0, (v - 0.35) / 0.65), e = out * out * (3 - 2 * out); arm.rotation.set(-0.16 * up, -0.62 * e, 0); });
   return m;
 }

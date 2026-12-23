@@ -20,13 +20,13 @@ window.lab = {
     stage = createStage(document.getElementById('c'), { controls: false, pixelRatio: 1, ao, backdrop: meta.backdrop ?? 'slate' });
     const t0 = performance.now(), { build } = await import(`../assets/${id}/model.js`);
     model = (await build({ detail })).finish(); const ms = Math.round(performance.now() - t0); model.step('final'); stage.show(model);
-    return { ...model.stats(), buildMs: ms, unit: sheet.unit, bounds: sheet.bounds, motions: model.motions.map((m) => ({ name: m.name, zh: m.zh, period: m.period, loop: m.loop })), partList: model.parts.filter((p) => p.step !== 'block').map((p) => ({ name: p.name, zh: p.zh, step: p.step, tech: p.tech, note: p.note })) };
+    return { ...model.stats(), buildMs: ms, unit: sheet.unit, bounds: sheet.bounds, motions: model.motions.map((m) => ({ name: m.name, zh: m.zh, period: m.period, loop: m.loop, runs: m.runs })), controls: model.controls.map((c) => ({ name: c.name, zh: c.zh, kind: c.kind })), live: model.live?.zh ?? null, partList: model.parts.filter((p) => p.step !== 'block').map((p) => ({ name: p.name, zh: p.zh, step: p.step, tech: p.tech, note: p.note })) };
   },
   async sheet() { return { svg: renderSheet(sheet), png: png(await svgImage(renderSheet(sheet))) }; },
   meta: () => meta,
-  /** One picture. o: { w, h, step, clay, explode, motion, t, view, az, el, zoom, at, backdrop, label, wire, only: [part names] } */
+  /** One picture. o: { w, h, step, clay, explode, motion, t, run, set: { control: value }, live: seconds, keys, view, az, el, zoom, at, backdrop, label, wire, only: [part names] } */
   cell(o) {
-    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); if (o.motion) model.pose(o.motion, o.t ?? 0); model.explode(o.explode ?? 0);
+    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); model.set(o.set); if (o.motion || o.set) model.pose(o.motion, o.t ?? 0, o.run ?? 0); if (o.live && model.live) for (let i = 0; i < o.live * 60; i++) model.live.tick(1 / 60, { keys: new Set(o.keys ?? []), pressed: new Set(i ? [] : o.keys ?? []), values: model.values }); model.explode(o.explode ?? 0);
     if (o.only) for (const p of model.parts) p.outer.visible = o.only.includes(p.name);
     if (o.hide) for (const p of model.parts) if (o.hide.includes(p.name)) p.outer.visible = false;
     if (o.section) stage.section(o.section);
@@ -46,6 +46,12 @@ window.lab = {
     for (const v of names) { const d = await svgImage(renderView(sheet, v, { size }), null, null, '#f4f3ee'); pics.push([d, window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'paper' })]); }
     const W = pics.reduce((s, [d]) => s + d.width + 10, 0), H = Math.max(...pics.map(([d]) => d.height)), out = cv(W, H * 2 + 10), g = out.getContext('2d'); let x = 0;
     for (const [d, m] of pics) { g.drawImage(d, x, 0); g.drawImage(m, x, H + 10); x += d.width + 10; } return png(out, 0.92);
+  },
+  /** The sheet as a card, and one view as drawing and as model at exactly the same framing (for the lab page). */
+  async pair(size = 1100) {
+    const s = await svgImage(renderSheet(sheet)), card = cv(720, 540), g = card.getContext('2d'), k = Math.min(720 / s.width, 540 / s.height); g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, 720, 540); g.imageSmoothingQuality = 'high'; g.drawImage(s, (720 - s.width * k) / 2, (540 - s.height * k) / 2, s.width * k, s.height * k);
+    const v = meta.shots?.match ?? (sheet.layout === 'long' ? 'side' : 'front'), d = await svgImage(renderView(sheet, v, { size }), null, null, '#f4f3ee');
+    return { card: png(card, 0.86), draw: png(d, 0.88), model: png(window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'paper' }), 0.88) };
   },
   /** Silhouette of the model against the silhouette of the drawing. Red: only in the drawing. Blue: only in the model. */
   async compare(size = 700) {
@@ -69,6 +75,7 @@ window.lab = {
     for (const s of ['block', 'form', 'part', 'detail']) if (!model.parts.some((p) => p.step === s)) bad.push(`no part belongs to step ${s}`);
     const b = sheet.bounds, m = model.bounds, names = ['x', 'y', 'z']; names.forEach((k, i) => { const L = b[k][1] - b[k][0]; for (const [e, v] of [[0, m.min.getComponent(i)], [1, m.max.getComponent(i)]]) if (Math.abs(v - b[k][e]) > L * 0.04) bad.push(`${k} ${e ? 'max' : 'min'}: model ${v.toFixed(2)}, sheet ${b[k][e]}`); });
     for (const mo of model.motions) { const snap = () => { const r = []; model.rig.traverse((o) => r.push(...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray())); return r; }; if (!mo.loop) continue; model.reset(); mo.fn(0); const a = snap(); model.reset(); mo.fn(mo.period - 1e-6); const c = snap(); const d = Math.max(...a.map((x, i) => Math.min(Math.abs(x - c[i]), Math.abs(x + c[i])))); if (d > 0.02) bad.push(`motion ${mo.name}: end does not meet start (${d.toFixed(3)})`); } model.reset();
+    for (const c of model.controls) { const snap = () => { const r = []; model.rig.traverse((o) => r.push(...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray())); return r; }; model.reset(); const a = snap(); c.fn(0, model.values); const b2 = snap(), d = Math.max(...a.map((x, i) => Math.min(Math.abs(x - b2[i]), Math.abs(x + b2[i])))); if (d > 0.02) bad.push(`control ${c.name}: fn(0) is not the rest pose (${d.toFixed(3)})`); for (const q of c.part) if (!model.parts.some((p) => p.name === q)) bad.push(`control ${c.name}: no part called ${q}`); } model.reset();
     return bad;
   },
   async glb() { const { exportGLB } = await import('../kit/export.js'); const buf = await exportGLB(model, sheet, meta), u8 = new Uint8Array(buf); let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s); },

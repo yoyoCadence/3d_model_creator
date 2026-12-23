@@ -3,8 +3,12 @@
  "meshes": 30,
  "materials": 12,
  "parts": 13,
- "buildMs": 1381,
- "glbKB": 3311,
+ "buildMs": 1770,
+ "glbKB": 3310,
+ "files": [
+  "sheet.js",
+  "model.js"
+ ],
  "codeChars": 20431,
  "iou": {
   "front": 0.954,
