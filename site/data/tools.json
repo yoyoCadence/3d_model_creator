@@ -185,7 +185,7 @@
         },
         "verdant": {
           "glb": "assets/models/blender/verdant.glb",
-          "seconds": 329.0,
+          "seconds": 329,
           "triangles": 99535,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
           "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",

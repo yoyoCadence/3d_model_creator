@@ -84,6 +84,8 @@ export class Level {
     // game burns whoever does (main.js _lava)
     this.lavaY = this.theme?.lava?.y ?? null;
     this.lavaMats = [];
+    this.flames = data.flames || [];  // fires for flames.js: [x, y, z, height]
+    this.grass = data.grass || null;  // what grows on its meadows (grass.js)
     scene.traverse((o) => {
       if (!o.isMesh) return;
       if (/^lava/.test(o.material.name)) {
@@ -95,6 +97,7 @@ export class Level {
       }
       o.material.userData.outlineParameters = NO_OUTLINE;
       o.receiveShadow = !/far|fire/.test(o.material.name);
+      if (o.material.name === 'far') o.material.fog = false;  // (its haze is painted on: three ranges, each paler)
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
       o.castShadow = !/ground|far|fire|rim|rune/.test(o.material.name);
     });
