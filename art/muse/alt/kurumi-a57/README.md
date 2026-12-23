@@ -15,7 +15,7 @@
 
 ![遊戲裡](Kurumi-A57-Moves.jpg)
 
-> **已有新版：[A69](../kurumi-a69/) 的 `Kurumi-A69-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A70](../kurumi-a70/) 的 `Kurumi-A70-Game.glb`，要換到遊戲請用那一版。**
 
 ## 問題
 

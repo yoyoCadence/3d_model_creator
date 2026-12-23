@@ -1,0 +1,4 @@
+{"comment": "A70, for bows.py --spec with --ids (the directory of tonecheck.py --mesh \"A66 bows\" on the input): bowlace.json with the tones of the folds taken from the drawing. drawn: blur = px along u and v of a part (loops run along u, tails along v), turn = degrees from the front (or back) where the side view takes over, fine = how much of the computed fine creases stays, parts = other values by the name of the part.", 
+ "from": "bowlace.json", "mesh": "A66 bows", "tiers": "A69 skirt tiers", "name": "A70 bows", 
+ "drawn": {"blur": [0.6, 2], "turn": 50, "fine": 0.3, "in": 2, 
+ "parts": {"loop": {"blur": [2, 0.6]}, "back loop": {"blur": [2, 0.6]}, "knot": {"blur": [0.6, 0.8]}, "back knot": {"blur": [0.6, 0.8]}, "back tail": {"turn": 68}}}}
