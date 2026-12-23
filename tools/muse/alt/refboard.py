@@ -5,6 +5,7 @@ view: front, side or back; the frame (y, h; A60: x, z too) comes from the shot i
 round to be compared with the drawn left side.
 """
 import json
+import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
@@ -14,7 +15,8 @@ import refviews
 ref, out, scene, title, sub, columns, *rows = sys.argv[1:]
 FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 font = lambda size: ImageFont.truetype(FONT, size, index=2)
-views = refviews.edges(refviews.load(ref)[1])
+views = refviews.load(ref)[1]
+views = refviews.placed(views) if os.environ.get('REFVIEWS_FEET') else refviews.edges(views)  # A77: the side view was 1.8 px beside
 shots = {a['shot']: a for a in json.load(open(scene))['script'] if 'shot' in a}
 picture = Image.open(ref).convert('RGB')
 CAPTION = dict(front='正面', side='側面（頭轉 20°）', back='背面')
