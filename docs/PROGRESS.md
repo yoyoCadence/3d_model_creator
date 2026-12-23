@@ -1148,6 +1148,14 @@ Artifact 發布狀態（2026-12-02）：
     - 使用者按「下載這個模型」時，`site/js/plain_glb.js`（新）在頁面裡還原成**標準 glTF 2.0**（解 meshopt、轉回浮點、WebP 轉 JPEG/PNG），Blender 匯入結果和原檔一致
     - 檢查：`tools/render/plain_check.mjs`（全部還原＋Khronos 驗證）
 
+89. [ ] 段落 119：**資產實驗室**（`lab/`；使用者 2026-12-23：先畫三視圖再用程式碼建模、要有頁面看設計過程、至少 8 件、工程儀控一類、玩具要「真的能動」）
+    - 看：https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj 或 `node lab/tools/serve.mjs`；規則與指令全在 `lab/README.md`
+    - 工具箱 `lab/kit/`（幾何、距離場、貼圖、ASME 法蘭／螺栓／表頭、P&ID 符號、可操作機構與互鎖、合成音效、剖面）、`lab/tools/lab.mjs`（畫圖、輪廓 IoU、稽核、截圖、GLB、打包）、`lab/ui/`（頁面）
+    - 完成 10 件：留聲機、小提琴、獨角仙、戎克船、燕尾脊廟門、黑松盆栽、章魚、經典漢堡、鬥魚、拉扣皮沙發（各 13–25 萬面，稽核乾淨，正／側輪廓重疊 0.89–0.98）
+    - 半成品（資料夾裡有圖或初版，`catalog.json` 不列，頁面看不到）：`crown`、`ferris`、`lander`（模型已成形，缺檢討與文字）；`cv`、`xv`、`gacha`、`mouse`、`bricks` 製作中；`ft`、`tw`、`sneaker`、`typewriter` 只有三視圖；`pt`、`tt`、`fe`、`clockwork`、`cube`、`musicbox`、`robot`、`marble`、`arcade` 未開始
+    - 待確認：使用者說的「Intercis」超音波流量計查不到這個廠牌，先做一般管段式多聲道時差型
+    - 陷阱：一次開 30 個代理會在十分鐘內用完額度而一件都沒完成；同時 5–8 個、做完一件補一件才有產出
+
 待辦（下一步建議）：
 - 體素角色（方塊遊俠、方塊魔女）是最後一組還沒重做的
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）

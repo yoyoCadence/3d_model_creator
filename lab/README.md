@@ -6,7 +6,7 @@
 
 | 方法 | 怎麼做 |
 |---|---|
-| 直接點開（手機也可以） | 已發布的頁面：<!-- lab-url -->（尚未發布）<!-- /lab-url --> |
+| 直接點開（手機也可以） | 已發布的頁面：<https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj>（私人頁面，用擁有者的 Claude 帳號登入才看得到；要給別人看，在頁面右上角 Share 開啟） |
 | 在自己電腦上 | 裝 Node.js 18 以上，在 repo 根目錄跑 `node lab/tools/serve.mjs`，開 <http://localhost:8123/>。不用安裝套件，但要連網（three.js 從 CDN 載入）。直接用檔案總管雙擊 `index.html` 會是空白，瀏覽器不允許 |
 | 放進 Blender／Unity／Godot | `lab/assets/<id>/<id>.glb`；引擎不支援壓縮格式時用 `node lab/tools/lab.mjs glb <id> out.glb` |
 
