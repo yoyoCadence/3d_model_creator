@@ -10,7 +10,10 @@ there:
 - short hairs at the nape are small triangles.
 Shape, weights and bones stay; only the texture coordinates of this mesh change.
 
-Usage: python backpaint.py turnaround.png in.glb out.glb [--spec backpaint.json] [--atlas a.png]
+A73 (--spec backpanel.json --again): in.glb already has this picture; only the cloth above the edge of the hair is painted
+again, the hair keeps what later steps made of it.
+
+Usage: python backpaint.py turnaround.png in.glb out.glb [--spec backpaint.json] [--atlas a.png] [--again]
 """
 import argparse
 import io
@@ -31,8 +34,12 @@ ap.add_argument('src')
 ap.add_argument('out')
 ap.add_argument('--spec', default=str(Path(__file__).with_name('backpaint.json')))
 ap.add_argument('--atlas')
+ap.add_argument('--again', action='store_true')
 args = ap.parse_args()
 spec = json.load(open(args.spec))
+if 'from' in spec:  # another spec with other values
+    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
+    spec = {**whole, **spec, 'colours': {**whole['colours'], **spec.get('colours', {})}}
 back = json.load(open(Path(__file__).with_name('backhair.json')))
 NAME, PX = 'A46 back hair', 801.0
 N, HV, HON = 128, 152, 40  # faces around; texels of the old picture from the middle to the rim, and beyond (backhair.py)
@@ -44,11 +51,18 @@ g = Glb(args.src)
 prim = g.mesh(NAME)['primitives'][0]
 at = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 F = np.array(g.view(prim['indices'])).reshape(-1, 3).astype(int)
-P = at['POSITION'].astype(float) * PX
-deg = at['TEXCOORD_0'][:, 0] * 360 - 180
-v = at['TEXCOORD_0'][:, 1] * (HV + HON)
-s = np.where(v <= HV, v / HV, 1 + (v - HV) / HON)
-rings = len(P) // (N + 1)
+if args.again:  # the sheet without the short hairs, its rings as backhair.py lays them
+    rings = spec['rings'] + spec['on'] + 1
+    full = lambda a: np.insert(a, N, a[0], 0)[:rings * (N + 1)]  # Glb.put() dropped the one corner that no face uses
+    P = full(at['POSITION']).astype(float) * PX
+    deg = np.tile(np.linspace(-180, 180, N + 1), rings)
+    s = np.repeat(np.r_[np.linspace(0, 1, spec['rings'] + 1), 1 + np.linspace(0, 1, spec['on'] + 1)[1:] * HON / HV], N + 1)
+else:
+    P = at['POSITION'].astype(float) * PX
+    deg = at['TEXCOORD_0'][:, 0] * 360 - 180
+    v = at['TEXCOORD_0'][:, 1] * (HV + HON)
+    s = np.where(v <= HV, v / HV, 1 + (v - HV) / HON)
+    rings = len(P) // (N + 1)
 M, S, D = P.reshape(rings, N + 1, 3), s.reshape(rings, N + 1)[:, 0], deg.reshape(rings, N + 1)[0]
 
 # --- the sheet unfolded: angle, and the way along the surface from the middle ----------------------------------------------
@@ -167,7 +181,7 @@ drop = edge(np.minimum(ax, spec['width'])) - Y  # px over the edge of the hair
 top = np.abs(TD) < 85
 up = np.clip(drop / 14, 0, 1)[..., None]
 panel = C['panel low'] * (1 - up) + C['panel'] * up
-panel = panel * (1 - 0.15 * np.exp(-(X / 0.5) ** 2) - 0.12 * np.clip((ax - 20) / 20, 0, 1))[..., None]
+panel = panel * (1 - 0.15 * np.exp(-(X / 0.5) ** 2) - spec.get('sides', 0.12) * np.clip((ax - spec.get('sides_from', 20)) / 20, 0, 1))[..., None]
 panel = panel * (1 + 0.035 * ndi.gaussian_filter(rng.standard_normal((SIZE, SIZE)), 1.2) / 0.23)[..., None]
 paint = over(paint, C['black'], np.clip(1.6 - np.abs(drop + 1.4) / 0.9, 0, 1) * top)  # the shadow under the edge
 paint = over(paint, panel, np.clip(drop / 0.3 + 0.5, 0, 1) * top)
@@ -205,8 +219,20 @@ i = ndi.distance_transform_edt(~on, return_distances=False, return_indices=True)
 img = np.clip(paint[tuple(i)], 0, 255).round().astype(np.uint8)
 if args.atlas:
     Image.fromarray(img).save(args.atlas)
+if args.again:
+    assert np.abs(UV.reshape(-1, 2) - full(at['TEXCOORD_0'])).max() < 1e-4, 'the picture of in.glb is laid out in another way'
+    now = np.asarray(Image.open(io.BytesIO(g.image(NAME))).convert('RGB'), float)
+    cloth = (np.clip((drop + spec['blend'][0]) / spec['blend'][1], 0, 1) * top)[..., None]
+    img = (now + (img - now) * cloth).round().astype(np.uint8)
 jpg = io.BytesIO()
 Image.fromarray(img).save(jpg, 'JPEG', quality=94, subsampling=0)
+if args.again:
+    look = g.d['materials'][prim['material']]['pbrMetallicRoughness']['baseColorTexture']
+    look['index'] = g.add_texture(NAME, jpg.getvalue())
+    g.pack(textures=True)
+    g.save(args.out)
+    print(args.out, 'cloth of the back panel painted again,', len(jpg.getvalue()) // 1024, 'KB')
+    raise SystemExit
 
 # --- short hairs at the nape -------------------------------------------------------------------------------------------------
 tufts, tips = [], []

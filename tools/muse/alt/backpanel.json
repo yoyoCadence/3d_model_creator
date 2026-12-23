@@ -1,0 +1,11 @@
+{
+ "comment": "A73, for backpaint.py --again: the cloth of the back panel once more; keys as in backpaint.json. sides, sides_from: how much darker the panel gets to the sides, and from which column on. blend: [px below the edge of the hair where the new paint starts, px over which it takes over]. rings, on: rings of the sheet inside the rim and beyond it (backhair.py).",
+ "from": "backpaint.json",
+ "cords": [
+  [[-1.5, 47.0], [6, 47.0], [13, 47.7], [22.5, 50.2], [31.5, 54.5], [38, 58.6], [43.3, 63]],
+  [[7, 26.4], [13, 28.5], [20.5, 33.3], [26.5, 39.5], [31, 47.3], [35.6, 54.3], [43.3, 63]],
+  [[-1.5, 45.8], [8, 45.8], [13, 45.2], [20, 41.7], [27, 39.4], [34, 39.8], [37, 40.4]],
+  [[0.6, 45], [4, 39.8], [9.5, 35], [15, 32]]],
+ "cord": 0.7, "sides": 0.3, "sides_from": 12, "blend": [4, 3], "rings": 28, "on": 6,
+ "colours": {"red": [164, 62, 75], "red light": [192, 92, 101], "red dark": [92, 32, 42]}
+}
