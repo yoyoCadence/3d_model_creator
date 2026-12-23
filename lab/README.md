@@ -1,0 +1,114 @@
+# 資產實驗室
+
+先畫三視圖，再用程式碼寫出模型，最後拿模型的輪廓回頭對圖。每個資產都把**整個設計過程**留在自己的資料夾裡，讓下一個 agent 能照著做出效果相近、題材不同的模型。
+
+- 看成品與過程：`lab/index.html`（已發布的網址在 `docs/PROGRESS.md`）
+- 做法來自 Carplay 專案的程式碼車。差別：那邊後期的三視圖是從程式碼反推畫出來的，只能當插圖；這裡**圖是源頭**，模型讀圖上的數字，再由 `check` 比對輪廓，所以圖和模型會互相抓錯。
+
+## 一個資產的資料夾
+
+```
+lab/assets/<id>/
+  sheet.js      三視圖。匯出 D（所有尺寸）與預設的 sheet（用 D 畫出來的圖）    ← 先寫這個
+  model.js      build({ detail }) → Model。尺寸一律從 D 讀，不要另外抄數字
+  asset.json    名稱、構想、決策、每一輪的檢討、給下一個人的心得
+  history/      r1.jpg、r2.jpg …：每一輪檢討時的真實截圖（不可事後補做）
+  sheet.svg renders/ stats.json <id>.glb     由 `lab.mjs build` 產生，不要手改（GLB 已壓縮；要給引擎用的未壓縮版：`lab.mjs glb <id> out.glb`）
+```
+
+每個資產只動自己的資料夾，所以多個 agent 可以同時做。`lab/catalog.json` 由 `lab.mjs index` 產生。
+
+## 流程
+
+1. **構想**：選真實存在的東西，查好真實尺寸。寫下「這個東西讓人一眼認出來的三個特徵」，後面所有取捨都為這三點服務。
+2. **三視圖**（`sheet.js`）：`node lab/tools/lab.mjs sheet <id> out.png`，看圖、改圖，改到圖本身就好看、比例正確為止。圖上不對的地方，模型一定也不對。
+3. **粗形**：`m.block(...)` 用基本形擺出體量，跑 `check`，三個視圖的 IoU 先到 0.85 左右。
+4. **主體**（`step: 'form'`）：決定七成觀感的那一兩塊大曲面。用灰模看（`steps`），不要急著上材質。
+5. **零件**（`'part'`）→ **細節**（`'detail'`）→ **材質**。
+6. **檢討**：每一輪都截圖存進 `history/`，寫下看到什麼問題、改了什麼。至少三輪。
+7. `node lab/tools/lab.mjs build <id>`，全部產物一次生成。
+
+## 指令
+
+```bash
+node lab/tools/lab.mjs sheet   <id> out.png          # 畫三視圖
+node lab/tools/lab.mjs check   <id> out.png          # 輪廓 IoU（紅：圖有模型沒有；藍：模型有圖沒有）＋ 稽核 ＋ 面數
+node lab/tools/lab.mjs views   <id> out.jpg          # 上排圖、下排模型，同比例
+node lab/tools/lab.mjs shot    <id> out.jpg '{"az":35,"el":16,"zoom":2,"at":[0,100,0]}'     # 一張；給陣列就拼成一張（最多三欄）
+node lab/tools/lab.mjs turn|steps|explode|motion|close <id> out.jpg
+node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有產物
+```
+`shot` 的欄位：`az` 方位（0 = 正面，90 = 物體的左側 +x）、`el` 仰角、`zoom`、`at` 看向哪裡（模型單位）、`step`、`clay`（true = 灰模）、`explode` 0..1、`motion`＋`t`、`only`／`hide`（零件名稱陣列）、`backdrop`（paper／slate／night）、`label`。加 `--fast` 省掉環境遮蔽與超取樣，抓問題時用。
+需要 `three@0.170.0`（`THREE_DIR`，預設 `/tmp/web/node_modules/three`）、Playwright、中文字型（`apt-get install fonts-noto-cjk`）。
+
+## 座標與視圖
+
++y 向上，**正面朝 +z**，物體的左側是 +x，單位由 sheet 的 `unit` 決定（mm／cm／m），底部放在 y = 0。
+
+| 視圖 | 相機 | h（向右） | v（向上） |
+|---|---|---|---|
+| front | +z | x | y |
+| side | −x | z（正面朝右） | y |
+| top | +y | x | −z（正面朝下） |
+| top，`topAlong: 'z'`（長條物體，配 `layout: 'long'`） | +y | z | x |
+
+`sheet.js` 的筆：`shape`（直邊封閉）`blob`（平滑封閉）`line` `curve` `path` `rect` `circle` `ellipse` `mirror` `at`（區域座標）`dim`（尺寸線）`note`（引線註記）。樣式 `{ f: 填色, s: 線色, w: 線寬px, t: 真實粗細（繩、桿、樹枝）, sil: false（不算輪廓） }`；顏色可寫 palette 的 key。有填色或有 `t` 的圖形都算進輪廓。
+
+## 工具箱（`lab/kit/`，用法在每個函式上方的註解）
+
+| 做法 | 函式 | 適合 |
+|---|---|---|
+| 放樣 | `loft`、`surface`、`grid`、`table`（讀圖上的站位表，不過衝）、`spline` | 船殼、琴身、鞋、花瓣 |
+| 帶厚度的面 | `shell` | 帆、葉、布、碗 |
+| 車削／線腳 | `lathe`、`mould`（沿任意輪廓的車削）、`cyl` | 旋轉體、底座、箱體 |
+| 擠出 | `extrude`、`flat`、`roundPoly`、`rrect` | 板件、齒輪、招牌 |
+| 掃掠 | `sweep`（變徑、任意截面、封閉、扭轉） | 管、繩、鬚、枝、縫線 |
+| 距離場 | `sdf.*`、`sdfMesh` | 軟的、融在一起的、不規則的 |
+| 陣列 | `instances`（一次繪製）、`mat4`、`aim` | 瓦、鱗、葉、鉚釘、按鍵 |
+| 貼著表面 | `frameAt`、`hit`（射線找落點） | 縫線、裝飾、吸盤 |
+| 變形 | `warp`、`tint`（頂點色）、`xf`、`noise` | 起伏、漸層、做舊 |
+| 骨架 | `skinned(geometry, material, 關節點列)` | 觸手、尾巴、鰭 |
+| 貼圖 | `texture`、`pixels`、`canvas`、`bump`、`normals`、`wood`、`height.*` | 全部程式畫，不用圖檔 |
+| 材質 | `mat.*` | MeshPhysicalMaterial 的薄包裝 |
+
+`m.part(name, { zh, step, tech, explode, note, at }, ...objects)` 登記零件；`tech` 寫這塊怎麼做的，頁面會顯示。`m.motion(name, { zh, period, loop }, fn)` 登記動作，**只能動節點或骨頭的位移／旋轉／縮放**，才能烘成 GLB 動畫；`fn(0)` 要等於 `fn(period)`。
+
+範例：[`assets/gramophone/`](assets/gramophone/)（放樣、車削、掃掠、線腳、貼圖、兩個動作，全部用到）。
+
+## 硬性規則
+
+- 只用程式碼。不下載模型或圖片，不用 `Math.random`（用 `rng(seed)`），不寫自訂 shader（匯不出去）。
+- 原創或泛用造型。不放真實品牌、商標、受保護的角色。
+- 預設精細度 5～25 萬個三角形，GLB 不超過 8 MB；`detail` 要真的能降面（段數都經過 `m.n()`）。
+- 尺寸只存在 `D` 一處。改設計就改 `D`，圖和模型一起變。
+- `check` 的稽核要乾淨，三個視圖 IoU ≥ 0.90（細桿、樹葉、索具為主的可以低一點，但要在 `lessons` 說明原因）。**IoU 只證明模型照圖做，不證明好看**；好不好看靠截圖自己看。
+- `history/` 是真實過程。沒看過的圖不要寫進檢討。
+
+## 常見的「看起來像玩具」原因
+
+| 看到什麼 | 原因 | 改法 |
+|---|---|---|
+| 像積木 | 零件都是方塊和圓柱 | 主體用放樣或線腳，截面沿長度變化 |
+| 塑膠感 | 整塊同一個粗糙度 | 加 `bump`、頂點色漸層、不同材質並置 |
+| 邊緣假 | 稜邊完全銳利 | `bevel`、`mould` 的小斜面；稜邊的高光是真實感的來源 |
+| 飄 | 零件之間沒有接合 | 補接環、螺絲、插槽、接觸處的厚度 |
+| 空 | 大面積沒有第二層尺度 | 每個大面加一層中尺度（線腳、縫、筋），再加一層小尺度（鉚釘、紋理） |
+| 髒亂 | 細節平均撒滿 | 細節集中在一到兩個焦點，其他地方留白 |
+
+## asset.json
+
+```jsonc
+{
+ "name": "留聲機", "en": "Morning-glory gramophone", "kind": "古董機械", "order": 1,
+ "backdrop": "slate",                       // paper 適合深色物體，slate 通用，night 適合玻璃、金屬、發光
+ "tagline": "一句話說它特別在哪裡", "technique": "最核心的做法（卡片上的標籤）",
+ "brief": "做什麼、為什麼選它、真實尺寸的依據",
+ "features": ["讓人一眼認出來的三個特徵"],
+ "decisions": [{ "q": "遇到的抉擇", "a": "選了什麼、為什麼" }],
+ "rounds": [{ "title": "第一輪", "image": "history/r1.jpg", "found": ["看到的問題"], "fixed": ["怎麼改"] }],
+ "lessons": ["換一個題材也用得上的心得，具體到數字或函式"],
+ "reuse": [{ "want": "想做什麼變體或同類物件", "how": "改 D 的哪個數字、換掉哪個函式" }],
+ "shots": { "hero": { "az": 32, "el": 14 }, "close": [{ "az": 40, "el": 34, "zoom": 2.6, "at": [30, 200, 40] }], "explode": {}, "motion": {} }
+}
+```
+`score` 由沒參與製作的人評，不要自己打分數。
