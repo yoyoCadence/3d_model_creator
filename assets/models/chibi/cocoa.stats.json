@@ -1,9 +1,9 @@
 {
   "character": "cocoa",
-  "vertices": 23934,
-  "triangles": 46612,
-  "bones": 19,
-  "spring_chains": 5,
+  "vertices": 46903,
+  "triangles": 89815,
+  "bones": 20,
+  "spring_chains": 16,
   "materials": 1,
   "texture_size": 2048,
   "animations": [
@@ -15,12 +15,12 @@
     "Hit",
     "Slash"
   ],
-  "height_m": 1.146,
-  "build_seconds": 75.9,
+  "height_m": 1.167,
+  "build_seconds": 262.2,
   "hits": {
     "Slash": {
-      "hit": 0.7917
+      "hit": 0.7083
     }
   },
-  "glb_bytes": 4415560
+  "glb_bytes": 9106060
 }

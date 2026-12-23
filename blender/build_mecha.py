@@ -23,10 +23,8 @@ from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_character as bc  # noqa: E402
-import build_chibi  # noqa: E402,F401  (registers pattern helpers; we override STYLE below)
 from build_character import (build_body, cyl_between, ellipsoid, idle_keys, key_loc, key_rot, link, make_mat,  # noqa: E402
                              mirror_joints, set_mat, shade, torus)
-from build_chibi import stripe_mat  # noqa: E402
 
 bc.STYLE.update(gradient=(0.96, 1.02), ao_in_albedo=0.35, normal_map=True, coat=0.12)
 
@@ -34,6 +32,31 @@ bc.STYLE.update(gradient=(0.96, 1.02), ao_in_albedo=0.35, normal_map=True, coat=
 # ----------------------------------------------------------------------------------------
 # hard-surface building blocks
 # ----------------------------------------------------------------------------------------
+
+def _swap_color(m, new_socket):
+    bc.CHANNELS[m.name]["color"] = new_socket
+    m.node_tree.links.new(new_socket, m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+
+
+def stripe_mat(name, c1, c2, scale, direction="Z", rough=0.5, height=1.0):
+    m = make_mat(name, c1, rough, noise=0.02, height=height)
+    nt = m.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    w = nt.nodes.new("ShaderNodeTexWave")
+    w.wave_type = "BANDS"
+    w.bands_direction = direction
+    w.wave_profile = "SIN"
+    w.inputs["Scale"].default_value = scale
+    nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].color = (*bc.hex_rgb(c1), 1)
+    ramp.color_ramp.elements[1].position = 0.5
+    ramp.color_ramp.elements[1].color = (*bc.hex_rgb(c2), 1)
+    nt.links.new(w.outputs["Fac"], ramp.inputs["Fac"])
+    _swap_color(m, ramp.outputs["Color"])
+    return m
+
 
 def panel(name, c, half, mat, rot=(0, 0, 0), bevel=0.012, face=(0, -1, 0), inset_mat=None, inset=0.014,
           depth=0.004, taper=(1.0, 1.0), chamfer=0.0):

@@ -1105,8 +1105,20 @@ Artifact 發布狀態（2026-12-02）：
     - 檢查：`level_check` story／chase／lava 都過、兩位首領各招、`perf_check`、glTF 驗證 0 錯誤、切換場景不累積記憶體
     - 前後對照：`assets/renders/game/magma_rebuild_before_after.jpg`
 
+86. [x] 段落 116：**Q 版（布丁、可可）：兩個人都整個重做**，變成有收藏品質感的公仔
+    - 檔案拆開：`blender/chibi_parts.py`（共用工具）、`build_pudding.py`、`build_cocoa.py`；`build_chibi.py` 只剩入口與 `STYLE`（指令不變）
+    - 共用工具：一體成形的大頭（`ChibiHead`，臉的貼圖包到臉側，臉頰不再有接縫）、逐束排在頭上的頭髮（`Hair`）、蝴蝶結、擠花、
+      馬卡龍、草莓、淋面糖霜、糖針貼圖、鞋底；頭身 2.5 的權重用「放大雙胞胎」量（`ChibiFigure`）
+    - 布丁：雙馬尾＋髮髻、會動的百褶裙與糖霜、薄荷大蝴蝶結、糖果杖；可可：巧克力片胸甲、焦糖披風（鬆餅格內裡）、餅乾盾、
+      沾巧克力的餅乾劍配蝴蝶餅護手、杯子蛋糕王冠、嘴角的巧克力漬
+    - 新動作 Idle／Walk／Run／Jump／Wave／Hit 都有握住武器的 IK；`cp.hit_keys` 收小頭部後仰（頭跟身體一樣大，用一般角度會整個翻過去）
+    - 9.3 萬／9.0 萬面，遠景版 1.99 萬與 1.1–1.3 萬面（直接用較少步數重建）
+    - **修正 `ink_parts.clump`**：彎成弓形的封閉髮束，Blender 會把面算成朝內（AO 變全黑）→ 改用體積正負判斷
+    - 檢查：`game_check`（布丁技能 126、可可護盾 45）、`spring_probe`（跑步 p95：披風 14°、裙 19°、馬尾 25°）、`level_check` story／chase、
+      glTF 58 檔 0 錯誤；前後對照：`assets/renders/chibi/chibi_rebuild_before_after.jpg`
+
 待辦（下一步建議）：
-- Q 版（布丁、可可）與機甲（鐵隼、夜梟）用新工具重做，跟上其他角色
+- 機甲（鐵鷹、夜梟）用新工具重做，跟上其他角色（進行中：`mecha_parts.py` 硬表面工具、`build_ironhawk.py`）
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

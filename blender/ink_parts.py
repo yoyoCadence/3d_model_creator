@@ -537,6 +537,8 @@ def clump(name, P, out, width, thick, mat, across=6):
     bm.from_mesh(obj.data)
     bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.calc_volume(signed=True) < 0:                  # (it guesses wrong for a lock bent like a bow)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
     bm.free()
     bc.shade(obj, True, 180)
