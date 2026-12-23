@@ -292,7 +292,7 @@ export function warp(g, fn, crease = null) {
 /** Vertex colours: fn([x,y,z], [nx,ny,nz], [u,v]) -> hex string, number or THREE.Color. Multiply with the material's colour (keep that white). */
 export function tint(g, fn) {
   const p = g.attributes.position, nn = g.attributes.normal, t = g.attributes.uv, out = new Float32Array(p.count * 3), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const v = fn([p.getX(i), p.getY(i), p.getZ(i)], [nn.getX(i), nn.getY(i), nn.getZ(i)], t ? [t.getX(i), t.getY(i)] : null); c.set(v).toArray(out, i * 3); }
+  for (let i = 0; i < p.count; i++) { const v = fn([p.getX(i), p.getY(i), p.getZ(i)], [nn.getX(i), nn.getY(i), nn.getZ(i)], t ? [t.getX(i), t.getY(i)] : null); c.set(v).toArray(out, i * 3); for (let k = i * 3; k < i * 3 + 3; k++) out[k] = clamp(out[k]); /* glTF allows 0..1 only */ }
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
 }
 /** Texture coordinates from the box faces, size units per tile: for parts whose own uv is useless (extrudes, sdf meshes). */
