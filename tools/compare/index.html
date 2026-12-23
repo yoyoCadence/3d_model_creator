@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>三視圖比對台</title>
+<meta name="claude:search" content="A workbench for checking a 3D model against its turnaround drawing. Load a character sheet picture and a GLB file; the figures are cut out of the sheet, the model is placed behind each view, and the page shows the overlap of the outlines, the colour difference and the worst places. Blue pencil for the drawing, red pencil for the model, on a white desk. Also: 3D 模型 三視圖 還原度, silhouette IoU, delta E, overlay, blink comparator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1022);--ink:light-dark(#10142b,#eef0fb);--soft:light-dark(#565c78,#a9b0cf);--line:light-dark(#d8dbe8,#2b3153);
+ --key:light-dark(#f2f3fa,#181e3a);--blue:#1b3fc4;--draw:light-dark(#1b3fc4,#8da5ff);--red:light-dark(#d0222f,#ff7a80);--old:light-dark(#9aa0b8,#6e769c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:16px max(3vw,16px);display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline}
+h1{font-weight:900;font-size:clamp(28px,3.4vw,38px);line-height:1.1;margin:0}
+header p{margin:0;flex:1 1 20em;max-width:48em}
+h2{font-weight:900;font-size:24px;line-height:1.3;margin:0 0 6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 372px}
+#stage{position:sticky;top:0;align-self:start;height:min(94vh,1000px);overflow:hidden;background:#d9d9dc}
+#stage>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage.over::after{content:"放開就載入";position:absolute;inset:12px;border:3px dashed var(--blue);border-radius:10px;display:grid;place-items:center;font-size:24px;font-weight:700;color:var(--blue);background:#ffffffb8}
+.tag{position:absolute;top:12px;color:#fff;padding:2px 10px;border-radius:4px;font-size:14px;pointer-events:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tagL{left:12px;background:#1b3fc4}#tagR{right:12px;background:#b81724}
+#say{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;font-size:14px;pointer-events:none}
+#say span{background:#fffffff0;color:#10142b;padding:4px 12px;border-radius:4px;display:inline-block}
+#bar{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none}
+#bar::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:#fff}
+#bar::after{content:"";position:absolute;left:7px;top:calc(50% - 15px);width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0006}
+aside{padding:16px;display:grid;gap:16px;align-content:start}
+fieldset{border:0;padding:0;margin:0}
+legend,.lab{font-size:14px;color:var(--soft);padding:0;margin:0 0 5px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,.file,select{font:500 15px/1.25 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer}
+select{font-size:16px;width:100%}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.file:focus-within{outline:3px solid var(--draw);outline-offset:2px}
+.files{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.file{display:block;border-top:4px solid var(--draw);position:relative}.file.m{border-top-color:var(--red)}
+.file b{display:block;font-weight:700}.file span{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#figs{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.fig button{width:100%;padding:4px;display:grid;justify-items:center;gap:2px}
+.fig canvas{height:92px;max-width:100%;object-fit:contain;border-radius:3px}
+.fig select{margin-top:4px;padding:4px 6px}
+.rng{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px}
+.rng output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--draw)}
+summary{cursor:pointer;padding:10px 0;font-weight:500}
+details>div{display:grid;gap:12px;padding-bottom:8px}
+section{padding:34px max(4vw,16px);max-width:1280px;margin:auto}
+section>p{max-width:48em;margin:0 0 16px;color:var(--soft)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 44px}
+h3{font-size:16px;margin:0}
+.three small,.note{font-size:14px;color:var(--soft)}
+.row{display:grid;grid-template-columns:4em minmax(0,1fr);gap:0 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-child{margin-top:8px}
+.row i{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-style:normal;font-variant-numeric:tabular-nums;font-size:14px;line-height:18px}
+.row b{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--old);min-width:2px}
+.row .n b{background:var(--red)}.row .n span{font-weight:700}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;font-size:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--old)}
+.key .n::before{background:var(--red)}
+#worst{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:12px}
+#worst button{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;text-align:left;padding:8px;align-content:start}
+#worst canvas{width:100%;aspect-ratio:1;border-radius:3px;display:block}
+#worst span{grid-column:1/-1}
+ul{margin:0;padding-left:1.2em;max-width:52em}li{margin-bottom:8px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#stage{position:relative;height:min(68vh,780px)}.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <h1>三視圖比對台</h1>
+ <p>把設定圖和 3D 模型擺在同一個鏡頭下，量出哪裡不像。檔案只在你的瀏覽器裡處理，不會上傳。</p>
+</header>
+<main>
+ <div id="stage">
+  <canvas id="view" aria-label="設定圖與模型的對照"></canvas>
+  <span class="tag" id="tagL">設定圖</span><span class="tag" id="tagR">模型</span>
+  <div id="bar" aria-hidden="true"></div>
+  <div id="say" role="status"><span>載入範例…</span></div>
+ </div>
+ <aside>
+  <div class="files">
+   <label class="file"><b>換設定圖</b><span id="refname">PNG、JPG，可一次多張</span><input type="file" id="reffile" accept="image/*" multiple></label>
+   <label class="file m"><b>換模型</b><span id="modname">GLB</span><input type="file" id="modfile" accept=".glb,.gltf,.vrm,model/gltf-binary"></label>
+  </div>
+  <fieldset><legend>圖上找到的人物（方向認錯就改）</legend><div id="figs"></div></fieldset>
+  <fieldset><legend>看法</legend><div class="seg" id="mode"></div>
+   <label class="lab" for="mix" id="mixlab" style="margin:10px 0 0">分割線位置</label><input type="range" id="mix" min="0" max="1000" value="500"></fieldset>
+  <fieldset><legend>對位</legend><div class="seg"><button type="button" id="align">重新對齊</button><button type="button" id="turn">找更準的角度</button><button type="button" id="whole">看全身</button></div></fieldset>
+  <details><summary>手動對位（也可以用方向鍵移動模型）</summary><div>
+   <div class="seg" id="nudge"></div>
+   <div id="cams"></div>
+   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="same" checked> 同一張圖的視圖用同一個大小</label>
+   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="gaps" checked> 人物身上和底色一樣的地方算鏤空（白衣服被挖空時取消）</label>
+  </div></details>
+  <details><summary>模型的姿勢與打光</summary><div>
+   <div class="seg" id="light"></div>
+   <label class="lab" for="clip">姿勢</label><select id="clip"></select>
+   <div class="rng" id="timebox"><label for="time">時間</label><input type="range" id="time" min="0" max="1000" value="0"><output id="timeo"></output></div>
+   <label class="lab" for="face">模型正面原本朝向</label><select id="face"><option value="0">+Z（glTF 標準）</option><option value="-90">+X</option><option value="180">−Z</option><option value="90">−X</option></select>
+  </div></details>
+  <fieldset id="samples"><legend>範例模型（換了以後，上一個的分數會留著比）</legend><div class="seg" id="sample"></div></fieldset>
+ </aside>
+</main>
+<section>
+ <h2 id="head">每個視圖的分數</h2>
+ <div class="key" id="key"></div>
+ <div class="three">
+  <div><h3>外形重疊</h3><small>兩個剪影的交集除以聯集，越高越好</small><div id="s-iou"></div></div>
+  <div><h3>輪廓距離</h3><small>兩條外框平均差多遠，身高的百分比，越低越好</small><div id="s-edge"></div></div>
+  <div><h3>色差 ΔE</h3><small>重疊處的平均顏色差，越低越好；2 以下肉眼難分</small><div id="s-dE"></div></div>
+ </div>
+ <p style="margin-top:18px"><button type="button" id="copy">複製分數</button> <span id="copied" class="note" role="status"></span></p>
+</section>
+<section>
+ <h2 id="whead">差最多的地方</h2>
+ <p>左邊是設定圖，右邊是模型。按一下就放大到那裡。</p>
+ <div id="worst"></div>
+</section>
+<section>
+ <h2>怎麼讀這些數字</h2>
+ <ul>
+  <li>分數是同一張圖、同一個對位下的相對值，適合拿來比「改之前」和「改之後」，不適合拿兩個不同角色互比。</li>
+  <li>設定圖的三個方向常常彼此矛盾（頭轉了一點、頭髮長短不同）。某個方向一直降不下來時，先用「閃爍」看是不是圖本身對不上。</li>
+  <li>「只看顏色」不打光，拿貼圖的顏色直接比；圖上畫了陰影、模型靠燈光產生陰影時，改用「打光」。</li>
+  <li>底色要單純（純色或漸層都可以），人物之間要有空隙，才切得出來。去背的 PNG 最準。</li>
+ </ul>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
