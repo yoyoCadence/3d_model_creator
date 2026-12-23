@@ -94,6 +94,9 @@
 | `yokelace.json`（`yoke.py --spec`）／`headlace.json`（`headband.py --spec`） | A65：項圈、肩帶與頭飾黑邊的蕾絲。`lace`／`trim`：`lobes` 是瓣數，`deep` 是瓣間縮短的比例，`hang` 是瓣往下垂的 px（負值往上立），`round` 是瓣的形狀，`border`、`rim`、`thread`、`holes`、`net` 是粗邊的寬度與各部分的深淺，`eyelet`、`mesh` 是孔距與網格大小。畫法在 `rings.py` 的 `scallop`、`lacework` |
 | `bowlace.json`（`bows.py --spec`）／`waistfront.json`（`skirtfolds.py --spec`） | A66：腰部蝴蝶結的黑邊、結底下的荷葉邊、蝴蝶結在裙上的影子。`trims` 依零件名稱：`width` 是寬度，`band` 是壓褶前的平滑黑帶 px，`pleats` 是壓褶的強度，`dim`／`most` 是壓暗；沿途的位置都用 0～1 的比例。`cast` 是影子的深淺與往下的 px，前後分開。先跑裙子，再跑蝴蝶結 |
 | `sleeveruffle.json`（`armsleeve.py --spec`） | A67：袖子的荷葉邊改成杯形、綁帶下的布板鼓起、蝴蝶結的圈離開荷葉邊、緞帶兩面明暗拉近。`uneven`、`ragged` 是褶的不規則程度，`puff` 是布板沿手臂各處鼓起的 px，`loops off` 是圈與荷葉邊的距離 |
+| `skirtshade.json`（`skirtfolds.py --spec`） | A68：每層下緣正下方的接觸陰影（`contact` = 多強、幾 px、遠處多強、幾 px），紅線以下的抓褶（`gathers` = 褶谷多暗、紅線下多暗、紅線離下緣幾 px；褶數用 `pleats` 的第一個數），明暗對齊參考圖 |
+| `tonecheck.py` | A69：全身每個部位（或每一片）和參考圖的明度、明暗幅度、色彩、相關係數與色差，依可改善的量排序；`--mesh` 另存該部位落定後的頂點位置 |
+| `skirtdrawn.json`（`skirtfolds.py --spec … --ids 目錄`） | A69：裙褶的明暗取自參考圖（`drawn` = 平滑幾 px、從幾度起改用側面圖、交接多快），細網蕾絲（`lace.holes` = 孔距、孔半徑）；目錄是 `tonecheck.py --mesh` 對輸入模型的輸出 |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |

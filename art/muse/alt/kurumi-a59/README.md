@@ -2,7 +2,7 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.57](../../../../docs/muse-base/audit/kurumi-method-review.md#457-實驗-a59頭側蝴蝶結重做)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
-> **已有新版：[A67](../kurumi-a67/) 的 `Kurumi-A67-Game.glb`，要換到遊戲請用那一版。**
+> **已有新版：[A69](../kurumi-a69/) 的 `Kurumi-A69-Game.glb`，要換到遊戲請用那一版。**
 
 | 檔案 | 用途 |
 |---|---|
