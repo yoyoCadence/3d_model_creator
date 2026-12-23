@@ -1186,12 +1186,20 @@ Artifact 發布狀態（2026-12-02）：
     - 新檢查 `tools/render/combo_check.mjs <輸出夾> <id>…`：真的在遊戲裡打三連、蓄力、下落、衝刺斬，每一招的動作名稱與傷害都對才算過（14 人全過）；另外 `game_check` 14 人、`boss_check` 兩位首領、
       `level_check story`（狂三通關）、`validate_gltf` 60 個 0 錯誤、`plain_check` 60 個、`robe_check`（青蓮、墨白的新招）、`check_staff`
     - 圖 `assets/renders/game/combo_moves.jpg`（每列一人、左到右三擊）
+92. [x] 段落 121：**遊戲的狂三換成替代製程 A78**（比 v30 更接近參考圖：五官、荷葉邊、裙層、頭髮；整顆頭髮、裙擺、緞帶都有彈簧骨）＋選角卡片全部重拍
+    - `blender/muse_alt.py`（新，約 5 秒）：A78 遊戲版是減過面、手已握好槍的檔案，這支只換動作（`muse_moves.py`），模型與貼圖不動
+    - 裙子比 v30 貼身：跑、跳的抬腿調低到大腿不穿出裙子（`robe_check`：跑步最糟 20% → 0.7%，跳躍 19% → 0%）
+    - `robe_check.py` 支援由多個網格組成的角色（自動挑裙子所在的那個）與交錯排列的頂點資料
+    - **替代製程的管線不受影響**：`tools/muse/alt/run.sh` 原本拿 `assets/models/muse/kurumi-game.glb`（v21）當動作來源，這個檔現在是 A78 本身，
+      所以把 v21 的骨架、動作與槍另存成 `tools/muse/alt/game_v21.glb`（0.13 MB，無網格），23 處全部改指過去；實測 `gamebuild.py` 的輸出逐位元相同
+    - 對手版一直由打包工具減面，`assets/models/muse/kurumi-game_lod1.glb` 沒有人用 → 刪除
+    - 選角卡片：以前是全身縮圖，臉只有幾個像素；`make_cards.py` 改成每人專屬的半身取景（270×360，17 秒全部重拍）
+    - 檢查：`combo_check`、`game_check`、`level_check story magma`（通關）、`perf_check`（玩家 12.3 萬面、對手 2.6 萬面）、`validate_gltf` 0 錯誤；圖 `assets/renders/game/kurumi_a78.jpg`（上 v30、下 A78）
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
-- 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
-  角色各自的第二招（需重建 GLB 動作）
+- 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
 
 
