@@ -1,0 +1,675 @@
+{
+ "triangles": 249912,
+ "meshes": 227,
+ "materials": 33,
+ "parts": 88,
+ "buildMs": 2615,
+ "glbKB": 2995,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "gear.js"
+ ],
+ "codeChars": 95732,
+ "iou": {
+  "front": 0.955,
+  "side": 0.921,
+  "top": 0.986
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Run",
+   "zh": "開車",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Reverser",
+   "zh": "換向把手",
+   "kind": "slide"
+  },
+  {
+   "name": "SmokeboxDoor",
+   "zh": "煙室門",
+   "kind": "toggle"
+  },
+  {
+   "name": "FireDoor",
+   "zh": "焚火門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Headlamp",
+   "zh": "頭燈",
+   "kind": "toggle"
+  },
+  {
+   "name": "Whistle",
+   "zh": "汽笛",
+   "kind": "press"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Plinth",
+   "zh": "胡桃木座",
+   "step": "form",
+   "tech": "線腳：輪廓沿剖面車削",
+   "note": ""
+  },
+  {
+   "name": "Rails",
+   "zh": "鋼軌",
+   "step": "form",
+   "tech": "擠出：真的軌條斷面",
+   "note": ""
+  },
+  {
+   "name": "Saddles",
+   "zh": "滾輪架",
+   "step": "part",
+   "tech": "擠出＋陣列",
+   "note": "展示活蒸汽模型用的滾輪架：機車原地跑，輪子帶著滾輪轉"
+  },
+  {
+   "name": "Rollers",
+   "zh": "滾輪",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Driver1",
+   "zh": "第 1 動輪組",
+   "step": "part",
+   "tech": "車削＋放樣輻條",
+   "note": "踏面有錐度與輪緣；配重在曲拐對面，主動輪的比較大"
+  },
+  {
+   "name": "Driver2",
+   "zh": "第 2 動輪組",
+   "step": "part",
+   "tech": "車削＋放樣輻條",
+   "note": "踏面有錐度與輪緣；配重在曲拐對面，主動輪的比較大"
+  },
+  {
+   "name": "Driver3",
+   "zh": "第 3 動輪組",
+   "step": "part",
+   "tech": "車削＋放樣輻條",
+   "note": "踏面有錐度與輪緣；配重在曲拐對面，主動輪的比較大"
+  },
+  {
+   "name": "LeadingWheels",
+   "zh": "導輪組",
+   "step": "part",
+   "tech": "車削＋放樣輻條",
+   "note": ""
+  },
+  {
+   "name": "TrailingWheels",
+   "zh": "從輪組",
+   "step": "part",
+   "tech": "車削＋放樣輻條",
+   "note": ""
+  },
+  {
+   "name": "CouplingRodR",
+   "zh": "右連桿",
+   "step": "part",
+   "tech": "擠出工字斷面＋車削軸頭",
+   "note": ""
+  },
+  {
+   "name": "MainRodR",
+   "zh": "右主連桿",
+   "step": "part",
+   "tech": "擠出工字斷面＋車削軸頭",
+   "note": ""
+  },
+  {
+   "name": "CrossheadR",
+   "zh": "右十字頭與活塞",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "EccentricRodR",
+   "zh": "右偏心桿",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "ExpansionLinkR",
+   "zh": "右月牙板",
+   "step": "part",
+   "tech": "擠出：槽是半徑桿長度的圓弧",
+   "note": "滑塊在槽裡的位置決定閥的行程與方向；在正中間時閥幾乎不動"
+  },
+  {
+   "name": "RadiusRodR",
+   "zh": "右半徑桿與滑塊",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "ReversingArmR",
+   "zh": "右換向臂",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ArmBlockR",
+   "zh": "右吊臂滑塊",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "CombinationLeverR",
+   "zh": "右合併桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "UnionLinkR",
+   "zh": "右連結桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ValveR",
+   "zh": "右汽閥",
+   "step": "part",
+   "tech": "車削：兩個閥頭之間是新汽",
+   "note": "內側進汽的活塞閥；剖開汽缸看得到它和活塞錯開 90°"
+  },
+  {
+   "name": "CouplingRodL",
+   "zh": "左連桿",
+   "step": "part",
+   "tech": "擠出工字斷面＋車削軸頭",
+   "note": ""
+  },
+  {
+   "name": "MainRodL",
+   "zh": "左主連桿",
+   "step": "part",
+   "tech": "擠出工字斷面＋車削軸頭",
+   "note": ""
+  },
+  {
+   "name": "CrossheadL",
+   "zh": "左十字頭與活塞",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "EccentricRodL",
+   "zh": "左偏心桿",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "ExpansionLinkL",
+   "zh": "左月牙板",
+   "step": "part",
+   "tech": "擠出：槽是半徑桿長度的圓弧",
+   "note": "滑塊在槽裡的位置決定閥的行程與方向；在正中間時閥幾乎不動"
+  },
+  {
+   "name": "RadiusRodL",
+   "zh": "左半徑桿與滑塊",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "ReversingArmL",
+   "zh": "左換向臂",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ArmBlockL",
+   "zh": "左吊臂滑塊",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "CombinationLeverL",
+   "zh": "左合併桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "UnionLinkL",
+   "zh": "左連結桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ValveL",
+   "zh": "左汽閥",
+   "step": "part",
+   "tech": "車削：兩個閥頭之間是新汽",
+   "note": "內側進汽的活塞閥；剖開汽缸看得到它和活塞錯開 90°"
+  },
+  {
+   "name": "Weighshaft",
+   "zh": "換向軸",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ReachArm",
+   "zh": "拉桿臂",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ReachRod",
+   "zh": "換向拉桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ReversingLever",
+   "zh": "換向把手",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": "往前推是前進，扳直是空檔，往後拉是倒車"
+  },
+  {
+   "name": "Frames",
+   "zh": "車架",
+   "step": "form",
+   "tech": "擠出＋鉸孔",
+   "note": ""
+  },
+  {
+   "name": "MotionBrackets",
+   "zh": "閥動機構托架",
+   "step": "part",
+   "tech": "擠出＋鉸孔",
+   "note": ""
+  },
+  {
+   "name": "Brakes",
+   "zh": "煞車塊與吊桿",
+   "step": "detail",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Cylinders",
+   "zh": "汽缸與閥室",
+   "step": "form",
+   "tech": "車削：有真的汽口",
+   "note": "新汽從中間進，兩端排；內側進汽，搭接 22 mm"
+  },
+  {
+   "name": "CylinderCladding",
+   "zh": "汽缸外包板",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "CylinderCovers",
+   "zh": "汽缸蓋",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "DrainCocks",
+   "zh": "排水考克與潤滑管",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Boiler",
+   "zh": "鍋爐包板",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "BoilerBands",
+   "zh": "黃銅箍帶",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Smokebox",
+   "zh": "煙室",
+   "step": "form",
+   "tech": "車削成殼",
+   "note": "門可以打開：裡面有管板、大小煙管和噴汽管"
+  },
+  {
+   "name": "Saddle",
+   "zh": "煙室鞍座",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "SmokeboxInside",
+   "zh": "管板與噴汽管",
+   "step": "part",
+   "tech": "陣列＋車削",
+   "note": ""
+  },
+  {
+   "name": "SmokeboxDoor",
+   "zh": "煙室門",
+   "step": "part",
+   "tech": "車削：碟形",
+   "note": ""
+  },
+  {
+   "name": "DoorDogs",
+   "zh": "門壓塊",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Chimney",
+   "zh": "煙囪",
+   "step": "form",
+   "tech": "車削，裙擺貼合煙室",
+   "note": ""
+  },
+  {
+   "name": "SteamDome",
+   "zh": "汽包",
+   "step": "form",
+   "tech": "車削，裙擺貼合鍋爐",
+   "note": ""
+  },
+  {
+   "name": "Sandbox",
+   "zh": "砂箱與砂管",
+   "step": "form",
+   "tech": "車削＋掃掠",
+   "note": "起步打滑時把砂撒到動輪前面的軌面上"
+  },
+  {
+   "name": "SafetyValves",
+   "zh": "安全閥",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Whistle",
+   "zh": "汽笛",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "WhistleLever",
+   "zh": "汽笛拉桿",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Handrails",
+   "zh": "扶手",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "FeedPipes",
+   "zh": "給水管與止回閥",
+   "step": "detail",
+   "tech": "掃掠＋車削",
+   "note": ""
+  },
+  {
+   "name": "WashoutPlugs",
+   "zh": "洗爐塞",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Generator",
+   "zh": "渦輪發電機",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "RunningBoards",
+   "zh": "走道板",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "BufferBeams",
+   "zh": "緩衝梁",
+   "step": "form",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Couplers",
+   "zh": "自動連結器",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "AirHoses",
+   "zh": "氣煞軟管",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "StepsAndGuards",
+   "zh": "踏階與排障器",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "SideTanks",
+   "zh": "側水櫃",
+   "step": "form",
+   "tech": "圓角箱＋陣列鉚釘",
+   "note": "兩側共裝約 5 立方公尺的水，重量直接壓在動輪上"
+  },
+  {
+   "name": "Lining",
+   "zh": "描線",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "TankFittings",
+   "zh": "注水口與吊環",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "NumberPlates",
+   "zh": "號牌",
+   "step": "detail",
+   "tech": "擠出＋字樣貼圖",
+   "note": ""
+  },
+  {
+   "name": "Cab",
+   "zh": "駕駛室",
+   "step": "form",
+   "tech": "擠出：窗洞、門洞是真的",
+   "note": ""
+  },
+  {
+   "name": "CabWindows",
+   "zh": "車窗",
+   "step": "part",
+   "tech": "掃掠框＋玻璃",
+   "note": ""
+  },
+  {
+   "name": "CabRoof",
+   "zh": "車頂與通風窗",
+   "step": "form",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "CabDoors",
+   "zh": "半截門與扶手",
+   "step": "detail",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "CabInside",
+   "zh": "爐頭與儀表",
+   "step": "part",
+   "tech": "車削＋掃掠＋貼圖",
+   "note": "水位表兩支、鍋爐與煞車壓力表、調節閥把手、焚火口"
+  },
+  {
+   "name": "Fire",
+   "zh": "爐火",
+   "step": "detail",
+   "tech": "自發光",
+   "note": ""
+  },
+  {
+   "name": "FireDoorR",
+   "zh": "右焚火門",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "FireDoorL",
+   "zh": "左焚火門",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "FireDoorRail",
+   "zh": "焚火門滑軌",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Bunker",
+   "zh": "煤櫃",
+   "step": "form",
+   "tech": "板件＋外翻的上緣",
+   "note": ""
+  },
+  {
+   "name": "Coal",
+   "zh": "煤",
+   "step": "part",
+   "tech": "陣列：三種碎塊",
+   "note": ""
+  },
+  {
+   "name": "BunkerFittings",
+   "zh": "後梯與尾燈",
+   "step": "detail",
+   "tech": "掃掠＋車削",
+   "note": ""
+  },
+  {
+   "name": "AirCompressor",
+   "zh": "空氣壓縮機",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Lubricator",
+   "zh": "機械注油器與工具箱",
+   "step": "detail",
+   "tech": "箱體＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "SteamPipes",
+   "zh": "主汽管",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "AirReservoirs",
+   "zh": "總風缸",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Injectors",
+   "zh": "注水器",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Headlamp",
+   "zh": "頭燈",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "WorksPlates",
+   "zh": "橢圓車號銘板",
+   "step": "detail",
+   "tech": "擠出＋字樣貼圖",
+   "note": ""
+  },
+  {
+   "name": "Plaque",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "擠出＋字樣貼圖",
+   "note": ""
+  }
+ ]
+}
