@@ -108,6 +108,7 @@
 | `place.py`、`place.json` | A77：把指定的部位平移幾 px 到參考圖的位置，形狀與貼圖不變。`refviews.placed()` 是側面比對的正確基準（舊的差 1.8 px），`placecheck.py` 與 `refboard.py` 已改用，`tonecheck.py` 要加 `--placed` |
 | `skirtplaced.json`、`toneplaced.json` | A78：用正確基準重取側面的明暗，前者給裙子（`skirtfolds.py`），後者給其他 10 個部位（`tonefit.py`） |
 | `faceprofile.py`、`faceprofile.json`、`strandplace.json`、`profilecheck.py`、`spring_profile.json` | A79：把臉的側面輪廓（鼻子、嘴唇）對到側面圖，只往前推、正面不變；檢查側面的臉和參考圖差多少 |
+| `viewer/` | A80：對照頁（原圖、v30、A79 同一個鏡頭；分割、疊影、閃爍、動作、拆部位），用法見該目錄 README |
 | `refboard.py` | A50：參考圖與模型在同一個近景範圍的對照圖，取景讀自鏡頭檔 |
 | `rings.py` | `skirt.py`、`legs.py` 共用：環狀面的貼圖長條（三視圖取樣、接縫、補空缺）與沿一列裁切網格；`meander()` 是 A51、A54 的褶線 |
 | `parts.py` | `sleeve.py`、`cuff.py` 共用的網格函式：環狀面、薄殼、邊界、縫合、顏色擴散 |

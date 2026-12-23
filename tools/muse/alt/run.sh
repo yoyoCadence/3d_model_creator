@@ -2213,3 +2213,15 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A79-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A78="$WORK/game_moves_a78" A79="$WORK/game_moves_a79"
 fi
+
+# 78. A80: the old model (v30) by the same ruler, for the comparison page (viewer/). No new model.
+cp "$REPO/art/muse/studies/kurumi-v30/Kurumi-v30-Pocket.glb" "$WORK/Kurumi-v30.glb"
+$PY $HERE/hidemesh.py "$WORK/Kurumi-v30.glb" "$WORK/nohair_v30.glb" "Rounded scalp hair.001,Forelock 00,Tail 00"
+$PY $HERE/hidemesh.py "$WORK/Kurumi-v30.glb" "$WORK/notail_v30.glb" "Tail 00"
+for j in "Kurumi-v30 mirror_v30 mirror" "nohair_v30 mirror_nohair_v30 mirror" "notail_v30 mirror_notail_v30 mirror" "nohair_v30 straps_v30 straps"; do
+  read -r m o s <<< "$j"; node $HERE/springcheck.cjs "$WORK/$m.glb" "$WORK/$o" "$SB" "$HERE/spring_$s.json" & done; wait
+cp "$WORK/mirror_nohair_v30/mprofile.png" "$WORK/mirror_v30/mprofile_nohair.png"
+cp "$WORK/mirror_notail_v30/mprofile.png" "$WORK/mirror_v30/mprofile_notail.png"
+turned v30
+eval34 "$WORK/eval_a80.json" v30="$WORK/mirror_v30" v30turned="$WORK/turned_v30" A79="$WORK/turned_A79-Profile" --camera   # the page: "camera" scores
+if [ -n "${PACK_DIR:-}" ]; then node $HERE/viewer/build.mjs "$WORK/viewer"; fi
