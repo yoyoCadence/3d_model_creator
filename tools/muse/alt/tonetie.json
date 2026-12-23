@@ -1,0 +1,4 @@
+{"comment": "A72, for tonefit.py: the twin tails and the hair bows once more, now that the roots and the back loops are where they are drawn; keys as in tonefit.json",
+ "meshes": {
+  "A45 tails": {"blur": 0.6, "kinds": ["black"], "smooth": [2, 30], "limit": 10, "not": ["side"]},
+  "A59 side bows": {"blur": 0.8, "kinds": ["red"], "smooth": [3, 8], "limit": 10}}}
