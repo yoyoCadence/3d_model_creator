@@ -2225,3 +2225,35 @@ cp "$WORK/mirror_notail_v30/mprofile.png" "$WORK/mirror_v30/mprofile_notail.png"
 turned v30
 eval34 "$WORK/eval_a80.json" v30="$WORK/mirror_v30" v30turned="$WORK/turned_v30" A79="$WORK/turned_A79-Profile" --camera   # the page: "camera" scores
 if [ -n "${PACK_DIR:-}" ]; then node $HERE/viewer/build.mjs "$WORK/viewer"; fi
+
+# 79. A81: stocking lace, boot front, laces (as cords) and ruffles drawn anew, then the wide light and dark of the drawing on them
+$PY $HERE/legwear.py "$REF" "$WORK/Kurumi-A79-Profile.glb" "$WORK/a81_painted.glb"
+$PY $HERE/headpose.py "$WORK/a81_painted.glb" "$WORK/a81_turned.glb"
+$PY $HERE/tonecheck.py "$REF" "$WORK/a81_turned.glb" "$WORK/a81_fit" "$SB" --fit --placed
+$PY $HERE/tonefit.py "$REF" "$WORK/a81_painted.glb" "$WORK/Kurumi-A81-Legwear.glb" --ids "$WORK/a81_fit" --spec $HERE/tonelegs.json
+a32 A81-Legwear
+turned A81-Legwear
+for m in A79-Profile A81-Legwear; do node $HERE/springcheck.cjs "$WORK/Kurumi-$m.glb" "$WORK/legwear_${m%%-*}" "$SB" $HERE/spring_legwear.json & done; wait
+for m in A79 A81; do $PY $HERE/laceshift.py "$REF" "$WORK/legwear_$m" & done; wait
+node $HERE/springcheck.cjs "$WORK/Kurumi-A81-Legwear.glb" "$WORK/turn_A81-Legwear" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A81-Legwear.glb" "$WORK/swing_A81-Legwear" "$SB" $HERE/spring_swing.json "A76 skirt tiers,A70 bows" & wait
+eval34 "$WORK/eval_a81.json" A79="$WORK/turned_A79-Profile" A81="$WORK/turned_A81-Legwear" --camera
+$PY $HERE/skincheck.py A81="$WORK/turn_A81-Legwear" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A81="$WORK/Kurumi-A81-Legwear.glb=$WORK/swing_A81-Legwear"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A81-Reference.jpg" $HERE/spring_legwear.json "靴子與襪口和參考圖比較" "同一個取景範圍" \
+  "front=front,side=side,back=back,lace0=front,lace90=side" A79="$WORK/legwear_A79" A81="$WORK/legwear_A81"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A81-Motion.jpg" grid "其他角度與動作中" "站立、跑步" \
+  "q45=45°,qm45=-45°,q135=135°,lace45=襪口 45°,lacem45=襪口 -45°,run=跑步" A79="$WORK/legwear_A79" A81="$WORK/legwear_A81"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  $PY $HERE/legwear.py "$REF" "$WORK/a79_grip.glb" "$WORK/a81_grip0.glb"
+  $PY $HERE/tonefit.py "$REF" "$WORK/a81_grip0.glb" "$WORK/a81_grip.glb" --ids "$WORK/a81_fit" --spec $HERE/tonelegs.json
+  $PY $HERE/gamebuild.py "$WORK/a81_grip.glb" "$HERE/game_v21.glb" "$WORK/a81_full.glb" --gun $HERE/flintlock.json
+  bash $HERE/gamepack.sh "$WORK/a81_full.glb" "$WORK/a81"        # a81/game.glb = Kurumi-A81-Game.glb
+  T=$WORK/a81/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a81_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  node $HERE/gameshot.mjs "$T" "$WORK/game_moves_a81" $HERE/game_moves.json
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A81-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A79="$WORK/game_moves_a79" A81="$WORK/game_moves_a81"
+  node $HERE/viewer/build.mjs "$WORK/viewer"
+fi

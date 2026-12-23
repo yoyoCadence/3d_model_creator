@@ -1,0 +1,5 @@
+{"comment": "A81, for tonefit.py: after legwear.py painted the stockings and boots anew, the wide light and dark of the drawing on them (blur: only what is wider than about 3 px), without the smears and the doubled laces of the pictures before. Keys as in tonefit.json",
+ "placed": true,
+ "meshes": {
+  "A40 legs": {"blur": 2.2, "limit": 10},
+  "A41 boots": {"blur": 2.2, "kinds": ["black"], "limit": 8}}}
