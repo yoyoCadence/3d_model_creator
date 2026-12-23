@@ -17,6 +17,8 @@ import { Braziers } from './braziers.js';
 import { Flames } from './flames.js';
 import { Grass } from './grass.js';
 import { Nav } from './nav.js';
+import { Vents } from './clouds.js';
+import { Pad } from './gamepad.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
@@ -35,7 +37,7 @@ export const ROSTER = [
   // the Muse 時崎狂三 likeness study (a fan model, not licensed: kept to this private prototype): the alternative
   // line's model (art/muse/alt/kurumi-a79/) with this game's clips, put in by blender/muse_alt.py; modelled 1 m tall
   { id: 'kurumi', name: '時崎狂三', role: '時之精靈', group: 'Muse', url: 'assets/game/muse/kurumi-game.glb', lod: 'assets/game/muse/kurumi-game_lod1.glb', shading: 'pbr', scale: 1.58,
-    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse A79），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
+    note: '非官方粉絲作品', noteLong: '《約會大作戰》時崎狂三的非官方粉絲創作（Muse A81），僅供非營利的個人學習與技術研究；角色權利歸原權利人所有' },
   { id: 'rinne', name: '霜月璃音', role: '霜月法師', group: '原創', url: 'assets/game/rinne/rinne.glb', lod: 'assets/game/rinne/rinne_lod1.glb', shading: 'pbr', scale: 1.66,
     outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
@@ -110,11 +112,12 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 // (a level's theme may move it: the sky's sun disc and the shadows follow)
 
 // the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look;
-// 熔淵祭壇 is a map of its own, blender/build_magma.py). warn: added to the first wave's banner
+// 熔淵祭壇 and 雲海神苑 are maps of their own, blender/build_magma.py and build_sky.py). warn: added to the first wave's banner
 export const LEVELS = {
   ember: { name: '餘燼遺跡', file: 'assets/game/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
   frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
   magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
+  sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -123,7 +126,10 @@ const LOOK = {
   fog: { color: '#d9ab8c', near: 24, far: 150 }, env: 0.32, exposure: 1.0, snow: false,
 };
 // lava: what a dip costs the hero (before the difficulty's scale), an opponent, a boss
-const LAVA = { hero: 14, foe: 45, boss: 30 };
+const LAVA = { hero: 14, foe: 45, boss: 30, bolt: '#ffb060', dust: '#5a4a48', wave: '#ff8a3a' };
+// a fall into the sea of cloud (theme.lava.kind 'cloud'), and how hard a vent blows (m/s: some 4 m up)
+const CLOUD = { hero: 10, foe: 45, boss: 30, bolt: '#dff1ff', dust: '#ffffff', wave: '#eaf6ff' };
+const GUST = 13.4;
 
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
@@ -187,10 +193,15 @@ function skyDome() {
   return m;
 }
 
+// lock-on: how far away one can be chosen / before it lets go, metres; pixels of mouse to change target; seconds between changes,
+// and before moving on from a fallen one (to somebody within `near`); pixels a finger may miss by
+const LOCK = { range: 26, lose: 34, near: 18, flick: 170, pause: 0.35, next: 0.45, finger: 26 };
+
 // ------------------------------------------------------------------------------------------------
 // input: keyboard + mouse (pointer lock where allowed, drag otherwise); edges are consumed per frame.
 // Layout as in most PC action games: WASD move, mouse look, left click attack, right click / Shift dodge
-// (Shift held: sprint), Space jump, Q burst; J / K / L (attack / jump / dodge) for keyboard-only play
+// (Shift held: sprint), Space jump, Q burst, F / middle click lock-on; J / K / L (attack / jump / dodge) for keyboard-only play;
+// a game controller through gamepad.js
 // ------------------------------------------------------------------------------------------------
 class Input {
   constructor(canvas, cam) {
@@ -201,9 +212,14 @@ class Input {
     this.sprintOn = false;    // the touch 衝刺 button: stays on until pressed again
     this.cam = cam;
     this.canvas = canvas;
+    this.pad = new Pad();
+    this.device = 'keys';     // what the player used last ('keys' = keyboard, mouse or touch; 'pad'): the page names its buttons
+    this.padRun = false;      // left stick clicked in: runs flat out until the stick is let go
+    this.onpause = null;      // the pad's start button (game.html)
+    for (const ev of ['keydown', 'pointerdown', 'mousemove']) addEventListener(ev, (e) => { if (ev !== 'mousemove' || Math.hypot(e.movementX, e.movementY) > 3) this.device = 'keys'; });
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyG: 'wave', KeyC: 'walk' };
+      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyF: 'lock', KeyG: 'wave', KeyC: 'walk' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!this.on || !k || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -234,8 +250,10 @@ class Input {
       if (this.locked) {
         if (e.button === 0) { this.edge.add('attack'); this.keys.add('attack'); }  // held: the charged attack's button
         else if (e.button === 2) this.edge.add('dodge');
+        else if (e.button === 1) this.edge.add('lock');
         return;
       }
+      if (e.button === 1) { this.edge.add('lock'); return; }
       try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
@@ -277,8 +295,9 @@ class Input {
       }
       const L = looks.get(e.pointerId);
       if (!L) return;
-      if (!L.far && performance.now() - L.t < 350 && e.pointerType === 'mouse') {
-        if (e.button === 0) this.edge.add('attack');
+      if (!L.far && performance.now() - L.t < 350) {
+        if (e.pointerType !== 'mouse') this.tapped = { x: e.clientX, y: e.clientY };  // a finger's tap on an opponent locks on to it
+        else if (e.button === 0) this.edge.add('attack');
         else if (e.button === 2) this.edge.add('dodge');
       }
       looks.delete(e.pointerId);
@@ -290,6 +309,7 @@ class Input {
     });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.cam.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });  // (no autoscroll cursor)
   }
 
   _drawStick() {
@@ -309,7 +329,8 @@ class Input {
     this.on = on;
     this.keys.clear();
     this.edge.clear();
-    this.stick = null;
+    this.stick = this.tapped = null;
+    this.padRun = false;
     this._drawStick();
   }
   hold(name, on) { if (on) this.keys.add(name); else this.keys.delete(name); }
@@ -323,8 +344,32 @@ class Input {
     }
   }
 
+  // the pad's share of this frame: buttons as presses, the right stick turns the camera (locked on: a flick changes the target)
+  _readPad(s, dt) {
+    const P = this.pad;
+    if (!P.poll()) return;
+    if (P.used) this.device = 'pad';
+    const D = P.down, H = P.hits, m = Math.hypot(P.move.x, P.move.y);
+    if (m > 0) { s.x = P.move.x; s.y = P.move.y; }
+    if (H.has('run')) this.padRun = !this.padRun;
+    if (m < 0.2) this.padRun = false;
+    s.sprint ||= D.has('sprint') || this.padRun;
+    s.hold ||= D.has('attack') || D.has('hit2');
+    for (const [k, ...on] of [['jump', 'jump'], ['attack', 'attack', 'hit2'], ['dodge', 'dodge'], ['ult', 'ult'], ['skill', 'skill'], ['wave', 'down'], ['lock', 'lock', 'lock2']])
+      if (on.some((b) => H.has(b))) s[k] = true;
+    if (H.has('left')) s.flick = -1;
+    if (H.has('right')) s.flick = 1;
+    const l = P.look, fast = (v) => v * (0.35 + 0.65 * Math.abs(v));  // fine near the middle
+    if (this.cam.focus) {
+      if (Math.abs(l.x) < 0.3) this.flicked = false;
+      else if (Math.abs(l.x) > 0.7 && !this.flicked) { this.flicked = true; s.flick = Math.sign(l.x); }
+    }
+    if (l.x || l.y) this.cam.rotate(this.cam.focus ? 0 : fast(l.x) * 760 * dt, fast(l.y) * 520 * dt);
+    if (H.has('start')) this.onpause?.();
+  }
+
   // one frame of intent; scripted tests can pass their own
-  read() {
+  read(dt = 1 / 60) {
     const k = this.keys, e = this.edge;
     let x = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0), y = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0);
     if (this.stick) {  // analog: a small push walks, a full push runs
@@ -335,9 +380,12 @@ class Input {
       x, y,
       sprint: k.has('sprint') || this.sprintOn, walk: this.walkToggle,
       jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'), skill: e.has('skill'),
+      lock: e.has('lock'), tap: this.tapped, flick: 0,
       hold: k.has('attack'),  // attack button still down (J, the left button, the touch 招式 button)
     };
     e.clear();
+    this.tapped = null;
+    this._readPad(s, dt);
     return s;
   }
 }
@@ -446,6 +494,7 @@ export class Game {
       this.braziers.dispose();
       this.scene.remove(this.level.scene);
       this.level.glow?.dispose();
+      this.wind?.dispose();
       this.level.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry.dispose();
@@ -457,6 +506,7 @@ export class Game {
     this.levelId = id in LEVELS ? id : 'ember';
     this.nav = level.lavaY === null ? null : new Nav(level);
     this.scene.add(level.scene);
+    this.wind = level.vents.length ? new Vents(this.scene, level.vents) : null;
     this.fx.ground = (x, z) => level.terrain(x, z);
     this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
@@ -513,7 +563,8 @@ export class Game {
       this.air = null;
     }
     const A = { snow: { n: 900, fall: [0.6, 0.8], sway: 0.25, color: '#f4f8ff', size: 0.09, opacity: 0.9 },
-      embers: { n: 420, fall: [-0.5, -0.9], sway: 0.6, color: '#ff8a3a', size: 0.07, opacity: 0.95, glow: true } }[kind];
+      embers: { n: 420, fall: [-0.5, -0.9], sway: 0.6, color: '#ff8a3a', size: 0.07, opacity: 0.95, glow: true },
+      petals: { n: 300, fall: [0.45, 0.55], sway: 0.9, wind: [0.75, -0.25], color: '#ffd9e4', size: 0.105, opacity: 0.95, petal: true } }[kind];
     if (!A) return;
     const n = A.n, pos = new Float32Array(n * 3), sp = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -527,14 +578,69 @@ export class Game {
     cv.width = cv.height = 32;
     const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    cx.fillStyle = gr;
+    if (A.petal) {  // one petal, notched at its tip
+      cx.fillStyle = '#fff';
+      cx.beginPath();
+      cx.moveTo(16, 31); cx.bezierCurveTo(2, 22, 4, 4, 12, 1.5); cx.lineTo(16, 7); cx.lineTo(20, 1.5); cx.bezierCurveTo(28, 4, 30, 22, 16, 31);
+      cx.fill();
+    } else cx.fillRect(0, 0, 32, 32);
     const mat = new THREE.PointsMaterial({ color: A.color, size: A.size, map: new THREE.CanvasTexture(cv), transparent: true, opacity: A.opacity, depthWrite: false,
       blending: A.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
     mat.userData.outlineParameters = NO_OUTLINE;
+    const spin = { value: 0 };
+    if (A.petal) {  // each turns over and over as it falls (its size by the points' order: near enough to chance)
+      geo.setAttribute('aTurn', new THREE.BufferAttribute(sp.map((_, i) => (i * 2.39996) % 6.28318), 1));
+      mat.onBeforeCompile = (s) => {
+        s.uniforms.spin = spin;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTurn; uniform float spin; varying vec2 vTurn; varying float vFlip;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat w = aTurn * 7.0 + spin * (0.7 + 0.13 * mod(aTurn * 31.0, 5.0)); vTurn = vec2(cos(w), sin(w)); vFlip = 0.35 + 0.65 * abs(sin(w * 0.8 + aTurn));');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTurn; varying float vFlip;')
+          .replace('#include <map_particle_fragment>', `vec2 c = gl_PointCoord - 0.5; c = vec2(c.x * vTurn.x - c.y * vTurn.y, c.x * vTurn.y + c.y * vTurn.x); c.x /= vFlip;
+            if (abs(c.x) > 0.5 || abs(c.y) > 0.5) discard;
+            vec4 t = texture2D(map, c + 0.5); if (t.a < 0.4) discard;
+            diffuseColor.rgb *= 0.72 + 0.28 * vFlip;`);
+      };
+    }
     const obj = new THREE.Points(geo, mat);
     obj.frustumCulled = false;
     this.scene.add(obj);
-    this.air = { kind, obj, sp, sway: A.sway };
+    this.air = { kind, obj, sp, sway: A.sway, wind: A.wind || [0, 0], spin };
+  }
+
+  // the vents: whoever steps on one is thrown up into the air (the hero can dive from there), again and again until
+  // they steer off it; and the puff of cloud where somebody drops through its surface or is blown back out
+  _wind(dt) {
+    const L = this.level;
+    this.wind?.update(dt, this.time);
+    for (const f of [this.player, ...this.enemies]) {
+      if (L.hazard === 'cloud') {
+        const under = f.pos.y < L.theme.lava.sea;
+        if (under !== !!f.fallen && !f.gone) {
+          f.fallen = under;
+          const at = f.pos.clone().setY(L.theme.lava.sea + 0.25);
+          this.fx.sparks(at, '#ffffff', 26, 1.1, { dust: true });
+          this.fx.shockwave(at, 1.5, 0.6, '#ffffff');
+        }
+      }
+      if (!this.wind || !f.grounded || !f.alive || f.armor || !['move', 'dodge', 'land', 'emote'].includes(f.state)) continue;
+      const v = this.wind.under(f.pos.x, f.pos.y, f.pos.z);
+      if (!v) continue;
+      if (f !== this.player) {   // an opponent is carried towards the hero - if there is ground to come down on, and not all the time
+        if (this.time < (f.gustAt || 0)) continue;
+        f.gustAt = this.time + 7 + Math.random() * 5;
+        const T = (2 * GUST) / 22, dx = this.player.pos.x - f.pos.x, dz = this.player.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1, far = Math.min(d - 0.6, 6.5);
+        const x = f.pos.x + (dx / d) * far, z = f.pos.z + (dz / d) * far;
+        if (far < v.r + 0.5 || !L.isDry(x, z, 0.6)) continue;
+        f.vel.set((dx / d) * far / T, 0, (dz / d) * far / T);
+      }
+      v.puff = 0;
+      f.launch(GUST, f !== this.player);
+      const at = new THREE.Vector3(v.x, v.y + 0.1, v.z);
+      this.fx.shockwave(at, 1.7, 0.4, '#d8f4ff');
+      this.fx.sparks(at, '#ffffff', 18, 1.2, { dust: true });
+      this.events.push({ type: 'gust', team: f.team, at });
+    }
   }
 
   // whoever stands in lava is burnt and leaps back to where they last stood dry; a body in it sinks fast
@@ -546,12 +652,13 @@ export class Game {
       if (!f.grounded || f.gone) continue;
       if (!L.isLava(f.pos.x, f.pos.z, f.pos.y)) {
         // remembered only with room all round, so the leap never ends on a brink
-        if (f.alive && L.isDry(f.pos.x, f.pos.z, 0.45)) (f.dryAt ??= new THREE.Vector3()).copy(f.pos);
+        if (f.alive && L.isDry(f.pos.x, f.pos.z, 0.45) && !this.wind?.under(f.pos.x, f.pos.y, f.pos.z)) (f.dryAt ??= new THREE.Vector3()).copy(f.pos);
         continue;
       }
       if (!f.alive) { if (!f.molten && f.stateT < 1.5) { f.molten = true; f.stateT = Math.min(f.stateT, 0.3); } continue; }
       this._scald(f);
     }
+    if (L.hazard !== 'lava') return;
     // sparks off the feet of the falls, and bubbles bursting near the hero
     const falls = L.theme.lava.falls || [], P = this.player.pos;
     if ((this.fallT = (this.fallT || 0) + dt) > 0.16 && falls.length) {
@@ -576,13 +683,14 @@ export class Game {
     // straight back in again (something stood in the way of the leap)? then to the nearest dry ground, and the
     // time after that right through whatever is in the way: nobody may be stuck here
     const again = (f.scaldN = f.scaldT < 2 ? (f.scaldN || 0) + 1 : 0);
-    const hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
-    const dmg = hero ? Math.max(1, Math.round(LAVA.hero * this.RD.dmg)) : f.boss ? LAVA.boss : LAVA.foe;
+    const cloud = this.level.hazard === 'cloud', H = cloud ? CLOUD : LAVA, hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
+    const dmg = hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
     const away = new THREE.Vector3(x - at.x, 0, z - at.z).normalize();
-    this.fx.sparks(at.clone().setY(at.y + 0.2), '#ffb060', 34, 1.5);
-    this.fx.sparks(at.clone().setY(at.y + 0.3), '#5a4a48', 14, 0.9, { dust: true });
-    this.fx.shockwave(at.clone().setY(at.y + 0.05), 1.3, 0.35, '#ff8a3a');
-    this.fx.pop(at.clone().setY(at.y + 0.6), '#ff8a3a');
+    const top = cloud ? this.level.theme.lava.sea : at.y;   // (seen where the cloud closes over them)
+    this.fx.sparks(at.clone().setY(top + 0.2), H.bolt, cloud ? 12 : 34, 1.5);
+    this.fx.sparks(at.clone().setY(top + 0.3), H.dust, cloud ? 30 : 14, 0.9, { dust: true });
+    this.fx.shockwave(at.clone().setY(top + 0.05), 1.3, 0.35, H.wave);
+    this.fx.pop(at.clone().setY(top + 0.6), H.wave);
     // (not while simply watching: the select screen's hero cannot die)
     if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
     f.a.flash.value = 0.5;
@@ -600,7 +708,8 @@ export class Game {
       this._phase(f, at);
       if (f.hp <= 0) { f.molten = true; this._kill(f, away, at); f.vel.set(0, 0, 0); return; }
     }
-    f.hopOut(x, z, this.level.groundAt(x, z, 50, 0, 0) - at.y, again > 1);
+    const rise = this.level.groundAt(x, z, 50, 0, 0) - at.y;
+    f.hopOut(x, z, rise, again > 1, cloud ? Math.sqrt(44 * (Math.max(0, rise) + 1.3)) : 7.5);   // (well clear of the brink and its rails)
   }
 
   // ice spray behind anyone sliding fast on a frozen puddle
@@ -615,13 +724,14 @@ export class Game {
     if (!this.air) return;
     // flakes live in world space (running through them streams them past); any that leave the 34 x 14 x 34 m
     // box round the camera wrap to its far side
-    const { obj, sp, sway } = this.air, P = obj.geometry.attributes.position, c = this.cam.target, t = this.time;
+    const { obj, sp, sway, wind, spin } = this.air, P = obj.geometry.attributes.position, c = this.cam.target, t = this.time;
+    spin.value = t;
     const wrap = (v, c0) => c0 + ((((v - c0 + 17) % 34) + 34) % 34) - 17, y0 = c.y - 4;
     for (let i = 0; i < sp.length; i++) {
       let y = P.getY(i) - sp[i] * dt;
       if (y < y0) y += 14;
       else if (y > y0 + 14) y -= 14;
-      P.setXYZ(i, wrap(P.getX(i) + Math.sin(t * 0.7 + i) * sway * dt, c.x), y, wrap(P.getZ(i) + Math.cos(t * 0.5 + i * 1.7) * sway * dt, c.z));
+      P.setXYZ(i, wrap(P.getX(i) + (wind[0] + Math.sin(t * 0.7 + i) * sway) * dt, c.x), y, wrap(P.getZ(i) + (wind[1] + Math.cos(t * 0.5 + i * 1.7) * sway) * dt, c.z));
     }
     P.needsUpdate = true;
   }
@@ -1032,9 +1142,81 @@ export class Game {
     this.events.push({ type: 'burn', dmg, at });
   }
 
+  // ---- lock-on: the camera keeps one opponent ahead (camera.js: focus) and every blow goes to it ----
+  // the best to lock on to: near the middle of the view, then near by. dir = -1 / 1: the next one that side of the present one
+  _pick(dir = 0) {
+    const p = this.player, C = this.camera.position, now = this.lock;
+    const bearing = (e) => Math.atan2(e.pos.x - C.x, e.pos.z - C.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const mid = dir && now ? bearing(now) : this.cam.yaw + Math.PI;
+    let best = null, least = Infinity;
+    for (const e of this.opponents(p)) {
+      const d = e.pos.distanceTo(p.pos), off = wrap(mid - bearing(e));  // off > 0: to the right on the screen
+      if (e === now || d > LOCK.range || (dir && off * dir <= 0)) continue;
+      const s = dir ? Math.abs(off) + d * 0.004 : d + Math.abs(off) * 9;
+      if (s < least) { least = s; best = e; }
+    }
+    return best;
+  }
+
+  setLock(e) {
+    if (e === this.lock) return;
+    this.lock = e || null;
+    this.cam.flick = 0;
+    this.lockT = 0;
+    if (!e) this.cam.focus = null;
+    this.events.push({ type: 'lock', on: !!e });
+  }
+
+  _lockStep(dt, inp) {
+    const p = this.player, T = this.lock;
+    this.lockT = (this.lockT || 0) + dt;
+    if (inp.lock) {
+      const e = T ? null : this._pick();
+      if (T || e) this.setLock(e);
+      else this.cam.behind(p);  // nobody to lock on to: the camera swings round behind the hero
+    } else if (inp.tap) {  // a finger on an opponent (again: lets go)
+      const v = new THREE.Vector3(), w = innerWidth, h = innerHeight;
+      let best = null, least = LOCK.finger;
+      for (const e of this.opponents(p)) {
+        v.set(e.pos.x, e.a.root.position.y + e.a.height * 0.5, e.pos.z).project(this.camera);
+        const size = e.a.height * h / (2 * Math.tan(this.camera.fov * Math.PI / 360) * Math.max(1, e.pos.distanceTo(this.camera.position)));
+        const d = v.z > 1 ? Infinity : Math.hypot((v.x + 1) / 2 * w - inp.tap.x, (1 - v.y) / 2 * h - inp.tap.y) - size * 0.35;
+        if (d < least) { least = d; best = e; }
+      }
+      if (best) this.setLock(best === T ? null : best);
+    } else if (T) {
+      const F = this.cam.flick;
+      this.cam.flick *= Math.exp(-5 * dt);
+      const dir = inp.flick || (Math.abs(F) > LOCK.flick ? Math.sign(F) : 0);
+      if (dir && this.lockT > LOCK.pause) {
+        const e = this._pick(dir);
+        this.cam.flick = 0;
+        if (e) this.setLock(e);
+      }
+    }
+    const L = this.lock;
+    if (!L) return;
+    if (!p.alive || this.mode === 'idle' || L.pos.distanceTo(p.pos) > LOCK.lose) return this.setLock(null);
+    if (!L.alive || L.gone) {  // down: on to the next one near by, after a moment
+      if ((this.lockDead = (this.lockDead || 0) + dt) < LOCK.next) return;
+      this.lockDead = 0;
+      const e = this._pick();
+      return this.setLock(e && e.pos.distanceTo(p.pos) < LOCK.near ? e : null);
+    }
+    this.lockDead = 0;
+    this.cam.focus = this.cam.focus || new THREE.Vector3();
+    this.cam.focus.set(L.pos.x, L.a.root.position.y + L.a.height * 0.5, L.pos.z);
+  }
+
   // soft lock-on for the player's attack: the nearest opponent near the stick direction (or the facing)
   _aim(inp) {
-    const p = this.player, ranged = RANGED[p.a.move?.name];
+    const p = this.player, ranged = RANGED[p.a.move?.name], T = this.lock;
+    if (T?.alive) {  // locked on: always that one
+      p.aimTarget = T;
+      const d = Math.hypot(T.pos.x - p.pos.x, T.pos.z - p.pos.z);
+      p.lunge = !ranged && d < 4.5 + T.a.radius ? { x: T.pos.x, z: T.pos.z, stop: this.reach(p) * 0.7 + T.a.radius * 0.5 } : null;
+      return Math.atan2(T.pos.x - p.pos.x, T.pos.z - p.pos.z);
+    }
     let yaw = p.yaw;
     if (Math.hypot(inp.x, inp.y) > 0.08) {
       const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
@@ -1093,6 +1275,7 @@ export class Game {
     this.mode = 'idle';
     this.clearT = 0;
     this.fx.clear();
+    this.lock = this.cam.focus = null;
     const p = this.player;
     p.hp = p.maxHp;
     p.invuln = 0;
@@ -1505,6 +1688,7 @@ export class Game {
     const p = this.player;
     if (!p) return;
     this.time += dt;
+    this._lockStep(dt, inp);
     p.update(dt, inp, this.cam.yaw);
     const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
@@ -1540,6 +1724,7 @@ export class Game {
     for (const z of zones) if (z.update(dt) !== false) this.zones.push(z); else z.dispose?.();
     this._separate();
     this._lava(dt);
+    this._wind(dt);
     this._aimLines();
     this._shocks(dt);
     this._shells(dt);
@@ -1720,11 +1905,11 @@ export class Game {
       if (!this.running || gen !== this.gen) return;
       const raw = this.clock.getDelta(), dt = Math.min(raw, 0.05);
       this._perf(raw);
-      const inp = this.input.read();
+      const inp = this.input.read(dt);
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
       // (the opponents' cloth moves once a frame: a second slice only comes when the machine is late already)
-      for (let i = 0; i < n; i++) { this.extra = i > 0; this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false }); }
+      for (let i = 0; i < n; i++) { this.extra = i > 0; this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false, lock: false, tap: null, flick: 0 }); }
       this.extra = false;
       this.render();
       this.hud?.(this);

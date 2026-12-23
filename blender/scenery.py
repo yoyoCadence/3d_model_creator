@@ -499,17 +499,17 @@ class Stage:
         self.dirt = rgb(dirt)
         self.rng = np.random.default_rng(4)
 
-    def add(self, mat, V, F, at=(0, 0, 0), yaw=0.0, rot=None, scale=1.0, tone=1.0, soil=0.0, uv=None, shade=True, spread=0.05, snow=1.0):
+    def add(self, mat, V, F, at=(0, 0, 0), yaw=0.0, rot=None, scale=1.0, tone=1.0, soil=0.0, uv=None, shade=True, spread=0.05, snow=1.0, bury=True):
         """tone: brightness, or a colour multiplier (3,), or one per vertex (n,) / (n, 3). soil: how high dirt creeps up it (m).
         shade: whether it darkens what is round it (an inlay lying on a slab must not: one dark corner tints the whole slab).
-        snow: how much of it stays lying (paths are trodden, floors swept)."""
+        snow: how much of it stays lying (paths are trodden, floors swept). bury: leave out what lies under the ground."""
         V = np.asarray(V, dtype=float) * scale
         t = np.asarray(tone, dtype=float)
         C = np.ones((len(V), 3)) * (t[:, None] if t.ndim == 1 and len(t) == len(V) and len(V) != 3 else t)
         w = self.rng.uniform(-spread, spread)
         C = C * (1 + w + np.array([0.6, 0.0, -0.6]) * self.rng.uniform(-spread, spread) * 0.6)
         R = np.array(Matrix.Rotation(yaw, 3, "Z") if rot is None else rot)
-        self.heaps[mat].append(dict(V=V @ R.T + np.asarray(at, dtype=float), L=V, F=F, C=C, soil=soil, uv=uv, shift=self.rng.uniform(0, 1, 2), shade=shade))
+        self.heaps[mat].append(dict(V=V @ R.T + np.asarray(at, dtype=float), L=V, F=F, C=C, soil=soil, uv=uv, shift=self.rng.uniform(0, 1, 2), shade=shade, bury=bury))
         if self.snow and self.mats[mat].get("snow") and self.rng.random() < snow:
             self._settle(self.heaps[mat][-1])
 
@@ -581,7 +581,7 @@ class Stage:
         """Leave out the faces that lie wholly under the ground."""
         for h in heap:
             V = h["V"]
-            if V[:, 2].min() > 3 or len(V) > 4000:
+            if V[:, 2].min() > 3 or len(V) > 4000 or not h.get("bury", True):
                 continue
             under = V[:, 2] < np.array([self.ground(x, y) for x, y in V[:, :2]]) - deep
             if under.any():

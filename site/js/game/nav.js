@@ -170,7 +170,8 @@ export class Nav {
     if (!me.grounded || (l < 0.05 && !inp.dodge)) return inp;
     const { x, z } = me.pos, hx = hero.x - x, hz = hero.z - z, hd = Math.max(1e-3, Math.hypot(hx, hz));
     let mx = inp.x / Math.max(l, 1e-3), mz = -inp.y / Math.max(l, 1e-3), len = inp.dodge ? 2.9 : 0.55 + me.a.radius * 0.6, k = l;
-    if (!inp.dodge && l > 0.4 && (mx * hx + mz * hz) / hd > 0.6 && !this.dry(x, z, hx / hd, hz / hd, hd)) {
+    // lava between, or a rail or a wall: by the shortest way round
+    if (!inp.dodge && l > 0.4 && (mx * hx + mz * hz) / hd > 0.6 && (!this.dry(x, z, hx / hd, hz / hd, hd) || (hd > 1.8 && !this.open(x, z, hx / hd, hz / hd, hd - 0.8)))) {
       const r = this.route(x, z);
       if (r) { [mx, mz] = r; k = Math.max(l, 0.9); len = 0.5; }
     }

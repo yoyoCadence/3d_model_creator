@@ -71,7 +71,7 @@ export class Props {
       const off = (a.type === 'cyl' ? a.r : Math.max(a.hx, a.hz)) + 0.55 + R() * 0.5;
       const x = a.x + Math.cos(ang) * off, z = a.z + Math.sin(ang) * off;
       const g = L.groundAt(x, z, 10, 0, 0);
-      if (!L.isDry(x, z, 0.6)) continue;
+      if (!L.isDry(x, z, 0.6) || L.vents.some(([vx, , vz, r]) => Math.hypot(vx - x, vz - z) < r + 0.7)) continue;
       if (Math.hypot(x, z) > 21 || Math.abs(g - L.terrain(x, z)) > 0.12) continue;          // on the ground, not a ledge
       if (Math.abs(L.terrain(x + 0.4, z) - L.terrain(x - 0.4, z)) > 0.15) continue;          // flat enough
       if (L.solidAt(x, g + 0.5, z, 0.4)) continue;                                            // room to stand

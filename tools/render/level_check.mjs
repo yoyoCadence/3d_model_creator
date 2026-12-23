@@ -3,7 +3,7 @@
 //   story  a simple bot plays all the waves and the boss through (its opponents start at 40 % health; the bot is
 //          healed when low): ends with "won", no page errors, no boss standing in lava
 //   chase  two opponents walk to a hero standing still in five places: each must be there (or, waiting
-//          their turn, near) within 18 s, unburnt
+//          their turn, near) within 18 s, unburnt (sky: not at the end of the bridge, where the second keeps to the court)
 //   lava   the hero is dropped on lava all over the level, with a random "last dry place": out again in <= 3 leaps
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -45,7 +45,7 @@ const out = await page.evaluate(async ([mode, hero, boss]) => {
       p.spawn(x, -0.5, z, 0); g.mode = 'play'; g.wave = 0; g.pending = {}; g.cam.yaw = 0; p.scaldT = 9;
       for (let q = 0; q < 40; q++) {
         const a = Math.random() * 6.283, r = 2 + Math.random() * 5, dx = x + Math.cos(a) * r, dz = z + Math.sin(a) * r;
-        if (L.isDry(dx, dz, 0.45)) { (p.dryAt ??= p.pos.clone()).set(dx, 0, dz); break; }
+        if (L.isDry(dx, dz, 0.45) && !L.vents.some(([vx, , vz]) => Math.hypot(vx - dx, vz - dz) < 1.6)) { (p.dryAt ??= p.pos.clone()).set(dx, 0, dz); break; }
       }
       let leaps = 0, dry = 0;
       for (let i = 0; i < 700 && dry < 20; i++) {
@@ -61,7 +61,7 @@ const out = await page.evaluate(async ([mode, hero, boss]) => {
   }
   if (mode === 'chase') {
     await wave(); res.reached = [];
-    for (const [hx, hz] of [[0, 3], [-17, 2], [17, -6], [0, -15], [3, 17]]) {
+    for (const [hx, hz] of [[0, 3], [-17, 2], [17, -6], g.levelId === 'sky' ? [2.4, -17.2] : [0, -15], [3, 17]]) {
       const at = L.drySpot(hx, hz), got = {}, burnt = ev['scald:foe'] || 0;
       p.spawn(at[0], 1, at[1], 0);
       g.enemies.forEach((e, i) => { const s = L.spawns.enemies[i % 4], q = L.drySpot(s[0] * 0.72, s[2] * 0.72, 1); e.spawn(q[0], 0, q[1], 0); e.dryAt = null; e.hp = e.maxHp = 1e6; });
