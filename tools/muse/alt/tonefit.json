@@ -1,0 +1,11 @@
+{"comment": "A70, for tonefit.py: which parts, blur = px, turn = degrees where the side view takes over, in = px that the mask shrinks, smooth = texels (u, v) along the strands, limit = most change in L, fade = px along the mesh over which the change fades where no view looks",
+ "meshes": {
+  "A53 corset": {"blur": 0.8},
+  "A65 headdress": {"blur": 1.0, "kinds": ["red"], "smooth": [4, 18], "limit": 10},
+  "A59 side bows": {"blur": 0.8, "kinds": ["red"], "smooth": [5, 14], "limit": 8},
+  "A47 front hair": {"blur": 0.8, "kinds": ["black"], "smooth": [2, 70], "limit": 8},
+  "A46 back hair": {"blur": 1.0, "kinds": ["black"], "smooth": [60, 3], "limit": 8},
+  "A67 sleeves": {"blur": 1.0},
+  "A65 yoke": {"blur": 0.8},
+  "A40 legs": {"blur": 1.0},
+  "A41 boots": {"blur": 1.0}}}
