@@ -337,7 +337,7 @@ if (page) {
 } else {
   // what the game loads: the roster's files and the levels
   const text = fs.readFileSync(path.join(ROOT, 'site/js/game/main.js'), 'utf8');
-  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'props'].map((n) => `level/${n}`));
+  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'props'].map((n) => `level/${n}`));
   for (const name of new Set(jobs)) {
     const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
     if (only.size && !only.has(id)) continue;

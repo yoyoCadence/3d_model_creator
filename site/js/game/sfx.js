@@ -215,6 +215,16 @@ export class Sfx {
         this._noise(t, { dur: 0.7, type: 'highpass', f0: 1800, f1: 3600, vol: 0.32 * v, attack: 0.02 });
         this._noise(t, { dur: 0.35, type: 'lowpass', f0: 1200, f1: 300, vol: 0.35 * v, attack: 0.01 });
         break;
+      case 'plummet':  // down through the cloud, and the wind that brings one back
+        this._noise(t, { dur: 0.55, f0: 1500, f1: 260, q: 0.8, vol: 0.34 * v, attack: 0.03 });
+        this._tone(t, { dur: 0.35, f0: 240, f1: 70, vol: 0.32 * v, attack: 0.02 });
+        this._noise(t + 0.28, { dur: 0.8, f0: 300, f1: 1900, q: 0.9, vol: 0.30 * v, attack: 0.22 });
+        break;
+      case 'gust':  // a wind vent: one breath of air, rising, with a flute's edge to it
+        this._noise(t, { dur: 0.6, f0: 380, f1: 2300, q: 1.1, vol: 0.34 * v, attack: 0.05 });
+        this._noise(t, { dur: 0.35, type: 'lowpass', f0: 700, f1: 160, vol: 0.30 * v, attack: 0.01 });
+        this._tone(t + 0.03, { dur: 0.42, type: 'sine', f0: 392, f1: 784, vol: 0.07 * v, attack: 0.08 });
+        break;
       case 'ready':  // burst meter full: a rising shimmer
         [659, 880, 1319].forEach((f, i) => this._tone(t + i * 0.07, { dur: 0.45, type: 'sine', f0: f, f1: f * 1.01, vol: 0.12 * v }));
         break;

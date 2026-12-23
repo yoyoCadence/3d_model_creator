@@ -114,8 +114,8 @@ export class Player {
     this.vy = 0;
     this.yaw = yaw;
     this.grounded = true;
-    this.leaping = this.hopping = false;
-    this.molten = false;
+    this.leaping = this.hopping = this.lofted = false;
+    this.molten = this.fallen = false;
     this.bursting = false;
     this.plunging = this.charged = false;
     this.holdT = 0;
@@ -232,7 +232,7 @@ export class Player {
     // ice (霜月古城's frozen puddles): little grip, so starting, stopping and turning all drift
     const ice = this.onIce = this.grounded && L.onIce(this.pos.x, this.pos.z, this.pos.y);
     let k;
-    if (!this.grounded) k = 2.2;                      // a little air control
+    if (!this.grounded) k = this.lofted === 'carried' ? 0 : this.lofted ? 3.6 : 2.2;  // a little air control
     else if (this.state === 'hurt' || this.state === 'dead') k = ice ? ICE.hurt : 5;  // slide out the knock-back
     else if (this.state === 'attack') k = ice ? ICE.attack : 16;  // plant the feet
     else if (target > this.vel.length()) k = ice ? ICE.accel : 9;  // accelerate
@@ -264,6 +264,12 @@ export class Player {
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
     if (!(this.hopping && this.through)) L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
+    // falling past a sheer edge: the rock is a wall (near the top a foot still finds the ledge)
+    if (L.brink !== null && !this.grounded && !this.hopping && L.terrain(this.pos.x, this.pos.z) > this.pos.y + 0.8) {
+      this.pos.x = x0;
+      this.pos.z = z0;
+      this.vel.x = this.vel.z = 0;
+    }
     // opponents simply walking stop at the brink of lava; a blow, a dodge or a lunge does carry them in
     // (so do they at a ledge they would drop off with lava just beyond: no steering in the air)
     if (this.team === 'foe' && this.grounded && this.state === 'move' && L.lavaY !== null) {
@@ -403,6 +409,17 @@ export class Player {
     this._set('air');
   }
 
+  // a gust from below (a wind vent): straight up, steering as in a jump but better
+  launch(vy, carried = false) {
+    this.skillVel = null;
+    this.skillMobile = this.lungeT = 0;
+    this.grounded = this.leaping = this.hopping = false;
+    this.lofted = carried ? 'carried' : true;
+    this.vy = vy;
+    this.a.anim.play('Jump', { from: JUMP.takeoff, speed: 0, fade: 0.08, hold: true });
+    this._set('air');
+  }
+
   // the hero's burst: spend the meter, crouch, leap straight up (main.js sends the shockwave on landing)
   _burst() {
     this.burst = 0;
@@ -431,7 +448,7 @@ export class Player {
     const impact = -this.vy, leap = this.leaping, hop = this.hopping;
     this.grounded = true;
     this.vy = 0;
-    this.leaping = this.hopping = false;
+    this.leaping = this.hopping = this.lofted = false;
     if (leap) this.vel.set(0, 0, 0);
     if (this.plunging) {  // the dive lands: main.js strikes round the spot, the move plays out from its blow
       this.plunging = false;

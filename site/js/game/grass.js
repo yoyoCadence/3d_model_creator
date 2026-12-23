@@ -9,6 +9,11 @@ function meadow(x, y) {   // (y: Blender's, = -z)
   const g = 0.5 + 0.5 * Math.sin(x * 0.31 + 2) * Math.sin(y * 0.27 - 1), r = Math.hypot(x, y);
   return step(g, 0.35, 0.8) * step(r, 11.5, 17) * (1 - step(r, 25, 29)) * step(Math.min(Math.abs(x), Math.abs(y)), 1.6, 2.8);
 }
+// a level with a map of its own (grass.map: 100 x 100 digits over the arena, row by row along z)
+function mapped(map) {
+  const n = Math.round(Math.sqrt(map.length));
+  return (x, y) => { const i = Math.floor((x / 50 + 0.5) * n), j = Math.floor((-y / 50 + 0.5) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : +map[j * n + i] / 9; };
+}
 function rng(s) { return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6d2b79f5 | 0) >>> 0) / 4294967296; }
 
 // a tuft: curved blades fanned round the middle, each two quads and a point
@@ -33,7 +38,7 @@ function tuft(R, blades = 6) {
 
 export class Grass {
   constructor(level, count) {
-    const G = level.grass, R = rng(77), n = Math.round(count * G.n);
+    const G = level.grass, R = rng(77), n = Math.round(count * G.n), grown = G.map ? mapped(G.map) : meadow;
     this.u = { uTime: { value: 0 }, uFoot: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0)) },
       uBase: { value: new THREE.Color(G.base) }, uTip: { value: new THREE.Color(G.tip) } };
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
@@ -68,11 +73,11 @@ export class Grass {
     for (let tries = 0; tries < n * 40 && k < n; tries++) {
       // clumps: a few tufts round each spot, most where the meadow is thick, the odd one elsewhere
       const a = R() * Math.PI * 2, r = 9 + 19 * Math.sqrt(R()), cx = Math.cos(a) * r, cz = Math.sin(a) * r;
-      const thick = meadow(cx, -cz);
-      if (R() > thick * 0.95 + 0.035) continue;
+      const thick = grown(cx, -cz);
+      if (R() > thick * 0.95 + (G.map ? 0 : 0.035)) continue;
       for (let j = 0; j < (thick > 0.3 ? 5 : 2) && k < n; j++) {
         const x = cx + (R() - 0.5) * 1.3, z = cz + (R() - 0.5) * 1.3, y = level.terrain(x, z);
-        if (Math.min(Math.abs(x), Math.abs(z)) < 1.75 && Math.hypot(x, z) < 26) continue;    // (the paths)
+        if (G.map ? !grown(x, -z) : Math.min(Math.abs(x), Math.abs(z)) < 1.75 && Math.hypot(x, z) < 26) continue;    // (the paths)
         if (level.groundAt(x, z, 10, 0, 0) - y > 0.03 || level.solidAt(x, y + 0.2, z, 0.12)) continue;
         const h = G.h * (0.6 + 0.75 * R()) * (0.65 + 0.45 * thick);
         mesh.setMatrixAt(k++, M.compose(p.set(x, y - 0.02, z), Q.setFromAxisAngle(up, R() * 6.28), S.set(h * 1.25, h, h * 1.25)));

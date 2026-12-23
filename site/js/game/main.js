@@ -17,6 +17,7 @@ import { Braziers } from './braziers.js';
 import { Flames } from './flames.js';
 import { Grass } from './grass.js';
 import { Nav } from './nav.js';
+import { Vents } from './clouds.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
@@ -110,11 +111,12 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 // (a level's theme may move it: the sky's sun disc and the shadows follow)
 
 // the scenes (blender/build_level.py; the frost one is built with --theme frost and carries its own look;
-// 熔淵祭壇 is a map of its own, blender/build_magma.py). warn: added to the first wave's banner
+// 熔淵祭壇 and 雲海神苑 are maps of their own, blender/build_magma.py and build_sky.py). warn: added to the first wave's banner
 export const LEVELS = {
   ember: { name: '餘燼遺跡', file: 'assets/game/level/level', tip: '火盆可以打翻，火堆會燒傷對手', calm: '遺跡重歸平靜' },
   frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
   magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
+  sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -123,7 +125,10 @@ const LOOK = {
   fog: { color: '#d9ab8c', near: 24, far: 150 }, env: 0.32, exposure: 1.0, snow: false,
 };
 // lava: what a dip costs the hero (before the difficulty's scale), an opponent, a boss
-const LAVA = { hero: 14, foe: 45, boss: 30 };
+const LAVA = { hero: 14, foe: 45, boss: 30, bolt: '#ffb060', dust: '#5a4a48', wave: '#ff8a3a' };
+// a fall into the sea of cloud (theme.lava.kind 'cloud'), and how hard a vent blows (m/s: some 4 m up)
+const CLOUD = { hero: 10, foe: 45, boss: 30, bolt: '#dff1ff', dust: '#ffffff', wave: '#eaf6ff' };
+const GUST = 13.4;
 
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
@@ -446,6 +451,7 @@ export class Game {
       this.braziers.dispose();
       this.scene.remove(this.level.scene);
       this.level.glow?.dispose();
+      this.wind?.dispose();
       this.level.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry.dispose();
@@ -457,6 +463,7 @@ export class Game {
     this.levelId = id in LEVELS ? id : 'ember';
     this.nav = level.lavaY === null ? null : new Nav(level);
     this.scene.add(level.scene);
+    this.wind = level.vents.length ? new Vents(this.scene, level.vents) : null;
     this.fx.ground = (x, z) => level.terrain(x, z);
     this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
@@ -513,7 +520,8 @@ export class Game {
       this.air = null;
     }
     const A = { snow: { n: 900, fall: [0.6, 0.8], sway: 0.25, color: '#f4f8ff', size: 0.09, opacity: 0.9 },
-      embers: { n: 420, fall: [-0.5, -0.9], sway: 0.6, color: '#ff8a3a', size: 0.07, opacity: 0.95, glow: true } }[kind];
+      embers: { n: 420, fall: [-0.5, -0.9], sway: 0.6, color: '#ff8a3a', size: 0.07, opacity: 0.95, glow: true },
+      petals: { n: 300, fall: [0.45, 0.55], sway: 0.9, wind: [0.75, -0.25], color: '#ffd9e4', size: 0.105, opacity: 0.95, petal: true } }[kind];
     if (!A) return;
     const n = A.n, pos = new Float32Array(n * 3), sp = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -527,14 +535,69 @@ export class Game {
     cv.width = cv.height = 32;
     const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    cx.fillStyle = gr;
+    if (A.petal) {  // one petal, notched at its tip
+      cx.fillStyle = '#fff';
+      cx.beginPath();
+      cx.moveTo(16, 31); cx.bezierCurveTo(2, 22, 4, 4, 12, 1.5); cx.lineTo(16, 7); cx.lineTo(20, 1.5); cx.bezierCurveTo(28, 4, 30, 22, 16, 31);
+      cx.fill();
+    } else cx.fillRect(0, 0, 32, 32);
     const mat = new THREE.PointsMaterial({ color: A.color, size: A.size, map: new THREE.CanvasTexture(cv), transparent: true, opacity: A.opacity, depthWrite: false,
       blending: A.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
     mat.userData.outlineParameters = NO_OUTLINE;
+    const spin = { value: 0 };
+    if (A.petal) {  // each turns over and over as it falls (its size by the points' order: near enough to chance)
+      geo.setAttribute('aTurn', new THREE.BufferAttribute(sp.map((_, i) => (i * 2.39996) % 6.28318), 1));
+      mat.onBeforeCompile = (s) => {
+        s.uniforms.spin = spin;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTurn; uniform float spin; varying vec2 vTurn; varying float vFlip;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat w = aTurn * 7.0 + spin * (0.7 + 0.13 * mod(aTurn * 31.0, 5.0)); vTurn = vec2(cos(w), sin(w)); vFlip = 0.35 + 0.65 * abs(sin(w * 0.8 + aTurn));');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTurn; varying float vFlip;')
+          .replace('#include <map_particle_fragment>', `vec2 c = gl_PointCoord - 0.5; c = vec2(c.x * vTurn.x - c.y * vTurn.y, c.x * vTurn.y + c.y * vTurn.x); c.x /= vFlip;
+            if (abs(c.x) > 0.5 || abs(c.y) > 0.5) discard;
+            vec4 t = texture2D(map, c + 0.5); if (t.a < 0.4) discard;
+            diffuseColor.rgb *= 0.72 + 0.28 * vFlip;`);
+      };
+    }
     const obj = new THREE.Points(geo, mat);
     obj.frustumCulled = false;
     this.scene.add(obj);
-    this.air = { kind, obj, sp, sway: A.sway };
+    this.air = { kind, obj, sp, sway: A.sway, wind: A.wind || [0, 0], spin };
+  }
+
+  // the vents: whoever steps on one is thrown up into the air (the hero can dive from there), again and again until
+  // they steer off it; and the puff of cloud where somebody drops through its surface or is blown back out
+  _wind(dt) {
+    const L = this.level;
+    this.wind?.update(dt, this.time);
+    for (const f of [this.player, ...this.enemies]) {
+      if (L.hazard === 'cloud') {
+        const under = f.pos.y < L.theme.lava.sea;
+        if (under !== !!f.fallen && !f.gone) {
+          f.fallen = under;
+          const at = f.pos.clone().setY(L.theme.lava.sea + 0.25);
+          this.fx.sparks(at, '#ffffff', 26, 1.1, { dust: true });
+          this.fx.shockwave(at, 1.5, 0.6, '#ffffff');
+        }
+      }
+      if (!this.wind || !f.grounded || !f.alive || f.armor || !['move', 'dodge', 'land', 'emote'].includes(f.state)) continue;
+      const v = this.wind.under(f.pos.x, f.pos.y, f.pos.z);
+      if (!v) continue;
+      if (f !== this.player) {   // an opponent is carried towards the hero - if there is ground to come down on, and not all the time
+        if (this.time < (f.gustAt || 0)) continue;
+        f.gustAt = this.time + 7 + Math.random() * 5;
+        const T = (2 * GUST) / 22, dx = this.player.pos.x - f.pos.x, dz = this.player.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1, far = Math.min(d - 0.6, 6.5);
+        const x = f.pos.x + (dx / d) * far, z = f.pos.z + (dz / d) * far;
+        if (far < v.r + 0.5 || !L.isDry(x, z, 0.6)) continue;
+        f.vel.set((dx / d) * far / T, 0, (dz / d) * far / T);
+      }
+      v.puff = 0;
+      f.launch(GUST, f !== this.player);
+      const at = new THREE.Vector3(v.x, v.y + 0.1, v.z);
+      this.fx.shockwave(at, 1.7, 0.4, '#d8f4ff');
+      this.fx.sparks(at, '#ffffff', 18, 1.2, { dust: true });
+      this.events.push({ type: 'gust', team: f.team, at });
+    }
   }
 
   // whoever stands in lava is burnt and leaps back to where they last stood dry; a body in it sinks fast
@@ -546,12 +609,13 @@ export class Game {
       if (!f.grounded || f.gone) continue;
       if (!L.isLava(f.pos.x, f.pos.z, f.pos.y)) {
         // remembered only with room all round, so the leap never ends on a brink
-        if (f.alive && L.isDry(f.pos.x, f.pos.z, 0.45)) (f.dryAt ??= new THREE.Vector3()).copy(f.pos);
+        if (f.alive && L.isDry(f.pos.x, f.pos.z, 0.45) && !this.wind?.under(f.pos.x, f.pos.y, f.pos.z)) (f.dryAt ??= new THREE.Vector3()).copy(f.pos);
         continue;
       }
       if (!f.alive) { if (!f.molten && f.stateT < 1.5) { f.molten = true; f.stateT = Math.min(f.stateT, 0.3); } continue; }
       this._scald(f);
     }
+    if (L.hazard !== 'lava') return;
     // sparks off the feet of the falls, and bubbles bursting near the hero
     const falls = L.theme.lava.falls || [], P = this.player.pos;
     if ((this.fallT = (this.fallT || 0) + dt) > 0.16 && falls.length) {
@@ -576,13 +640,14 @@ export class Game {
     // straight back in again (something stood in the way of the leap)? then to the nearest dry ground, and the
     // time after that right through whatever is in the way: nobody may be stuck here
     const again = (f.scaldN = f.scaldT < 2 ? (f.scaldN || 0) + 1 : 0);
-    const hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
-    const dmg = hero ? Math.max(1, Math.round(LAVA.hero * this.RD.dmg)) : f.boss ? LAVA.boss : LAVA.foe;
+    const cloud = this.level.hazard === 'cloud', H = cloud ? CLOUD : LAVA, hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
+    const dmg = hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
     const away = new THREE.Vector3(x - at.x, 0, z - at.z).normalize();
-    this.fx.sparks(at.clone().setY(at.y + 0.2), '#ffb060', 34, 1.5);
-    this.fx.sparks(at.clone().setY(at.y + 0.3), '#5a4a48', 14, 0.9, { dust: true });
-    this.fx.shockwave(at.clone().setY(at.y + 0.05), 1.3, 0.35, '#ff8a3a');
-    this.fx.pop(at.clone().setY(at.y + 0.6), '#ff8a3a');
+    const top = cloud ? this.level.theme.lava.sea : at.y;   // (seen where the cloud closes over them)
+    this.fx.sparks(at.clone().setY(top + 0.2), H.bolt, cloud ? 12 : 34, 1.5);
+    this.fx.sparks(at.clone().setY(top + 0.3), H.dust, cloud ? 30 : 14, 0.9, { dust: true });
+    this.fx.shockwave(at.clone().setY(top + 0.05), 1.3, 0.35, H.wave);
+    this.fx.pop(at.clone().setY(top + 0.6), H.wave);
     // (not while simply watching: the select screen's hero cannot die)
     if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
     f.a.flash.value = 0.5;
@@ -600,7 +665,8 @@ export class Game {
       this._phase(f, at);
       if (f.hp <= 0) { f.molten = true; this._kill(f, away, at); f.vel.set(0, 0, 0); return; }
     }
-    f.hopOut(x, z, this.level.groundAt(x, z, 50, 0, 0) - at.y, again > 1);
+    const rise = this.level.groundAt(x, z, 50, 0, 0) - at.y;
+    f.hopOut(x, z, rise, again > 1, cloud ? Math.sqrt(44 * (Math.max(0, rise) + 1.3)) : 7.5);   // (well clear of the brink and its rails)
   }
 
   // ice spray behind anyone sliding fast on a frozen puddle
@@ -615,13 +681,14 @@ export class Game {
     if (!this.air) return;
     // flakes live in world space (running through them streams them past); any that leave the 34 x 14 x 34 m
     // box round the camera wrap to its far side
-    const { obj, sp, sway } = this.air, P = obj.geometry.attributes.position, c = this.cam.target, t = this.time;
+    const { obj, sp, sway, wind, spin } = this.air, P = obj.geometry.attributes.position, c = this.cam.target, t = this.time;
+    spin.value = t;
     const wrap = (v, c0) => c0 + ((((v - c0 + 17) % 34) + 34) % 34) - 17, y0 = c.y - 4;
     for (let i = 0; i < sp.length; i++) {
       let y = P.getY(i) - sp[i] * dt;
       if (y < y0) y += 14;
       else if (y > y0 + 14) y -= 14;
-      P.setXYZ(i, wrap(P.getX(i) + Math.sin(t * 0.7 + i) * sway * dt, c.x), y, wrap(P.getZ(i) + Math.cos(t * 0.5 + i * 1.7) * sway * dt, c.z));
+      P.setXYZ(i, wrap(P.getX(i) + (wind[0] + Math.sin(t * 0.7 + i) * sway) * dt, c.x), y, wrap(P.getZ(i) + (wind[1] + Math.cos(t * 0.5 + i * 1.7) * sway) * dt, c.z));
     }
     P.needsUpdate = true;
   }
@@ -1540,6 +1607,7 @@ export class Game {
     for (const z of zones) if (z.update(dt) !== false) this.zones.push(z); else z.dispose?.();
     this._separate();
     this._lava(dt);
+    this._wind(dt);
     this._aimLines();
     this._shocks(dt);
     this._shells(dt);

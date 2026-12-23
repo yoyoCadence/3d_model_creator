@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const [out = '', ...pick] = process.argv.slice(2);
-const list = pick.length ? pick : ['ember:title', 'ember:calm', 'ember:fight', 'frost:calm', 'frost:fight', 'magma:calm', 'magma:fight', 'ember:boss', 'ember:won', 'ember:lost'];
+const list = pick.length ? pick : ['ember:title', 'ember:calm', 'ember:fight', 'frost:calm', 'frost:fight', 'magma:calm', 'magma:fight', 'sky:calm', 'sky:fight', 'sky:boss', 'ember:boss', 'ember:won', 'ember:lost'];
 const srv = spawn('node', [path.join(HERE, 'shoot.mjs'), '/dev/null', '--serve'], { env: { THREE_DIR: '/tmp', ...process.env } });
 const url = await new Promise((r) => srv.stdout.on('data', (d) => r(String(d).trim())));
 const browser = await chromium.launch();
