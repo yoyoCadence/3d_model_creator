@@ -1,0 +1,434 @@
+{
+ "triangles": 248802,
+ "meshes": 257,
+ "materials": 61,
+ "parts": 56,
+ "buildMs": 3985,
+ "glbKB": 3262,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "carving.js",
+  "dragon.js",
+  "roof.js"
+ ],
+ "codeChars": 123992,
+ "iou": {
+  "front": 0.981,
+  "side": 0.967,
+  "top": 0.996
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Lanterns",
+   "zh": "燈籠搖",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Doors",
+   "zh": "開門",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [],
+ "live": null,
+ "partList": [
+  {
+   "name": "Court",
+   "zh": "院埕石板",
+   "step": "form",
+   "tech": "陣列：錯縫鋪石",
+   "note": ""
+  },
+  {
+   "name": "Plinth",
+   "zh": "台基",
+   "step": "form",
+   "tech": "線腳：須彌座剖面",
+   "note": "上下出、中間束腰，稜線留小斜面接光"
+  },
+  {
+   "name": "Steps",
+   "zh": "踏跺與垂帶",
+   "step": "part",
+   "tech": "線腳＋擠出",
+   "note": ""
+  },
+  {
+   "name": "PlinthPanels",
+   "zh": "台基石刻",
+   "step": "detail",
+   "tech": "擠出＋掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "GableR",
+   "zh": "右山牆",
+   "step": "form",
+   "tech": "擠出：上緣取自屋面函式",
+   "note": ""
+  },
+  {
+   "name": "GableTrimR",
+   "zh": "山牆線腳與懸魚",
+   "step": "part",
+   "tech": "沿屋面函式掃掠",
+   "note": ""
+  },
+  {
+   "name": "RoseR",
+   "zh": "圓窗",
+   "step": "part",
+   "tech": "車削＋格柵陣列",
+   "note": ""
+  },
+  {
+   "name": "GableL",
+   "zh": "左山牆",
+   "step": "form",
+   "tech": "擠出：上緣取自屋面函式",
+   "note": ""
+  },
+  {
+   "name": "GableTrimL",
+   "zh": "山牆線腳與懸魚",
+   "step": "part",
+   "tech": "沿屋面函式掃掠",
+   "note": ""
+  },
+  {
+   "name": "RoseL",
+   "zh": "圓窗",
+   "step": "part",
+   "tech": "車削＋格柵陣列",
+   "note": ""
+  },
+  {
+   "name": "PorchWall",
+   "zh": "門廊牆",
+   "step": "form",
+   "tech": "開間表生成：擠出開洞",
+   "note": ""
+  },
+  {
+   "name": "Octagons",
+   "zh": "八角竹節窗與堵頭彩繪",
+   "step": "part",
+   "tech": "車削陣列＋貼圖",
+   "note": ""
+  },
+  {
+   "name": "BackWall",
+   "zh": "後牆",
+   "step": "form",
+   "tech": "開間表生成：擠出開洞",
+   "note": ""
+  },
+  {
+   "name": "OctagonsBack",
+   "zh": "八角竹節窗與堵頭彩繪",
+   "step": "part",
+   "tech": "車削陣列＋貼圖",
+   "note": ""
+  },
+  {
+   "name": "DoorR",
+   "zh": "門扇（右）",
+   "step": "part",
+   "tech": "擠出＋程式畫的門神貼圖",
+   "note": "門神的圖形資料寫在三視圖裡，圖紙和貼圖用同一份"
+  },
+  {
+   "name": "DoorL",
+   "zh": "門扇（左）",
+   "step": "part",
+   "tech": "擠出＋程式畫的門神貼圖",
+   "note": "門神的圖形資料寫在三視圖裡，圖紙和貼圖用同一份"
+  },
+  {
+   "name": "BackDoors",
+   "zh": "後門與門釘",
+   "step": "part",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "DoorPins",
+   "zh": "門簪",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Altar",
+   "zh": "供桌與背屏",
+   "step": "detail",
+   "tech": "線腳＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Columns",
+   "zh": "石柱",
+   "step": "form",
+   "tech": "車削：收分",
+   "note": ""
+  },
+  {
+   "name": "ColumnBases",
+   "zh": "柱珠",
+   "step": "part",
+   "tech": "車削＋蓮瓣陣列",
+   "note": ""
+  },
+  {
+   "name": "Couplets",
+   "zh": "楹聯板",
+   "step": "detail",
+   "tech": "擠出＋文字貼圖",
+   "note": ""
+  },
+  {
+   "name": "DragonR",
+   "zh": "龍柱（右）",
+   "step": "detail",
+   "tech": "沿螺旋線放樣，鱗片陣列，龍首用距離場",
+   "note": "背脊方向取柱心向外的方向，鱗、鰭、腿都由同一個座標架放上去"
+  },
+  {
+   "name": "DragonL",
+   "zh": "龍柱（左）",
+   "step": "detail",
+   "tech": "沿螺旋線放樣，鱗片陣列，龍首用距離場",
+   "note": "背脊方向取柱心向外的方向，鱗、鰭、腿都由同一個座標架放上去"
+  },
+  {
+   "name": "Beams",
+   "zh": "通樑與桁",
+   "step": "part",
+   "tech": "開間表＋放樣",
+   "note": ""
+  },
+  {
+   "name": "Braces",
+   "zh": "雀替",
+   "step": "detail",
+   "tech": "擠出＋渦卷掃掠",
+   "note": ""
+  },
+  {
+   "name": "Brackets",
+   "zh": "斗栱",
+   "step": "part",
+   "tech": "陣列：兩種零件重複",
+   "note": "斗和栱各一個幾何，一組三層，數量由開間表的 sets 決定"
+  },
+  {
+   "name": "HangingPosts",
+   "zh": "出栱與吊筒",
+   "step": "part",
+   "tech": "擠出＋車削＋蓮瓣陣列",
+   "note": ""
+  },
+  {
+   "name": "DeckM",
+   "zh": "明間屋面",
+   "step": "form",
+   "tech": "單一屋面函式放樣",
+   "note": "y = f(x, z)，順坡下凹、兩端起翹"
+  },
+  {
+   "name": "EavesM",
+   "zh": "明間封簷板與桷",
+   "step": "part",
+   "tech": "沿簷口曲線掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "TilesM",
+   "zh": "明間筒瓦",
+   "step": "part",
+   "tech": "陣列：每片瓦由屋面函式取位置與法線",
+   "note": "筒瓦、板瓦、瓦當、滴水各一個幾何，每片釉色略有不同"
+  },
+  {
+   "name": "VergeM",
+   "zh": "明間規帶與牌頭",
+   "step": "part",
+   "tech": "沿屋面函式掃掠＋剪黏",
+   "note": ""
+  },
+  {
+   "name": "RidgeM",
+   "zh": "明間正脊與燕尾",
+   "step": "form",
+   "tech": "沿脊線放樣，前後兩半在尾端張開",
+   "note": ""
+  },
+  {
+   "name": "PorcelainM",
+   "zh": "明間剪黏花飾",
+   "step": "detail",
+   "tech": "瓷片陣列：沿脊線取點與斜率",
+   "note": ""
+  },
+  {
+   "name": "DeckL",
+   "zh": "左次間屋面",
+   "step": "form",
+   "tech": "單一屋面函式放樣",
+   "note": "y = f(x, z)，順坡下凹、兩端起翹"
+  },
+  {
+   "name": "EavesL",
+   "zh": "左次間封簷板與桷",
+   "step": "part",
+   "tech": "沿簷口曲線掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "TilesL",
+   "zh": "左次間筒瓦",
+   "step": "part",
+   "tech": "陣列：每片瓦由屋面函式取位置與法線",
+   "note": "筒瓦、板瓦、瓦當、滴水各一個幾何，每片釉色略有不同"
+  },
+  {
+   "name": "VergeL",
+   "zh": "左次間規帶與牌頭",
+   "step": "part",
+   "tech": "沿屋面函式掃掠＋剪黏",
+   "note": ""
+  },
+  {
+   "name": "RidgeL",
+   "zh": "左次間正脊與燕尾",
+   "step": "form",
+   "tech": "沿脊線放樣，前後兩半在尾端張開",
+   "note": ""
+  },
+  {
+   "name": "PorcelainL",
+   "zh": "左次間剪黏花飾",
+   "step": "detail",
+   "tech": "瓷片陣列：沿脊線取點與斜率",
+   "note": ""
+  },
+  {
+   "name": "DeckR",
+   "zh": "右次間屋面",
+   "step": "form",
+   "tech": "單一屋面函式放樣",
+   "note": "y = f(x, z)，順坡下凹、兩端起翹"
+  },
+  {
+   "name": "EavesR",
+   "zh": "右次間封簷板與桷",
+   "step": "part",
+   "tech": "沿簷口曲線掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "TilesR",
+   "zh": "右次間筒瓦",
+   "step": "part",
+   "tech": "陣列：每片瓦由屋面函式取位置與法線",
+   "note": "筒瓦、板瓦、瓦當、滴水各一個幾何，每片釉色略有不同"
+  },
+  {
+   "name": "VergeR",
+   "zh": "右次間規帶與牌頭",
+   "step": "part",
+   "tech": "沿屋面函式掃掠＋剪黏",
+   "note": ""
+  },
+  {
+   "name": "RidgeR",
+   "zh": "右次間正脊與燕尾",
+   "step": "form",
+   "tech": "沿脊線放樣，前後兩半在尾端張開",
+   "note": ""
+  },
+  {
+   "name": "PorcelainR",
+   "zh": "右次間剪黏花飾",
+   "step": "detail",
+   "tech": "瓷片陣列：沿脊線取點與斜率",
+   "note": ""
+  },
+  {
+   "name": "RaisedWall",
+   "zh": "升起處的脊牆",
+   "step": "part",
+   "tech": "夾在兩個屋面函式之間",
+   "note": ""
+  },
+  {
+   "name": "Pearl",
+   "zh": "火珠",
+   "step": "detail",
+   "tech": "車削＋瓷片",
+   "note": ""
+  },
+  {
+   "name": "RidgeDragonR",
+   "zh": "脊上小龍",
+   "step": "detail",
+   "tech": "同一個龍函式，換路徑與釉色",
+   "note": ""
+  },
+  {
+   "name": "RidgeDragonL",
+   "zh": "脊上小龍",
+   "step": "detail",
+   "tech": "同一個龍函式，換路徑與釉色",
+   "note": ""
+  },
+  {
+   "name": "NameBoard",
+   "zh": "匾額",
+   "step": "detail",
+   "tech": "擠出＋文字貼圖",
+   "note": ""
+  },
+  {
+   "name": "Lanterns",
+   "zh": "燈籠",
+   "step": "detail",
+   "tech": "車削＋貼圖，各自的吊點",
+   "note": ""
+  },
+  {
+   "name": "Drums",
+   "zh": "抱鼓石",
+   "step": "part",
+   "tech": "車削＋渦卷掃掠",
+   "note": ""
+  },
+  {
+   "name": "LionR",
+   "zh": "石獅（右）",
+   "step": "detail",
+   "tech": "距離場融合＋鬃毛渦卷陣列",
+   "note": ""
+  },
+  {
+   "name": "LionL",
+   "zh": "石獅（左）",
+   "step": "detail",
+   "tech": "距離場融合＋鬃毛渦卷陣列",
+   "note": ""
+  },
+  {
+   "name": "Censer",
+   "zh": "天公爐",
+   "step": "detail",
+   "tech": "車削＋掃掠＋陣列",
+   "note": ""
+  }
+ ]
+}

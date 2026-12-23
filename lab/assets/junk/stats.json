@@ -1,0 +1,412 @@
+{
+ "triangles": 249964,
+ "meshes": 176,
+ "materials": 47,
+ "parts": 51,
+ "buildMs": 7439,
+ "glbKB": 4172,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "paint.js",
+  "sea.js"
+ ],
+ "codeChars": 114489,
+ "iou": {
+  "front": 0.941,
+  "side": 0.962,
+  "top": 0.999
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Sail",
+   "zh": "乘浪",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lower_main",
+   "zh": "升降主帆",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lower_fore",
+   "zh": "升降前帆",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lower_mizzen",
+   "zh": "升降尾帆",
+   "kind": "toggle"
+  },
+  {
+   "name": "Helm",
+   "zh": "轉舵",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "PlankingPort",
+   "zh": "左舷船殼板",
+   "step": "form",
+   "tech": "放樣：每塊船板都是型線表上的一條帶子",
+   "note": "一側 18 列船板，接頭錯開；板縫是真的凹槽，漆色的邊界就是板縫"
+  },
+  {
+   "name": "WalesPort",
+   "zh": "左舷大㯊與壓條",
+   "step": "form",
+   "tech": "掃掠：沿型線走",
+   "note": ""
+  },
+  {
+   "name": "CapRailPort",
+   "zh": "左舷舷牆壓頂",
+   "step": "part",
+   "tech": "掃掠：矩形截面",
+   "note": ""
+  },
+  {
+   "name": "EyePort",
+   "zh": "左舷龍目",
+   "step": "detail",
+   "tech": "貼著船殼取點的圓頂",
+   "note": ""
+  },
+  {
+   "name": "PlankingStarboard",
+   "zh": "右舷船殼板",
+   "step": "form",
+   "tech": "放樣：每塊船板都是型線表上的一條帶子",
+   "note": "一側 18 列船板，接頭錯開；板縫是真的凹槽，漆色的邊界就是板縫"
+  },
+  {
+   "name": "WalesStarboard",
+   "zh": "右舷大㯊與壓條",
+   "step": "form",
+   "tech": "掃掠：沿型線走",
+   "note": ""
+  },
+  {
+   "name": "CapRailStarboard",
+   "zh": "右舷舷牆壓頂",
+   "step": "part",
+   "tech": "掃掠：矩形截面",
+   "note": ""
+  },
+  {
+   "name": "EyeStarboard",
+   "zh": "右舷龍目",
+   "step": "detail",
+   "tech": "貼著船殼取點的圓頂",
+   "note": ""
+  },
+  {
+   "name": "Keel",
+   "zh": "龍骨與艏柱",
+   "step": "form",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Bulkheads",
+   "zh": "水密隔艙板",
+   "step": "form",
+   "tech": "擠出：同一張型線表的斷面",
+   "note": "九道隔艙板把船艙分成十格，撞破一格不會沉；用剖面檢視可以看到"
+  },
+  {
+   "name": "BowBoard",
+   "zh": "船頭彩繪板",
+   "step": "form",
+   "tech": "直紋面＋程式畫的彩繪",
+   "note": ""
+  },
+  {
+   "name": "HeadBeam",
+   "zh": "碇梁",
+   "step": "part",
+   "tech": "擠出＋鐵箍",
+   "note": ""
+  },
+  {
+   "name": "SternPanel",
+   "zh": "船尾彩繪板",
+   "step": "form",
+   "tech": "直紋面＋程式畫的鳳凰",
+   "note": "畫布 2048 × 2048，翅膀與尾羽用同一支羽毛函式疊出來"
+  },
+  {
+   "name": "Crest",
+   "zh": "船尾頂飾",
+   "step": "detail",
+   "tech": "擠出＋捲雲掃掠",
+   "note": ""
+  },
+  {
+   "name": "Decks",
+   "zh": "甲板",
+   "step": "form",
+   "tech": "放樣：甲板條順著舷弧收窄",
+   "note": ""
+  },
+  {
+   "name": "BulwarkTimbers",
+   "zh": "舷牆肋柱",
+   "step": "part",
+   "tech": "陣列＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Hatches",
+   "zh": "貨艙口",
+   "step": "part",
+   "tech": "圓角板件組合",
+   "note": ""
+  },
+  {
+   "name": "Cabin",
+   "zh": "尾樓艙",
+   "step": "part",
+   "tech": "框架＋鑲板",
+   "note": ""
+  },
+  {
+   "name": "CabinRoof",
+   "zh": "捲棚艙頂",
+   "step": "part",
+   "tech": "放樣：弧形屋面，四角起翹",
+   "note": ""
+  },
+  {
+   "name": "PoopRail",
+   "zh": "尾樓欄杆",
+   "step": "detail",
+   "tech": "車削陣列＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Rudder",
+   "zh": "菱孔升降舵",
+   "step": "part",
+   "tech": "擠出挖孔",
+   "note": "十五個菱形孔讓舵打起來省力，轉動時水流仍貼著舵面"
+  },
+  {
+   "name": "RudderGear",
+   "zh": "舵承與舵索",
+   "step": "detail",
+   "tech": "板件＋跟著舵動的繩",
+   "note": ""
+  },
+  {
+   "name": "Boomkin",
+   "zh": "尾伸桿",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Mast_fore",
+   "zh": "前桅",
+   "step": "form",
+   "tech": "車削：福杉圓木加鐵箍",
+   "note": ""
+  },
+  {
+   "name": "Mast_main",
+   "zh": "主桅",
+   "step": "form",
+   "tech": "車削：福杉圓木加鐵箍",
+   "note": ""
+  },
+  {
+   "name": "Mast_mizzen",
+   "zh": "尾桅",
+   "step": "form",
+   "tech": "車削：福杉圓木加鐵箍",
+   "note": ""
+  },
+  {
+   "name": "Couplet",
+   "zh": "主桅春聯",
+   "step": "detail",
+   "tech": "貼在圓木上的曲面",
+   "note": ""
+  },
+  {
+   "name": "Sail_fore",
+   "zh": "前帆",
+   "step": "form",
+   "tech": "帶厚度的面：每格帆布各自鼓起",
+   "note": "布的位置來自三視圖的帆竹表；鼓起、後緣內凹、皺褶都是同一個函式裡的項"
+  },
+  {
+   "name": "Battens_fore",
+   "zh": "前帆帆竹",
+   "step": "part",
+   "tech": "掃掠：兩面夾住帆布，竹節是半徑的起伏",
+   "note": ""
+  },
+  {
+   "name": "SailRopes_fore",
+   "zh": "前帆帆索",
+   "step": "detail",
+   "tech": "掃掠：從帆竹端點取線",
+   "note": ""
+  },
+  {
+   "name": "Falls_fore",
+   "zh": "前帆繚繩",
+   "step": "detail",
+   "tech": "掃掠：每條一個節點，跟著帆轉",
+   "note": ""
+  },
+  {
+   "name": "Sail_main",
+   "zh": "主帆",
+   "step": "form",
+   "tech": "帶厚度的面：每格帆布各自鼓起",
+   "note": "布的位置來自三視圖的帆竹表；鼓起、後緣內凹、皺褶都是同一個函式裡的項"
+  },
+  {
+   "name": "Battens_main",
+   "zh": "主帆帆竹",
+   "step": "part",
+   "tech": "掃掠：兩面夾住帆布，竹節是半徑的起伏",
+   "note": ""
+  },
+  {
+   "name": "SailRopes_main",
+   "zh": "主帆帆索",
+   "step": "detail",
+   "tech": "掃掠：從帆竹端點取線",
+   "note": ""
+  },
+  {
+   "name": "Falls_main",
+   "zh": "主帆繚繩",
+   "step": "detail",
+   "tech": "掃掠：每條一個節點，跟著帆轉",
+   "note": ""
+  },
+  {
+   "name": "Sail_mizzen",
+   "zh": "尾帆",
+   "step": "form",
+   "tech": "帶厚度的面：每格帆布各自鼓起",
+   "note": "布的位置來自三視圖的帆竹表；鼓起、後緣內凹、皺褶都是同一個函式裡的項"
+  },
+  {
+   "name": "Battens_mizzen",
+   "zh": "尾帆帆竹",
+   "step": "part",
+   "tech": "掃掠：兩面夾住帆布，竹節是半徑的起伏",
+   "note": ""
+  },
+  {
+   "name": "SailRopes_mizzen",
+   "zh": "尾帆帆索",
+   "step": "detail",
+   "tech": "掃掠：從帆竹端點取線",
+   "note": ""
+  },
+  {
+   "name": "Falls_mizzen",
+   "zh": "尾帆繚繩",
+   "step": "detail",
+   "tech": "掃掠：每條一個節點，跟著帆轉",
+   "note": ""
+  },
+  {
+   "name": "Stays",
+   "zh": "支索與升帆索",
+   "step": "detail",
+   "tech": "掃掠：帶一點垂度",
+   "note": "全部拉在上風側（右舷），不會穿過帆"
+  },
+  {
+   "name": "Pennants",
+   "zh": "順風旗",
+   "step": "part",
+   "tech": "骨架：布條掛在一串骨頭上",
+   "note": ""
+  },
+  {
+   "name": "Windlass",
+   "zh": "起碇絞車",
+   "step": "part",
+   "tech": "八角車削＋纏繩",
+   "note": ""
+  },
+  {
+   "name": "Anchor",
+   "zh": "木碇",
+   "step": "part",
+   "tech": "掃掠：硬木碇桿與兩爪，鐵尖",
+   "note": "清代帆船用的木碇，靠重的硬木與橫桿翻正，不是西式鐵錨"
+  },
+  {
+   "name": "WaterBarrels",
+   "zh": "水桶",
+   "step": "detail",
+   "tech": "車削＋竹箍",
+   "note": ""
+  },
+  {
+   "name": "CargoJars",
+   "zh": "貨運陶甕",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "HoldCargo",
+   "zh": "艙內陶甕",
+   "step": "detail",
+   "tech": "陣列",
+   "note": "開剖面檢視才看得到：每格隔艙各自裝貨"
+  },
+  {
+   "name": "RopeCoils",
+   "zh": "盤繩",
+   "step": "detail",
+   "tech": "掃掠：螺旋",
+   "note": ""
+  },
+  {
+   "name": "Bales",
+   "zh": "草蓆貨包",
+   "step": "detail",
+   "tech": "圓角塊變形＋綑繩",
+   "note": ""
+  },
+  {
+   "name": "Lanterns",
+   "zh": "燈籠",
+   "step": "detail",
+   "tech": "放樣：十二道竹骨的起伏",
+   "note": ""
+  },
+  {
+   "name": "Sea",
+   "zh": "海",
+   "step": "form",
+   "tech": "環形網格＋距離場泡沫，挖出船形的洞",
+   "note": "水面高度與泡沫是同一個函式：離船殼的距離、船頭浪的浪脊、船尾的尾流"
+  },
+  {
+   "name": "Stand",
+   "zh": "木座",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  }
+ ]
+}

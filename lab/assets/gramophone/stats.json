@@ -1,0 +1,136 @@
+{
+ "triangles": 129454,
+ "meshes": 30,
+ "materials": 12,
+ "parts": 13,
+ "buildMs": 1212,
+ "glbKB": 889,
+ "files": [
+  "sheet.js",
+  "model.js"
+ ],
+ "codeChars": 20899,
+ "iou": {
+  "front": 0.954,
+  "side": 0.925,
+  "top": 0.979
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Play",
+   "zh": "播放",
+   "period": 4.615384615384616,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "period": 4,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "ToneArm",
+   "zh": "唱臂",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Horn",
+   "zh": "喇叭",
+   "step": "form",
+   "tech": "放樣：沿彎曲中心線的八瓣截面",
+   "note": "截面半徑與中心線直接讀三視圖的側視；瓣形由喉部的 0 漸增到口部"
+  },
+  {
+   "name": "HornGilding",
+   "zh": "瓣縫與口緣描金",
+   "step": "detail",
+   "tech": "掃掠：沿曲面取線",
+   "note": ""
+  },
+  {
+   "name": "HornCollar",
+   "zh": "喇叭接環",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Carcase",
+   "zh": "箱身",
+   "step": "form",
+   "tech": "線腳：輪廓沿剖面擠出",
+   "note": ""
+  },
+  {
+   "name": "Plinth",
+   "zh": "底座線腳",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "線腳上蓋",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "銅腳",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Inlay",
+   "zh": "箱面金線",
+   "step": "detail",
+   "tech": "掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Medallion",
+   "zh": "銅牌",
+   "step": "detail",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Turntable",
+   "zh": "轉盤與唱片",
+   "step": "part",
+   "tech": "車削（溝槽是真的起伏）",
+   "note": ""
+  },
+  {
+   "name": "Bracket",
+   "zh": "托架",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ToneArm",
+   "zh": "唱臂",
+   "step": "part",
+   "tech": "掃掠：變徑管",
+   "note": ""
+  },
+  {
+   "name": "Crank",
+   "zh": "搖柄",
+   "step": "part",
+   "tech": "掃掠＋車削",
+   "note": ""
+  }
+ ]
+}

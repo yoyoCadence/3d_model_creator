@@ -1,0 +1,212 @@
+{
+ "triangles": 247948,
+ "meshes": 66,
+ "materials": 14,
+ "parts": 23,
+ "buildMs": 6918,
+ "glbKB": 3353,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "plates.js"
+ ],
+ "codeChars": 70874,
+ "iou": {
+  "front": 0.934,
+  "side": 0.938,
+  "top": 0.986
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Fly",
+   "zh": "展翅",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Idle",
+   "zh": "探路",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Elytra",
+   "zh": "鞘翅",
+   "kind": "toggle"
+  },
+  {
+   "name": "Wings",
+   "zh": "後翅",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Bark",
+   "zh": "樹皮",
+   "step": "form",
+   "tech": "曲面：雜訊零交線切出長裂溝，再疊剝落層",
+   "note": "外框讀俯視圖，拱高讀前視圖；六塊曲面圍成一片有厚度的樹皮"
+  },
+  {
+   "name": "Abdomen",
+   "zh": "軀幹與腹背",
+   "step": "form",
+   "tech": "同一張曲面內縮，背面壓平",
+   "note": "背面壓平，讓出 2.8 mm 收後翅"
+  },
+  {
+   "name": "ElytronL",
+   "zh": "左鞘翅",
+   "step": "form",
+   "tech": "從整張曲面裁出，加厚度與捲邊",
+   "note": "中縫到側緣的一塊；邊緣 0.7 mm 往內捲，縫的陰影與高光都來自這裡"
+  },
+  {
+   "name": "ElytronR",
+   "zh": "右鞘翅",
+   "step": "form",
+   "tech": "從整張曲面裁出，加厚度與捲邊",
+   "note": "左鞘翅的鏡像"
+  },
+  {
+   "name": "Scutellum",
+   "zh": "小盾片",
+   "step": "part",
+   "tech": "同一張曲面裁出",
+   "note": ""
+  },
+  {
+   "name": "Pronotum",
+   "zh": "前胸背板",
+   "step": "form",
+   "tech": "同一張曲面裁出，像頭巾包過兩側",
+   "note": "邊緣一圈細稜加一道溝，兩側各一個小凹點"
+  },
+  {
+   "name": "Sternites",
+   "zh": "胸腹板（六節腹板）",
+   "step": "part",
+   "tech": "同一張曲面裁出，前後疊瓦",
+   "note": "每片前緣低、後緣高 0.34 mm，疊起來就有一節一節的影子"
+  },
+  {
+   "name": "Spine",
+   "zh": "胸角",
+   "step": "form",
+   "tech": "距離場：根部融進前胸曲面",
+   "note": "根部和前胸曲面做平滑聯集，外圈再沉到殼面下 0.05 mm，看不到接縫"
+  },
+  {
+   "name": "Head",
+   "zh": "頭與頭角",
+   "step": "form",
+   "tech": "距離場：變徑管＋平滑聯集",
+   "note": "角的中心線與半徑直接讀三視圖；兩次分岔的腋下由 0.75 mm 的平滑聯集自然長出蹼"
+  },
+  {
+   "name": "Eyes",
+   "zh": "複眼",
+   "step": "part",
+   "tech": "球面＋六角凹凸",
+   "note": ""
+  },
+  {
+   "name": "AntennaL",
+   "zh": "左觸角",
+   "step": "part",
+   "tech": "掃掠＋三片鰓葉",
+   "note": ""
+  },
+  {
+   "name": "AntennaR",
+   "zh": "右觸角",
+   "step": "part",
+   "tech": "掃掠＋三片鰓葉",
+   "note": ""
+  },
+  {
+   "name": "Mouth",
+   "zh": "口器與橘色毛刷",
+   "step": "detail",
+   "tech": "掃掠＋陣列剛毛",
+   "note": "獨角仙舔樹汁用毛刷，不用咬的；左右各一束"
+  },
+  {
+   "name": "LegFrontL",
+   "zh": "左前足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": "前足脛節外緣三枚大齒，用來挖土"
+  },
+  {
+   "name": "LegFrontR",
+   "zh": "右前足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": "前足脛節外緣三枚大齒，用來挖土"
+  },
+  {
+   "name": "LegMidL",
+   "zh": "左中足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": ""
+  },
+  {
+   "name": "LegMidR",
+   "zh": "右中足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": ""
+  },
+  {
+   "name": "LegHindL",
+   "zh": "左後足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": ""
+  },
+  {
+   "name": "LegHindR",
+   "zh": "右後足",
+   "step": "part",
+   "tech": "放樣腿節＋距離場脛節＋五節跗節",
+   "note": ""
+  },
+  {
+   "name": "HindWingL",
+   "zh": "左後翅",
+   "step": "part",
+   "tech": "翅膜曲面＋翅脈掃掠，兩段摺疊",
+   "note": "輪廓與翅脈讀三視圖右下的展開圖；平時整片摺在鞘翅下面"
+  },
+  {
+   "name": "HindWingR",
+   "zh": "右後翅",
+   "step": "part",
+   "tech": "翅膜曲面＋翅脈掃掠，兩段摺疊",
+   "note": "輪廓與翅脈讀三視圖右下的展開圖；平時整片摺在鞘翅下面"
+  },
+  {
+   "name": "Setae",
+   "zh": "橘褐色剛毛",
+   "step": "detail",
+   "tech": "陣列：沿接縫與下緣種毛",
+   "note": "只種在接縫、下緣與胸部腹面；上面保持光滑，亮面才乾淨"
+  },
+  {
+   "name": "Moss",
+   "zh": "苔",
+   "step": "detail",
+   "tech": "陣列：五葉小苗",
+   "note": ""
+  }
+ ]
+}
