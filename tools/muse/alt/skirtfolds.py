@@ -142,6 +142,12 @@ def crumpled(t, at, n):
     return bent, n
 
 
+def pleat(u, count):
+    """A68: uneven small folds round the skirt, -1 .. 1"""
+    k = 2 * np.pi * count * u
+    return np.sin(k + 1.5 * np.sin(2 * np.pi * 7 * u) + 1.1 * np.sin(2 * np.pi * 17 * u + 2)) * (0.75 + 0.25 * np.sin(2 * np.pi * 11 * u + 1))
+
+
 def traced(t, pr, row, wide):
     """the same function for a hem that is drawn point by point: trace = {view: [[column, row, px outwards], ...]} in the
     order of the angle; the side view also stands for her right side. Without the third number: the higher, the further out"""
@@ -176,7 +182,7 @@ def traced(t, pr, row, wide):
         d, out, low = np.moveaxis(hem(u), -1, 0)
         if 'pleats' in t:  # small folds of the frill, where the hem hangs low: number round the skirt, px, from v, row
             count, px, start, row0 = t['pleats']
-            wave = np.sin(2 * np.pi * count * u + 0.9 * np.sin(2 * np.pi * 7 * u)) * np.clip((low - row0) / 6, 0, 1)
+            wave = (pleat(u, count) if 'gathers' in t else np.sin(2 * np.pi * count * u + 0.9 * np.sin(2 * np.pi * 7 * u))) * np.clip((low - row0) / 6, 0, 1)
             out, low = out + px * wave * np.clip((v - start) / (1 - start), 0, 1), low - 0.6 * px * wave
         top, w = np.interp(u, grid, root, period=1), v ** t['gather']
         deg = top + (d - top) * v ** t.get('spread', 1.0) + 360 * u
@@ -301,6 +307,13 @@ def panels(img, deg, y, high, spec_):
         if kind == 'red':
             img = over(img, (96, 32, 43), (d + 0.8) / 0.8)
             img = over(img, np.array(red) * (0.8 + 0.22 * np.clip(y / high, 0, 1) - 0.12 * np.abs(a - (a0 + a1) / 2) / w)[..., None], d / 1.5)
+        elif kind == 'net':  # A68: plain black lace
+            net = np.minimum(np.abs(((a + y) / 2.2) % 1 - 0.5), np.abs(((a - y) / 2.2) % 1 - 0.5)) * 2.2
+            img = over(img, (50, 41, 45), d / 0.6)
+            img = over(img, (70, 59, 64), 0.6 * np.clip(1.3 - net / 0.35, 0, 1) * (d > 0))
+            bone = np.abs((a - a0) / (a1 - a0) * 4 % 1 - 0.5) * (a1 - a0) / 4
+            img = over(img, (104, 90, 94), 0.3 * np.clip(1.4 - bone / 0.35, 0, 1) * (d > 1))
+            img = over(over(img, (60, 24, 31), 1.7 - np.abs(d) / 0.7), pipe, 1.3 - np.abs(d) / 0.55)
         else:
             net = np.minimum(np.abs(((a + y) / 2.6) % 1 - 0.5), np.abs(((a - y) / 2.6) % 1 - 0.5)) * 2.6
             img = over(img, (52, 42, 46), d / 0.6)
@@ -351,6 +364,22 @@ def paint(t, at, h):
     if 'lace' in t:
         k = t['lace']
         img = lace(img, along[None], whole, k['up'] - up, k)
+    if 'gathers' in t:  # A68: the strip below the red line is gathered there: how dark the valleys, how dark below the line, px from the hem to the line
+        much, top, high = t['gathers']
+        count, line = t['pleats'][0], high + 0.6 * np.maximum(low - 366, 0)
+        fine = 0.5 - 0.5 * np.sin(2 * np.pi * count * 2.3 * u + 2.1 * np.sin(2 * np.pi * count / 4.1 * u))
+        near = np.clip(up / line, 0, 1) * np.clip((line - up) / 1.2, 0, 1)
+        img = over(img, img * [0.34, 0.3, 0.32], much * np.clip(0.35 - 0.8 * pleat(u, count), 0, 1) * near ** 0.5)
+        img = over(img, img * [0.34, 0.3, 0.32], top * (fine * near ** 3 + 0.8 * np.exp(-((line - up - 1.5) / 1.6) ** 2) * (up < line)))
+    if 'contact' in t:  # A68: shade close below the hem of the tiers above, along its waves: how much, px, how much of it further down, px
+        much, reach, far, wide = t['contact']
+        q = at(u, v)[0]
+        gap = ndi.distance_transform_edt(~np.pad(seen, ((0, 0), (AN // 4, AN // 4)), 'wrap'))[:, AN // 4:-AN // 4]
+        gap = np.where(np.maximum.accumulate(seen, 0), gap, 99)  # only below a hem
+        w = np.maximum(much * np.exp(-(gap / reach) ** 1.5), far * np.exp(-(gap / wide) ** 1.5))
+        w = ndi.gaussian_filter(w, (0.8, 1.2), mode=('nearest', 'wrap'))
+        i = np.clip(q[..., 2] - R0, 0, RN - 1), q[..., 0] * 2 % AN
+        img = over(img, img * [0.2, 0.15, 0.17], ndi.map_coordinates(w, i, order=1, mode='grid-wrap'))
     if 'cast' in spec:  # A66: shade of the bows on the cloth under and below them
         q = at(u, v)[0]
         i = np.clip(q[..., 2] - R0, 0, RN - 1), q[..., 0] * 2 % AN
@@ -363,6 +392,7 @@ prim = g.mesh(MESH)['primitives'][0]
 piece = g.pieces(MESH)
 old = {k: np.array(g.view(i)) for k, i in prim['attributes'].items()}
 cover = np.full((RN, AN), 999.0)
+seen = np.zeros((RN, AN), bool)  # A68: where the tiers above hang, by row and angle
 
 
 def polar(P):
@@ -446,6 +476,10 @@ for t in spec['tiers']:
     m = t['columns'] // 2 if 'columns' in t else n * max(4, t['steps'] // 2)
     u, v = np.meshgrid(np.linspace(0, 1, m + 1), np.linspace(t.get('inside_from', 0.4), 1, 4))
     parts.append((t['name'] + ' inside', under(at(np.where(u == 1, 0, u), v)[0], room) - np.array([0, 0.4, 0]), u, v, True, t))
+    if t.get('casts', True):
+        q = under(at(*np.meshgrid(np.arange(UW) / UW, np.linspace(0, 1, 120)))[0], room)
+        seen[np.clip(np.round(q[..., 2] - R0).astype(int), 0, RN - 1), np.round(q[..., 0] * 2).astype(int) % AN] = True
+        seen = ndi.binary_closing(np.pad(seen, ((0, 0), (4, 4)), 'wrap'), np.ones((3, 3)))[:, 4:-4] | seen
     if t.get('covers', True):
         lay(under(at(*np.meshgrid(np.arange(UW) / UW, np.linspace(0, 1, 120)))[0], room))
 

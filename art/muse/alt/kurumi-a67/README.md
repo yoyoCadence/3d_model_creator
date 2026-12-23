@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.65](../../../../docs/muse-base/audit/kurumi-method-review.md#465-實驗-a67袖子的荷葉邊綁帶與蝴蝶結)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A68](../kurumi-a68/) 的 `Kurumi-A68-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A67-Sleeves.glb` | 完整模型，兩手張開。兩隻袖子重做，其他和 A66 相同 |
@@ -71,7 +73,7 @@ PACK_DIR=/tmp/web node tools/pack/pack_game.mjs kurumi-game kurumi-game_lod1
 
 - 綁帶從正面看是單邊的弧；參考圖看得到兩條繩交錯。
 - 荷葉邊的明暗對比仍低於參考圖（4.4，參考圖 6.1）。
-- 裙子黑色上層的下緣在參考圖裡，紅線以下是一圈抓褶的荷葉邊；模型只是波浪（下一步）。
+- 裙子黑色上層的下緣在參考圖裡，紅線以下是一圈抓褶的荷葉邊；模型只是波浪（[A68](../kurumi-a68/) 已重做）。
 
 ## 重建方式
 

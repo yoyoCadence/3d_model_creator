@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 狂三替代實驗 A68（Claude）：[kurumi-a68](../art/muse/alt/kurumi-a68/)（成品 `Kurumi-A68-Skirt.glb`；減面的遊戲版 `Kurumi-A68-Game.glb` **取代 A67 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。裙子每層下緣加上順著波浪的接觸陰影，黑色上層紅線以下改成抓褶，紅布與黑布的明暗對齊參考圖（`skirtfolds.py --spec skirtshade.json`）。四個視角 ΔE 都下降，側面降 0.21–0.26。審查 §4.66、run.sh 第 66 步。下一步（A69）：用同樣方法量全身各部位的明暗偏差，從偏差最大的部位修起（最下層裙襯的箱形褶、蝴蝶結、馬甲蕾絲直條）。
 - 狂三替代實驗 A67（Claude）：[kurumi-a67](../art/muse/alt/kurumi-a67/)（成品 `Kurumi-A67-Sleeves.glb`；減面的遊戲版 `Kurumi-A67-Game.glb` **取代 A66 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。袖子的荷葉邊由外張的尖角改成內捲的杯形，紅繩變細，綁帶下的布板鼓起，蝴蝶結前圈不再被蓋住，緞帶背面不再偏暗（`armsleeve.py --spec sleeveruffle.json`）。審查 §4.65、run.sh 第 65 步。下一步（A68）：裙子黑色上層紅線以下的抓褶荷葉邊；之後候選：馬甲的蕾絲直條、短褲顏色、JawOpen 上唇鋸齒。
 - 狂三替代實驗 A66（Claude）：[kurumi-a66](../art/muse/alt/kurumi-a66/)（成品 `Kurumi-A66-Bow.glb`；減面的遊戲版 `Kurumi-A66-Game.glb` **取代 A65 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。腰部蝴蝶結的黑邊重做（黑縫、平滑黑帶、壓平的小褶、內角的葉形下擺），修掉左側接縫的紅色鋸齒（鏡射時法線沒翻，從 A52 就有），結的上下不再露出灰板與紅腰帶，蝴蝶結的影子畫進裙子（`skirtfolds.py --spec waistfront.json`、`bows.py --spec bowlace.json`）。四個方向的 ΔE 都下降。審查 §4.64、run.sh 第 64 步。下一步（A67）：上袖口的荷葉邊（外張太大、尖角）；之後候選：馬甲的蕾絲直條、短褲顏色、JawOpen 上唇鋸齒。
 - 狂三替代實驗 A65（Claude）：[kurumi-a65](../art/muse/alt/kurumi-a65/)（成品 `Kurumi-A65-Lace.glb`；減面的遊戲版 `Kurumi-A65-Game.glb` **取代 A64 那一版**，用目前的遊戲實測通過、還沒換到遊戲裡）。項圈兩層荷葉邊、肩帶與頭飾黑邊由緞面改成蕾絲：扇形邊切進網格，網紋畫在貼圖上（`yoke.py --spec yokelace.json`、`headband.py --spec headlace.json`）；蝴蝶結的尾巴改垂在項圈前面。審查 §4.63、run.sh 第 63 步。下一步（A66）：前蝴蝶結荷葉邊的紅色鋸齒接縫；之後候選：袖口與裙擺的蕾絲邊、短褲顏色、JawOpen 上唇鋸齒。
