@@ -615,13 +615,17 @@ def save_pictures(pic, name, folder):
     return out
 
 
-def export(name, spec, out, study=False, lod=False):
+def export(name, spec, out, study=False, lod=False, only=None):
     """spec: joints, radii, mats, parts() -> [Part], clips, emit, texels (along a voxel; fewer for a figure with more surface)"""
     global T
     T = spec.get("texels", T)
     t0 = time.time()
-    out = os.path.abspath(out)
     bc.reset_scene()
+    if only:                                             # (just these moves, into the finished files: glb_clips.py)
+        palette(spec["mats"])
+        spec["parts"]()
+        return bc.graft_clips(bc.build_armature(spec["joints"], spec.get("radii")), bc.with_base_clips(spec["clips"]), only, out.split(","))
+    out = os.path.abspath(out)
     palette(spec["mats"])
     parts = spec["parts"]()
     obj, pic = build(name, parts, spec.get("size", 2048))
@@ -631,19 +635,8 @@ def export(name, spec, out, study=False, lod=False):
     mod = obj.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     obj.parent = arm
-    arm.animation_data_create()
     clips = bc.with_base_clips(spec["clips"])
-    for clip, fn in clips.items():
-        act = bpy.data.actions.new(clip)
-        arm.animation_data.action = act
-        fn(arm)
-        act.use_fake_user = True
-        track = arm.animation_data.nla_tracks.new()
-        track.name = clip
-        track.strips.new(clip, int(act.frame_range[0]), act)
-        track.mute = True
-        arm.animation_data.action = None
-    bc.reset_pose(arm)
+    bc.animate(arm, clips)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)

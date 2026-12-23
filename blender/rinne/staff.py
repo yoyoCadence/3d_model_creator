@@ -52,7 +52,7 @@ def fist(hand, bone):
     inv = bone.matrix_local.inverted()
     co = [inv @ v.co for v in me.vertices]
     parts = islands(co, [tuple(p.vertices) for p in me.polygons])
-    palm, limbs, nails = parts[0], [p for p in parts[1:] if len(p) > 40], [p for p in parts[1:] if len(p) <= 40]
+    palm, limbs, nails = parts[0], [p for p in parts[1:] if len(p) > 60], [p for p in parts[1:] if len(p) <= 60]  # (a thumb nail has 48 points)
 
     def ends(ids):
         s = sorted((co[i] for i in ids), key=lambda c: c.y)
@@ -84,7 +84,7 @@ def fist(hand, bone):
         R = axis_n - r.dot(N)
         total = length / R * 0.96
         steps = 60
-        path, ang = [r.copy()], [0.0]
+        path, ang, lift = [r.copy()], [0.0], set(extra)           # (nails stand a hair off the bent finger, or it shows through)
         for k in range(1, steps + 1):
             q = k / steps
             a = total * (q - 0.035 * math.sin(6 * math.pi * q))
@@ -98,11 +98,11 @@ def fist(hand, bone):
             a = ang[k] + (ang[k + 1] - ang[k]) * (q - k)
             T, M = Y * math.cos(a) + N * math.sin(a), N * math.cos(a) - Y * math.sin(a)
             w = smooth(s / length / 0.5)                             # closed fingers lie side by side
-            new[i] = (path[k].lerp(path[k + 1], q - k) + T * min(0.0, s) + M * o.dot(nf) + G * o.dot(gf) * (1 + 0.16 * w)
+            new[i] = (path[k].lerp(path[k + 1], q - k) + T * min(0.0, s) + M * (o.dot(nf) - (0.0004 if i in lift else 0.0)) + G * o.dot(gf) * (1 + 0.16 * w)
                       - G * (r - mid).dot(G) * 0.05 * w)
             turn[i] = abs(o.dot(gf)) / half
 
-    def lay_thumb(ids):
+    def lay_thumb(ids, extra):
         r, t = ends(ids)
         u = (t - r).normalized()
         length = max((co[i] - r).dot(u) for i in ids)
@@ -111,7 +111,7 @@ def fist(hand, bone):
         d0 = (N * need * 1.02 + Y * (centre.y - r.y) + G * 0.0095).normalized()
         d1 = (Y * 0.75 - N * 0.66 - G * 0.28).normalized()
         base, axis, bend = u.rotation_difference(d0), d0.cross(d1).normalized(), d0.angle(d1)
-        for i in ids:
+        for i in ids + extra:
             o = co[i] - r
             s = o.dot(u)
             side = base @ (o - u * s)
@@ -129,11 +129,11 @@ def fist(hand, bone):
     owner = {}
     for nail in nails:
         c = sum((co[i] for i in nail), Vector()) / len(nail)
-        k = min(range(4), key=lambda f: min((co[i] - c).length for i in fingers[f]))
+        k = min(range(5), key=lambda f: min((co[i] - c).length for i in (fingers + [thumb])[f]))
         owner.setdefault(k, []).extend(nail)
     for k, ids in enumerate(fingers):
         curl(ids, owner.get(k, []))
-    lay_thumb(thumb)
+    lay_thumb(thumb, owner.get(4, []))
     old = bone.matrix_local
     for v, c in zip(me.vertices, new):
         v.co = old @ c
@@ -230,6 +230,13 @@ JUMP = ((-0.236, -0.085, 0.650), (0.05, -0.46, 0.88))        # (the butt swung o
 CAST = ((1, *IDLE), (6, (-0.200, -0.130, 0.775), (-0.20, 0.24, 0.95)), (9, (-0.175, -0.175, 0.775), (-0.05, -0.22, 0.97)),
         (12, (-0.140, -0.218, 0.728), (0.02, -0.66, 0.75)), (15, (-0.142, -0.214, 0.722), (0.02, -0.68, 0.73)),
         (20, (-0.170, -0.165, 0.670), (-0.05, -0.36, 0.93)), (28, *IDLE))
+# the second and third strike: swept round from her left (the chest turns through it), and brought down from overhead
+SWEEP = ((1, *IDLE), (5, (-0.105, -0.190, 0.790), (0.52, 0.05, 0.85)), (8, (-0.060, -0.200, 0.835), (0.78, 0.12, 0.62)), (11, (-0.095, -0.245, 0.800), (0.48, -0.74, 0.47)),
+         (13, (-0.145, -0.245, 0.770), (0.14, -0.93, 0.34)), (16, (-0.205, -0.200, 0.750), (-0.10, -0.91, 0.40)), (21, (-0.210, -0.170, 0.720), (-0.14, -0.62, 0.77)), (31, *IDLE))
+FALL = ((1, *IDLE), (5, (-0.190, -0.150, 0.690), (-0.12, -0.25, 0.96)), (9, (-0.165, -0.090, 0.930), (-0.12, 0.30, 0.95)), (13, (-0.150, -0.060, 0.968), (-0.08, 0.72, 0.69)),
+        (16, (-0.150, -0.060, 0.968), (-0.06, 0.84, 0.54)), (18, (-0.150, -0.190, 0.915), (0.0, -0.30, 0.95)), (20, (-0.165, -0.240, 0.735), (0.05, -0.90, 0.43)), (22, (-0.170, -0.235, 0.690), (0.05, -0.99, -0.06)),
+        (28, (-0.170, -0.235, 0.692), (0.05, -0.99, -0.02)), (34, (-0.188, -0.175, 0.655), (-0.06, -0.45, 0.89)), (43, *IDLE))
+STRIKES = {"Frost": CAST, "Combo2": SWEEP, "Combo3": FALL}
 ELBOW_OUT = Vector((-0.90, 0.30, 0.10))
 SWAY = {"Walk": 0.22, "Run": 0.32}       # share of the free arm's swing the staff arm takes, the other way
 
@@ -254,8 +261,9 @@ def carry(arm, name, action, frame):
     for f, fy in zip(frames, free):
         sc.frame_set(f)
         body = P["chest"].matrix @ chest_rest
-        if name == "Frost":
-            a, b = next(((a, b) for a, b in zip(CAST, CAST[1:]) if a[0] <= f <= b[0]), (CAST[-1], CAST[-1]))
+        way = STRIKES.get(name)
+        if way:
+            a, b = next(((a, b) for a, b in zip(way, way[1:]) if a[0] <= f <= b[0]), (way[-1], way[-1]))
             t = smooth((f - a[0]) / max(1, b[0] - a[0]))
             grip, aim = (Vector(a[k]).lerp(Vector(b[k]), t) for k in (1, 2))
         else:
@@ -271,7 +279,7 @@ def carry(arm, name, action, frame):
         la, lb = (rest[F].translation - rest[U].translation).length, (rest[H].translation - rest[F].translation).length
         # the elbow: down and back; out to the side while the staff is thrust forward, so that the forearm comes
         # to the shaft from the side and the wrist can stay nearly straight
-        out = smooth((f - 1) / 5) * smooth((28 - f) / 8) if name == "Frost" else 0.0
+        out = smooth((f - 1) / 5) * smooth((way[-1][0] - f) / 8) if way else 0.0
         pole = body.to_3x3() @ Vector((-0.45, 0.62, -0.50)).lerp(ELBOW_OUT, out)
         g_h, y_h = frame.col[1].to_3d(), frame.col[2].to_3d()       # the shaft and the fingers in the hand's space
         fore = (grip - S).normalized()

@@ -21,8 +21,9 @@ export const LINE = {
   toon: { thickness: 0.0042, color: [0.12, 0.08, 0.1], width: 0.006 },
   ink: { thickness: 0.0075, color: [0.05, 0.05, 0.06], width: 0.012 },
 };
-// clips every rig shares (blender/build_character.py BASE_CLIPS); anything else is a character's signature move
-export const BASE_CLIPS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Hit', 'ArmsUp'];
+// clips every rig shares (blender/build_character.py BASE_CLIPS), and those that go with a move rather than being one: its second and
+// third strike, a blink of the eyes. What is left is a character's signature move
+export const BASE_CLIPS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Hit', 'ArmsUp', 'Combo2', 'Combo3', 'Blink'];
 
 // ink-wash ramp: ink / wash / paper bands
 function inkRamp() {
@@ -922,11 +923,15 @@ export class Viewer {
       if (!move) continue;
       if (s.phase === 'wait' && s.t >= 0) {
         this._cineCut(this.spar.indexOf(s));
-        s.clip = this._castPlay(atk, 'signature', true);
+        // the three strikes of its chain by turns (models without the other two repeat the first)
+        s.nth = (s.nth ?? -1) + 1;
+        const own = this.castClips[atk], strikes = ['signature', 'Combo2', 'Combo3'].filter((n) => n === 'signature' || own.some((c) => c.name === n));
+        s.move = own.find((c) => !BASE_CLIPS.includes(c.name))?.name;
+        s.clip = this._castPlay(atk, strikes[Math.floor(s.nth / 2) % strikes.length], true);
         this._castPlay(def, 'Idle');
         s.phase = 'attack';
       } else if (s.phase === 'attack' && s.clip && move.time >= (s.clip.userData?.hit ?? 0.45 * s.clip.duration)) {
-        const ranged = RANGED[s.clip.name];
+        const ranged = RANGED[s.move];
         if (ranged) {  // the annotated frame is the release: the hit lands when the projectile arrives
           this._launch(atk, def, ranged, () => { this._castPlay(def, 'Hit', true, 0.08); this._impact(atk, def, ranged.color || '#ffe2b0'); });
         } else {

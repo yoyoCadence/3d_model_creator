@@ -640,12 +640,66 @@ def snipe_keys(arm):
         gun(arm, f, low.lerp(AIM[0] + Vector((0, 0.055, 0.018)) * r, s), (way * (1 - s) + Vector((0, -1, 0.09 * r)) * s), frame=None, pole=(-1, 0.25, -0.55))
 
 
+def _fire(arm, seq):
+    """frame, drop (< 0: in the air), back, turn (- to his right), lean, rifle (grip and way of the barrel, in the world; None: across his chest), wings
+    (lifted, swept back), kick, left and right foot (back, up, heel)"""
+    P = arm.pose.bones
+    for f, drop, back, tn, lean, point, way, (lift, sweep), r, fl, fr in seq:
+        key_rot(P["hips"], f, y=0.35 * tn)
+        mp.stand(arm, rig(), f, drop=drop, fwd=back, feet={"L": fl, "R": fr}, apart=4)
+        key_rot(P["hips"], f, y=0.35 * tn)
+        key_rot(P["spine"], f, x=3 + 0.5 * lean - 3 * r, y=0.30 * tn)
+        key_rot(P["chest"], f, x=2 + 0.5 * lean - 6 * r, y=0.35 * tn - 3 * r)
+        key_rot(P["head"], f, x=-3 - 0.6 * lean + 3 * r, y=-tn + 3 * r, z=-0.25 * tn)
+        mp.wings(arm, f, lift + 14 * r, sweep=sweep)
+        if point is None:
+            gun(arm, f, READY[0], READY[1])
+        else:
+            gun(arm, f, Vector(point) + Vector((0, 0.060, 0.020)) * r, Vector(way) + Vector((0, 0, 0.12)) * r, frame=None, pole=(-1, 0.25, -0.55))
+
+
+STILL = ((0, 0, 0), (0, 0, 0))
+
+
+@bc.hit(13)  # shot fired
+def snap_keys(arm):
+    """From the chest to the shoulder in one swing, side on, and off."""
+    a, b = ((-0.08, 0, 0), (0.07, 0.01, 6)), ((-0.17, 0, 0), (0.15, 0.025, 16))
+    _fire(arm, [(1, 0.030, 0.0, 0, 0, None, None, (0, 0), 0, *STILL),
+                (5, 0.075, 0.0, -14, 6, (-0.225, -0.215, 1.420), (0.42, -0.86, 0.22), (8, 14), 0, *a),
+                (9, 0.115, 0.01, -30, 12, (-0.180, -0.275, 1.585), (0.04, -1.0, 0.01), (20, 4), 0, *b),
+                (12, 0.118, 0.01, -31, 12, (-0.180, -0.278, 1.583), (0.0, -1.0, 0.0), (22, 2), 0, *b),
+                (13, 0.116, 0.02, -31, 12, (-0.180, -0.278, 1.583), (0.0, -1.0, 0.0), (22, 2), 0.45, *b),
+                (15, 0.110, 0.05, -33, 10, (-0.180, -0.278, 1.583), (0.0, -1.0, 0.0), (22, 2), 1.0, *b),
+                (19, 0.112, 0.02, -30, 11, (-0.180, -0.276, 1.584), (0.0, -1.0, 0.0), (18, 2), 0.2, *b),
+                (25, 0.070, 0.0, -14, 5, (-0.215, -0.230, 1.460), (0.36, -0.88, 0.22), (8, 4), 0, *a),
+                (32, 0.030, 0.0, 0, 0, None, None, (0, 0), 0, *STILL)])
+
+
+@bc.hit(21)  # shot fired
+def hover_keys(arm):
+    """Finisher: the wings throw him back into the air; he hangs there on them, and shoots down from it."""
+    low, fly, land = ((-0.14, 0, 0), (0.13, 0.02, 14)), ((-0.16, 0.44, 24), (0.26, 0.42, 62)), ((-0.19, 0, 0), (0.20, 0.03, 22))
+    _fire(arm, [(1, 0.030, 0.0, 0, 0, None, None, (0, 0), 0, *STILL),
+                (5, 0.150, -0.01, -8, 14, (-0.215, -0.240, 1.300), (0.50, -0.78, 0.30), (2, 24), 0, *low),
+                (9, 0.190, -0.02, -12, 18, (-0.210, -0.260, 1.270), (0.40, -0.86, 0.22), (0, 30), 0, *low),
+                (13, -0.200, 0.05, -22, 4, (-0.190, -0.270, 1.850), (0.10, -0.98, -0.08), (66, 0), 0, (-0.12, 0.24, 30), (0.18, 0.28, 50)),
+                (17, -0.350, 0.10, -28, 10, (-0.180, -0.240, 2.020), (0.0, -1.0, -0.15), (74, -4), 0, *fly),
+                (20, -0.360, 0.10, -28, 10, (-0.180, -0.240, 2.030), (0.0, -1.0, -0.16), (72, -4), 0, *fly),
+                (21, -0.360, 0.11, -28, 10, (-0.180, -0.240, 2.030), (0.0, -1.0, -0.16), (72, -4), 0.45, *fly),
+                (23, -0.350, 0.17, -30, 4, (-0.180, -0.190, 2.020), (0.0, -1.0, -0.14), (74, -2), 1.0, *fly),
+                (27, -0.150, 0.14, -24, 8, (-0.190, -0.210, 1.820), (0.10, -0.98, -0.06), (56, 0), 0.2, (-0.14, 0.18, 24), (0.20, 0.18, 44)),
+                (30, 0.170, 0.08, -14, 18, (-0.210, -0.200, 1.360), (0.36, -0.90, 0.10), (26, 6), 0, *land),
+                (36, 0.090, 0.02, -6, 7, (-0.215, -0.220, 1.360), (0.52, -0.74, 0.34), (8, 4), 0, (-0.08, 0, 0), (0.08, 0.01, 8)),
+                (44, 0.030, 0.0, 0, 0, None, None, (0, 0), 0, *STILL)])
+
+
 def recipe_nightowl():
     R = {"hips": (0.13, 0.1), "spine": (0.1, 0.08), "chest": (0.15, 0.11), "neck": 0.055, "shoulder": 0.07, "elbow": 0.05, "wrist": 0.045, "hip": 0.075, "knee": 0.06, "ankle": 0.05, "toe": 0.045}
     J, M, parts = everything()
     bc.STYLE["coat"] = 0.0                                   # satin paint, and cloth beside it
     bc.COLLIDER.update(scale=1.6, torso=1.4)                 # armour is much bulkier than the skin body
-    return J, R, M, parts, H, {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Snipe": snipe_keys}
+    return J, R, M, parts, H, {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Snipe": snipe_keys, "Combo2": snap_keys, "Combo3": hover_keys}
 
 
 def everything():

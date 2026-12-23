@@ -1172,6 +1172,21 @@ Artifact 發布狀態（2026-12-02）：
     - 待確認：使用者說的「Intercis」超音波流量計查不到這個廠牌，先做一般管段式多聲道時差型
     - 陷阱：一次開 30 個代理會在十分鐘內用完額度而一件都沒完成；同時 5–8 個、做完一件補一件才有產出
 
+91. [x] 段落 120：**每位角色的三段連擊各有自己的動作**（原本三擊、蓄力、下落、衝刺斬全是同一個招式重播）＋武器揮擊弧光＋狂三換成 v30
+    - 14 位角色各加兩段動作 `Combo2`（反向、較快）與 `Combo3`（重擊：躍起、旋身、展翼…），寫在各自的建模檔，和招式共用同一個姿勢函式，每擊只是一張關鍵影格表
+    - **不必重建就能換動作**：`blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --clips Combo2,Combo3 --out assets/models/blender/anvil.glb,assets/models/blender/anvil_lod1.glb,assets/models/blender/anvil_lod2.glb`
+      （`blender/glb_clips.py` 把新動作接進現有 GLB，模型與貼圖一個位元都不動；體素用 `build_voxel.py` 的同名選項）
+    - 遊戲：`actor.strikes`＝三擊；連段 1→2→3，蓄力與空中下擊用第三擊、閃避後用第二擊，對手三招隨機出；第三擊有震波、遠程第三發較大；選角畫面寫出三招名字（`MOVES`）
+    - `site/js/game/trail.js`（新）：武器揮擊弧光，**看武器尖端的實際速度決定**（不寫時間表，所以每招都對）；水墨組是墨痕（筆絲、飛白），其他是發光的弧；武器在骨頭裡的位置寫在 `WEAPON`
+    - **修掉的錯**：狂三與璃音在遊戲裡走路、待機、揮手時身體和腿都不動（匯入的四元數動作和尤拉角關鍵影格混用，一根骨頭只能有一種旋轉模式，匯入的那些就無聲失效）
+      → `blender/muse_moves.py`（新）：兩位共用母模角色的全部身體動作重寫（站姿、走、跑、跳、受擊、揮手、三擊），步幅對準遊戲的 `LOCO`，腳不打滑
+    - 狂三：來源換成 v30（`art/muse/studies/kurumi-v30/`），右手改成握拳，燧發槍重做（`blender/flintlock.py`：胡桃木槍托、黃銅件、八角槍管、鐘面擊發板）。
+      指令：`blender -b --factory-startup --python-exit-code 1 -P blender/muse_game.py -- art/muse/studies/kurumi-v30/Kurumi-v30-Pocket.glb assets/models/muse/kurumi-game.glb player`（對手版 `… kurumi-game_lod1.glb lod1`）
+    - 比較頁：多了「連段第二擊／第三擊」按鈕，「對打」輪流出三招（`BASE_CLIPS` 加入 `Combo2`、`Combo3`、`Blink`）
+    - 新檢查 `tools/render/combo_check.mjs <輸出夾> <id>…`：真的在遊戲裡打三連、蓄力、下落、衝刺斬，每一招的動作名稱與傷害都對才算過（14 人全過）；另外 `game_check` 14 人、`boss_check` 兩位首領、
+      `level_check story`（狂三通關）、`validate_gltf` 60 個 0 錯誤、`plain_check` 60 個、`robe_check`（青蓮、墨白的新招）、`check_staff`
+    - 圖 `assets/renders/game/combo_moves.jpg`（每列一人、左到右三擊）
+
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）

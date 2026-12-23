@@ -2,10 +2,8 @@
 
   blender -b --python-exit-code 1 -P blender/rinne/game.py -- art/original/rinne/Rinne.glb assets/models/rinne/rinne.glb [player|lod1]
 
-- the rig is the shared Muse base (this repo's 19-bone naming, front = -Y), so build_character.py's Run /
-  Jump / Hit drive it unchanged; her own Idle / Wave / Walk / Blink stay
-- `Frost` (hit frame 12): the staff swung up and thrust at the target, the free hand forward - the game
-  launches an ice bolt at the hit frame (viewer.js RANGED.Frost)
+- the rig is the shared Muse base (this repo's 19-bone naming, front = -Y); all the body's clips come from muse_moves.py: stance, gaits, jump and three
+  strikes (Frost, hit frame 12: the game launches an ice bolt there, viewer.js RANGED.Frost; Combo2; Combo3)
 - a crescent staff in the closed right hand, the right arm solved to carry it in every clip (staff.py)
 - `lod1` (opponents): hair sheets and skirts to 32 %, other outfit pieces to 45 %; the face, eyelids and
   hands keep their shape keys and detail
@@ -23,6 +21,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build_character as bc  # noqa: E402
+from muse_moves import RINNE  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import staff  # noqa: E402
 
@@ -86,38 +85,15 @@ if LOD1:
 
 
 # ---- the game's clips -----------------------------------------------------------------------------------
-@bc.hit(12)
-def frost_keys(a):
-    """Staff raised beside the head, swung forward and thrust at the target at frame 12 (the bolt leaves the
-    crescent), the left hand reaching forward palm-out, a step of weight into the cast."""
-    for f, up, thrust, lean in ((1, 0, 0, 0), (6, 1, 0, 0.3), (9, 0.8, 0.5, 0.7), (12, 0.2, 1, 1), (15, 0.15, 0.9, 0.9),
-                                (20, 0.1, 0.5, 0.5), (28, 0, 0, 0)):
-        bc.key_rot(P["upper_arm.L"], f, x=-(30 * thrust + 10 * up), z=10 * thrust)
-        bc.key_rot(P["forearm.L"], f, x=-(25 * thrust))
-        bc.key_rot(P["chest"], f, x=-6 * lean, y=-16 * lean)
-        bc.key_rot(P["spine"], f, x=-3 * lean, y=-6 * lean)
-        bc.key_rot(P["head"], f, y=12 * lean)
-
-
-CLIPS = {"Walk": bc.walk_keys, "Run": bc.run_keys, "Jump": bc.jump_keys, "Hit": bc.hit_keys, "Frost": frost_keys}
+# (every move of the body is in muse_moves.py, which says why none of her own body clips is kept; Blink, a clip of shape keys, stays)
+CLIPS = RINNE
 arm.animation_data_create()
-keep_act = arm.animation_data.action
-have = {t.name for t in arm.animation_data.nla_tracks} | ({keep_act.name.split("_")[0]} if keep_act else set())
-for name, fn in CLIPS.items():
-    if name in have:
-        print(f"RINNE_GAME keeps her own {name}")
-        continue
-    act = bpy.data.actions.new(name)
-    arm.animation_data.action = act
-    bc.reset_pose(arm)
-    fn(arm)
-    act.use_fake_user = True
-    track = arm.animation_data.nla_tracks.new()
-    track.name = name
-    track.strips.new(name, int(act.frame_range[0]), act)
-    track.mute = True
-arm.animation_data.action = keep_act
-bc.reset_pose(arm)
+arm.animation_data.action = None
+for t in list(arm.animation_data.nla_tracks):
+    arm.animation_data.nla_tracks.remove(t)
+for act in [a for a in bpy.data.actions if a.name.split("_")[0] in CLIPS]:
+    bpy.data.actions.remove(act)
+bc.animate(arm, CLIPS)
 
 
 # ---- the crescent staff, the hand closed round it, and the arm that carries it (R24) --------------------
@@ -128,14 +104,12 @@ muted = [t.mute for t in tracks]
 for t in tracks:
     t.mute = True
 clips = {t.name.split("_")[0]: t.strips[0].action for t in tracks if t.strips}
-if keep_act:
-    clips.setdefault(keep_act.name.split("_")[0], keep_act)
 for name, act in clips.items():
     if name != "Blink":
         staff.carry(arm, name, act, frame)
 for t, m in zip(tracks, muted):
     t.mute = m
-arm.animation_data.action = keep_act
+arm.animation_data.action = None
 bc.reset_pose(arm)
 for ob in bpy.context.scene.objects:
     sk = ob.data.shape_keys if ob.type == "MESH" else None

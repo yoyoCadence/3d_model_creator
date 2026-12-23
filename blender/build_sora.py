@@ -10,6 +10,7 @@ from mathutils import Matrix, Vector
 import anime_parts as ap
 import build_character as bc
 import ink_parts as ip
+import mecha_parts as mp  # noqa: E402  (its stand())
 from build_character import cyl_between, ellipsoid, key_loc, key_rot, make_mat, mirror_joints, rounded_box, torus  # noqa: F401
 from sdf import blend, egg, mirrored, step, tube  # noqa: F401
 
@@ -752,24 +753,14 @@ def hit_keys(arm):
         hold(arm, f, g, (0.16 + 0.15 * k, -0.46 - 0.2 * k, 0.87 - 0.2 * k), CARRY["back"], frame="chest")
 
 
-@bc.hit(24)  # the arrow has left the string
-def shoot_keys(arm):
-    """Side on to the target: nock, raise, draw to the cheek, loose."""
-    P, L = arm.pose.bones, bc._leg_len(arm)
+def _loose(arm, seq):
+    """frame, turn (side on to the target), lean, stance, bow hand, string drawn, arrow there, right hand (1: at the nock), and: the bow laid over (0..1),
+    how low she is (< 0: in the air)"""
+    P, L, J = arm.pose.bones, bc._leg_len(arm), rig()
     n = P["nock"]
     grip_r = Vector((0.374, -0.034, 0.745)) * Vector((-1, 1, 1))                     # the fingers of her right hand
-    #  frame  turn  lean  stance  bow hand                 string  arrow  right hand (None: at the nock)
-    seq = [(1, 0.0, 0.0, 0.0, None, 0.0, 0, None),
-           (5, 0.35, 0.3, 0.5, (0.120, -0.330, 0.980), 0.0, 0, (-0.150, 0.060, 1.330)),                # up to the quiver
-           (9, 0.75, 0.4, 0.9, (0.015, -0.440, 1.130), 0.0, 1, 1),
-           (13, 1.0, 0.2, 1.0, (-0.050, -0.520, 1.272), 0.10, 1, 1),
-           (18, 1.0, 0.0, 1.0, (-0.066, -0.560, 1.280), 0.33, 1, 1),
-           (22, 1.0, -0.1, 1.0, (-0.068, -0.565, 1.281), DRAW, 1, 1),
-           (23, 1.0, -0.1, 1.0, (-0.068, -0.566, 1.281), DRAW, 1, 1),
-           (24, 1.0, -0.2, 1.0, (-0.064, -0.572, 1.279), 0.0, 0, (-0.105, 0.110, 1.345)),
-           (27, 1.0, -0.2, 1.0, (-0.050, -0.560, 1.266), 0.0, 0, (-0.190, 0.200, 1.300)),
-           (34, 0.0, 0.0, 0.0, None, 0.0, 0, None)]
-    for f, k, lean, st, grip, pull, shown, right in seq:
+    for f, k, lean, st, grip, pull, shown, right, *more in seq:
+        cant, low = more or (0.0, 0.0)
         key_loc(P["hips"], f, (0.012 * (1 - st), -0.012 - 0.030 * L * st, 0))
         key_rot(P["hips"], f, y=6 - 34 * k, z=2.0 * (1 - k))
         key_rot(P["spine"], f, y=-14 * k, x=1.0 + 3 * lean, z=-2.5 * (1 - k))
@@ -780,6 +771,9 @@ def shoot_keys(arm):
             key_rot(P[f"thigh.{s}"], f, x=(-9 if s == "L" else 1.5) * (1 - st) - (20 if s == "L" else -6) * st, z=(-3 if s == "L" else -1.0) * (1 - st) - 9 * sx * st, y=0)
             key_rot(P[f"shin.{s}"], f, x=(13 if s == "L" else 2) * (1 - st) + (16 if s == "L" else 14) * st)
             key_rot(P[f"foot.{s}"], f, x=(-4 if s == "L" else 0) * (1 - st) + (4 if s == "L" else -16) * st)
+        if more:                                             # low down, or off the ground with one leg behind her
+            up = max(0.0, -low)
+            mp.stand(arm, J, f, drop=low + 0.012, feet={"L": (-0.13 * st - 0.30 * up, up * 1.60, 30 * up), "R": (0.14 * st + 0.80 * up, up * 1.30, 10 * st + 120 * up)}, apart=8 * st)
         n.location, n.scale = (0, pull, 0), ((1, 1, 1) if shown else (0.001,) * 3)
         for path in ("location", "scale"):
             n.keyframe_insert(path, frame=f)
@@ -789,12 +783,58 @@ def shoot_keys(arm):
             key_rot(P["forearm.R"], f, x=-20, y=-6)
             key_rot(P["hand.R"], f, x=-6)
             continue
-        up = Vector((0.10, -0.30 * (1 - k), 1.0))
-        hold(arm, f, grip, up, (0.02, 1.0, 0.0), pole=(0.8, 0.1, -0.55))
+        up = Vector((0.10 - 0.95 * cant, -0.30 * (1 - k), 1.0 - 0.75 * cant))
+        hold(arm, f, Vector(grip) - Vector((0, 0, low)), up, (0.02, 1.0, 0.0), pole=(0.8, 0.1, -0.55))
         if right == 1:
             right = ap.on(arm, "nock", f, NOCK) + Vector((0, 0.004, -0.012))
+        else:
+            right = Vector(right) - Vector((0, 0, low))
         ap.reach(arm, "R", f, right, grip_r, (-0.75, 0.75, 0.10 + 0.25 * k))
         key_rot(P["hand.R"], f, x=0)
+
+
+@bc.hit(24)  # the arrow has left the string
+def shoot_keys(arm):
+    """Side on to the target: nock, raise, draw to the cheek, loose."""
+    _loose(arm, [(1, 0.0, 0.0, 0.0, None, 0.0, 0, None),
+                 (5, 0.35, 0.3, 0.5, (0.120, -0.330, 0.980), 0.0, 0, (-0.150, 0.060, 1.330)),                # up to the quiver
+                 (9, 0.75, 0.4, 0.9, (0.015, -0.440, 1.130), 0.0, 1, 1),
+                 (13, 1.0, 0.2, 1.0, (-0.050, -0.520, 1.272), 0.10, 1, 1),
+                 (18, 1.0, 0.0, 1.0, (-0.066, -0.560, 1.280), 0.33, 1, 1),
+                 (22, 1.0, -0.1, 1.0, (-0.068, -0.565, 1.281), DRAW, 1, 1),
+                 (23, 1.0, -0.1, 1.0, (-0.068, -0.566, 1.281), DRAW, 1, 1),
+                 (24, 1.0, -0.2, 1.0, (-0.064, -0.572, 1.279), 0.0, 0, (-0.105, 0.110, 1.345)),
+                 (27, 1.0, -0.2, 1.0, (-0.050, -0.560, 1.266), 0.0, 0, (-0.190, 0.200, 1.300)),
+                 (34, 0.0, 0.0, 0.0, None, 0.0, 0, None)])
+
+
+@bc.hit(14)  # the arrow has left the string
+def snap_keys(arm):
+    """A quick one from a crouch, the bow laid over flat."""
+    _loose(arm, [(1, 0.0, 0.0, 0.0, None, 0.0, 0, None),
+                 (4, 0.35, 0.5, 0.7, (0.110, -0.340, 1.000), 0.0, 0, (-0.150, 0.060, 1.330), 0.3, 0.06),
+                 (8, 0.80, 0.8, 1.0, (0.010, -0.470, 1.120), 0.0, 1, 1, 0.8, 0.12),
+                 (12, 0.95, 0.6, 1.0, (-0.040, -0.540, 1.170), 0.30, 1, 1, 1.0, 0.15),
+                 (13, 0.95, 0.6, 1.0, (-0.040, -0.542, 1.170), 0.31, 1, 1, 1.0, 0.15),
+                 (14, 0.95, 0.5, 1.0, (-0.036, -0.548, 1.170), 0.0, 0, (-0.170, 0.060, 1.200), 1.0, 0.15),
+                 (18, 0.90, 0.5, 1.0, (-0.020, -0.535, 1.150), 0.0, 0, (-0.260, 0.160, 1.150), 0.9, 0.13),
+                 (27, 0.0, 0.0, 0.0, None, 0.0, 0, None)])
+
+
+@bc.hit(22)  # the arrow has left the string
+def leap_keys(arm):
+    """Finisher: she springs up side on, draws at the top of the leap, looses, and comes down on one knee."""
+    _loose(arm, [(1, 0.0, 0.0, 0.0, None, 0.0, 0, None),
+                 (5, 0.45, 0.6, 0.8, (0.090, -0.340, 0.990), 0.0, 0, (-0.150, 0.060, 1.330), 0.0, 0.10),
+                 (10, 0.85, 0.5, 1.0, (0.000, -0.450, 1.130), 0.05, 1, 1, 0.0, 0.14),
+                 (13, 1.0, 0.0, 1.0, (-0.050, -0.520, 1.280), 0.16, 1, 1, 0.0, -0.14),
+                 (17, 1.0, -0.2, 1.0, (-0.066, -0.560, 1.290), 0.33, 1, 1, 0.0, -0.32),
+                 (21, 1.0, -0.2, 1.0, (-0.068, -0.565, 1.281), DRAW, 1, 1, 0.0, -0.33),
+                 (22, 1.0, -0.3, 1.0, (-0.064, -0.572, 1.279), 0.0, 0, (-0.105, 0.110, 1.345), 0.0, -0.31),
+                 (25, 1.0, 0.0, 1.0, (-0.050, -0.560, 1.266), 0.0, 0, (-0.190, 0.200, 1.300), 0.0, -0.14),
+                 (28, 0.9, 0.7, 1.0, (-0.030, -0.540, 1.230), 0.0, 0, (-0.260, 0.200, 1.240), 0.1, 0.17),
+                 (32, 0.7, 0.5, 0.8, (0.020, -0.480, 1.150), 0.0, 0, (-0.270, 0.080, 1.120), 0.1, 0.10),
+                 (40, 0.0, 0.0, 0.0, None, 0.0, 0, None)])
 
 
 def recipe_sora():
@@ -809,7 +849,7 @@ def recipe_sora():
     parts = clothes[:1] + p + hair(head, M) + clothes[1:]
     clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys}
     clips = {k: quiet(f) for k, f in clips.items()}
-    clips["Shoot"] = shoot_keys
+    clips.update(Shoot=shoot_keys, Combo2=snap_keys, Combo3=leap_keys)
     return J, R, M, parts, H, clips
 
 

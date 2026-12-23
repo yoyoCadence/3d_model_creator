@@ -404,7 +404,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 招式「${spec.move}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${LEVELS[levelId].name}・${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
+    ` ${spec.role} · 三段連擊「${[spec.move, ...spec.chain].join(' → ')}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${LEVELS[levelId].name}・${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
   $('selInfo').title = spec.noteLong || '';  // e.g. the fan-work statement for the Muse study
 }
 

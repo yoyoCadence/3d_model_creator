@@ -848,20 +848,12 @@ def hit_keys(arm):
         take(arm, "R", f, Vector(PLANTED["point"]).lerp(Vector((-0.300, -0.260, 1.190)), k), (-0.045 + 0.30 * k, 0.03 - 0.25 * k, 1.0), PLANTED["pole"], frame="chest")
 
 
-@bc.hit(15)  # the spear at full stretch
-def thrust_keys(arm):
-    """Levelled in both hands and drawn back, then a lunge with the whole length of arm and shaft."""
+def _strike(arm, seq):
+    """frame, turn (+ to his left), lean, stance, forward, down, right hand, shaft, slide, left hand (along the shaft, or a point in the chest's frame, or
+    None: on the hip), and how far his legs are drawn up in the air"""
     P = arm.pose.bones
-    #   frame, turn, lean, stance, forward, down, right hand, shaft, slide, left hand (along the shaft, or a point in the chest's frame, or None: on the hip)
-    seq = [(1, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None),
-           (5, -0.45, 0.2, 0.5, 0.02, 0.05, (-0.260, -0.140, 1.150), (0.16, -0.72, 0.60), 0.0, 0.34),
-           (9, -1.0, 0.1, 1.0, 0.07, 0.09, (-0.215, 0.215, 1.200), (0.10, -1.0, 0.02), -0.04, 0.44),
-           (12, -1.12, 0.0, 1.0, 0.09, 0.11, (-0.215, 0.275, 1.215), (0.105, -1.0, 0.00), -0.08, 0.50),
-           (15, 1.0, 1.0, 1.0, -0.17, 0.17, (-0.190, -0.650, 1.235), (0.105, -1.0, 0.015), 0.42, (0.420, 0.280, 1.120)),
-           (18, 1.0, 1.0, 1.0, -0.18, 0.175, (-0.190, -0.655, 1.230), (0.105, -1.0, 0.010), 0.44, (0.400, 0.300, 1.090)),
-           (23, 0.35, 0.5, 0.7, -0.08, 0.10, (-0.260, -0.330, 1.190), (0.09, -0.90, 0.40), 0.14, (0.330, 0.060, 1.060)),
-           (30, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None)]
-    for f, tn, lean, st, fwd, down, right, up, by, left in seq:
+    for f, tn, lean, st, fwd, down, right, up, by, left, *air in seq:
+        air = air[0] if air else 0.0
         lunge = st * step(np.array([-fwd]), 0.0, 0.16)[0]
         key_loc(P["hips"], f, (-0.016 * (1 - st), -0.010 * (1 - st) - down, -fwd))
         key_rot(P["hips"], f, y=-7 * (1 - st) + 20 * tn, z=-2.5 * (1 - st))
@@ -869,12 +861,12 @@ def thrust_keys(arm):
         key_rot(P["chest"], f, y=3 * (1 - st) + 21 * tn, x=-3.5 * (1 - st) + 8 * lean, z=1.5 * (1 - st))
         key_rot(P["neck"], f, y=-16 * tn, x=-6 * lean)
         key_rot(P["head"], f, y=5 * (1 - st) - 36 * tn, x=3.5 * (1 - st) - 9 * lean, z=-2.5 * (1 - st))
-        key_rot(P["thigh.L"], f, x=-10 * (1 - st) + st * (-34 - 32 * lunge), z=7 * (1 - st), y=-20 * tn * st)
-        key_rot(P["shin.L"], f, x=12 * (1 - st) + st * (28 + 36 * lunge))
-        key_rot(P["foot.L"], f, x=-3 * (1 - st) + st * (4 - 6 * lunge), y=8 * (1 - st))
-        key_rot(P["thigh.R"], f, x=1.0 * (1 - st) + st * (-2 + 38 * lunge), z=1.5 * (1 - st) + 6 * st, y=-20 * tn * st)
-        key_rot(P["shin.R"], f, x=2 * (1 - st) + st * (32 - 14 * lunge))
-        key_rot(P["foot.R"], f, x=st * (-22 + 20 * lunge))
+        key_rot(P["thigh.L"], f, x=-10 * (1 - st) + st * (-34 - 32 * lunge) - 32 * air, z=7 * (1 - st), y=-20 * tn * st)
+        key_rot(P["shin.L"], f, x=12 * (1 - st) + st * (28 + 36 * lunge) + 58 * air)
+        key_rot(P["foot.L"], f, x=-3 * (1 - st) + st * (4 - 6 * lunge) + 24 * air, y=8 * (1 - st))
+        key_rot(P["thigh.R"], f, x=1.0 * (1 - st) + st * (-2 + 38 * lunge) + 6 * air, z=1.5 * (1 - st) + 6 * st, y=-20 * tn * st)
+        key_rot(P["shin.R"], f, x=2 * (1 - st) + st * (32 - 14 * lunge) + 44 * air)
+        key_rot(P["foot.R"], f, x=st * (-22 + 20 * lunge) + 40 * air)
         slide(arm, f, by)
         if right is None:
             take(arm, "R", f, **PLANTED)
@@ -891,6 +883,48 @@ def thrust_keys(arm):
             key_rot(P["hand.L"], f, x=0)
 
 
+@bc.hit(15)  # the spear at full stretch
+def thrust_keys(arm):
+    """Levelled in both hands and drawn back, then a lunge with the whole length of arm and shaft."""
+    _strike(arm, [(1, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None),
+                  (5, -0.45, 0.2, 0.5, 0.02, 0.05, (-0.260, -0.140, 1.150), (0.16, -0.72, 0.60), 0.0, 0.34),
+                  (9, -1.0, 0.1, 1.0, 0.07, 0.09, (-0.215, 0.215, 1.200), (0.10, -1.0, 0.02), -0.04, 0.44),
+                  (12, -1.12, 0.0, 1.0, 0.09, 0.11, (-0.215, 0.275, 1.215), (0.105, -1.0, 0.00), -0.08, 0.50),
+                  (15, 1.0, 1.0, 1.0, -0.17, 0.17, (-0.190, -0.650, 1.235), (0.105, -1.0, 0.015), 0.42, (0.420, 0.280, 1.120)),
+                  (18, 1.0, 1.0, 1.0, -0.18, 0.175, (-0.190, -0.655, 1.230), (0.105, -1.0, 0.010), 0.44, (0.400, 0.300, 1.090)),
+                  (23, 0.35, 0.5, 0.7, -0.08, 0.10, (-0.260, -0.330, 1.190), (0.09, -0.90, 0.40), 0.14, (0.330, 0.060, 1.060)),
+                  (30, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None)])
+
+
+@bc.hit(13)  # the blade crosses his front
+def sweep_keys(arm):
+    """Backhand: wound up to his left, then the spear goes round level at the length of his arm."""
+    _strike(arm, [(1, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None),
+                  (5, 0.70, 0.3, 0.8, 0.00, 0.08, (0.000, -0.300, 1.120), (0.85, -0.50, 0.02), 0.0, 0.36),
+                  (9, 1.15, 0.4, 1.0, 0.03, 0.13, (0.090, -0.270, 1.100), (0.92, 0.36, -0.10), 0.0, 0.32),
+                  (11, 0.55, 0.45, 1.0, -0.05, 0.14, (-0.010, -0.440, 1.120), (0.78, -0.62, -0.04), 0.12, 0.44),
+                  (13, -0.30, 0.45, 1.0, -0.13, 0.15, (-0.210, -0.560, 1.150), (0.00, -1.0, 0.03), 0.30, 0.58),
+                  (15, -0.95, 0.25, 1.0, -0.14, 0.13, (-0.480, -0.360, 1.210), (-0.88, -0.46, 0.10), 0.36, (0.330, -0.120, 1.120)),
+                  (18, -1.15, 0.10, 1.0, -0.12, 0.10, (-0.540, -0.080, 1.270), (-0.82, 0.54, 0.20), 0.36, (0.420, 0.120, 1.100)),
+                  (24, -0.45, 0.15, 0.6, -0.06, 0.05, (-0.440, -0.220, 1.180), (-0.50, -0.30, 0.80), 0.14, (0.340, 0.040, 1.060)),
+                  (32, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None)])
+
+
+@bc.hit(19)  # the point goes into the ground under him
+def dive_keys(arm):
+    """Finisher: sinks, springs high with the spear over his shoulder, and comes down behind its point."""
+    _strike(arm, [(1, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None),
+                  (5, -0.60, 0.5, 0.9, 0.02, 0.18, (-0.240, 0.050, 1.150), (0.12, -0.88, 0.45), 0.0, 0.40),
+                  (9, -1.05, 0.2, 1.0, 0.05, 0.17, (-0.220, 0.200, 1.260), (0.10, -0.90, 0.42), 0.0, 0.44),
+                  (12, -0.85, -0.2, 1.0, -0.02, -0.18, (-0.230, 0.060, 1.560), (0.08, -0.99, 0.05), 0.0, 0.40, 0.5),
+                  (16, -0.65, -0.3, 1.0, -0.12, -0.44, (-0.210, 0.000, 1.660), (0.08, -0.80, -0.58), 0.0, 0.38, 1.0),
+                  (18, 0.20, 0.5, 1.0, -0.18, -0.12, (-0.190, -0.340, 1.480), (0.06, -0.70, -0.71), 0.0, 0.36, 0.6),
+                  (19, 0.70, 1.15, 1.0, -0.21, 0.27, (-0.170, -0.560, 1.170), (0.06, -0.74, -0.67), 0.0, 0.32),
+                  (25, 0.65, 1.05, 1.0, -0.21, 0.26, (-0.172, -0.555, 1.172), (0.06, -0.74, -0.67), 0.0, 0.32),
+                  (31, 0.25, 0.4, 0.6, -0.08, 0.10, (-0.260, -0.330, 1.170), (0.07, -0.70, 0.70), 0.0, (0.330, 0.020, 1.060)),
+                  (39, 0.0, 0.0, 0.0, 0.0, 0.0, None, None, 0.0, None)])
+
+
 def recipe_kai():
     R = {"hips": (0.130, 0.106), "spine": (0.116, 0.088), "chest": (0.150, 0.110), "neck": 0.050, "shoulder": 0.056, "elbow": 0.042, "wrist": 0.034, "hip": 0.082, "knee": 0.055, "ankle": 0.040, "toe": 0.034}
     bc.COLLIDER.update(scale=1.15, shin=0.060)
@@ -898,7 +932,7 @@ def recipe_kai():
     # the collar and the coat as the tail of his hair feels them, the coat as the sash does
     bc.COLLIDER["extra"] += [("softCollar_onlyhairTail_onlycapeCord", "chest", (0, 0.012, 1.46), (0, 0.012, 1.535), 0.092), ("softBack_onlyhairTail_onlycapeCord", "chest", (0, 0.02, 1.34), (0, 0.02, 1.10), 0.108),
                              ("softHip_onlyclothSash", "thigh.L", tuple(J["hip.L"]), tuple(J["knee.L"]), 0.125)]
-    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Thrust": thrust_keys}
+    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Thrust": thrust_keys, "Combo2": sweep_keys, "Combo3": dive_keys}
     return J, R, M, parts, H, clips
 
 

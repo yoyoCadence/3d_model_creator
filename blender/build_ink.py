@@ -23,6 +23,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_character as bc  # noqa: E402
+import anime_parts as ap  # noqa: E402
 import ink_brush  # noqa: E402
 import ink_parts as ip  # noqa: E402
 from build_anime import strand  # noqa: E402
@@ -354,7 +355,7 @@ def recipe_mobai():
     P = ip.smooth([end, end + Vector((0.0, 0.004, -0.030)), end + Vector((0.0, 0.008, -0.090)), end + Vector((0.0, 0.010, -0.165))], 12)
     parts.append((ip.clump("tassel", P, np.array([(-1.0, 0.1, 0)] * len(P)), [0.008, 0.019, 0.022, 0.024, 0.020], [0.006, 0.010, 0.011, 0.011, 0.007], M["red"], across=5), bc.spring("scarfTassel", ip.smooth(P, 3), "hand.R")))
     parts += [(o, "hand.L") for o in turned(scabbard(M), SHEATH_L, SHEATH_DIR, (1, 0, 0))]
-    clips = {"Idle": mobai_idle_keys, "Walk": mobai_walk_keys, "Run": mobai_run_keys, "Jump": mobai_jump_keys, "Wave": mobai_wave_keys, "Hit": mobai_hit_keys, "Slash": mobai_slash_keys}
+    clips = {"Idle": mobai_idle_keys, "Walk": mobai_walk_keys, "Run": mobai_run_keys, "Jump": mobai_jump_keys, "Wave": mobai_wave_keys, "Hit": mobai_hit_keys, "Slash": mobai_slash_keys, "Combo2": mobai_rise_keys, "Combo3": mobai_flight_keys}
     return J, R, M, parts, H, clips
 
 
@@ -459,6 +460,67 @@ def mobai_slash_keys(arm):
         key_rot(P["shin.R"], f, x=-0.9 * leg)
         key_rot(P["thigh.L"], f, x=-0.55 * leg)
         key_rot(P["shin.L"], f, x=-0.25 * leg)
+
+
+def _robe_blow(arm, f, tn, ln, down, fwd, grip, way, hand, left, leg, air=0.0):
+    """One key of a blow in a long robe: turn (+ left), lean, hips down and forward; what the right hand holds and which way it runs, as the chest sees
+    them (None: as it rests); the left arm (upper arm x, z, forearm x[, hand x]); the front leg; feet off the ground."""
+    P = arm.pose.bones
+    key_loc(P["hips"], f, (0, -down, -fwd))
+    key_rot(P["hips"], f, y=0.45 * tn, x=0.25 * ln)
+    key_rot(P["spine"], f, y=0.35 * tn, x=0.40 * ln)
+    key_rot(P["chest"], f, y=0.45 * tn, x=0.45 * ln)
+    key_rot(P["head"], f, y=-0.95 * tn, x=-0.6 * ln)
+    key_rot(P["thigh.L"], f, x=leg - 14 * air)
+    key_rot(P["shin.L"], f, x=-0.9 * leg + 30 * air)
+    key_rot(P["foot.L"], f, x=16 * air)
+    key_rot(P["thigh.R"], f, x=-0.55 * leg + 10 * air)
+    key_rot(P["shin.R"], f, x=-0.25 * leg + 16 * air)
+    key_rot(P["foot.R"], f, x=30 * air)
+    _arm(arm, "L", f, *left)
+    if grip is None:
+        _arm(arm, "R", f, *way)
+    else:
+        ap.take(arm, "R", hand, f, grip, way, (-0.70, 0.55, -0.35), frame="chest")
+
+
+@bc.hit(13)  # the blade crosses his front on the way up
+def mobai_rise_keys(arm):
+    """The cut turned round: from low at his left, up and out to the right, the sleeve flying after it."""
+    P = arm.pose.bones
+    J = mobai_rig()
+    hand = (Vector(J["wrist.R"]), SWORD_R, SWORD_DIR.normalized())
+    #   frame, turn (+ to his left), lean, down, forward, grip and blade (as his chest sees them; None: at his side), left arm, front leg
+    for f, tn, ln, down, fwd, grip, way, (lx, lz, le), leg in (
+            (1, 0, 0, 0, 0, None, (0, 5, 9, 8), (6, 8, 3), 0),
+            (5, 30, 12, 0.05, 0.0, (-0.130, -0.330, 1.080), (0.72, -0.40, -0.56), (24, -4, -4), -20),
+            (9, 46, 16, 0.08, 0.01, (-0.060, -0.330, 1.050), (0.88, -0.02, -0.48), (30, -10, -6), -26),
+            (11, 20, 10, 0.08, -0.05, (-0.150, -0.440, 1.150), (0.62, -0.74, -0.26), (24, -14, -4), -32),
+            (13, -10, 2, 0.06, -0.10, (-0.330, -0.440, 1.320), (-0.02, -0.96, 0.28), (14, -26, 0), -34),
+            (15, -34, -6, 0.03, -0.11, (-0.500, -0.220, 1.480), (-0.55, -0.42, 0.72), (0, -44, 4), -28),
+            (19, -46, -10, 0.02, -0.10, (-0.520, 0.000, 1.520), (-0.60, 0.42, 0.68), (-8, -52, 4), -22),
+            (26, -26, -4, 0.02, -0.05, (-0.480, -0.180, 1.300), (-0.50, -0.30, 0.80), (0, -22, 2), -12),
+            (38, 0, 0, 0, 0, None, (0, 5, 9, 8), (6, 8, 3), 0)):
+        _robe_blow(arm, f, tn, ln, down, fwd, grip, way, hand, (lx, lz, le), leg)
+
+
+@bc.hit(17)  # the whole length of him behind the point
+def mobai_flight_keys(arm):
+    """Finisher: the blade drawn back level beside his cheek, the scabbard held out before him; then he is in the air behind its point."""
+    J = mobai_rig()
+    hand = (Vector(J["wrist.R"]), SWORD_R, SWORD_DIR.normalized())
+    for f, tn, ln, down, fwd, grip, way, left, leg, *air in (
+            (1, 0, 0, 0, 0, None, (0, 5, 9, 8), (6, 8, 3), 0),
+            (5, -26, 4, 0.08, 0.02, (-0.330, -0.020, 1.300), (0.10, -0.95, 0.30), (-50, 6, -20), -16),
+            (9, -46, 0, 0.12, 0.05, (-0.290, 0.090, 1.440), (0.38, -0.92, 0.06), (-88, 16, -12), -24),
+            (13, -50, 0, 0.13, 0.05, (-0.290, 0.105, 1.445), (0.42, -0.90, 0.05), (-90, 18, -10), -26),
+            (15, -8, 14, -0.05, -0.12, (-0.240, -0.260, 1.430), (0.10, -0.99, 0.02), (-20, -20, -4), -30, 0.6),
+            (17, 30, 26, -0.12, -0.24, (-0.200, -0.600, 1.440), (-0.42, -0.90, 0.14), (44, -34, 0), -40, 1.0),
+            (20, 32, 24, -0.05, -0.25, (-0.200, -0.605, 1.435), (-0.44, -0.89, 0.12), (46, -36, 0), -42, 0.6),
+            (23, 30, 18, 0.09, -0.24, (-0.205, -0.600, 1.420), (-0.42, -0.90, 0.08), (40, -30, 0), -38),
+            (28, 24, 14, 0.09, -0.22, (-0.220, -0.560, 1.380), (-0.36, -0.93, 0.0), (32, -22, 0), -34),
+            (40, 0, 0, 0, 0, None, (0, 5, 9, 8), (6, 8, 3), 0)):
+        _robe_blow(arm, f, tn, ln, down, fwd, grip, way, hand, left, leg, air[0] if air else 0.0)
 
 
 # ----------------------------------------------------------------------------------------
@@ -867,7 +929,7 @@ def recipe_qinglian():
     parts.append((strand("lotus_stem", [(*(g - ax * 0.07), 0.0045), (*g, 0.0045), (*(g + ax * 0.09), 0.0045), (*top, 0.004)], M["jade"]), "hand.L"))
     parts += [(o, "hand.L") for o in lotus("lotus", top, (0.1, -0.9, 0.75), M, scale=1.0)]
     clips = {"Idle": qinglian_idle_keys, "Walk": qinglian_walk_keys, "Run": qinglian_run_keys, "Jump": qinglian_jump_keys,
-             "Wave": qinglian_wave_keys, "Hit": qinglian_hit_keys, "Dance": qinglian_dance_keys}
+             "Wave": qinglian_wave_keys, "Hit": qinglian_hit_keys, "Dance": qinglian_dance_keys, "Combo2": qinglian_bloom_keys, "Combo3": qinglian_whirl_keys}
     return J, R, M, parts, H, clips
 
 
@@ -956,6 +1018,42 @@ def qinglian_dance_keys(arm):
         key_rot(P["hand.R"], f, x=22 * k)
         key_rot(P["chest"], f, z=6 * k, x=-5 * k)
         key_rot(P["head"], f, z=10 * k, x=-6 * k)
+
+
+@bc.hit(12)  # the open umbrella, driven forward
+def qinglian_bloom_keys(arm):
+    """The umbrella comes off her shoulder and is thrust out level, a wall of oiled paper; her sleeve streams behind."""
+    ip.still(arm, "L")
+    hand, rest, held = (Vector(qinglian_rig()["wrist.R"]), GRIP_R, UMBRELLA_DIR.normalized()), (0, 0, 0), (-8, 7, -52, 16)
+    for f, tn, ln, down, fwd, grip, way, left, leg in (
+            (1, 0, 0, 0, 0, None, rest, held, 0),
+            (5, -22, -3, 0.04, 0.02, (-0.210, -0.150, 1.200), (-0.42, 0.40, 0.81), (-46, 0, -44, 10), -14),
+            (8, -30, -5, 0.05, 0.04, (-0.220, -0.110, 1.190), (-0.30, 0.10, 0.95), (-50, 4, -40, 6), -18),
+            (10, -4, 5, 0.05, -0.06, (-0.190, -0.290, 1.190), (-0.18, -0.72, 0.67), (-10, -24, -30, 0), -26),
+            (12, 26, 14, 0.05, -0.16, (-0.160, -0.400, 1.130), (-0.50, -0.86, 0.10), (40, -40, -8, 0), -36),
+            (17, 27, 14, 0.05, -0.16, (-0.160, -0.402, 1.128), (-0.51, -0.85, 0.09), (44, -36, -8, 0), -36),
+            (23, 10, 5, 0.03, -0.07, (-0.180, -0.290, 1.180), (-0.30, -0.42, 0.86), (12, -20, -30, 8), -18),
+            (34, 0, 0, 0, 0, None, rest, held, 0)):
+        _robe_blow(arm, f, tn, ln, down, fwd, grip, way, hand, left, leg)
+
+
+@bc.hit(18)  # the rim of the umbrella sweeps the front
+def qinglian_whirl_keys(arm):
+    """Finisher: the umbrella lifts her off the ground, and she goes round once in the air with it held out level like a blade."""
+    ip.still(arm, "L")
+    hand, rest, held = (Vector(qinglian_rig()["wrist.R"]), GRIP_R, UMBRELLA_DIR.normalized()), (0, 0, 0), (-8, 7, -52, 16)
+    for f, tn, ln, down, fwd, grip, way, left, leg, *air in (
+            (1, 0, 0, 0, 0, None, rest, held, 0),
+            (5, 18, 6, 0.09, 0.02, (-0.190, -0.200, 1.170), (-0.28, 0.42, 0.86), (-24, 8, -56, 10), -18),
+            (9, 26, 6, 0.11, 0.02, (-0.195, -0.190, 1.180), (-0.32, 0.46, 0.83), (-16, 12, -62, 10), -22),
+            (12, 4, -4, -0.10, -0.01, (-0.200, -0.180, 1.330), (-0.14, 0.10, 0.98), (-20, -36, -22, 0), -16, 0.8),
+            (15, -8, -4, -0.24, -0.05, (-0.260, -0.150, 1.320), (-0.74, 0.02, 0.67), (0, -68, -10, 0), -14, 1.0),
+            (18, -10, 5, -0.12, -0.09, (-0.330, -0.170, 1.200), (-0.95, -0.24, 0.18), (8, -78, -6, 0), -22, 0.7),
+            (21, -6, 9, 0.08, -0.10, (-0.330, -0.160, 1.180), (-0.95, -0.20, 0.20), (8, -70, -6, 0), -28),
+            (27, 0, 5, 0.06, -0.06, (-0.270, -0.170, 1.180), (-0.72, 0.10, 0.68), (0, -44, -20, 4), -18),
+            (40, 0, 0, 0, 0, None, rest, held, 0)):
+        _robe_blow(arm, f, tn, ln, down, fwd, grip, way, hand, left, leg, air[0] if air else 0.0)
+    bc.spin(arm, 10, 22)
 
 
 STUDY = {"mhead": lambda: mobai_head(mobai_mats())[1], "mall": lambda: recipe_mobai()[3][1:],
