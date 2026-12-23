@@ -28,9 +28,12 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_character as bc  # noqa: E402
+from build_character import mirror_joints  # noqa: E402
 
 
 def template_joints(char: str) -> dict:
+    if char in bc.TEMPLATES:
+        return mirror_joints(bc.TEMPLATES[char])
     if char not in bc.RECIPES:  # anime recipes register themselves on import
         import build_anime  # noqa: F401
     bc.reset_scene()
