@@ -18,6 +18,10 @@ export class FollowCam {
     this.invertY = false;
     this.follow = true;
     this.shakeScale = 1;
+    this.focus = null;       // locked on: the point kept ahead (main.js); turning it sideways then gathers in `flick`
+    this.flick = 0;
+    this.lead = new THREE.Vector3();
+    this.swing = null;       // turning round to this yaw by itself
     this.mouseLook = false;  // pointer locked: the mouse steers, so no drifting (main.js sets it every frame)
   }
 
@@ -30,7 +34,9 @@ export class FollowCam {
   }
 
   rotate(dx, dy) {
-    this.yaw -= dx * 0.0045 * this.sens;
+    if (this.focus) this.flick += dx;
+    else this.yaw -= dx * 0.0045 * this.sens;
+    if (dx) this.swing = null;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0035 * this.sens * (this.invertY ? -1 : 1), -0.3, 1.25);
     this.idle = 0;
   }
@@ -49,9 +55,19 @@ export class FollowCam {
     this._place(1);
   }
 
+  behind(player) { this.swing = player.yaw + Math.PI; }
+
   update(dt, player, moving) {
     const goal = player.a.root.position.clone();
     goal.y = Math.max(goal.y + this.h * 0.62, this.floor + 0.7);
+    this._lead(dt, player, goal);
+    const turn = (to, k) => { const d = Math.atan2(Math.sin(to - this.yaw), Math.cos(to - this.yaw)); this.yaw += d * (1 - Math.exp(-k * dt)); return Math.abs(d); };
+    if (this.focus) {  // round behind the hero so that the opponent is straight ahead; slower when they are nose to nose
+      const dx = player.pos.x - this.focus.x, dz = player.pos.z - this.focus.z, d = Math.hypot(dx, dz);
+      if (d > 0.3) turn(Math.atan2(dx, dz), 7 * THREE.MathUtils.clamp((d - 0.4) / 2.6, 0.12, 1));
+      this.pitch += (THREE.MathUtils.clamp(this.pitch, 0.08, 0.7) - this.pitch) * (1 - Math.exp(-4 * dt));
+      this.swing = null;
+    } else if (this.swing !== null && turn(this.swing, 9) < 0.03) this.swing = null;
     this.target.x += (goal.x - this.target.x) * (1 - Math.exp(-14 * dt));
     this.target.z += (goal.z - this.target.z) * (1 - Math.exp(-14 * dt));
     this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-6 * dt));  // jumps do not bob the view
@@ -67,6 +83,20 @@ export class FollowCam {
       this.camera.position.x += Math.sin(performance.now() * 0.091) * k;
       this.camera.position.y += Math.sin(performance.now() * 0.077 + 1) * k;
     }
+  }
+
+  // locked on: look a little past the hero towards the opponent (not into a wall)
+  _lead(dt, player, goal) {
+    const v = new THREE.Vector3();
+    if (this.focus) {
+      v.set(this.focus.x - player.pos.x, 0, this.focus.z - player.pos.z);
+      const d = v.length();
+      v.multiplyScalar(d > 0.01 ? Math.min(1.3, d * 0.22) / d : 0);
+      v.y = THREE.MathUtils.clamp(this.focus.y - goal.y, -0.4, 0.8);
+      if (this.level.solidAt(goal.x + v.x * 1.2, goal.y + v.y, goal.z + v.z * 1.2, 0.3, false)) v.set(0, 0, 0);
+    }
+    this.lead.lerp(v, 1 - Math.exp(-5 * dt));
+    goal.add(this.lead);
   }
 
   _place(dt) {
