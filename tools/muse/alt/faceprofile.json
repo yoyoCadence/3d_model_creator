@@ -1,0 +1,24 @@
+{
+  "comment": "A79. The forehead is 4 px behind the drawing, too, but pushing it forwards shows more bare skin between the locks than drawn: worse from both sides.",
+  "turn": 20, "level": 692.865, "middle": 1.2, "most": 9,
+  "fine": [[-8, -9, 10.4, 6, 1.2]],
+  "along": ["Curved crimson eye", "Articulated eyelids"],
+  "rows": [
+    [28, null, 14, 3],
+    [13, 23.6, 8, 2.5],
+    [8, 25.2, 6.5, 2.2],
+    [4, 27.6, 5.4, 2],
+    [2, 29.2, 4.8, 2],
+    [0, 31.0, 4.2, 2],
+    [-2, 31.7, 4.0, 2],
+    [-3.5, 31.3, 4.2, 2],
+    [-5, 30.0, 4.8, 2],
+    [-6.5, 28.8, 5.8, 2],
+    [-8, 27.7, 7, 2.2],
+    [-10, 26.6, 9, 2.4],
+    [-12, 26.0, 9, 2.4],
+    [-14, 24.0, 9, 2.4],
+    [-16, 22.8, 9, 2.4],
+    [-20, null, 9, 2.4]
+  ]
+}

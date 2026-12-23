@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.76](../../../../docs/muse-base/audit/kurumi-method-review.md#476-實驗-a78重取側面的明暗)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A79](../kurumi-a79/) 的 `Kurumi-A79-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A78-Aligned.glb` | 完整模型，兩手張開 |

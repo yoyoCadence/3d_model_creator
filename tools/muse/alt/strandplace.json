@@ -1,0 +1,3 @@
+{"comment": "A79, for place.py: her right face locks, which the side drawing (head turned 20 degrees) shows further forwards below the chin. Only along z, so the front view stays. The lock beside her right eye (piece 4) would show in front of the nose as drawn if it went 7 px forwards, but then it hides that eye from her right.", "moves": [
+  {"name": "right face locks", "mesh": "A47 front hair", "pieces": [10, 12], "by": [0, 0, 3], "fade": [["y", 705, 670]]}
+]}

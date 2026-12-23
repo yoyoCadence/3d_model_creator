@@ -2181,3 +2181,35 @@ if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
   $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A78-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
     "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A77="$WORK/game_moves_a77" A78="$WORK/game_moves_a78"
 fi
+
+# 77. A79: the profile of the face (nose, bridge, lips) from the side drawing, only along z; two locks below the chin 3 px forwards
+a79() { # in, out
+  local T="$WORK/a79_$(basename "$2" .glb)"
+  $PY $HERE/faceprofile.py "$1" "$T-1.glb"
+  $PY $HERE/place.py "$T-1.glb" "$2" --spec $HERE/strandplace.json
+}
+a79 "$WORK/Kurumi-A78-Aligned.glb" "$WORK/Kurumi-A79-Profile.glb"
+a32 A79-Profile
+turned A79-Profile
+for m in A78-Aligned A79-Profile; do node $HERE/springcheck.cjs "$WORK/turned_$m.glb" "$WORK/profile_${m%%-*}" "$SB" $HERE/spring_profile.json & done; wait
+$PY $HERE/profilecheck.py "$REF" A78="$WORK/profile_A78" A79="$WORK/profile_A79"
+node $HERE/springcheck.cjs "$WORK/Kurumi-A79-Profile.glb" "$WORK/turn_A79-Profile" "$SB" $HERE/spring_turn.json &
+node $HERE/springcheck.cjs "$WORK/Kurumi-A79-Profile.glb" "$WORK/swing_A79-Profile" "$SB" $HERE/spring_swing.json "A76 skirt tiers,A70 bows" & wait
+eval34 "$WORK/eval_a79.json" A78="$WORK/turned_A78-Aligned" A79="$WORK/turned_A79-Profile" --camera
+$PY $HERE/skincheck.py A79="$WORK/turn_A79-Profile" --max 50 --box 0,0,640,500
+$PY $HERE/swingcheck.py A79="$WORK/Kurumi-A79-Profile.glb=$WORK/swing_A79-Profile"
+$PY $HERE/refboard.py "$REF" "$WORK/Kurumi-A79-Reference.jpg" $HERE/spring_profile.json "側面的臉和參考圖比較" "同一個取景範圍" \
+  "side=side,front=front" A78="$WORK/profile_A78" A79="$WORK/profile_A79"
+$PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A79-Motion.jpg" grid "其他角度與動作中" "站立、眨眼、跑步" \
+  "q30=30°,q45=45°,qm45=-45°,q90=90°,qm90=-90°,shut=眨眼,run=跑步" A78="$WORK/profile_A78" A79="$WORK/profile_A79"
+if [ -n "${THREE_DIR:-}" ] && [ -n "${PACK_DIR:-}" ]; then
+  a79 "$WORK/a78_grip.glb" "$WORK/a79_grip.glb"
+  $PY $HERE/gamebuild.py "$WORK/a79_grip.glb" "$REPO/assets/models/muse/kurumi-game.glb" "$WORK/a79_full.glb" --gun $HERE/flintlock.json
+  for k in 78 79; do bash $HERE/gamepack.sh "$WORK/a${k}_full.glb" "$WORK/a$k"; done        # a79/game.glb = Kurumi-A79-Game.glb; both with the game of now
+  T=$WORK/a79/tree
+  node "$T/tools/render/game_check.mjs" "$WORK/a79_check" kurumi
+  node "$T/tools/render/perf_check.mjs" magma kurumi kurumi,rinne,qinglian,mobai
+  for k in 78 79; do node $HERE/gameshot.mjs "$WORK/a$k/tree" "$WORK/game_moves_a$k" $HERE/game_moves.json & done; wait
+  $PY $HERE/springboard.py "$REF" "$WORK/Kurumi-A79-Moves.jpg" grid "在遊戲裡" "遊戲自己的操作、動作、彈簧骨與光線" \
+    "idle=站立,back=背面,run3=跑步 背面,turn=轉身,jump1=跳躍,shot2=開槍" A78="$WORK/game_moves_a78" A79="$WORK/game_moves_a79"
+fi
