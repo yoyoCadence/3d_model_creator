@@ -18,6 +18,7 @@ import { Flames } from './flames.js';
 import { Grass } from './grass.js';
 import { Nav } from './nav.js';
 import { Vents } from './clouds.js';
+import { Pad } from './gamepad.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
 
 export const ROSTER = [
@@ -192,10 +193,15 @@ function skyDome() {
   return m;
 }
 
+// lock-on: how far away one can be chosen / before it lets go, metres; pixels of mouse to change target; seconds between changes,
+// and before moving on from a fallen one (to somebody within `near`); pixels a finger may miss by
+const LOCK = { range: 26, lose: 34, near: 18, flick: 170, pause: 0.35, next: 0.45, finger: 26 };
+
 // ------------------------------------------------------------------------------------------------
 // input: keyboard + mouse (pointer lock where allowed, drag otherwise); edges are consumed per frame.
 // Layout as in most PC action games: WASD move, mouse look, left click attack, right click / Shift dodge
-// (Shift held: sprint), Space jump, Q burst; J / K / L (attack / jump / dodge) for keyboard-only play
+// (Shift held: sprint), Space jump, Q burst, F / middle click lock-on; J / K / L (attack / jump / dodge) for keyboard-only play;
+// a game controller through gamepad.js
 // ------------------------------------------------------------------------------------------------
 class Input {
   constructor(canvas, cam) {
@@ -206,9 +212,14 @@ class Input {
     this.sprintOn = false;    // the touch 衝刺 button: stays on until pressed again
     this.cam = cam;
     this.canvas = canvas;
+    this.pad = new Pad();
+    this.device = 'keys';     // what the player used last ('keys' = keyboard, mouse or touch; 'pad'): the page names its buttons
+    this.padRun = false;      // left stick clicked in: runs flat out until the stick is let go
+    this.onpause = null;      // the pad's start button (game.html)
+    for (const ev of ['keydown', 'pointerdown', 'mousemove']) addEventListener(ev, (e) => { if (ev !== 'mousemove' || Math.hypot(e.movementX, e.movementY) > 3) this.device = 'keys'; });
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'jump', KeyJ: 'attack',
-      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyG: 'wave', KeyC: 'walk' };
+      KeyK: 'jump', KeyL: 'dodge', KeyQ: 'ult', KeyE: 'skill', KeyF: 'lock', KeyG: 'wave', KeyC: 'walk' };
     addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
       if (!this.on || !k || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -239,8 +250,10 @@ class Input {
       if (this.locked) {
         if (e.button === 0) { this.edge.add('attack'); this.keys.add('attack'); }  // held: the charged attack's button
         else if (e.button === 2) this.edge.add('dodge');
+        else if (e.button === 1) this.edge.add('lock');
         return;
       }
+      if (e.button === 1) { this.edge.add('lock'); return; }
       try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
@@ -282,8 +295,9 @@ class Input {
       }
       const L = looks.get(e.pointerId);
       if (!L) return;
-      if (!L.far && performance.now() - L.t < 350 && e.pointerType === 'mouse') {
-        if (e.button === 0) this.edge.add('attack');
+      if (!L.far && performance.now() - L.t < 350) {
+        if (e.pointerType !== 'mouse') this.tapped = { x: e.clientX, y: e.clientY };  // a finger's tap on an opponent locks on to it
+        else if (e.button === 0) this.edge.add('attack');
         else if (e.button === 2) this.edge.add('dodge');
       }
       looks.delete(e.pointerId);
@@ -295,6 +309,7 @@ class Input {
     });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.cam.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });  // (no autoscroll cursor)
   }
 
   _drawStick() {
@@ -314,7 +329,8 @@ class Input {
     this.on = on;
     this.keys.clear();
     this.edge.clear();
-    this.stick = null;
+    this.stick = this.tapped = null;
+    this.padRun = false;
     this._drawStick();
   }
   hold(name, on) { if (on) this.keys.add(name); else this.keys.delete(name); }
@@ -328,8 +344,32 @@ class Input {
     }
   }
 
+  // the pad's share of this frame: buttons as presses, the right stick turns the camera (locked on: a flick changes the target)
+  _readPad(s, dt) {
+    const P = this.pad;
+    if (!P.poll()) return;
+    if (P.used) this.device = 'pad';
+    const D = P.down, H = P.hits, m = Math.hypot(P.move.x, P.move.y);
+    if (m > 0) { s.x = P.move.x; s.y = P.move.y; }
+    if (H.has('run')) this.padRun = !this.padRun;
+    if (m < 0.2) this.padRun = false;
+    s.sprint ||= D.has('sprint') || this.padRun;
+    s.hold ||= D.has('attack') || D.has('hit2');
+    for (const [k, ...on] of [['jump', 'jump'], ['attack', 'attack', 'hit2'], ['dodge', 'dodge'], ['ult', 'ult'], ['skill', 'skill'], ['wave', 'down'], ['lock', 'lock', 'lock2']])
+      if (on.some((b) => H.has(b))) s[k] = true;
+    if (H.has('left')) s.flick = -1;
+    if (H.has('right')) s.flick = 1;
+    const l = P.look, fast = (v) => v * (0.35 + 0.65 * Math.abs(v));  // fine near the middle
+    if (this.cam.focus) {
+      if (Math.abs(l.x) < 0.3) this.flicked = false;
+      else if (Math.abs(l.x) > 0.7 && !this.flicked) { this.flicked = true; s.flick = Math.sign(l.x); }
+    }
+    if (l.x || l.y) this.cam.rotate(this.cam.focus ? 0 : fast(l.x) * 760 * dt, fast(l.y) * 520 * dt);
+    if (H.has('start')) this.onpause?.();
+  }
+
   // one frame of intent; scripted tests can pass their own
-  read() {
+  read(dt = 1 / 60) {
     const k = this.keys, e = this.edge;
     let x = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0), y = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0);
     if (this.stick) {  // analog: a small push walks, a full push runs
@@ -340,9 +380,12 @@ class Input {
       x, y,
       sprint: k.has('sprint') || this.sprintOn, walk: this.walkToggle,
       jump: e.has('jump'), attack: e.has('attack'), wave: e.has('wave'), dodge: e.has('dodge'), ult: e.has('ult'), skill: e.has('skill'),
+      lock: e.has('lock'), tap: this.tapped, flick: 0,
       hold: k.has('attack'),  // attack button still down (J, the left button, the touch 招式 button)
     };
     e.clear();
+    this.tapped = null;
+    this._readPad(s, dt);
     return s;
   }
 }
@@ -1099,9 +1142,81 @@ export class Game {
     this.events.push({ type: 'burn', dmg, at });
   }
 
+  // ---- lock-on: the camera keeps one opponent ahead (camera.js: focus) and every blow goes to it ----
+  // the best to lock on to: near the middle of the view, then near by. dir = -1 / 1: the next one that side of the present one
+  _pick(dir = 0) {
+    const p = this.player, C = this.camera.position, now = this.lock;
+    const bearing = (e) => Math.atan2(e.pos.x - C.x, e.pos.z - C.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const mid = dir && now ? bearing(now) : this.cam.yaw + Math.PI;
+    let best = null, least = Infinity;
+    for (const e of this.opponents(p)) {
+      const d = e.pos.distanceTo(p.pos), off = wrap(mid - bearing(e));  // off > 0: to the right on the screen
+      if (e === now || d > LOCK.range || (dir && off * dir <= 0)) continue;
+      const s = dir ? Math.abs(off) + d * 0.004 : d + Math.abs(off) * 9;
+      if (s < least) { least = s; best = e; }
+    }
+    return best;
+  }
+
+  setLock(e) {
+    if (e === this.lock) return;
+    this.lock = e || null;
+    this.cam.flick = 0;
+    this.lockT = 0;
+    if (!e) this.cam.focus = null;
+    this.events.push({ type: 'lock', on: !!e });
+  }
+
+  _lockStep(dt, inp) {
+    const p = this.player, T = this.lock;
+    this.lockT = (this.lockT || 0) + dt;
+    if (inp.lock) {
+      const e = T ? null : this._pick();
+      if (T || e) this.setLock(e);
+      else this.cam.behind(p);  // nobody to lock on to: the camera swings round behind the hero
+    } else if (inp.tap) {  // a finger on an opponent (again: lets go)
+      const v = new THREE.Vector3(), w = innerWidth, h = innerHeight;
+      let best = null, least = LOCK.finger;
+      for (const e of this.opponents(p)) {
+        v.set(e.pos.x, e.a.root.position.y + e.a.height * 0.5, e.pos.z).project(this.camera);
+        const size = e.a.height * h / (2 * Math.tan(this.camera.fov * Math.PI / 360) * Math.max(1, e.pos.distanceTo(this.camera.position)));
+        const d = v.z > 1 ? Infinity : Math.hypot((v.x + 1) / 2 * w - inp.tap.x, (1 - v.y) / 2 * h - inp.tap.y) - size * 0.35;
+        if (d < least) { least = d; best = e; }
+      }
+      if (best) this.setLock(best === T ? null : best);
+    } else if (T) {
+      const F = this.cam.flick;
+      this.cam.flick *= Math.exp(-5 * dt);
+      const dir = inp.flick || (Math.abs(F) > LOCK.flick ? Math.sign(F) : 0);
+      if (dir && this.lockT > LOCK.pause) {
+        const e = this._pick(dir);
+        this.cam.flick = 0;
+        if (e) this.setLock(e);
+      }
+    }
+    const L = this.lock;
+    if (!L) return;
+    if (!p.alive || this.mode === 'idle' || L.pos.distanceTo(p.pos) > LOCK.lose) return this.setLock(null);
+    if (!L.alive || L.gone) {  // down: on to the next one near by, after a moment
+      if ((this.lockDead = (this.lockDead || 0) + dt) < LOCK.next) return;
+      this.lockDead = 0;
+      const e = this._pick();
+      return this.setLock(e && e.pos.distanceTo(p.pos) < LOCK.near ? e : null);
+    }
+    this.lockDead = 0;
+    this.cam.focus = this.cam.focus || new THREE.Vector3();
+    this.cam.focus.set(L.pos.x, L.a.root.position.y + L.a.height * 0.5, L.pos.z);
+  }
+
   // soft lock-on for the player's attack: the nearest opponent near the stick direction (or the facing)
   _aim(inp) {
-    const p = this.player, ranged = RANGED[p.a.move?.name];
+    const p = this.player, ranged = RANGED[p.a.move?.name], T = this.lock;
+    if (T?.alive) {  // locked on: always that one
+      p.aimTarget = T;
+      const d = Math.hypot(T.pos.x - p.pos.x, T.pos.z - p.pos.z);
+      p.lunge = !ranged && d < 4.5 + T.a.radius ? { x: T.pos.x, z: T.pos.z, stop: this.reach(p) * 0.7 + T.a.radius * 0.5 } : null;
+      return Math.atan2(T.pos.x - p.pos.x, T.pos.z - p.pos.z);
+    }
     let yaw = p.yaw;
     if (Math.hypot(inp.x, inp.y) > 0.08) {
       const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
@@ -1160,6 +1275,7 @@ export class Game {
     this.mode = 'idle';
     this.clearT = 0;
     this.fx.clear();
+    this.lock = this.cam.focus = null;
     const p = this.player;
     p.hp = p.maxHp;
     p.invuln = 0;
@@ -1572,6 +1688,7 @@ export class Game {
     const p = this.player;
     if (!p) return;
     this.time += dt;
+    this._lockStep(dt, inp);
     p.update(dt, inp, this.cam.yaw);
     const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
@@ -1788,11 +1905,11 @@ export class Game {
       if (!this.running || gen !== this.gen) return;
       const raw = this.clock.getDelta(), dt = Math.min(raw, 0.05);
       this._perf(raw);
-      const inp = this.input.read();
+      const inp = this.input.read(dt);
       // physics in <= 1/60 s slices so a slow frame cannot tunnel through a pillar
       const n = Math.ceil(dt / (1 / 60));
       // (the opponents' cloth moves once a frame: a second slice only comes when the machine is late already)
-      for (let i = 0; i < n; i++) { this.extra = i > 0; this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false }); }
+      for (let i = 0; i < n; i++) { this.extra = i > 0; this.step(dt / n, i === 0 ? inp : { ...inp, jump: false, attack: false, wave: false, dodge: false, ult: false, skill: false, lock: false, tap: null, flick: 0 }); }
       this.extra = false;
       this.render();
       this.hud?.(this);

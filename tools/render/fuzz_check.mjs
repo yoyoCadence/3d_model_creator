@@ -65,11 +65,15 @@ const out = await page.evaluate(async ([seed, seconds]) => {
         else g.cam.yaw = rnd() * 6.283 - 3.14;
       }
       for (const k of ['attack', 'jump', 'dodge', 'ult', 'skill', 'wave']) inp[k] = rnd() < (k === 'attack' ? 0.08 : 0.012);
+      inp.lock = rnd() < 0.004; inp.flick = rnd() < 0.01 ? pick([-1, 1]) : 0; inp.tap = rnd() < 0.002 ? { x: rnd() * innerWidth, y: rnd() * innerHeight } : null;
+      if (g.lock && rnd() < 0.1) g.cam.rotate((rnd() - 0.5) * 400, (rnd() - 0.5) * 60);
       if (rnd() < 0.002) g.player.burst = 100;
       if (rnd() < 0.004) g.player.skillCd = 0;
       if (g.player.hp < 30 && rnd() < 0.98) g.player.hp = 100;
       g.step(D, inp); t += D; res.steps++;
       if (res.steps % 9 === 0) g.hud?.(g);
+      if (g.lock) { res.locked = (res.locked || 0) + 1; if (!g.enemies.includes(g.lock) && !g.lock.gone) bad('locked on to nobody', g.lock.a.spec.id); }
+      if (![...g.camera.position.toArray(), g.cam.yaw, g.cam.pitch].every(Number.isFinite)) bad('camera not a number', '');
       if (g.running) { bad('started by itself', ''); g.stop(); }
       for (const f of [g.player, ...g.enemies]) body(f);
       if (g.wave !== wave) { wave = g.wave; waveT = 0; res.waves++; if (g.waveAt(wave)?.boss) res.bosses++; }
