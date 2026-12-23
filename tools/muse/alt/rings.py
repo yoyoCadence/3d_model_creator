@@ -140,6 +140,29 @@ def surface(P, v, h, UW):
     return np.stack([ndi.map_coordinates(grid[..., k], ij, order=1) for k in range(3)], -1)
 
 
+def scallop(t, power=0.55):
+    """round lobes: 1 in the middle of each whole t, 0 half way between two"""
+    return np.abs(np.cos(np.pi * np.asarray(t, float))) ** power
+
+
+def lacework(img, x, up, q, dark, light):
+    """A65: black lace painted on cloth. x = px along the edge, up = px from the (scalloped) edge; q = strength of the rim, the
+    threads, the row of eyelets and the net, border = px that the rim is wide, eyelet = px from one hole to the next, mesh = px of
+    the net's meshes"""
+    over = lambda img, c, w: img + (np.asarray(c, float) - img) * np.clip(w, 0, 1)[..., None]
+    line = lambda at, wide: np.clip(1.4 - np.abs(up - at) / wide, 0, 1)
+    e, m, up = q['eyelet'], q['mesh'], up - q['border'] + 1
+    a, b = (np.abs((x + s * up * 1.15) / m % 1 - 0.5) * 2 for s in (1, -1))  # 1 on the threads, 0 in the holes
+    inside = np.clip(up - (e + 1.6), 0, 1) * np.clip((q['high'] - up) / q['high'] * 2.5, 0, 1)
+    img = over(img, dark, q['net'] * inside * np.clip(1.5 - 1.6 * np.maximum(a, b), 0, 1))
+    img = over(img, light, 0.45 * q['net'] * inside * np.clip((np.maximum(a, b) - 0.75) * 5, 0, 1))
+    hole = np.hypot((x / e % 1 - 0.5) * e, up - (1.5 + e / 2))
+    img = over(img, dark, q['holes'] * np.clip((0.36 * e - hole) / 0.2, 0, 1))
+    for at in (1.35, 1.75 + e):
+        img = over(img, light, q['thread'] * line(at, 0.28))
+    return over(img, dark, q['rim'] * np.clip((1.1 - up) / 0.3, 0, 1))
+
+
 def clip(F, rows, row, keep, spare, attrs, extra, joints):
     """cut the faces that cross a row (rows = row of each vertex, spare = vertices that no cut touches); keep = -1 above
     it, 1 below. The new corners are blends of the old: their attributes are appended to the lists in extra"""

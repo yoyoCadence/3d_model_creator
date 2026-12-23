@@ -17,7 +17,7 @@ import numpy as np
 from glbedit import Glb
 
 # mesh with the tiers, its pieces: over, red, under; the waistband
-WHERE = [('A61 skirt tiers', (8, 10, 12), 0), ('A62 skirt tiers', (8, 10, 12), 0), ('A57 skirt tiers', (8, 10, 12), 0), ('A51 skirt tiers', (6, 8, 10), 0), ('A39 skirt', (4, 5, 6), 1)]
+WHERE = [('A66 skirt tiers', (8, 10, 12), 0), ('A61 skirt tiers', (8, 10, 12), 0), ('A62 skirt tiers', (8, 10, 12), 0), ('A57 skirt tiers', (8, 10, 12), 0), ('A51 skirt tiers', (6, 8, 10), 0), ('A39 skirt', (4, 5, 6), 1)]
 args = sys.argv[1:]
 out = None
 if '--report' in args:
@@ -60,8 +60,9 @@ for a in args:
         rad = np.zeros(180000)
         np.maximum.at(rad, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))
         under = None
-        if 'A52 bows' in dump or mesh == 'A51 skirt tiers':  # all tiers, by direction and height
-            K = np.reshape(dump['A52 bows'], (-1, 3)) if 'A52 bows' in dump else X[np.isin(g.pieces('A39 skirt'), range(1, 25))]
+        bows = next((m for m in ('A66 bows', 'A52 bows') if m in dump), None)
+        if bows or mesh == 'A51 skirt tiers':  # all tiers, by direction and height
+            K = np.reshape(dump[bows], (-1, 3)) if bows else X[np.isin(g.pieces('A39 skirt'), range(1, 25))]
             Q = np.einsum('wk,fkd->wfd', w, P[F]).reshape(-1, 3)
             every = np.zeros(180000)
             np.maximum.at(every, cell(Q), np.hypot(Q[:, 0] - c[0], Q[:, 2] - c[2]))

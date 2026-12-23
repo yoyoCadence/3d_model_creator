@@ -14,6 +14,7 @@ wide lobes with narrow creases, and lobes that lie over their neighbour. A tier 
 point, also where it goes back under itself.
 
 A61 (--spec skirtover.json) is a spec "from" another one with some values changed, and one tier with a new hem.
+A66 (--spec waistfront.json): "cast" = the shade of the bows on the cloth below them.
 A62 (--spec waist.json): the ruffles at the waist traced as well, the belt narrower with the panels that are drawn.
 """
 import argparse
@@ -293,7 +294,7 @@ def panels(img, deg, y, high, spec_):
     deg: angle, about a px; y px up from the lower edge; spec_ = [[from, to, "red" or "lace"], ...] from the front to the back"""
     a = np.abs((deg + 180) % 360 - 180)
     red, pipe = COLOURS['red'][4][1], (158, 54, 69)
-    for a0, a1, kind in spec_:
+    for a0, a1, kind in [q for q in spec_ if q[2] != 'black']:
         w, h = (a1 - a0) / 2, high / 2 - 2.4  # box with round corners
         x, z = np.abs(a - (a0 + a1) / 2) - w + 2.5, np.abs(y - high / 2 - 0.6) - h + 2.5
         d = 2.5 - np.hypot(np.maximum(x, 0), np.maximum(z, 0)) - np.minimum(np.maximum(x, z), 0)
@@ -309,7 +310,11 @@ def panels(img, deg, y, high, spec_):
             img = over(img, (60, 24, 31), 1.9 - np.abs(d) / 0.8)
             img = over(img, pipe, 1.6 - np.abs(d) / 0.7)
     img = over(img, (60, 24, 31), 1.9 - np.abs(y - 1.6) / 0.95)
-    return over(img, pipe, 1.6 - np.abs(y - 1.6) / 0.85)
+    img = over(img, pipe, 1.6 - np.abs(y - 1.6) / 0.85)
+    for a0, a1, kind in spec_:  # A66: black cloth in the place of the belt, where only a gap of the bow shows it
+        if kind == 'black':
+            img = over(img, (34, 25, 28), np.broadcast_to(np.minimum(a - a0, a1 - a) / 2 + 1, y.shape))
+    return img
 
 
 AN, R0, RN, SOFT = 720, 270, 220, 2.5  # half degrees; rows; px
@@ -346,6 +351,10 @@ def paint(t, at, h):
     if 'lace' in t:
         k = t['lace']
         img = lace(img, along[None], whole, k['up'] - up, k)
+    if 'cast' in spec:  # A66: shade of the bows on the cloth under and below them
+        q = at(u, v)[0]
+        i = np.clip(q[..., 2] - R0, 0, RN - 1), q[..., 0] * 2 % AN
+        img = over(img, img * [0.3, 0.25, 0.28], ndi.map_coordinates(shadow, i, order=1, mode='grid-wrap'))
     return img
 
 
@@ -406,6 +415,14 @@ else:  # whole meshes
 for f in outer:  # corners and middles of the faces
     f = f.astype(float)
     lay(polar(np.concatenate([f.reshape(-1, 3), f.mean(1), *(0.5 * (f[:, a] + f[:, b]) for a, b in ((0, 1), (1, 2), (2, 0)))])))
+
+if 'cast' in spec:
+    ahead = 0.5 + 0.5 * np.clip(3 * np.cos(np.radians(np.arange(AN) / 2)), -1, 1)
+    much, reach = (a * ahead + b * (1 - ahead) for a, b in zip(spec['cast']['front'], spec['cast']['back']))
+    shadow = np.zeros((RN, AN))
+    for k in range(int(3 * reach.max())):
+        shadow[k:] = np.maximum(shadow[k:], (cover < 900)[:RN - k] * much * np.exp(-(k / reach) ** 2))
+    shadow = ndi.gaussian_filter(shadow, (1.5, 2), mode=('nearest', 'wrap'))
 
 tiles, parts = [], []
 for t in spec['tiers']:

@@ -16,6 +16,8 @@ ribbon of the bow keeps those of the old one, with its spring bones.
 
 A61 (--spec cuffhem.json) is a spec "from" another one with some values changed: it takes the place of the mesh `bows`, and
 a ruffle with "trace" follows the drawn hem point by point, with folds that lie over each other.
+A67 (--spec sleeveruffle.json): the ruffles above and below the red cord are cups (widest half way up, the edge curls in) with
+more and uneven folds; "puff" = the panel under the lacing swells between the cords; the loops of the bow lie on the ruffle.
 """
 import argparse
 import io
@@ -43,12 +45,20 @@ ap.add_argument('--upper', default=str(here.with_name('sleeve.json')), help='fra
 ap.add_argument('--skirt', default=str(here.with_name('skirt.json')))
 ap.add_argument('--atlas')
 args = ap.parse_args()
-spec, bow, base = (json.load(open(p)) for p in (args.spec, args.upper, args.skirt))
-if 'from' in spec:  # another spec with other values; "change" = by the name of the flounce
-    whole = json.load(open(Path(args.spec).with_name(spec['from'])))
-    whole['flounces'] = {k: {**q, **spec['change'].get(k, {})} for k, q in whole['flounces'].items()}
-    whole['colours'].update(spec.pop('colours', {}))
-    spec = {**whole, **spec}
+
+
+def read_spec(path):
+    s = json.load(open(path))
+    if 'from' in s:  # another spec with other values; "change" = by the name of the flounce
+        whole = read_spec(Path(path).with_name(s['from']))
+        whole['flounces'] = {k: {**q, **s['change'].get(k, {})} for k, q in whole['flounces'].items()}
+        whole['colours'].update(s.pop('colours', {}))
+        s = {**whole, **s}
+    return s
+
+
+spec = read_spec(args.spec)
+bow, base = (json.load(open(p)) for p in (args.upper, args.skirt))
 ref, loaded = refviews.load(args.ref)
 views = refviews.edges(loaded)
 fv, sv, bv = (views[k] for k in ('front', 'side', 'back'))
@@ -149,6 +159,10 @@ def tube(phi, t, plain=False):
         return P
     deep = np.interp(t, SL[:, 0], SL[:, 3]) * np.clip(slit(t, P[..., 2]) / 1.2, 0, 1) * (c > 0)
     turns = np.clip(np.minimum(t - G0, G1 - t) / 1.5, 0, 1) * 0.55 * np.cos((t - G0 + 1.2 * np.sin(phi * 2 + 1)) / (G1 - G0) * 2 * np.pi * 3)
+    if 'puff' in spec:  # the panel under the lacing swells between the cords: [t, px]
+        half, mid = (np.interp(t, SL[:, 0], SL[:, k]) for k in (1, 2))
+        deep = -PchipInterpolator(*np.array(spec['puff'], float).T)(np.clip(t, spec['puff'][0][0], spec['puff'][-1][0])) \
+            * np.clip(1 - ((P[..., 2] - mid) / half) ** 2, 0, 1) ** 0.8 * (c > 0)
     r = np.stack([0 * c, c, s], -1)
     return P + r * (turns - deep)[..., None]
 
@@ -179,8 +193,8 @@ def drawn(P, n, side):
 tiles, parts = {}, []
 
 
-def grid(name, P, u, v, sides, flip, weight='t'):
-    parts.append(dict(name=name, P=P, u=u, v=v, sides=sides, flip=flip, weight=weight))
+def grid(name, P, u, v, sides, flip, weight='t', home=None):  # home: where the same points of the old mesh are
+    parts.append(dict(name=name, P=P, u=u, v=v, sides=sides, flip=flip, weight=weight, home=home))
 
 
 TW, TH = 112 * TEX, int((T_[-1, 0] - T_[0, 0]) * TEX)
@@ -212,7 +226,10 @@ for side in (1, -1):
     low = np.clip((t - 98) / 4, 0, 1)  # lace at its lower end
     dots = np.clip(1.4 - np.hypot((t % 3.2) - 1.6, ((P[..., 2] + 1.6 * (np.floor(t / 3.2) % 2)) % 3.2) - 1.6) / 0.75, 0, 1)
     pan = ramp(np.clip(s, 0, 1), COL['panel'])
-    pan = over(pan, over(np.broadcast_to(np.array(COL['dark'], float), pan.shape), COL['edge'], 0.75 * dots), low)
+    if 'panel_red' in spec:  # red lining that shows along the edge of the slit: colour, how much, px, from t on
+        c_, much, reach, start = spec['panel_red']
+        pan = over(pan, c_, much * np.exp(-np.clip(in_, 0, None) / reach) * np.clip((t - start) / 12, 0, 1))
+    pan = over(pan, over(np.broadcast_to(np.array(COL['dark'], float), pan.shape), COL['edge'], spec.get('dots', 0.75) * dots), low)
     img = over(img, pan, np.clip(in_ / 0.35 + 0.5, 0, 1))
     img = over(img, COL['dark'], 0.8 * np.clip(1.5 - np.abs(in_) / 0.5, 0, 1))
     img = over(img, COL['edge'], 0.45 * np.clip(1.4 - np.abs(in_ + 1.1) / 0.45, 0, 1) * np.clip((t - 18) / 8, 0, 1))
@@ -300,11 +317,11 @@ def flounce(q):
         return inside_of(at, flounce(spec['flounces'][q['within'][0]]), q['within'][1]) if 'within' in q else at
     n = q['folds'][0] * 2
     k = np.arange(n)
-    A = q['folds'][1] + (k + 0.42 * np.sin(2.4 * k + n)) * 360 / n
+    A = q['folds'][1] + (k + q.get('uneven', 0.42) * np.sin(2.4 * k + n)) * 360 / n
     A = np.r_[A, A[0] + 360]
     size = 1 + 0.3 * np.sin(1.9 * k + 1)
     O = np.where(k % 2, -q['in'], q['out']) * size
-    H = np.where(k % 2, -1, 1) * q['low'] * (1 + 0.3 * np.sin(1.7 * k))
+    H = np.where(k % 2, -1, 1) * q['low'] * (1 + 0.3 * np.sin(1.7 * k)) + q.get('ragged', 0) * np.sin(2.9 * k + 1)
     O, H = np.r_[O, O[0]], np.r_[H, H[0]]
     even = np.linspace(A[0], A[0] + 360, n + 1)
     root = A + (even - A) * q['even']
@@ -350,13 +367,13 @@ for name, q in spec['flounces'].items():
     n = unit(n) * turned
     rng = np.random.default_rng(len(name))
     f = np.fft.rfftfreq(w, 1 / w)
-    crease = np.fft.irfft(np.fft.rfft(rng.normal(size=w)) * (f > 14) * np.exp(-(f / 70) ** 2), w)
-    s = light(n, out) + 0.22 * lift
-    s = ndi.gaussian_filter1d(s, 3, axis=1, mode='wrap') + q['crease'] * crease / crease.std() * (1 - v) ** 0.7 - q['under'] * np.exp(-v / 0.14)
+    crease = np.fft.irfft(np.fft.rfft(rng.normal(size=w)) * (f > 14) * np.exp(-(f / q.get('fine', 70)) ** 2), w)
+    s = light(n, out) + q.get('depth', 0.22) * lift
+    s = ndi.gaussian_filter1d(s, 3, axis=1, mode='wrap') + q['crease'] * crease / crease.std() * (1 - v) ** q.get('fade', 0.7) - q['under'] * np.exp(-v / 0.14)
     img = ramp(rank(s, (v > q.get('hidden', 0)) & (lift > -0.45)) ** q['dark'], COL[q['colour']])  # tones of what shows, not of the creases
     up = (1 - v) * high
-    img = over(img, COL['dark'] if q['colour'] != 'red ruffle' else COL['red ruffle'][0][1:], 0.55 * np.clip(1.4 - np.abs(up - 1.1 * q['hem']) / 0.3, 0, 1))
-    img = over(img, np.array(COL[q['colour']][-1][1:]) * 1.12, 0.6 * np.clip(1.4 - np.abs(up - 0.25) / 0.45, 0, 1))
+    img = over(img, COL['dark'] if q['colour'] != 'red ruffle' else COL['red ruffle'][0][1:], q.get('seam', 0.55) * np.clip(1.4 - np.abs(up - 1.1 * q['hem']) / 0.3, 0, 1))
+    img = over(img, np.array(COL[q['colour']][-1][1:]) * 1.12, q.get('rim', 0.6) * np.clip(1.4 - np.abs(up - 0.25) / 0.45, 0, 1))
     inner = 0.75 * light(-n, -out) - 0.2 * lift
     inner = ndi.gaussian_filter1d(inner, 3, axis=1, mode='wrap')
     dark = ramp(0.45 * rank(inner), COL[q['colour']]) * (0.55 + 0.35 * v)[..., None]
@@ -443,7 +460,7 @@ def spatial(front, side, x):
     return arm(np.stack([F[..., 0] - MID, (F[..., 1] + G[..., 1]) / 2 + bow['bow_dy'], G[..., 0]], -1))
 
 
-def ribbon(key, A, B, thick, sides, dim, bulge=0.5):
+def ribbon(key, A, B, thick, sides, dim, bulge=0.5, home=None):
     """cloth between the curves A and B (n x 3): two sheets with a slight bulge"""
     m = 5
     k = np.linspace(0, 1, m)[:, None, None]
@@ -462,9 +479,11 @@ def ribbon(key, A, B, thick, sides, dim, bulge=0.5):
     u, vv = np.meshgrid(np.linspace(0, 1, len(A)), k[:, 0, 0])
     for j, (sg, how) in enumerate(((1, False), (-1, True))):
         view = np.array([0.0, 0.6, 0.0]) + np.array([0, 0, 1.0]) * np.sign((sg * N)[..., 2:])
-        s = light(sg * N, view + 0 * N) + 0.1 * np.sin(np.pi * v) + dim(x)
+        s = light(sg * N, view + 0 * N)
+        even = spec['ribbon'].get('even', 0)  # A67: how much the two sides of a ribbon are alike, as in the drawing
+        s = s * (1 - even) + 0.7 * even + 0.1 * np.sin(np.pi * v) + dim(x)
         tones.append((key + (j,), s, 0.75 * np.clip(1.6 - rim / 0.4, 0, 1)))
-        grid(key + (j,), P + sg * thick / 2 * n, u, vv, sides, how, 'bow')
+        grid(key + (j,), P + sg * thick / 2 * n, u, vv, sides, how, 'bow', home and home[0][None] * (1 - k) + home[1][None] * k)
 
 
 def off_sleeve(P, clear):
@@ -477,11 +496,28 @@ def off_sleeve(P, clear):
     return P
 
 
+def off_ruffle(P, clear):
+    """A67: the loops lie on the ruffle below the cord: pushed to the front or the back, so that the outline in the front view
+    stays; less and less below its edge"""
+    R = spec['flounces']['lower']['rings']
+    P = P.copy()
+    um, uw, ww = (np.interp(P[..., 0], [r['t'][0][1] for r in R], [f(r) for r in R]) for f in
+                  (lambda r: sum(r['u']) / 2, lambda r: (r['u'][1] - r['u'][0]) / 2, lambda r: r['w']))
+    least = np.sqrt(np.clip(1 - ((P[..., 1] - um) / (uw + clear)) ** 2, 0, 1)) * (ww + clear)
+    much = np.clip((P[..., 0] - 0.5) / 5, 0, 1) * np.clip(1 - (P[..., 0] - R[2]['t'][0][1]) / 12, 0, 1)
+    face = np.sign(P[..., 2].mean())
+    P[..., 2] += face * much * np.maximum(least - face * P[..., 2], 0)
+    return P
+
+
 tones = []
 x = np.linspace(0.02, 1.98, 49)
 for name, q in bow['loops'].items():
-    A, B = spatial(q['front'], q['side'], x), spatial(q['front_hole'], q['side_hole'], x)
-    ribbon(('loop', name), A, B, spec['ribbon']['loop thick'], 'one', lambda x: -0.25 * np.exp(-np.minimum(x, 1 - x) / 0.09))
+    A, B, home = spatial(q['front'], q['side'], x), spatial(q['front_hole'], q['side_hole'], x), None
+    if 'loops off' in spec:
+        home = A, B
+        A, B = (off_ruffle(P, spec['loops off']) for P in home)
+    ribbon(('loop', name), A, B, spec['ribbon']['loop thick'], 'one', lambda x: -0.25 * np.exp(-np.minimum(x, 1 - x) / 0.09), home=home)
 for name, q in bow['tails'].items():
     for sides in (('left', 'right') if 'front_right' in q else ('one',)):
         front = q['front_right'] if sides == 'right' else q['front']
@@ -496,7 +532,7 @@ for name, q in bow['tails'].items():
 q = np.linspace(0, 1, 201)
 lev = np.quantile(np.concatenate([s[::3, ::3].ravel() for _, s, _ in tones]), q) + q * 1e-6
 for key, s, rim in tones:
-    tiles[key] = over(ramp(np.interp(s, lev, q) ** 1.35, COL['ribbon']), COL['ribbon'][0][1:], rim)
+    tiles[key] = over(ramp(np.interp(s, lev, q) ** spec['ribbon'].get('dark', 1.35), COL['ribbon']), COL['ribbon'][0][1:], rim)
 kf, ks = bow['knot']['front'], bow['knot']['side']
 K = arm(np.array([kf[0] - MID, (kf[1] + ks[1]) / 2 + bow['bow_dy'], ks[0]]))
 a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 17), np.linspace(0.02, np.pi - 0.02, 9))
@@ -588,8 +624,8 @@ for side, s in ((1, '.L'), (-1, '.R')):
         UV.append(np.stack([(x_ + p['u'] * tw) / AW, (y_ + p['v'] * th) / AH], -1).reshape(-1, 2))
         Q = P.reshape(-1, 3)
         if p['weight'] == 'bow' and piece is None:
-            d, i = cKDTree(was).query(Q)
-            assert d.max() < 0.02, (p['name'], d.max())
+            d, i = cKDTree(was).query(Q if p['home'] is None else p['home'].reshape(-1, 3))
+            assert d.max() < (0.02 if p['home'] is None else 1.2), (p['name'], d.max())
             w = dense(old)[i]
         elif p['weight'] == 'bow':
             of = piece == OLD_PIECES.index(p['name'][:2]) + (0 if side > 0 else len(OLD_PIECES))  # from the same ribbon only
