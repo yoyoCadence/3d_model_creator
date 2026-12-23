@@ -1116,8 +1116,22 @@ Artifact 發布狀態（2026-12-02）：
     - 檢查：`game_check`（布丁技能 126、可可護盾 45）、`spring_probe`（跑步 p95：披風 14°、裙 19°、馬尾 25°）、`level_check` story／chase、
       glTF 58 檔 0 錯誤；前後對照：`assets/renders/chibi/chibi_rebuild_before_after.jpg`
 
+87. [x] 段落 117：**機甲（鐵鷹、夜梟）：兩台都整個重做**，從方盒堆疊變成有機構感的硬表面機體
+    - 檔案拆開：`blender/mecha_parts.py`（共用硬表面工具）、`build_ironhawk.py`、`build_nightowl.py`；`build_mecha.py` 只剩入口與 `STYLE`（指令不變）
+    - 共用工具：`hull`（沿截面放樣的裝甲，倒角／內嵌面板／刻線都是真的幾何）、`seams`、`bolts`（射線打到表面再鎖上去，不會浮空）、`lit`（貼著表面的光條）、
+      液壓桿 `ram`、鉸鏈鼓、風琴管、噴嘴、散熱百葉、機械手 `fist`、`mark`（編號、隊徽、警示條紋的貼圖）；
+      動作：`level`（雙骨 IK 讓手握槍、槍口指向目標）、`stand`（腳用 IK 踩穩）、`wings`（翅膀張開／收攏）
+    - 鐵鷹：鷹首頭盔（橘色鉤喙、發光目鏡）、六聯飛彈莢艙、鳥翼背包、光束步槍、隊徽盾牌；夜梟：貓頭鷹臉盤（放射羽片）、雙光學眼、
+      圍巾、斗篷般收攏的機械翅膀、三條布尾（彈簧骨）、爪足、雙手持握的長狙
+    - 8.2 萬／9.5 萬面；打包後 1.6 MB。**遠景版（首領就是放大 1.75 倍的 LOD1）改成「直接建得少、不減面」**：`bc.DETAIL < 0.6` 時小件不做倒角、
+      圓鼓改稜柱 → 2.4 萬面，編號與面板仍然清楚（原本減面到 2 萬會把編號拉壞）
+    - 坑：`own_uv=True` 時**至少要有一個零件設 `obj["texel"]`** 才會重新緊密排版，否則 UV 重疊、顏色錯；`Mesh.materials.clear()` 會把每個面的材質索引歸零
+    - 檢查：`game_check` 兩台、`boss_check mecha`、`level_check` story（鐵鷹通關）／chase（夜梟）、`spring_probe`（布尾 p95 13–19°）、glTF 58 檔 0 錯誤；
+      前後對照：`assets/renders/mecha/mecha_rebuild_before_after.jpg`
+
 待辦（下一步建議）：
-- 機甲（鐵鷹、夜梟）用新工具重做，跟上其他角色（進行中：`mecha_parts.py` 硬表面工具、`build_ironhawk.py`）
+- 配樂與環境音（遊戲目前只有音效）：進行中，`site/js/game/music.js`
+- 體素角色（方塊遊俠、方塊魔女）是最後一組還沒重做的
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、
