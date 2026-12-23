@@ -1062,8 +1062,18 @@ Artifact 發布狀態（2026-12-02）：
     - 對照圖 `assets/renders/blender/anvil_rebuild_before_after.jpg`
     - 遠景版直接重建：`--detail 0.45 --tris 20000 --tex 1024`、`--detail 0.22 --tris 14000 --tex 512`
 
+83. [x] 段落 113：**翠羽・萊拉：整個人重做**，鐵砧披風修正，布料改用毛氈質感
+    - `blender/build_verdant.py`（指令 `build_fantasy.py -- --char verdant`）：圓兜帽與紅髮（瀏海、右側長髮、左側編辮綁羽毛）、翠綠眼睛、鬆袖白衫、繫帶皮馬甲、寶石胸針、短斗篷＋長披風（捕夢網羽飾紋、藤蔓邊）、兩層葉脈葉裙、斜掛腰帶與三瓶藥水、綁帶長靴；法杖是活的：樹根般的杖頭抱住晶石、藤蔓纏繞、掛羽毛。法杖是骨頭 `staff`，施法時雙手舉起再推出（命中 0.75 秒）
+    - **毛氈布料** `bump="wool"`：用雜訊做的細緻起毛。原本的 `cloth` 編織紋會和貼圖像素互相干擾，遠看有條紋；大片素色布料一律改用這個
+    - **眼睛可分層**：`ink_parts.eyes` 接受 `iris_rim`、`iris_lit`、`eye_shade`、`brow` 材質；`lips(..., smile=)` 嘴角上揚量
+    - **碰撞體名稱陷阱**：Blender 骨頭名最多 63 字元，超過會被切掉，半徑（寫在最後面）就不見、碰撞體失效而且沒有任何訊息。披風穿出鎖甲和葉裙就是這個原因。現在用鏈名的共同開頭（`_onlycapeB` 對所有 `capeB…` 有效），名稱過長時建置會直接報錯
+    - 鐵砧：披風加了肩胛、鎖甲、脛甲的碰撞體（跑動、旋轉、施法都不再穿出）、布料換毛氈
+    - 舊配方 `recipe_verdant` 已從 `build_character.py` 移除；該檔現在只剩共用管線
+    - 數字：99,535 面（遊戲內 90,584，1.66 MB）、LOD1 19,931、LOD2 14,072；22 條布料與頭髮骨鏈；`robe_check` 跑步 3.1 %（葉裙本來就開衩，裡面是緊身褲）、走路與站立 0 %；glTF 六檔 0 錯誤；`game_check` 通過；`level_check story` ember（101 秒）與 magma（62 秒）通關；每格更新 0.23 毫秒
+    - 對照圖 `assets/renders/blender/verdant_rebuild_before_after.jpg`
+
 待辦（下一步建議）：
-- 進行中：段落 113 `verdant` 重做，配方在 `blender/build_verdant.py`（已能完整建置，造型與動作還在修；`assets/` 裡仍是舊模型）。完成後刪掉 `build_character.py` 的 `recipe_verdant`
+- 進行中：段落 114 場景（餘燼、霜月）畫質重做：`blender/scenery.py`（切石、斷柱、岩壁、布旗、樹的工具箱）＋新的 `build_level.py`；碰撞與地形 JSON 保持不變
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
 - 第四張場景可仿 `build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）、

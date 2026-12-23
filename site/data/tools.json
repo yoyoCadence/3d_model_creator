@@ -108,7 +108,7 @@
       "licence": "輸出歸你所有",
       "pipeline": [
         "設計規格",
-        "距離場身體與衣甲（一體的頭頸、墊衣、胸甲、靴子）＋畫好的徽記、木盾、臉色",
+        "距離場身體與衣甲（一體的頭頸、墊衣、胸甲、靴子）＋畫好的徽記、木盾、臉色、葉裙與披風刺繡",
         "鉚釘、包邊、皮帶、鬍鬚／髮束逐件生成；武器有自己的骨頭，雙骨 IK 讓手真的握住",
         "彈簧骨：披風／前襟／裙襬／辮子／帽纓，附膠囊碰撞",
         "程序化 bump（布紋/錘紋/皮革/木紋/鎖甲/絎縫/髮絲）",
@@ -129,13 +129,12 @@
         "不需要顯示卡，一台 CPU 約 6 分鐘"
       ],
       "cons": [
-        "每個角色約 900 行腳本，前期投入大",
-        "翠羽仍是舊版（下一輪重做）"
+        "每個角色約 900 行腳本，前期投入大"
       ],
       "models": {
         "anvil": {
           "glb": "assets/models/blender/anvil.glb",
-          "seconds": 337.2,
+          "seconds": 318.8,
           "triangles": 123668,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
           "rig": "20 骨（含戰錘）＋披風、前襟、帽纓彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Attack",
@@ -151,7 +150,7 @@
               "glb": "assets/models/blender/anvil_lod1.glb",
               "triangles": 20016,
               "texture": 1024,
-              "bytes": 3573924,
+              "bytes": 3613944,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -165,7 +164,7 @@
               "glb": "assets/models/blender/anvil_lod2.glb",
               "triangles": 17049,
               "texture": 512,
-              "bytes": 2854736,
+              "bytes": 2898132,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -186,10 +185,10 @@
         },
         "verdant": {
           "glb": "assets/models/blender/verdant.glb",
-          "seconds": 112.5,
-          "triangles": 31940,
+          "seconds": 329.0,
+          "triangles": 99535,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
+          "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/verdant_studio_three_quarter.png",
             "studio_front": "assets/renders/blender/verdant_studio_front.png",
@@ -200,9 +199,9 @@
           "lods": [
             {
               "glb": "assets/models/blender/verdant_lod1.glb",
-              "triangles": 15042,
+              "triangles": 19931,
               "texture": 1024,
-              "bytes": 1599092,
+              "bytes": 3718224,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -214,9 +213,9 @@
             },
             {
               "glb": "assets/models/blender/verdant_lod2.glb",
-              "triangles": 6040,
+              "triangles": 14072,
               "texture": 512,
-              "bytes": 967352,
+              "bytes": 2611944,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

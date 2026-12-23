@@ -187,7 +187,8 @@ def stroke(name, head, pts, widths, mat, off=0.0008, n=16):
 
 
 def eyes(head, M, look):
-    """Almond eyes. look: dict of shape numbers (see QINGLIAN_EYES in build_ink.py). Returns [(object, bone)]."""
+    """Almond eyes. look: dict of shape numbers (see QINGLIAN_EYES in build_ink.py). Returns [(object, bone)].
+    Materials that add to them when there: iris_rim (a dark edge), iris_lit (the light round the pupil), eye_shade (the lid's shadow on the white), brow."""
     out, L = [], look
     for sx, side in ((-1, "R"), (1, "L")):
         cx, cz, w = L["x"], L["z"], L["w"]
@@ -211,8 +212,15 @@ def eyes(head, M, look):
                     del t
                 return x, z
             return f
-        out.append(tag(decal(f"iris{sx}", head, mir(disc(ir, 1)), mir(disc(ir, -1)), M["iris"], off=0.0011, n=24)))
-        out.append(tag(decal(f"pupil{sx}", head, mir(disc(ir * 0.52, 1)), mir(disc(ir * 0.52, -1)), M["ink"], off=0.0015)))
+        if "eye_shade" in M:
+            out.append(tag(decal(f"eye_shade{sx}", head, mir(up), mir(lambda u: (up(u)[0], max(lo(u)[1], up(u)[1] - 0.034 * math.sin(math.pi * (0.08 + 0.84 * u))))), M["eye_shade"], off=0.0009, n=20, m=2)))
+        if "iris_rim" in M:
+            out.append(tag(decal(f"iris_rim{sx}", head, mir(disc(ir, 1)), mir(disc(ir, -1)), M["iris_rim"], off=0.0010, n=24)))
+            out.append(tag(decal(f"iris{sx}", head, mir(disc(ir * 0.86, 1)), mir(disc(ir * 0.86, -1)), M["iris"], off=0.0012, n=24)))
+            out.append(tag(decal(f"iris_lit{sx}", head, mir(disc(ir * 0.70, 0.35, dz=-0.12 * ir)), mir(disc(ir * 0.70, -1, dz=-0.02 * ir)), M["iris_lit"], off=0.0014, n=20)))
+        else:
+            out.append(tag(decal(f"iris{sx}", head, mir(disc(ir, 1)), mir(disc(ir, -1)), M["iris"], off=0.0011, n=24)))
+        out.append(tag(decal(f"pupil{sx}", head, mir(disc(ir * 0.52, 1)), mir(disc(ir * 0.52, -1)), M["ink"], off=0.0017 if "iris_rim" in M else 0.0015)))
         out.append(tag(decal(f"glint{sx}", head, lambda u, r=ir * 0.24: (sx * ix - 0.30 * ir - r * math.cos(math.pi * u), iz + 0.42 * ir + r * math.sin(math.pi * u)),
                              lambda u, r=ir * 0.24: (sx * ix - 0.30 * ir - r * math.cos(math.pi * u), iz + 0.42 * ir - r * math.sin(math.pi * u)), M["eye_white"], off=0.0020, n=8, m=2)))
         # upper lashes: a brush stroke, thin at the nose, thick and flicked past the outer corner
@@ -229,15 +237,15 @@ def eyes(head, M, look):
             tip = (q[-1][0] + 1.25 * L["wing"], q[-1][1] + 1.0 * L["wing"])
             out.append((decal(f"rouge{sx}", head, mir(line([(q[0][0] - 0.02, q[0][1] + 0.013), (q[1][0], q[1][1] + 0.028), (q[2][0], q[2][1] + 0.034), tip])),
                               mir(line([(q[0][0] - 0.02, q[0][1] + 0.012), (q[1][0], q[1][1] + 0.008), (q[2][0], q[2][1] + 0.004), tip])), M[L["shadow"]], off=0.0009, n=10, m=2), "head"))
-        out.append((stroke(f"brow{sx}", head, [(sx * x, z) for x, z in L["brow"]], L["brow_w"], M["ink"], off=0.0009), "head"))
+        out.append((stroke(f"brow{sx}", head, [(sx * x, z) for x, z in L["brow"]], L["brow_w"], M.get("brow", M["ink"]), off=0.0009), "head"))
     return out
 
 
-def lips(head, mat, dark, w=0.066, up=0.017, low=0.022, z=-0.284):
+def lips(head, mat, dark, w=0.066, up=0.017, low=0.022, z=-0.284, smile=0.004):
     """Painted lips on the modelled ones: a bow above, a full curve below, and the line where they meet."""
-    c = [(-w, z + 0.004), (-0.45 * w, z - 0.001), (0, z + 0.002), (0.45 * w, z - 0.001), (w, z + 0.004)]
-    a = line([(-w, z + 0.004), (-0.6 * w, z + 0.75 * up), (-0.22 * w, z + 1.12 * up), (0, z + 0.85 * up), (0.22 * w, z + 1.12 * up), (0.6 * w, z + 0.75 * up), (w, z + 0.004)])
-    b = line([(-w, z + 0.004), (-0.62 * w, z - 0.72 * low), (-0.25 * w, z - 1.08 * low), (0.25 * w, z - 1.08 * low), (0.62 * w, z - 0.72 * low), (w, z + 0.004)])
+    c = [(-w, z + smile), (-0.45 * w, z - 0.001), (0, z + 0.002), (0.45 * w, z - 0.001), (w, z + smile)]
+    a = line([(-w, z + smile), (-0.6 * w, z + 0.75 * up), (-0.22 * w, z + 1.12 * up), (0, z + 0.85 * up), (0.22 * w, z + 1.12 * up), (0.6 * w, z + 0.75 * up), (w, z + smile)])
+    b = line([(-w, z + smile), (-0.62 * w, z - 0.72 * low), (-0.25 * w, z - 1.08 * low), (0.25 * w, z - 1.08 * low), (0.62 * w, z - 0.72 * low), (w, z + smile)])
     return [(decal("lips", head, a, b, mat, off=0.0006, n=20, m=6), "head"),
             (stroke("lip_line", head, c, [0.002, 0.006, 0.0075, 0.006, 0.002], dark, off=0.0011, n=16), "head")]
 
