@@ -1,0 +1,195 @@
+{
+ "triangles": 232067,
+ "meshes": 32,
+ "materials": 14,
+ "parts": 22,
+ "buildMs": 5172,
+ "glbKB": 2886,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "arms.js",
+  "skin.js"
+ ],
+ "codeChars": 61943,
+ "iou": {
+  "front": 0.975,
+  "side": 0.982,
+  "top": 0.97
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Drift",
+   "zh": "漂動",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Reach",
+   "zh": "伸腕試探",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [],
+ "live": null,
+ "partList": [
+  {
+   "name": "Body",
+   "zh": "外套膜、頭與蹼膜",
+   "step": "form",
+   "tech": "距離場：球鏈＋腕根＋蹼膜融成一體，surface nets 取面",
+   "note": "外套膜、頭、眼丘、八個腕根與蹼膜在同一個距離場裡融合，沒有接縫"
+  },
+  {
+   "name": "ArmL1",
+   "zh": "左一腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersL1",
+   "zh": "左一腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmL2",
+   "zh": "左二腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersL2",
+   "zh": "左二腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmL3",
+   "zh": "左三腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersL3",
+   "zh": "左三腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmL4",
+   "zh": "左四腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersL4",
+   "zh": "左四腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmR4",
+   "zh": "右四腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersR4",
+   "zh": "右四腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmR3",
+   "zh": "右三腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersR3",
+   "zh": "右三腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmR2",
+   "zh": "右二腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersR2",
+   "zh": "右二腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "ArmR1",
+   "zh": "右一腕",
+   "step": "form",
+   "tech": "掃掠＋骨架：18 節骨頭，三骨平滑權重",
+   "note": ""
+  },
+  {
+   "name": "SuckersR1",
+   "zh": "右一腕吸盤",
+   "step": "detail",
+   "tech": "車削吸盤沿腕排兩列，跟著同一組骨頭",
+   "note": ""
+  },
+  {
+   "name": "Eyes",
+   "zh": "眼睛",
+   "step": "part",
+   "tech": "球面＋程式貼圖；橫向瞳孔是另一片曲面，可以縮放",
+   "note": "瞳孔永遠保持水平，這是頭足類的特徵"
+  },
+  {
+   "name": "Rock",
+   "zh": "礁石",
+   "step": "form",
+   "tech": "距離場：橢球融合＋摺皺雜訊",
+   "note": ""
+  },
+  {
+   "name": "Barnacles",
+   "zh": "藤壺",
+   "step": "detail",
+   "tech": "車削＋陣列：沿距離場走到石面",
+   "note": ""
+  },
+  {
+   "name": "Jar",
+   "zh": "玻璃罐",
+   "step": "part",
+   "tech": "車削：外壁走完再走內壁，有真的厚度",
+   "note": ""
+  },
+  {
+   "name": "Treasure",
+   "zh": "罐裡的螺與細砂",
+   "step": "detail",
+   "tech": "掃掠：半徑沿對數螺線放大",
+   "note": ""
+  }
+ ]
+}

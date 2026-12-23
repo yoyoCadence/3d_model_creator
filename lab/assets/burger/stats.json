@@ -1,0 +1,159 @@
+{
+ "triangles": 248452,
+ "meshes": 27,
+ "materials": 14,
+ "parts": 17,
+ "buildMs": 22839,
+ "glbKB": 3198,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "layers.js",
+  "skins.js"
+ ],
+ "codeChars": 72274,
+ "iou": {
+  "front": 0.955,
+  "side": 0.945,
+  "top": 0.993
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Stack",
+   "zh": "疊起來",
+   "period": 9,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lid",
+   "zh": "掀開麵包蓋",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Board",
+   "zh": "相思木盤",
+   "step": "part",
+   "tech": "車削＋拼板木紋貼圖",
+   "note": "六條木板各有自己的色調與木紋"
+  },
+  {
+   "name": "Paper",
+   "zh": "烘焙紙",
+   "step": "part",
+   "tech": "堆疊貼合：方紙從中心鋪出去，超過盤緣就折下",
+   "note": ""
+  },
+  {
+   "name": "BunBottom",
+   "zh": "麵包底",
+   "step": "form",
+   "tech": "車削後變形：底面貼紙，側面被壓得外鼓",
+   "note": ""
+  },
+  {
+   "name": "SauceBottom",
+   "zh": "底層醬",
+   "step": "detail",
+   "tech": "堆疊貼合：湯匙抹開的螺旋",
+   "note": ""
+  },
+  {
+   "name": "Lettuce",
+   "zh": "生菜",
+   "step": "form",
+   "tech": "雙曲波浪邊：三種波長疊加，波峰側傾",
+   "note": "兩片葉子梗部交疊，波浪只長在露出來的一側；葉脈是會分枝的筆畫，同一組筆畫也畫成法線貼圖"
+  },
+  {
+   "name": "Tomato",
+   "zh": "番茄片",
+   "step": "part",
+   "tech": "堆疊貼合：每片靠在前一片上",
+   "note": "籽室、果膠、籽都畫在同一張貼圖，深度與顏色同源"
+  },
+  {
+   "name": "PattyBottom",
+   "zh": "下層牛肉排",
+   "step": "form",
+   "tech": "距離場：碎肉顆粒＋裂縫",
+   "note": "每顆絞肉有自己的顏色；格線焦痕同時壓低與變黑"
+  },
+  {
+   "name": "CheeseBottom",
+   "zh": "下層起司",
+   "step": "part",
+   "tech": "堆疊貼合：從中心鋪開，越過肉緣就彎下",
+   "note": "四角垂下的部分拉長 1.5 倍，末端增厚成一顆珠"
+  },
+  {
+   "name": "PattyTop",
+   "zh": "上層牛肉排",
+   "step": "form",
+   "tech": "距離場：碎肉顆粒＋裂縫",
+   "note": "每顆絞肉有自己的顏色；格線焦痕同時壓低與變黑"
+  },
+  {
+   "name": "CheeseTop",
+   "zh": "上層起司",
+   "step": "part",
+   "tech": "堆疊貼合：從中心鋪開，越過肉緣就彎下",
+   "note": "四角垂下的部分拉長 1.5 倍，末端增厚成一顆珠"
+  },
+  {
+   "name": "Pickles",
+   "zh": "醃黃瓜片",
+   "step": "part",
+   "tech": "堆疊貼合＋波浪切面",
+   "note": ""
+  },
+  {
+   "name": "Onion",
+   "zh": "紫洋蔥圈",
+   "step": "part",
+   "tech": "沿高度場起伏的環",
+   "note": ""
+  },
+  {
+   "name": "BunTop",
+   "zh": "麵包蓋",
+   "step": "form",
+   "tech": "車削後變形：頂部起伏，底面陷進配料",
+   "note": "顏色沿子午線由焦糖到奶黃，再加三種尺度的雜訊"
+  },
+  {
+   "name": "Sesame",
+   "zh": "白芝麻",
+   "step": "detail",
+   "tech": "最小間距撒點＋陣列",
+   "note": "138 顆，位置讀自三視圖"
+  },
+  {
+   "name": "SauceTop",
+   "zh": "上層醬與滴痕",
+   "step": "detail",
+   "tech": "堆疊貼合＋距離場滴痕（沿側面往下走）",
+   "note": ""
+  },
+  {
+   "name": "Fries",
+   "zh": "薯條",
+   "step": "part",
+   "tech": "放樣：四角微圓、略彎",
+   "note": ""
+  },
+  {
+   "name": "StraySeeds",
+   "zh": "掉落的芝麻",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset="utf-8"><title>bench</title><style>body{margin:0;background:#333}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><canvas id="c"></canvas><script type="module">
+// Headless workbench behind tools/lab.mjs: loads one asset, takes pictures, measures, exports.
+import * as THREE from 'three';
+import { createStage } from '../kit/stage.js';
+import { renderSheet, renderView } from '../kit/sheet.js';
+import { STEPS } from '../kit/model.js';
+let stage, model, sheet, meta, SS = 2; // SS: pictures are taken twice as large and shrunk
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const svgImage = async (svg, w, h, bg = null) => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode(); const c = cv(w ?? im.width, h ?? im.height), g = c.getContext('2d', { willReadFrequently: true }); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height); return c; };
+const png = (c, q) => c.toDataURL(q ? 'image/jpeg' : 'image/png', q);
+
+window.lab = {
+  async load(id, { detail = 1, ao = true, model: wantModel = true } = {}) {
+    SS = ao ? 2 : 1;
+    meta = await fetch(`../assets/${id}/asset.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    sheet = (await import(`../assets/${id}/sheet.js`)).default;
+    if (!wantModel) return { ok: true };
+    stage = createStage(document.getElementById('c'), { controls: false, pixelRatio: 1, ao, backdrop: meta.backdrop ?? 'slate' });
+    const t0 = performance.now(), { build } = await import(`../assets/${id}/model.js`);
+    model = (await build({ detail })).finish(); const ms = Math.round(performance.now() - t0); model.step('final'); stage.show(model);
+    return { ...model.stats(), buildMs: ms, unit: sheet.unit, bounds: sheet.bounds, motions: model.motions.map((m) => ({ name: m.name, zh: m.zh, period: m.period, loop: m.loop, runs: m.runs })), controls: model.controls.map((c) => ({ name: c.name, zh: c.zh, kind: c.kind })), live: model.live?.zh ?? null, partList: model.parts.filter((p) => p.step !== 'block').map((p) => ({ name: p.name, zh: p.zh, step: p.step, tech: p.tech, note: p.note })) };
+  },
+  async sheet() { return { svg: renderSheet(sheet), png: png(await svgImage(renderSheet(sheet))) }; },
+  meta: () => meta,
+  /** One picture. o: { w, h, step, clay, explode, motion, t, run, set: { control: value }, live: seconds, keys, view, az, el, zoom, at, backdrop, label, wire, only: [part names] } */
+  cell(o) {
+    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); model.set(o.set); if (o.motion || o.set) model.pose(o.motion, o.t ?? 0, o.run ?? 0); if (o.live && model.live) for (let i = 0; i < o.live * 60; i++) model.live.tick(1 / 60, { keys: new Set(o.keys ?? []), pressed: new Set(i ? [] : o.keys ?? []), values: model.values }); model.explode(o.explode ?? 0);
+    if (o.only) for (const p of model.parts) p.outer.visible = o.only.includes(p.name);
+    if (o.hide) for (const p of model.parts) if (o.hide.includes(p.name)) p.outer.visible = false;
+    if (o.section) stage.section(o.section);
+    stage.backdrop(o.backdrop ?? meta.backdrop ?? 'slate'); o.view ? stage.align(o.view) : stage.look({ ...(o.explode ? { zoom: 0.72 } : {}), ...o }); stage.render(); stage.section(null);
+    const c = cv(o.w, o.h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(stage.renderer.domElement, 0, 0, o.w, o.h);
+    if (o.label) { g.font = '600 15px "Noto Sans CJK TC", sans-serif'; const w = g.measureText(o.label).width; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(8, 8, w + 16, 26); g.fillStyle = '#fff'; g.fillText(o.label, 16, 26); }
+    return c;
+  },
+  /** Several pictures on one sheet. */
+  montage(cells, { columns = 3, w = 560, h = 440, q = 0.9 } = {}) {
+    const rows = Math.ceil(cells.length / columns), out = cv(columns * w, rows * h), g = out.getContext('2d');
+    cells.forEach((o, i) => g.drawImage(window.lab.cell({ w, h, ...o }), (i % columns) * w, Math.floor(i / columns) * h)); return png(out, q);
+  },
+  /** Drawing above, model below, same scale: for judging by eye. */
+  async views(size = 620) {
+    const names = ['front', 'side', 'top'], pics = [];
+    for (const v of names) { const d = await svgImage(renderView(sheet, v, { size }), null, null, '#f4f3ee'); pics.push([d, window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'paper' })]); }
+    const W = pics.reduce((s, [d]) => s + d.width + 10, 0), H = Math.max(...pics.map(([d]) => d.height)), out = cv(W, H * 2 + 10), g = out.getContext('2d'); let x = 0;
+    for (const [d, m] of pics) { g.drawImage(d, x, 0); g.drawImage(m, x, H + 10); x += d.width + 10; } return png(out, 0.92);
+  },
+  /** The sheet as a card, and one view as drawing and as model at exactly the same framing (for the lab page). */
+  async pair(size = 1100) {
+    const s = await svgImage(renderSheet(sheet)), card = cv(720, 540), g = card.getContext('2d'), k = Math.min(720 / s.width, 540 / s.height); g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, 720, 540); g.imageSmoothingQuality = 'high'; g.drawImage(s, (720 - s.width * k) / 2, (540 - s.height * k) / 2, s.width * k, s.height * k);
+    const v = meta.shots?.match ?? (sheet.layout === 'long' ? 'side' : 'front'), d = await svgImage(renderView(sheet, v, { size }), null, null, '#f4f3ee');
+    return { card: png(card, 0.86), draw: png(d, 0.88), model: png(window.lab.cell({ w: d.width, h: d.height, view: v, backdrop: 'flat' }), 0.88) };
+  },
+  /** Silhouette of the model against the silhouette of the drawing. Red: only in the drawing. Blue: only in the model. */
+  async compare(size = 700) {
+    const black = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }), out = {}, pics = []; 
+    for (const v of ['front', 'side', 'top']) {
+      const d = await svgImage(renderView(sheet, v, { mode: 'sil', size }), null, null, '#fff'), w = d.width, h = d.height;
+      stage.resize(w, h); model.reset(); model.step('final'); model.explode(0); const bg = stage.scene.background; stage.scene.background = new THREE.Color('#fff'); stage.scene.overrideMaterial = black; stage.align(v); stage.render(); stage.scene.overrideMaterial = null; stage.scene.background = bg;
+      const c = cv(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(stage.renderer.domElement, 0, 0, w, h);
+      const A = d.getContext('2d').getImageData(0, 0, w, h).data, im = g.getImageData(0, 0, w, h), B = im.data; let both = 0, a = 0, b = 0;
+      for (let k = 0; k < A.length; k += 4) { const p = A[k] < 128, q = B[k] < 128; if (p && q) both++; else if (p) a++; else if (q) b++; const col = p && q ? [120, 128, 134] : p ? [214, 52, 40] : q ? [36, 98, 214] : [250, 249, 246]; B[k] = col[0]; B[k + 1] = col[1]; B[k + 2] = col[2]; B[k + 3] = 255; }
+      g.putImageData(im, 0, 0); out[v] = { iou: Math.round(both / (both + a + b) * 1000) / 1000, missing: Math.round(a / (both + a) * 1000) / 1000, extra: Math.round(b / (both + b) * 1000) / 1000 };
+      g.font = '600 16px sans-serif'; g.fillStyle = '#111'; g.fillText(`${v}  IoU ${out[v].iou}`, 10, 22); pics.push(c);
+    }
+    const W = pics.reduce((s, p) => s + p.width + 10, 0), H = Math.max(...pics.map((p) => p.height)), o = cv(W, H), g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); let x = 0; for (const p of pics) { g.drawImage(p, x, 0); x += p.width + 10; } return { scores: out, image: png(o) };
+  },
+  /** Problems a picture may hide. */
+  audit() {
+    const bad = [], seen = new Set(); model.reset(); model.explode(0); model.step('final');
+    model.root.traverse((o) => { if (!o.isMesh || o.userData.mat === undefined) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal; if (!p.count) bad.push(`${o.name || '?'}: empty geometry`); for (const a of [p, n]) { let nan = 0; for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) nan++; if (nan) bad.push(`${o.name || o.parent?.name}: ${nan} bad numbers`); } if (o.material.isShaderMaterial || o.material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) bad.push(`${o.name}: custom shader will not export`); });
+    for (const p of model.parts) { if (seen.has(p.name)) bad.push(`duplicate part name ${p.name}`); seen.add(p.name); if (!p.tech && p.step !== 'block') bad.push(`${p.name}: no tech`); }
+    for (const s of ['block', 'form', 'part', 'detail']) if (!model.parts.some((p) => p.step === s)) bad.push(`no part belongs to step ${s}`);
+    const b = sheet.bounds, m = model.bounds, names = ['x', 'y', 'z']; names.forEach((k, i) => { const L = b[k][1] - b[k][0]; for (const [e, v] of [[0, m.min.getComponent(i)], [1, m.max.getComponent(i)]]) if (Math.abs(v - b[k][e]) > L * 0.04) bad.push(`${k} ${e ? 'max' : 'min'}: model ${v.toFixed(2)}, sheet ${b[k][e]}`); });
+    for (const mo of model.motions) { const snap = () => { const r = []; model.rig.traverse((o) => r.push(...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray())); return r; }; if (!mo.loop) continue; model.reset(); mo.fn(0); const a = snap(); model.reset(); mo.fn(mo.period - 1e-6); const c = snap(); const d = Math.max(...a.map((x, i) => Math.min(Math.abs(x - c[i]), Math.abs(x + c[i])))); if (d > 0.02) bad.push(`motion ${mo.name}: end does not meet start (${d.toFixed(3)})`); } model.reset();
+    for (const c of model.controls) { const snap = () => { const r = []; model.rig.traverse((o) => r.push(...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray())); return r; }; model.reset(); const a = snap(); c.fn(0, model.values); const b2 = snap(), d = Math.max(...a.map((x, i) => Math.min(Math.abs(x - b2[i]), Math.abs(x + b2[i])))); if (d > 0.02) bad.push(`control ${c.name}: fn(0) is not the rest pose (${d.toFixed(3)})`); for (const q of c.part) if (!model.parts.some((p) => p.name === q)) bad.push(`control ${c.name}: no part called ${q}`); } model.reset();
+    return bad;
+  },
+  async glb() { const { exportGLB } = await import('../kit/export.js'); const buf = await exportGLB(model, sheet, meta), u8 = new Uint8Array(buf); let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s); },
+};
+window.__ready = true;
+</script></body></html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>資產實驗室</title>
+<meta name="claude:search" content="A workshop gallery of 3D models written entirely in code, sorted into toys, process instruments, machines, living things, buildings and everyday objects. Each model keeps its three-view drawing, its building steps, critique rounds and source code, and runs live: turn it, cut it open, pull it apart, work its knobs and levers. White drafting-table look with one yellow accent. Also: 資產實驗室, three-view sheet, procedural model library, cutaway viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="ui/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<main id="gallery">
+  <header class="lead">
+    <div class="words">
+      <h1>資產實驗室</h1>
+      <p class="big">先畫三視圖，再用程式碼把它寫成模型。</p>
+      <p>這裡的每一件都沒有用到任何模型檔或圖片，全部在你的瀏覽器裡即時算出來。點進去可以看它的圖、每一步怎麼長出來、哪裡改過、程式怎麼寫，也可以親手操作。</p>
+      <nav id="cats" class="chips" aria-label="分類"></nav>
+    </div>
+    <figure class="wipe" id="lead-wipe">
+      <a id="lead-link" href="#"><img id="lead-model" alt=""><img id="lead-draw" class="over" alt=""></a>
+      <input type="range" id="lead-range" min="0" max="100" value="52" aria-label="左邊是圖，右邊是模型">
+      <figcaption><span>三視圖</span><b id="lead-name"></b><span>程式碼模型</span></figcaption>
+    </figure>
+  </header>
+  <div id="shelves"><p class="wait" id="wait">正在讀取清單…</p></div>
+  <section class="band plane">
+    <h2>想學哪種做法，就看哪一件</h2>
+    <div id="methods"></div>
+  </section>
+  <section class="band">
+    <h2>怎麼加一件新的</h2>
+    <ol class="how">
+      <li><b>選真的東西，查真的尺寸</b>寫下讓人一眼認出它的三個特徵，之後所有取捨都為這三點服務。</li>
+      <li><b>畫三視圖</b>所有數字只寫在 <code>sheet.js</code> 的 <code>D</code>。圖不好看就不要往下做。</li>
+      <li><b>粗形、主體</b>用灰模看。決定七成觀感的那一兩塊曲面對了，才加零件。</li>
+      <li><b>零件、細節、材質</b>模型一律讀 <code>D</code>，不另外抄數字；機構要照真的方式運作。</li>
+      <li><b>比對、挑毛病、再改</b>輪廓比對抓「沒照圖做」，截圖抓「照圖做了但不好看」。至少三輪，每輪留圖。</li>
+      <li><b>一個指令產生全部</b><code>node lab/tools/lab.mjs build &lt;id&gt;</code>，這一頁就會多一件。</li>
+    </ol>
+    <p class="quiet">完整規則在 <code>lab/README.md</code>。最快的起點：複製一件做法相近的資料夾，先改 <code>D</code>，再換零件。</p>
+  </section>
+</main>
+
+<main id="asset" hidden>
+  <header class="bar">
+    <a class="back" href="#" id="back">全部資產</a>
+    <h1 id="name"></h1>
+    <p id="tagline"></p>
+    <dl id="facts"></dl>
+  </header>
+
+  <section class="desk">
+    <div class="stage" id="stage" data-state="loading">
+      <canvas id="view" tabindex="0" aria-label="立體模型，拖曳旋轉，滾輪縮放"></canvas>
+      <img id="poster" alt="">
+      <img id="over-color" class="align" alt=""><img id="over-line" class="align" alt="">
+      <div id="sheet-view"><img id="sheet-img" alt="三視圖"></div>
+      <p id="note" role="status"></p>
+      <button id="full" class="round" type="button" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="mute" class="round" type="button" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg></button>
+    </div>
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-play" aria-controls="pane-play" type="button">操作</button>
+        <button role="tab" id="tab-look" aria-controls="pane-look" type="button">檢視</button>
+        <button role="tab" id="tab-parts" aria-controls="pane-parts" type="button">零件</button>
+      </div>
+      <div class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+        <ul id="play-lines"></ul>
+        <div id="motions"></div>
+        <label class="row" id="time-row" hidden><span id="time-name">時間</span><input type="range" id="time" min="0" max="1000" value="0"></label>
+        <div id="controls"></div>
+      </div>
+      <div class="pane" id="pane-look" role="tabpanel" aria-labelledby="tab-look" hidden>
+        <h3>角度</h3>
+        <div class="seg" id="views"></div>
+        <div id="align-tools" hidden>
+          <label class="row"><span>圖／模型</span><input type="range" id="wipe" min="0" max="100" value="50"></label>
+          <label class="check"><input type="checkbox" id="line"><span>把線稿疊在模型上</span></label>
+        </div>
+        <h3>拆開</h3>
+        <label class="row"><span class="sr">拆開程度</span><input type="range" id="explode" min="0" max="100" value="0"><button type="button" id="explode-go" class="small">拆開</button></label>
+        <h3>剖面</h3>
+        <div class="seg" id="cuts"></div>
+        <label class="row" id="cut-row" hidden><span class="sr">剖切位置</span><input type="range" id="cut-at" min="0" max="1000" value="500"><button type="button" id="cut-flip" class="small">換邊</button></label>
+        <h3>顯示</h3>
+        <label class="check"><input type="checkbox" id="clay"><span>灰模（只看形體）</span></label>
+        <div class="seg" id="backs"></div>
+      </div>
+      <div class="pane" id="pane-parts" role="tabpanel" aria-labelledby="tab-parts" hidden>
+        <div id="part-info"><p class="quiet">點模型上的任何一塊，或從清單選，會說明它是怎麼做的。</p></div>
+        <div id="part-list"></div>
+      </div>
+    </aside>
+  </section>
+
+  <nav class="film" id="film" aria-label="製作步驟"></nav>
+
+  <div id="story"></div>
+  <footer class="near" id="near"></footer>
+</main>
+
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>
