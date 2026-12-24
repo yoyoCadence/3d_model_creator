@@ -59,7 +59,7 @@ button{cursor:pointer}
 .back{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;min-height:44px}
 .bar p{color:var(--soft);font-size:17px}
 #facts{grid-row:2/4;grid-column:2;display:flex;gap:24px;text-align:right}
-#facts div{display:flex;flex-direction:column-reverse}#facts dd{font-size:24px;font-weight:700;line-height:1.1}#facts dt{font-size:14px;color:var(--soft)}
+#facts div{display:flex;flex-direction:column-reverse;min-width:0;flex:none}#facts div:nth-child(2){flex:0 1 auto}#facts dd{font-size:24px;font-weight:700;line-height:1.1}#facts dt{font-size:14px;color:var(--soft)}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:clamp(460px,72vh,860px)}
 .stage{position:relative;background:var(--plane);overflow:hidden;height:100%}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}

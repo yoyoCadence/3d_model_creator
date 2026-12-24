@@ -1176,11 +1176,11 @@ Artifact 發布狀態（2026-12-02）：
 90. [ ] 段落 119：**資產實驗室**（`lab/`；使用者 2026-12-23：先畫三視圖再用程式碼建模、要有頁面看設計過程、至少 8 件、工程儀控一類、玩具要「真的能動」）
     - 看：https://claude.ai/artifact/KJfdZNQPkyMNsTc1CeEjwj 或 `node lab/tools/serve.mjs`；規則與指令全在 `lab/README.md`
     - 工具箱 `lab/kit/`（幾何、距離場、貼圖、ASME 法蘭／螺栓／表頭、P&ID 符號、可操作機構與互鎖、合成音效、剖面）、`lab/tools/lab.mjs`（畫圖、輪廓 IoU、稽核、截圖、GLB、打包）、`lab/ui/`（頁面）
-    - 完成 25 件（分數由獨立檢查者給，寫在各自的 `asset.json`）：
+    - 完成 28 件（分數由獨立檢查者給，寫在各自的 `asset.json`）：
         - 工程儀控 7：差壓傳送器 `pt`、溫度傳送器 `tt`、測溫井 `tw`、氣動控制閥 `cv`、氣動開關閥 `xv`、孔板 `fe`、超音波流量計 `ft`（都能剖開、能操作、有互鎖；尺寸標明標準／查證／估計）
         - 玩具與電玩 3：扭蛋機 `gacha`、電競滑鼠 `mouse`、積木燈塔 `bricks`（一鍵拼裝）
-        - 機械 2：留聲機、太陽系儀 `orrery`；生物 4：獨角仙、黑松盆栽、章魚、鬥魚；建築與載具 5：戎克船、燕尾脊廟門、登月艇、摩天輪、蒸汽機車 `steam`；生活器物 4：小提琴、漢堡、王冠、皮沙發
-    - 製作中：`cube`、`marble`、`musicbox`、`robot`、`sneaker`、`typewriter`；未開始：`arcade`、`clockwork`
+        - 機械 4：留聲機、太陽系儀 `orrery`、菲涅耳透鏡 `fresnel`、懷錶 `watch`；生物 4：獨角仙、黑松盆栽、章魚、鬥魚；建築與載具 5：戎克船、燕尾脊廟門、登月艇、摩天輪、蒸汽機車 `steam`；生活器物 5：小提琴、漢堡、王冠、皮沙發、縫紉機 `sewing`
+    - 製作中：`cube`、`marble`、`musicbox`、`robot`、`sneaker`、`typewriter`；未開始：`arcade`
     - 共用修正（影響所有件）：歸位改為還原寫下的角度。以前從四元數還原，起始角超過 90° 又用 `+=` 的零件會反著轉，太陽系儀的水星、地球、火星、木星因此倒轉，現在八個圈數都對
     - 頁面試玩：`node lab/tools/play_check.mjs <id> out.jpg '<步驟>'`；長動作的跟拍鏡頭寫在 `asset.json` 的 `cues`
     - 待確認：使用者說的「Intercis」超音波流量計查不到這個廠牌，先做一般管段式多聲道時差型
