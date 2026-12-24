@@ -43,8 +43,8 @@ export function cut(L, edges, { lift = 0, thick = 1.3, skirt = 0.5, over = [], e
   const depth = seam + gauge + 1.4, deep = tag.some((t) => t > 1) ? depth : seam + 1.4, room = P.map((_, i) => { let r = deep; for (let d = 0.6; d <= deep; d += 0.4) { const q = L.S(inset(i, d)); let m = Infinity; for (const a of at) { const e = (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2; if (e < m) m = e; } if (Math.sqrt(m) < d * 0.9) { r = Math.max(0.35, d - 0.5); break; } } return r; });
   for (let k = 0; k < 2; k++) { const r = room.slice(); r.forEach((v, i) => { room[i] = Math.min(v, (r[(i + N - 1) % N] + v + r[(i + 1) % N]) / 3 + 0.2); }); }
   // ---- 3. height of the top face at chart point p, d mm in from the edge
-  const under = over.map((o) => ({ ring: o.ring.map(L.flat), wrap: o.wrap, h: o.lift + o.thick, of: o })), side = (p, w) => (w && p[1] < 0 ? [p[0], p[1] + 2] : !w && p[1] > 1 ? [p[0], p[1] - 2] : p);
-  const ground = (p) => { let h = lift; for (const u of under) { const q = L.flat(side(p, u.wrap)), sd = toPoly(q, u.ring) * (inPoly(q, u.ring) ? 1 : -1); h = Math.max(h, lift + (u.h - lift) * smooth(-1.8, 1.2, sd)); } return h; };
+  const under = over.map((o) => ({ ring: o.ring.map(L.flat), wrap: o.wrap, of: o })), side = (p, w) => (w && p[1] < 0 ? [p[0], p[1] + 2] : !w && p[1] > 1 ? [p[0], p[1] - 2] : p);
+  const ground = (p) => { let h = lift; for (const u of under) { const q = L.flat(side(p, u.wrap)), sd = toPoly(q, u.ring) * (inPoly(q, u.ring) ? 1 : -1); if (sd > -1.8) h = Math.max(h, lift + (u.of.topAt(p) - lift) * smooth(-1.8, 1.2, sd)); } return h; };
   const bump = (p) => { const q = L.flat(p); return wobble * nz.fbm(q[0] / 26, q[1] / 26, seed, 2); };
   const profile = (d, rows) => { const x = clamp(d / edge); let h = -skirt + (thick + skirt) * Math.sqrt(1 - (1 - x) ** 2); for (let k = 0; k < rows; k++) h -= 0.26 * Math.exp(-(((d - seam - k * gauge) / 0.55) ** 2)); return h + puff * smooth(edge, puffIn, d); };
   const offsetAt = (p, d = 99, rows = 0) => ground(p) + profile(d, rows) + bump(p);
@@ -62,8 +62,8 @@ export function cut(L, edges, { lift = 0, thick = 1.3, skirt = 0.5, over = [], e
   for (let k = 0; k < R - 1; k++) quad(rings[k], rings[k + 1], fwd);
   const inner = delaunay(cloud.map((c) => c[0])).filter((t) => { const c = [0, 1].map((k) => (cloud[t[0]][0][k] + cloud[t[1]][0][k] + cloud[t[2]][0][k]) / 3); return inPoly(c, loop) && !punched.some((h) => inPoly(c, h.poly)); }).map((t) => t.map((i) => cloud[i][1]));
   for (const [a, b, c] of inner) idx.push(a, c, b); // the chart is left-handed seen from outside
-  for (const h of punched) for (const [A, B] of [[h.A, h.B], [h.B, h.C]]) for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; idx.push(A[i], B[i], B[j], A[i], B[j], A[j]); }
-  for (const h of punched) for (let i = 1; i < 9; i++) idx.push(h.C[0], h.C[i], h.C[i + 1]);
+  for (const h of punched) for (const [A, B] of [[h.A, h.B], [h.B, h.C]]) for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; idx.push(A[i], B[j], B[i], A[i], A[j], B[j]); }
+  for (const h of punched) for (let i = 1; i < 9; i++) idx.push(h.C[0], h.C[i + 1], h.C[i]);
   // ---- 6. the flesh side: the same cut, turned over, so a piece lifted off the shoe is a real piece of leather
   const flesh = new Map(), under1 = (i) => { if (!flesh.has(i)) flesh.set(i, put(pt[i], ground(pt[i]) - skirt, -1)); return flesh.get(i); };
   const top = pt.length; quad(rings[0].map(under1), last.map(under1), !fwd); for (const [a, b, c] of inner) if (a < top && b < top && c < top) idx.push(under1(a), under1(b), under1(c));
@@ -71,7 +71,7 @@ export function cut(L, edges, { lift = 0, thick = 1.3, skirt = 0.5, over = [], e
   const M = pt.length, pos = new Float32Array(M * 3), uv = new Float32Array(M * 2), col = new Float32Array(M * 3), face = new THREE.Color(color), flesh2 = new THREE.Color(back ?? new THREE.Color(color).lerp(new THREE.Color('#b59a78'), 0.55));
   for (let i = 0; i < M; i++) { const f = L.frame(pt[i]), q = add(L.S(pt[i]), f.n, off[i]), t = L.flat(pt[i]); pos.set(q, i * 3); uv.set([t[0] / WEAVE, t[1] / WEAVE], i * 2); const s = shade[i], v = s < 0 ? 1 : s * (1 + 0.05 * nz.fbm(t[0] / 14, t[1] / 14, 9, 3)), c = s < 0 ? flesh2 : face; col.set([c.r * v, c.g * v, c.b * v], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return { geo: g, ring: P, wrap, lift, thick, offsetAt, inset, room, tag, N, seam, gauge, L };
+  return { geo: g, ring: P, wrap, lift, thick, topAt: (p) => ground(p) + thick, offsetAt, inset, room, tag, N, seam, gauge, L };
 }
 
 /** Points along the seams of a piece: evenly pitched, each with its position, direction and surface normal. inOut: extra lift. */
@@ -100,8 +100,8 @@ export function band(path, wide, { w = 8, t = 1.5, closed = false, uvLen = 8 } =
   const n = path.length, f = (x, k) => (typeof x === 'function' ? x(k) : x), sec = [[-1, 0], [-0.94, 0.62], [-0.7, 1], [0, 0.86], [0.7, 1], [0.94, 0.62], [1, 0], [0.94, -0.62], [0.7, -1], [0, -0.86], [-0.7, -1], [-0.94, -0.62]], m = sec.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + dist(path[i], path[i - 1]));
   const pos = [], uv = [], idx = [], C = closed ? n + 1 : n;
   for (let q = 0; q < C; q++) { const i = q % n, k = i / (n - 1), a = path[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = path[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], T = unit(sub(b, a)), W0 = wide[i], W = unit(sub(W0, T.map((v) => v * dot(W0, T)))), U = cross(T, W); for (let j = 0; j <= m; j++) { const [x, y] = sec[j % m]; pos.push(...path[i].map((v, c) => v + W[c] * x * f(w, k) / 2 + U[c] * y * f(t, k) / 2)); uv.push((q === n ? S[n - 1] + dist(path[0], path[n - 1]) : S[i]) / uvLen, j / m * 2); } }
-  for (let i = 0; i < C - 1; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
-  if (!closed) for (const [r, fl] of [[0, 1], [n - 1, 0]]) for (let j = 1; j < m - 1; j++) { const a = r * (m + 1); fl ? idx.push(a, a + j + 1, a + j) : idx.push(a, a + j, a + j + 1); }
+  for (let i = 0; i < C - 1; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, b + 1, a + 1, a, b, b + 1); }
+  if (!closed) for (const [r, fl] of [[0, 1], [n - 1, 0]]) for (let j = 1; j < m - 1; j++) { const a = r * (m + 1); fl ? idx.push(a, a + j, a + j + 1) : idx.push(a, a + j + 1, a + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   // the seam between the first and last column of the section shares its normals
   const N = g.attributes.normal; for (let i = 0; i < C; i++) { const a = i * (m + 1), b = a + m, v = unit([0, 1, 2].map((c) => N.array[a * 3 + c] + N.array[b * 3 + c])); N.array.set(v, a * 3); N.array.set(v, b * 3); } return g;
