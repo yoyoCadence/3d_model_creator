@@ -38,6 +38,8 @@ def main() -> None:
                     job["height"] = heights[char]
                 if shading:
                     job["shading"] = shading
+                if tool.get("pose"):  # a clip to stand in, for models whose rest pose does not hold what they carry
+                    job.update(clip=tool["pose"], t=1.0)
                 jobs.append(job)
                 m["renders"][f"{preset}_{view}"] = out
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

@@ -20,6 +20,7 @@ export const NO_OUTLINE = { visible: false };
 export const LINE = {
   toon: { thickness: 0.0042, color: [0.12, 0.08, 0.1], width: 0.006 },
   ink: { thickness: 0.0075, color: [0.05, 0.05, 0.06], width: 0.012 },
+  line: { thickness: 0.0024, color: [0.10, 0.12, 0.22], width: 0.006 },   // over a model with its light painted in (璃音)
 };
 // clips every rig shares (blender/build_character.py BASE_CLIPS), and those that go with a move rather than being one: its second and
 // third strike, a blink of the eyes. What is left is a character's signature move
@@ -39,14 +40,16 @@ function inkRamp() {
 // Artifact hosting can't serve .glb, so the published page ships each model as base64 text next to
 // it (<name>.glb.b64.txt). Load the real .glb when it is served (local dev, other hosts), otherwise
 // fall back to the base64 copy. Binary first so a stale .b64.txt can never shadow a fresh build.
-export async function loadGLTF(url, onProgress = null) {
-  return withClipExtras(await fetchGLTF(url, onProgress));
+// signal: gives up (rejects) when aborted.
+export async function loadGLTF(url, onProgress = null, signal = null) {
+  return withClipExtras(await fetchGLTF(url, onProgress, signal));
 }
 
-async function fetchGLTF(url, onProgress) {
+async function fetchGLTF(url, onProgress, signal) {
   const loader = new GLTFLoader();
   if (!url.endsWith('.glb')) return loader.loadAsync(url);
-  const bytes = await fetchGLB(url, onProgress);
+  const bytes = await fetchGLB(url, onProgress, signal);
+  signal?.throwIfAborted();
   // (packed models only: the JSON chunk at the front says so)
   const json = new TextDecoder('latin1').decode(bytes.subarray(20, 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)));
   if (json.includes('"EXT_meshopt_compression"')) loader.setMeshoptDecoder(await meshoptDecoder());
@@ -59,12 +62,26 @@ export const meshoptDecoder = () => (decoder ??= import('three/addons/libs/mesho
   .then(({ MeshoptDecoder: D }) => { if (!D.supported) throw new Error('no WebAssembly'); return D.ready.then(() => D); })
   .catch(() => import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder_reference.js').then((m) => m.MeshoptDecoder)));
 
+// give a model's memory back: its geometry, textures, bones and every material it has worn
+export function disposeModel(root) {
+  root?.traverse((o) => {
+    o.geometry?.dispose();
+    o.skeleton?.dispose();
+    for (const m of [o.material, o.userData.orig, o.userData.toon, o.userData.ink].flat()) {
+      if (!m?.isMaterial) continue;
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose();
+    }
+  });
+}
+
 // Raw GLB bytes: the .glb itself, or its base64 copy where the host does not serve .glb (claude.ai artifacts).
 // onProgress(bytesReceived) reports the download as it streams in (loading screens).
-export async function fetchGLB(url, onProgress = null) {
-  const bin = await fetch(url).catch(() => null);
+export async function fetchGLB(url, onProgress = null, signal = null) {
+  const bin = await fetch(url, { signal }).catch(() => null);
+  signal?.throwIfAborted();
   if (bin && bin.ok) return readBody(bin, onProgress);
-  const r = await fetch(url + '.b64.txt');
+  const r = await fetch(url + '.b64.txt', { signal });
   if (!r.ok) throw new Error(`model not found: ${url}`);
   const s = atob(new TextDecoder().decode(await readBody(r, onProgress)).trim());
   const bytes = new Uint8Array(s.length);
@@ -610,6 +627,7 @@ export class Viewer {
     this.mixer = null;
     this.clips = [];
     this.model = null;
+    this.ticks = [];   // (dt) => ..., every frame: what else moves in the scene
     this.target = new THREE.Vector3(0, 0.9, 0);
     this.viewAngle = VIEWS.three_quarter;
     this.distance = 5;
@@ -640,7 +658,6 @@ export class Viewer {
       this.controls.addEventListener('start', () => { if (this.cine) this.cine.user = true; });  // a drag takes over
     }
     this.setPreset('studio');
-    this._loop = this._loop.bind(this);
     this.resize();
   }
 
@@ -655,7 +672,9 @@ export class Viewer {
   setPreset(name) {
     const p = PRESETS[name];
     this.presetName = name;
-    this.lightGroup.clear();
+    const gone = (o) => { this.lightGroup.remove(o); o.geometry?.dispose(); o.material?.dispose(); if (o.isLight) o.dispose(); };  // (a light holds its shadow map)
+    [...this.lightGroup.children].forEach(gone);
+    this.scene.background?.dispose?.();
     this.flickers = [];
     const [top, bottom] = p.bg;
     this.scene.background = gradientTexture(top, bottom);
@@ -696,7 +715,7 @@ export class Viewer {
     }
     if (this.sceneMode && name === 'night') {
       // swap the portrait torches for the arena's four braziers (Blender (x,y,z) -> glTF (x,z,-y))
-      this.lightGroup.children.filter((o) => o.isPointLight || (o.isMesh && o.material.isMeshBasicMaterial)).forEach((o) => this.lightGroup.remove(o));
+      this.lightGroup.children.filter((o) => o.isPointLight || (o.isMesh && o.material.isMeshBasicMaterial)).forEach(gone);
       this.flickers = [];
       for (let k = 0; k < 4; k++) {
         const a = (Math.PI / 2) * k + Math.PI / 4;
@@ -713,12 +732,13 @@ export class Viewer {
     }
   }
 
+  // the model on show stays until the new one has arrived; null = another one was asked for in the meantime (that one wins)
   async load(url, { targetHeight = null, faceYaw = 0 } = {}) {
-    if (this.model) {
-      this.scene.remove(this.model);
-      this.model.traverse((o) => o.geometry && o.geometry.dispose());
-    }
-    const gltf = await loadGLTF(url);
+    this.loading?.abort();
+    const mine = (this.loading = new AbortController()), stale = () => this.loading !== mine;
+    const gltf = await loadGLTF(url, null, mine.signal).catch((e) => { if (stale()) return null; throw e; });
+    if (stale()) { disposeModel(gltf?.scene); return null; }
+    this.unload();
     const root = new THREE.Group();
     const model = gltf.scene;
     model.rotation.y = THREE.MathUtils.degToRad(faceYaw);
@@ -758,6 +778,15 @@ export class Viewer {
     return this.stats;
   }
 
+  unload() {
+    if (!this.model) return;
+    this.scene.remove(this.model);
+    disposeModel(this.model);
+    this.model = this.mixer = this.springs = null;
+    this.clips = [];
+    this.faceRigs = [];
+  }
+
   // Scene mode: static environment (no normalisation) + several characters.
   async loadScene({ arena, characters = [], target = [0, 1.0, 0], distance = 9, height = 0.35 }) {
     this.sceneMode = true;
@@ -773,6 +802,7 @@ export class Viewer {
       }
     });
     this.scene.add(env);
+    if (this.controls) Object.assign(this.controls, { maxPolarAngle: Math.PI / 2 - 0.02, minDistance: 1.2, maxDistance: 14 });  // above the ground, inside the cliffs
     await this.loadCast(characters);
     this.target.set(...target);
     this.distance = distance;
@@ -780,9 +810,12 @@ export class Viewer {
     this.setView(this.viewKey || 'three_quarter');
   }
 
-  // Replace the characters standing in the scene (arena stage); shading applies to them too.
+  // Replace the characters standing in the scene (arena stage); shading applies to them too. false = another cast was asked for
+  // before this one had arrived.
   async loadCast(characters) {
-    for (const c of this.cast || []) this.scene.remove(c);
+    this.casting?.abort();
+    const mine = (this.casting = new AbortController()), stale = () => this.casting !== mine;
+    for (const c of this.cast || []) { this.scene.remove(c); disposeModel(c); }
     this.cast = [];
     this.mixers = [];  // one slot per cast member (null when it has no animation)
     this.castClips = [];
@@ -798,11 +831,13 @@ export class Viewer {
     for (const f of this.fx || []) this.scene.remove(f.obj);
     this.fx = [];
     this.faceRigs = (this.faceRigs || []).filter((r) => this.model && r.root === this.model);
-    const loaded = await Promise.all(characters.map((c) => loadGLTF(c.url)));
+    const loaded = await Promise.all(characters.map((c) => loadGLTF(c.url, null, mine.signal).catch((e) => { if (stale()) return null; throw e; })));
+    if (stale()) { for (const g of loaded) disposeModel(g?.scene); return false; }
     loaded.forEach((g, i) => {
       const c = characters[i];
       const m = g.scene;
       m.position.set(...c.pos);
+      if (c.scale) m.scale.setScalar(c.scale);  // (modelled at another size)
       m.rotation.y = THREE.MathUtils.degToRad(c.yaw || 0);
       const flash = { value: 0 };
       m.traverse((o) => o.isMesh && ((o.castShadow = true), (o.receiveShadow = true), (o.userData.flash = flash)));
@@ -819,6 +854,7 @@ export class Viewer {
     });
     this.playCastClip(this.castClip || 'Idle', 0);
     this._applyMaterials();
+    return true;
   }
 
   // Every cast member plays the same clip (cross-faded); 'signature' = each character's own move.
@@ -1217,14 +1253,13 @@ export class Viewer {
     }
   }
 
-  // 'pbr' (default) | 'toon': cel shading (toon ramp + inverted-hull outlines) for anime characters
+  // 'pbr' (default) | 'toon': cel shading (toon ramp + inverted-hull outlines) for anime characters | 'ink' | 'line': the model's
+  // own colours (light painted in) with a thin outline
   setShading(mode) {
     this.shading = mode;
-    if (mode === 'toon' || mode === 'ink') {
-      const ink = mode === 'ink';
-      this.outline = new Outline(this.renderer, LINE[ink ? 'ink' : 'toon']);
-      this.renderer.toneMapping = ink ? THREE.NoToneMapping : THREE.NeutralToneMapping;
-    } else {
+    this.outline = LINE[mode] ? ((this.outlines ??= {})[mode] ??= new Outline(this.renderer, LINE[mode])) : null;
+    if (LINE[mode]) this.renderer.toneMapping = mode === 'ink' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+    else {
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     }
     if (this.ground) {  // paper ground for ink, stone otherwise
@@ -1242,7 +1277,8 @@ export class Viewer {
       if (!o.isMesh) return;
       o.userData.orig ??= o.material;
       const m = o.userData.orig;
-      const mode = this.debugMode || 'lit';
+      const mode = this.debugMode || 'lit', own = [m, o.userData.toon, o.userData.ink];
+      if (!own.includes(o.material)) o.material.dispose();  // (a debug view's)
       if (mode === 'albedo')
         o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.color, vertexColors: !!o.geometry.attributes.color });
       else if (mode === 'wire') o.material = new THREE.MeshBasicMaterial({ color: '#37e0c8', wireframe: true });
@@ -1250,7 +1286,11 @@ export class Viewer {
         o.material = new THREE.MeshStandardMaterial({ color: '#cdbdb4', roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
       else if (this.shading === 'toon') o.material = (o.userData.toon ??= this._toonFor(m, o));
       else if (this.shading === 'ink') o.material = (o.userData.ink ??= this._inkFor(m));
-      else o.material = m;
+      else {
+        o.material = m;
+        // (no dark ring round the eyeballs, nor round the lashes)
+        if (this.shading === 'line') m.userData.outlineParameters = /ocular|iris|eyelid|lash|clock/i.test(m.name || '') ? NO_OUTLINE : LINE.line;
+      }
       if (mode !== 'lit') o.material.userData.outlineParameters = NO_OUTLINE;
       if (o.userData.flash) withFlash(o.material, o.userData.flash);
     });
@@ -1278,7 +1318,12 @@ export class Viewer {
     for (const f of this.flickers)
       f.light.intensity = f.base * (0.85 + 0.15 * Math.sin(t * 13 + f.seed) * Math.sin(t * 7.3 + f.seed * 2));
     if (this.controls) this.controls.update();
-    if ((this.shading === 'toon' || this.shading === 'ink') && this.outline) this.outline.render(this.scene, this.camera);
+    if (this.sceneMode && this.controls) {  // on the stage: whatever stands between the camera and the cast (a pillar, its banner) is cut away
+      const c = this.camera, d = c.position.distanceTo(this.controls.target);
+      c.near = THREE.MathUtils.clamp(Math.min(d * 0.42, c.position.y * 2.2), 0.05, 4);
+      c.updateProjectionMatrix();
+    }
+    if (this.outline) this.outline.render(this.scene, this.camera);
     else this.renderer.render(this.scene, this.camera);
   }
 
@@ -1306,6 +1351,7 @@ export class Viewer {
     this._updateLoco(dt);
     this._updateSpar(dt);
     this._updateCine(dt);
+    for (const f of this.ticks) f(dt);
     if (this.mixer) this.mixer.update(dt);
     for (const m of this.mixers || []) m?.update(dt);
     this.springs?.update(dt);
@@ -1323,17 +1369,18 @@ export class Viewer {
     if (this.running) return;
     this.running = true;
     this.clock.getDelta();
-    requestAnimationFrame(this._loop);
+    const gen = (this.gen = (this.gen || 0) + 1);  // stopped and started within a frame: still one loop
+    const loop = () => {
+      if (!this.running || gen !== this.gen) return;
+      this.renderOnce(this.clock.getDelta());
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
   }
 
+  // (pinned: being recorded, goes on out of sight)
   stop() {
-    this.running = false;
-  }
-
-  _loop() {
-    if (!this.running) return;
-    this.renderOnce(this.clock.getDelta());
-    requestAnimationFrame(this._loop);
+    if (!this.pinned) this.running = false;
   }
 }
 
