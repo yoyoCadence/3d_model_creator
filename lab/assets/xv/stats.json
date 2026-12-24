@@ -1,0 +1,523 @@
+{
+ "triangles": 246540,
+ "meshes": 147,
+ "materials": 56,
+ "parts": 66,
+ "buildMs": 1822,
+ "glbKB": 2542,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "solid.js"
+ ],
+ "codeChars": 85294,
+ "iou": {
+  "front": 0.959,
+  "side": 0.984,
+  "top": 0.981
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Cycle",
+   "zh": "開關動作：通電開、斷電關",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "PartialStroke",
+   "zh": "部分行程測試 PST（15%）",
+   "period": 5,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Solenoid",
+   "zh": "電磁閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Override",
+   "zh": "手動按鈕",
+   "kind": "toggle"
+  },
+  {
+   "name": "AirSupply",
+   "zh": "氣源隔離閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Cover",
+   "zh": "開關盒上蓋",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "ValveBody",
+   "zh": "閥體",
+   "step": "form",
+   "tech": "距離場鑄件（雙輪廓法保留銳邊）",
+   "note": "內腔、閥座槽、填料函、ISO 頂座都是真的挖出來的"
+  },
+  {
+   "name": "Closure",
+   "zh": "閥蓋（分體側）",
+   "step": "form",
+   "tech": "車削＋螺栓孔",
+   "note": ""
+  },
+  {
+   "name": "BodyGasket",
+   "zh": "閥體墊片",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "BodyStuds",
+   "zh": "分體螺栓",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Ball",
+   "zh": "球（全通徑 Ø100）",
+   "step": "form",
+   "tech": "繞流道軸的柱座標曲面：桿槽是半徑下陷",
+   "note": "關：流道垂直於管線；頂部小孔讓開啟時中腔與流道等壓"
+  },
+  {
+   "name": "SeatLeft",
+   "zh": "閥座 PTFE（上游）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SeatRight",
+   "zh": "閥座 PTFE（下游）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Stem",
+   "zh": "閥桿（防吹出）",
+   "step": "part",
+   "tech": "車削＋擠出方頭",
+   "note": "底部凸肩從內側裝入，壓力推不出去"
+  },
+  {
+   "name": "Packing",
+   "zh": "閥桿填料 V 形環",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Gland",
+   "zh": "填料壓蓋與碟形彈簧",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "DrainPlug",
+   "zh": "中腔洩放塞",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "PipeLeft",
+   "zh": "配對法蘭與短管（左）",
+   "step": "form",
+   "tech": "車削（ASME B16.5 WN RF）",
+   "note": ""
+  },
+  {
+   "name": "GasketLeft",
+   "zh": "纏繞墊片（左）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "FlangeBoltsLeft",
+   "zh": "法蘭螺栓（左）8 × 3/4″",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "ShoeLeft",
+   "zh": "管托（左）",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "PipeRight",
+   "zh": "配對法蘭與短管（右）",
+   "step": "form",
+   "tech": "車削（ASME B16.5 WN RF）",
+   "note": ""
+  },
+  {
+   "name": "GasketRight",
+   "zh": "纏繞墊片（右）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "FlangeBoltsRight",
+   "zh": "法蘭螺栓（右）8 × 3/4″",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "ShoeRight",
+   "zh": "管托（右）",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Bracket",
+   "zh": "ISO 5211 支架 F10",
+   "step": "form",
+   "tech": "距離場：方管挖孔",
+   "note": ""
+  },
+  {
+   "name": "BracketBolts",
+   "zh": "支架螺栓 8 × M10",
+   "step": "detail",
+   "tech": "六角＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Coupling",
+   "zh": "聯軸套",
+   "step": "part",
+   "tech": "車削＋擠出方孔",
+   "note": "下端方孔套閥桿，上端方榫插入小齒輪"
+  },
+  {
+   "name": "ActuatorBody",
+   "zh": "執行機構本體",
+   "step": "form",
+   "tech": "擠出：帶散熱溝的鋁擠型截面",
+   "note": "缸徑 160；角落四孔鎖端蓋，下方兩孔是通往彈簧室的氣道"
+  },
+  {
+   "name": "EndCapRight",
+   "zh": "端蓋（右）",
+   "step": "form",
+   "tech": "距離場鑄件",
+   "note": ""
+  },
+  {
+   "name": "CapScrewsRight",
+   "zh": "端蓋螺栓（右）",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "StopScrewRight",
+   "zh": "行程調整螺絲（右）",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": "活塞外移到底時頂到它，限定全開 90°"
+  },
+  {
+   "name": "EndCapLeft",
+   "zh": "端蓋（左）",
+   "step": "form",
+   "tech": "距離場鑄件",
+   "note": ""
+  },
+  {
+   "name": "CapScrewsLeft",
+   "zh": "端蓋螺栓（左）",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "StopScrewLeft",
+   "zh": "行程調整螺絲（左）",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": "活塞外移到底時頂到它，限定全開 90°"
+  },
+  {
+   "name": "PistonRight",
+   "zh": "活塞與齒條（右）",
+   "step": "part",
+   "tech": "車削活塞＋擠出齒條",
+   "note": "兩支齒條夾住小齒輪；行程 28 × π/2 = 44.0 mm"
+  },
+  {
+   "name": "PistonLeft",
+   "zh": "活塞與齒條（左）",
+   "step": "part",
+   "tech": "車削活塞＋擠出齒條",
+   "note": "兩支齒條夾住小齒輪；行程 28 × π/2 = 44.0 mm"
+  },
+  {
+   "name": "SpringsRight",
+   "zh": "復歸彈簧（右）6 支",
+   "step": "part",
+   "tech": "掃掠螺旋＋兩根骨頭",
+   "note": "失氣時把活塞推回中間，閥關閉"
+  },
+  {
+   "name": "SpringsLeft",
+   "zh": "復歸彈簧（左）6 支",
+   "step": "part",
+   "tech": "掃掠螺旋＋兩根骨頭",
+   "note": "失氣時把活塞推回中間，閥關閉"
+  },
+  {
+   "name": "Pinion",
+   "zh": "小齒輪軸（14 齒，模數 4）",
+   "step": "part",
+   "tech": "漸開線齒形擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Bushings",
+   "zh": "軸承襯套與 O 形環",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SolenoidValve",
+   "zh": "電磁閥（NAMUR，3/2 機能）",
+   "step": "part",
+   "tech": "擠出帶孔＋車削",
+   "note": "通電：閥軸移 6 mm，氣進中間氣室；斷電：中間氣室經消音器排氣、彈簧關閥"
+  },
+  {
+   "name": "Spool",
+   "zh": "閥軸",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Coil",
+   "zh": "電磁線圈（防爆外殼）",
+   "step": "part",
+   "tech": "圓角箱＋陣列筋",
+   "note": ""
+  },
+  {
+   "name": "CoilLamp",
+   "zh": "通電指示燈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Override",
+   "zh": "手動按鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": "沒電時用一字起轉 90° 鎖定，閥照樣開"
+  },
+  {
+   "name": "Silencers",
+   "zh": "排氣消音器",
+   "step": "part",
+   "tech": "車削＋燒結紋理",
+   "note": ""
+  },
+  {
+   "name": "BoxBracket",
+   "zh": "開關盒支架（80 × 30）",
+   "step": "part",
+   "tech": "擠出折板",
+   "note": ""
+  },
+  {
+   "name": "BoxBase",
+   "zh": "極限開關盒本體",
+   "step": "form",
+   "tech": "線腳：中空鑄件",
+   "note": ""
+  },
+  {
+   "name": "BoxPlugs",
+   "zh": "運輸塞頭與接頭",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "BoxLid",
+   "zh": "開關盒上蓋與指示窗",
+   "step": "form",
+   "tech": "線腳＋車削透明罩",
+   "note": "先鬆四顆不脫落螺栓，抬高讓開指示筒，再往後翻"
+  },
+  {
+   "name": "IndicatorShaft",
+   "zh": "指示軸、凸輪、指示筒",
+   "step": "part",
+   "tech": "車削＋貼圖",
+   "note": "指示筒紅黃各兩格，轉 90° 換色"
+  },
+  {
+   "name": "LeverClosed",
+   "zh": "關到位開關滾輪臂",
+   "step": "detail",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "LeverOpen",
+   "zh": "開到位開關滾輪臂",
+   "step": "detail",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Switches",
+   "zh": "極限開關 ZSC／ZSO",
+   "step": "part",
+   "tech": "圓角箱",
+   "note": ""
+  },
+  {
+   "name": "Terminals",
+   "zh": "端子台與配線",
+   "step": "detail",
+   "tech": "陣列＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "StatusLamps",
+   "zh": "開／關到位燈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Conduit",
+   "zh": "撓性導線管",
+   "step": "part",
+   "tech": "掃掠：半徑沿長度起伏",
+   "note": ""
+  },
+  {
+   "name": "Tubing",
+   "zh": "不鏽鋼儀用空氣管 3/8″",
+   "step": "part",
+   "tech": "掃掠：彎管半徑 24",
+   "note": ""
+  },
+  {
+   "name": "AirValveBody",
+   "zh": "氣源隔離閥",
+   "step": "part",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "AirHandle",
+   "zh": "隔離閥手柄",
+   "step": "part",
+   "tech": "擠出",
+   "note": "手柄順管＝通，橫管＝斷"
+  },
+  {
+   "name": "FilterBody",
+   "zh": "調壓過濾器本體",
+   "step": "part",
+   "tech": "距離場",
+   "note": ""
+  },
+  {
+   "name": "RegulatorScrew",
+   "zh": "調壓螺絲與防鬆螺帽",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "FilterBowl",
+   "zh": "濾杯與排水旋塞",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Gauge",
+   "zh": "壓力表 0–10 bar",
+   "step": "part",
+   "tech": "車削＋貼圖",
+   "note": ""
+  },
+  {
+   "name": "Needle",
+   "zh": "表針",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "AirSetPlate",
+   "zh": "調壓過濾器安裝板",
+   "step": "detail",
+   "tech": "擠出折板",
+   "note": ""
+  },
+  {
+   "name": "Nameplates",
+   "zh": "執行機構銘牌",
+   "step": "detail",
+   "tech": "貼圖＋鉚釘",
+   "note": ""
+  },
+  {
+   "name": "CoilPlate",
+   "zh": "線圈銘牌",
+   "step": "detail",
+   "tech": "貼圖",
+   "note": ""
+  },
+  {
+   "name": "WarningRight",
+   "zh": "彈簧警告牌（右）",
+   "step": "detail",
+   "tech": "貼圖＋鉚釘",
+   "note": ""
+  },
+  {
+   "name": "WarningLeft",
+   "zh": "彈簧警告牌（左）",
+   "step": "detail",
+   "tech": "貼圖＋鉚釘",
+   "note": ""
+  },
+  {
+   "name": "ValvePlate",
+   "zh": "閥體銘牌",
+   "step": "detail",
+   "tech": "貼圖＋鉚釘",
+   "note": ""
+  }
+ ]
+}

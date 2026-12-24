@@ -26,7 +26,7 @@ const radius = fair((t) => { if (t > Math.PI) t -= TAU; let lo = 0, hi = outline
 const edgeL = fair(K.table(D.edge.map((r) => [r[0], r[1]])), -64, 64, 6), edgeR = fair(K.table(D.edge.map((r) => [r[0], r[2]])), -64, 64, 6);
 
 /** Height of the top surface over the plan, finger grooves included. */
-export function topY(x, z) { const q = x - crestX(z), g = 1.35 * soft(0, 34, z); return crest(z) - q * q * (crownA(z) + crownB(z) * q) - g * (Math.exp(-(((x - 17) / 7.2) ** 2)) + Math.exp(-(((x + 17) / 7.2) ** 2))); }
+export function topY(x, z) { const q = x - crestX(z), g = 1.8 * soft(0, 34, z); return crest(z) - q * q * (crownA(z) + crownB(z) * q) - g * (Math.exp(-(((x - 17) / 7.2) ** 2)) + Math.exp(-(((x + 17) / 7.2) ** 2))); }
 /** How far the side wall stands out from the plan at height y: hollow waist above, thumb rest below. */
 export function bulge(x, y, z) {
   const L = soft(2, 16, x), Rr = soft(2, 16, -x), a = Math.exp(-(((z - D.rest.z) / D.rest.reach) ** 4)), b = Math.exp(-(((z - 3) / 33) ** 4)), low = Math.exp(-((Math.max(0, y - D.rest.y) / D.rest.h) ** 2)), mid = Math.exp(-(((y - D.waist.y) / D.waist.h) ** 2));
@@ -62,11 +62,19 @@ export const NOSE = 67.4; // u at which the centre chart reaches the lower edge 
 export const splitAt = (a) => { let p = [0, 0, D.split.z]; for (let i = 0; i < 4; i++) { const z = D.split.z + D.split.bow * (p[0] / 28) ** 2; p = onSkin([Math.sin(a) * 25, 11 + Math.cos(a) * 25, z]); } return p; };
 export const edgeAt = (t, dy = 0) => { const R = radius(t), y = edgeY(t) + dy; return onSkin([R * Math.sin(t), y, R * Math.cos(t)]); };
 export const stripK = (z) => soft(D.strip.from + 4, D.strip.from - 14, z);
+/** Extra shut-line width under the buttons, so that a pressed button (it swings about its hinge) never touches the body. */
+export const TRAVEL = 0.0135, HINGE = -12;
+const clear = (z) => 0.85 * soft(-8, 62, z) * D.gap * 2.4;
+export const stripY = (t) => edgeY(t) - clear(radius(t) * Math.cos(t));
 /** Top of the dark body: leaves room for the light strip where there is one. */
-export const bodyY = (t) => edgeY(t) - (D.strip.h + D.gap) * stripK(radius(t) * Math.cos(t));
+export const bodyY = (t) => stripY(t) - (D.strip.h + D.gap) * stripK(radius(t) * Math.cos(t));
+/** Height of the skin (or of a level below it) over a point of the plan. */
+export const yAt = (x, z, level = 0) => { let a = 5, b = 46; for (let i = 0; i < 30; i++) { const c = (a + b) / 2; if (F(x, c, z) > level) b = c; else a = c; } return (a + b) / 2; };
 export const spineW = K.table(D.spine);
 
 // ---------------------------------------------------------------- panels
+/** A point of the parallel surface, lv millimetres outside the skin (negative: inside), with its normal. */
+export const lift = (q, lv = 0) => { const p = onSkin(q), n = normal(p); return [p.map((v, i) => v + n[i] * lv), n]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 /** Grid with given normals; the winding is chosen to agree with them. rows[i][j] = [p, n]. */
 export function gridN(R, closed = true) {
@@ -87,13 +95,13 @@ const FILLET = [90, 62, 34, 12, 0].map((d) => d * K.RAD);
  * loop: closed guesses, spine: [a, b] the two ends of that middle line. Returns { outer, inner }: painted face, and wall plus back.
  */
 export function ringPanel(loop, mid, { level = 0, r = 0.55, wall = D.wall, rowsN = 16, gap = D.gap } = {}) {
-  const N = loop.length, P = loop.map((q) => onSkin(q, level)), n = P.map((p) => normal(p)), ax = sub(mid[1], mid[0]), LL = dot(ax, ax) || 1;
+  const N = loop.length, P = loop.map((q) => onSkin(q)), n = P.map((p) => normal(p)), ax = sub(mid[1], mid[0]), LL = dot(ax, ax) || 1;
   const M = P.map((p) => add(mid[0], ax, clamp(dot(sub(p, mid[0]), ax) / LL))), T = P.map((_, j) => unit(sub(P[(j + 1) % N], P[(j + N - 1) % N]))), sgn = Math.sign(P.reduce((s, p, j) => s + dot(cross(n[j], T[j]), unit(sub(M[j], p))), 0));
-  const B = n.map((v, j) => unit(cross(v, T[j]).map((q) => q * sgn))), at = (d) => P.map((p, j) => onSkin(add(p, B[j], d), level));
-  const fil = FILLET.map((a) => { const d = gap / 2 + r * (1 - Math.sin(a)), drop = r * (1 - Math.cos(a)); return at(d).map((p, j) => { const m = normal(p); return [add(p, m, -drop), unit(add(m.map((v) => v * Math.cos(a)), B[j], -Math.sin(a)))]; }); });
-  const rim = at(gap / 2 + r), row = (t, lv) => rim.map((p, j) => { const q = onSkin(p.map((v, k) => lerp(v, M[j][k], t)), lv); return [q, normal(q)]; }), ts = range(rowsN, (i) => ((i + 1) / rowsN) ** 0.9);
-  const outer = gridN([...fil, ...ts.map((t) => row(t, level))]), edge = at(gap / 2), wallRow = (d) => edge.map((p, j) => [add(p, n[j], -d), B[j].map((v) => -v)]);
-  const back = [edge.map((p, j) => [add(p, n[j], -wall), n[j].map((v) => -v)]), ...range(Math.max(3, rowsN >> 1), (i) => row((i + 1) / Math.max(3, rowsN >> 1), level - wall).map(([p, m]) => [p, m.map((v) => -v)]))];
+  const B = n.map((v, j) => unit(cross(v, T[j]).map((q) => q * sgn))), at = (d) => P.map((p, j) => onSkin(add(p, B[j], d)));
+  const fil = FILLET.map((a) => { const d = gap / 2 + r * (1 - Math.sin(a)), drop = r * (1 - Math.cos(a)); return at(d).map((p, j) => { const m = normal(p); return [add(p, m, level - drop), unit(add(m.map((v) => v * Math.cos(a)), B[j], -Math.sin(a)))]; }); });
+  const rim = at(gap / 2 + r), row = (t, lv) => rim.map((p, j) => { return lift(p.map((v, k) => lerp(v, M[j][k], t)), lv); }), ts = range(rowsN, (i) => ((i + 1) / rowsN) ** 0.9);
+  const outer = gridN([...fil, ...ts.map((t) => row(t, level))]), edge = at(gap / 2), en = edge.map((p) => normal(p)), wallRow = (d) => edge.map((p, j) => [add(p, en[j], level - d), B[j].map((v) => -v)]);
+  const back = [edge.map((p, j) => [add(p, en[j], level - wall), en[j].map((v) => -v)]), ...range(Math.max(3, rowsN >> 1), (i) => row((i + 1) / Math.max(3, rowsN >> 1), level - wall).map(([p, m]) => [p, m.map((v) => -v)]))];
   return { outer, inner: K.merge(gridN([wallRow(r), wallRow(wall)]), gridN(back)) };
 }
 const area = (L) => L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
@@ -113,7 +121,8 @@ function refine(pts, tri, max) {
  */
 export function trimPanel(outlinePts, holes, map, { level = 0, r = 0.4, wall = D.wall, gap = D.gap, max = 4, step = 1, keepX = false } = {}) {
   const loops = [outlinePts, ...holes].map((L, i) => { const e = K.even(L, Math.max(10, Math.round(K.pathLength([...L, L[0]]) / (i ? Math.min(step, 0.7) : step))), true); return (area(e) > 0) === (i === 0) ? e : e.reverse(); }), g0 = loops.map((_, i) => (i ? 0 : gap / 2));
-  const put = ([a, b], lv) => { const p = onSkin(map(a, b), lv); return [p, normal(p)]; }, ring = (L, d, a, drop) => offset(L, d).map((q, j, A) => { const [p, n] = put(q, level), [p1] = put(A[(j + 1) % A.length], level), out = unit(cross(sub(p1, p), n)); return [add(p, n, -drop), unit(add(n.map((v) => v * Math.cos(a)), out, Math.sin(a)))]; });
+  const put = ([a, b], lv) => lift(map(a, b), lv), [q0, qa, qb] = [[0, 0], [0.5, 0], [0, 0.5]].map(([a, b]) => put([outlinePts[0][0] + a, outlinePts[0][1] + b], 0)), hand = Math.sign(dot(cross(sub(qa[0], q0[0]), sub(qb[0], q0[0])), q0[1])); // a chart may be left-handed
+  const ring = (L, d, a, drop) => offset(L, d).map((q, j, A) => { const [p, n] = put(q, level), [p1] = put(A[(j + 1) % A.length], level), out = unit(cross(sub(p1, p), n).map((v) => v * hand)); return [add(p, n, -drop), unit(add(n.map((v) => v * Math.cos(a)), out, Math.sin(a)))]; });
   const outer = loops.map((L, i) => gridN(FILLET.map((a) => ring(L, g0[i] + r * (1 - Math.sin(a)), a, r * (1 - Math.cos(a))))));
   const face = (d, lv, s) => { const O = loops.map((L, i) => offset(L, g0[i] + d)), geo = K.flat(O[0], O.slice(1)), pa = geo.attributes.position, pts = range(pa.count, (i) => [pa.getX(i), pa.getY(i)]), ix = geo.index.array, tri = refine(pts, range(ix.length / 3, (i) => [ix[i * 3], ix[i * 3 + 1], ix[i * 3 + 2]]), s > 0 ? max : max * 2.2), pos = [], nor = []; for (const q of pts) { const [p, n] = put(q, lv); pos.push(...p); nor.push(...n.map((v) => v * s)); }
     let w = 0; for (let k = 0; k < tri.length; k += 7) { const [a, b, c] = tri[k].map((i) => pos.slice(i * 3, i * 3 + 3)), n = nor.slice(tri[k][0] * 3, tri[k][0] * 3 + 3); w += dot(cross(sub(b, a), sub(c, a)), n); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setIndex(tri.flatMap(([a, b, c]) => (w > 0 ? [a, b, c] : [a, c, b]))); return o; };
@@ -121,4 +130,4 @@ export function trimPanel(outlinePts, holes, map, { level = 0, r = 0.4, wall = D
   return { outer: K.merge(...outer, face(r, level, 1)), inner: K.merge(...walls, face(0, level - wall, -1)) };
 }
 /** Closed or open band round the body between two heights: rows of [height(t), level]. ts: angles. */
-export const band = (ts, prof, closed = true) => K.grid(prof.map(([y, lv]) => ts.map((t) => { const R = radius(t), h = typeof y === 'function' ? y(t) : y, s = Math.sin(t), c = Math.cos(t); let r = R; for (let i = 0; i < 3; i++) r = R + bulge(r * s, h, r * c); return add([r * s, h, r * c], normal([r * s, h, r * c]).map((v, i) => (i === 1 ? 0 : v)), lv); })), { closeV: closed });
+export const band = (ts, prof, closed = true) => K.grid(prof.map(([y, lv]) => ts.map((t) => { const R = radius(t), h = typeof y === 'function' ? y(t) : y, s = Math.sin(t), c = Math.cos(t); let r = R; for (let i = 0; i < 3; i++) r = R + bulge(r * s, h, r * c); const n = normal([r * s, h, r * c]), l = Math.hypot(n[0], n[2]) || 1, d = lv / l * (h > 4.3 ? Math.min(2.6, 1 / l) : 1); return [r * s + n[0] * d, h, r * c + n[2] * d]; })), { closeV: closed, flip: true }); // moved level, but far enough to keep its distance where the side runs flat

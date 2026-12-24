@@ -1,0 +1,2 @@
+{ "name": "超音波流量計", "en": "Inline multi-path ultrasonic flow meter", "category": "工程儀控", "kind": "流量傳送器 (FT)", "order": 27, "backdrop": "slate",
+ "shots": { "hero": { "az": 30, "el": 20 } } }

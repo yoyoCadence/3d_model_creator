@@ -1,0 +1,43 @@
+{
+ "name": "測溫井",
+ "en": "Flanged tapered thermowell",
+ "category": "工程儀控",
+ "kind": "溫度元件保護管 (TW)",
+ "order": 23,
+ "backdrop": "slate",
+ "shots": {
+  "hero": {
+   "az": -46,
+   "el": 15,
+   "zoom": 1.22,
+   "at": [
+    62,
+    268,
+    0
+   ]
+  },
+  "section": {
+   "az": -78,
+   "el": 6,
+   "zoom": 1.5,
+   "at": [
+    0,
+    330,
+    0
+   ],
+   "section": {
+    "axis": "x",
+    "at": 0,
+    "flip": true
+   },
+   "hide": [
+    "Rack",
+    "RackLabel",
+    "Threaded",
+    "SocketWeld",
+    "VanStone",
+    "Straked"
+   ]
+  }
+ }
+}

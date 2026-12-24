@@ -1,0 +1,6 @@
+{
+ "name": "積木燈塔", "en": "Studded-brick lighthouse", "category": "玩具與電玩", "kind": "積木玩具", "order": 41, "backdrop": "slate",
+ "tagline": "散落一桌的四百塊積木，按一下就照順序拼成會轉燈的燈塔", "technique": "格點零件庫＋落下模擬",
+ "open": { "motion": "Build", "t": 0 },
+ "shots": { "hero": { "az": 30, "el": 15 }, "motion": { "az": 18, "el": 36, "zoom": 0.6, "at": [0, 60, 0] } }
+}
