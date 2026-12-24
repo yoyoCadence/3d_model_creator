@@ -1,0 +1,300 @@
+{
+ "triangles": 142760,
+ "meshes": 125,
+ "materials": 21,
+ "parts": 35,
+ "buildMs": 662,
+ "glbKB": 1159,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "optics.js",
+  "train.js"
+ ],
+ "codeChars": 50388,
+ "iou": {
+  "front": 0.962,
+  "side": 0.962,
+  "top": 0.998
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Run",
+   "zh": "放開重錘",
+   "period": 20,
+   "loop": false,
+   "runs": 6
+  }
+ ],
+ "controls": [
+  {
+   "name": "Beams",
+   "zh": "光束",
+   "kind": "toggle"
+  },
+  {
+   "name": "Rays",
+   "zh": "光路",
+   "kind": "toggle"
+  },
+  {
+   "name": "Door",
+   "zh": "透鏡門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Plinth",
+   "zh": "底座",
+   "step": "form",
+   "tech": "沿輪廓車線腳",
+   "note": ""
+  },
+  {
+   "name": "Columns",
+   "zh": "立柱",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Top",
+   "zh": "台座",
+   "step": "form",
+   "tech": "沿輪廓車線腳＋銘牌",
+   "note": ""
+  },
+  {
+   "name": "Plaque",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "刻字貼圖",
+   "note": ""
+  },
+  {
+   "name": "Glazing",
+   "zh": "玻璃櫃",
+   "step": "part",
+   "tech": "黃銅框＋薄玻璃",
+   "note": ""
+  },
+  {
+   "name": "Track",
+   "zh": "下滾道",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Rollers",
+   "zh": "滾輪架",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": "夾在兩條滾道之間，所以永遠只轉透鏡的一半快"
+  },
+  {
+   "name": "Table",
+   "zh": "轉盤與齒圈",
+   "step": "form",
+   "tech": "齒形計算＋車削",
+   "note": ""
+  },
+  {
+   "name": "Legs",
+   "zh": "透鏡腳",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Cage",
+   "zh": "黃銅框架",
+   "step": "form",
+   "tech": "依玻璃剖面擠出",
+   "note": ""
+  },
+  {
+   "name": "Cowl",
+   "zh": "通風帽",
+   "step": "part",
+   "tech": "車削＋小柱陣列",
+   "note": "煙和熱氣從小柱之間出去"
+  },
+  {
+   "name": "Panel0",
+   "zh": "透鏡（牛眼與稜鏡）",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": "中間折射、上下全反射；接縫只有 1.2 mm"
+  },
+  {
+   "name": "Panel1",
+   "zh": "門上下的稜鏡",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": ""
+  },
+  {
+   "name": "Panel2",
+   "zh": "透鏡 3",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": ""
+  },
+  {
+   "name": "Panel3",
+   "zh": "透鏡 4",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": ""
+  },
+  {
+   "name": "Panel4",
+   "zh": "透鏡 5",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": ""
+  },
+  {
+   "name": "Panel5",
+   "zh": "透鏡 6",
+   "step": "part",
+   "tech": "折射定律求剖面，繞光軸掃掠",
+   "note": ""
+  },
+  {
+   "name": "Door",
+   "zh": "透鏡門",
+   "step": "part",
+   "tech": "透鏡的中段裝在鉸鏈上",
+   "note": "守燈人從這裡進去加油、剪燈芯"
+  },
+  {
+   "name": "Lamp",
+   "zh": "油燈",
+   "step": "part",
+   "tech": "車削",
+   "note": "三圈同心燈芯；火焰中心就是透鏡的焦點"
+  },
+  {
+   "name": "Chimney",
+   "zh": "燈罩",
+   "step": "part",
+   "tech": "車削薄殼",
+   "note": ""
+  },
+  {
+   "name": "Flame",
+   "zh": "火焰",
+   "step": "detail",
+   "tech": "車削＋發光材質",
+   "note": ""
+  },
+  {
+   "name": "Plates",
+   "zh": "機芯夾板",
+   "step": "part",
+   "tech": "擠出：鏤空骨架",
+   "note": ""
+  },
+  {
+   "name": "Drum",
+   "zh": "捲筒與搖柄",
+   "step": "part",
+   "tech": "車削＋掃掠鋼索",
+   "note": "搖上去的時候齒輪不倒轉：中間有棘輪"
+  },
+  {
+   "name": "Great",
+   "zh": "大輪 96 齒",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Second",
+   "zh": "二輪 120 齒",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Third",
+   "zh": "三輪與傘齒輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Fourth",
+   "zh": "調速軸",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Upright",
+   "zh": "立軸",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Governor",
+   "zh": "調速器",
+   "step": "part",
+   "tech": "離心擺球",
+   "note": "轉太快時球甩開，把摩擦盤往上拉：速度就穩住了"
+  },
+  {
+   "name": "Weight",
+   "zh": "重錘",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Cable",
+   "zh": "鋼索",
+   "step": "part",
+   "tech": "圓柱，長度跟著重錘",
+   "note": ""
+  },
+  {
+   "name": "Pulley",
+   "zh": "導輪",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Hanger",
+   "zh": "導輪架",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Beams",
+   "zh": "光束",
+   "step": "detail",
+   "tech": "九片交叉的面，貼柔邊漸層",
+   "note": ""
+  },
+  {
+   "name": "Rays",
+   "zh": "光路",
+   "step": "detail",
+   "tech": "光線追蹤：和玻璃同一份剖面",
+   "note": "黃線折射兩次；藍線折射、全反射、再折射"
+  }
+ ]
+}
