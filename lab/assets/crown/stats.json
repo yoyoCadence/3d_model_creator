@@ -1,0 +1,208 @@
+{
+ "triangles": 249680,
+ "meshes": 86,
+ "materials": 15,
+ "parts": 24,
+ "buildMs": 906,
+ "glbKB": 4072,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "gems.js"
+ ],
+ "codeChars": 78519,
+ "iou": {
+  "front": 0.938,
+  "side": 0.936,
+  "top": 0.963
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Turn",
+   "zh": "展示：慢轉一圈",
+   "period": 16,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Glint",
+   "zh": "輕晃：刻面閃爍、墜子顫動",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [],
+ "live": null,
+ "partList": [
+  {
+   "name": "Cushion",
+   "zh": "襯墊",
+   "step": "form",
+   "tech": "參數曲面：枕形＋菱格拉扣",
+   "note": "高度場 = 枕形 × 摺線距離的指數；冠下方壓平，周圍鼓起"
+  },
+  {
+   "name": "Cord",
+   "zh": "金線滾繩",
+   "step": "part",
+   "tech": "掃掠：三股截面＋扭轉",
+   "note": ""
+  },
+  {
+   "name": "Buttons",
+   "zh": "拉扣",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Tassels",
+   "zh": "流蘇",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Fur",
+   "zh": "白貂毛邊",
+   "step": "form",
+   "tech": "掃掠底＋毛束陣列",
+   "note": "毛束的法線多半跟著底面，看起來才軟"
+  },
+  {
+   "name": "Tails",
+   "zh": "黑色貂尾",
+   "step": "detail",
+   "tech": "毛束陣列",
+   "note": ""
+  },
+  {
+   "name": "Band",
+   "zh": "冠圈",
+   "step": "form",
+   "tech": "線腳：剖面沿橢圓",
+   "note": "上下拋光邊框夾住下凹的鏨刻底面；鏨刻圖案同時當起伏與明暗"
+  },
+  {
+   "name": "Lining",
+   "zh": "內圈襯裡",
+   "step": "part",
+   "tech": "參數曲面＋陣列",
+   "note": ""
+  },
+  {
+   "name": "BandPearls",
+   "zh": "冠圈珍珠列",
+   "step": "part",
+   "tech": "陣列：248 顆",
+   "note": ""
+  },
+  {
+   "name": "BandStones",
+   "zh": "冠圈主石與鑲座",
+   "step": "detail",
+   "tech": "切面（平面相交）＋包鑲、爪鑲、密釘",
+   "note": "每顆石頭是刻面角度算出的凸多面體；背後一層多階刻面當金屬箔，法線略偏軸向，轉動時逐面閃爍"
+  },
+  {
+   "name": "BandScrolls",
+   "zh": "卷草",
+   "step": "detail",
+   "tech": "掃掠：變徑卷線＋小葉",
+   "note": ""
+  },
+  {
+   "name": "Lotus",
+   "zh": "焰蓮",
+   "step": "part",
+   "tech": "放樣花瓣，沿冠圈彎曲",
+   "note": "花瓣的中心線與半寬直接讀三視圖；平面做好再彎上去"
+  },
+  {
+   "name": "LotusStones",
+   "zh": "焰蓮鑲石",
+   "step": "detail",
+   "tech": "梨形、圓形切工＋密釘",
+   "note": ""
+  },
+  {
+   "name": "Rosettes",
+   "zh": "花結",
+   "step": "part",
+   "tech": "放樣花瓣＋陣列",
+   "note": ""
+  },
+  {
+   "name": "RosetteStones",
+   "zh": "花結鑲石",
+   "step": "detail",
+   "tech": "圓形明亮式切工＋八爪",
+   "note": ""
+  },
+  {
+   "name": "Drops",
+   "zh": "梨形墜",
+   "step": "detail",
+   "tech": "水滴形全刻面（briolette）",
+   "note": "八顆各有轉軸，會顫動"
+  },
+  {
+   "name": "Hoops",
+   "zh": "尖拱環",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Cap",
+   "zh": "絲絨帽裡",
+   "step": "form",
+   "tech": "參數曲面：四瓣＋收褶",
+   "note": "拱下的谷線與兩拱之間的鼓面各一條剖面，用 |sin 2θ| 混合"
+  },
+  {
+   "name": "Arches",
+   "zh": "四道半拱",
+   "step": "form",
+   "tech": "掃掠：凹槽截面，由寬到窄",
+   "note": ""
+  },
+  {
+   "name": "ArchStones",
+   "zh": "拱上的珍珠與鑲石",
+   "step": "detail",
+   "tech": "沿曲線陣列",
+   "note": ""
+  },
+  {
+   "name": "Orb",
+   "zh": "琺瑯寶珠",
+   "step": "part",
+   "tech": "車削＋球面帶",
+   "note": ""
+  },
+  {
+   "name": "OrbFiligree",
+   "zh": "寶珠金絲",
+   "step": "detail",
+   "tech": "掃掠：線貼在球面上",
+   "note": ""
+  },
+  {
+   "name": "Finial",
+   "zh": "頂飾花托",
+   "step": "part",
+   "tech": "放樣花瓣",
+   "note": ""
+  },
+  {
+   "name": "FinialStone",
+   "zh": "梨形紅寶石與珍珠",
+   "step": "detail",
+   "tech": "水滴形全刻面",
+   "note": ""
+  }
+ ]
+}

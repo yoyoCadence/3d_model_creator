@@ -66,7 +66,7 @@ export const tubing = (path, od = 12.7, opts = {}) => sweep(path, { r: od / 2, r
 export const tubeFitting = (od = 12.7) => { const k = od / 12.7; return merge(xf(hexNut(22.2 * k, 17 * k, od), { p: [0, 14 * k, 0] }), xf(hexNut(23.8 * k, 9 * k, 0), { p: [0, 4 * k, 0] }), lathe([[0, 0], [10 * k, 0], [10 * k, 4 * k]], { seg: 24 }), lathe([[9 * k, 31 * k], [8 * k, 33 * k], [od / 2, 33.5 * k]], { seg: 24 })); };
 /** Cable gland or conduit plug, axis y pointing out of the housing, thread hidden below y = 0. */
 export const cableGland = (af = 27, cable = 9) => merge(xf(hexNut(af, 9, 0), {}), lathe([[af * 0.44, 9], [af * 0.44, 12], [af * 0.47, 12]], { seg: 28 }), xf(hexNut(af * 0.96, 13, 0, { chamfer: 'top' }), { p: [0, 12, 0] }), lathe([[af * 0.4, 25], [af * 0.34, 29], [cable / 2 + 1.4, 31], [cable / 2, 31]], { seg: 28 }));
-export const conduitPlug = (af = 22) => merge(lathe([[0, 0], [af * 0.62, 0], [af * 0.62, 3], [af * 0.58, 4]], { seg: 28 }), xf(hexNut(af * 0.72, 7, 0, { chamfer: 'top' }), { p: [0, 4, 0] }));
+export const conduitPlug = (af = 22) => merge(lathe([[0, 0], [af * 0.62, 0], [af * 0.62, 3], [af * 0.58, 4], [0, 4]], { seg: 28 }), xf(hexNut(af * 0.72, 7, 0, { chamfer: 'top' }), { p: [0, 4, 0] }));
 
 /** Engraved or printed plate facing +z, centred. rows: [[label, value], …]. Returns a group: plate and rivets. */
 export function nameplate({ w = 60, h = 30, title = '', rows = [], bg = '#c9ccce', ink = '#16181a', band = null, rivets = true, t = 0.8, px = 12, metal = 0.6 } = {}) {

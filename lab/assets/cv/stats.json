@@ -1,0 +1,392 @@
+{
+ "triangles": 249304,
+ "meshes": 111,
+ "materials": 39,
+ "parts": 49,
+ "buildMs": 2170,
+ "glbKB": 2792,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "cast.js"
+ ],
+ "codeChars": 81687,
+ "iou": {
+  "front": 0.962,
+  "side": 0.96,
+  "top": 0.975
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Stroke",
+   "zh": "行程 0–100%",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Position",
+   "zh": "閥位",
+   "kind": "slide"
+  },
+  {
+   "name": "AirFail",
+   "zh": "失氣",
+   "kind": "toggle"
+  },
+  {
+   "name": "Cover",
+   "zh": "定位器外蓋",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Body",
+   "zh": "閥體（S 形流道鑄件）",
+   "step": "form",
+   "tech": "距離場：先放流道的「砂心」，外形＝砂心長一層壁厚；雙重等值面網格保留加工稜邊",
+   "note": "流向由左到右：進閥籠外圍，往下穿過閥座"
+  },
+  {
+   "name": "CastMarks",
+   "zh": "流向箭頭與鑄字",
+   "step": "detail",
+   "tech": "沿外形距離場找落點，抬高 2 mm",
+   "note": ""
+  },
+  {
+   "name": "Drain",
+   "zh": "底部排放塞",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "SeatRing",
+   "zh": "閥座環",
+   "step": "part",
+   "tech": "車削",
+   "note": "45° 錐面與閥塞底緣線接觸；用閥籠從上往下壓住"
+  },
+  {
+   "name": "Cage",
+   "zh": "閥籠（等百分比窗口）",
+   "step": "part",
+   "tech": "展開成圓柱的格點：窗口寬度隨高度指數增加",
+   "note": "窗口底窄上寬：每增加一等分行程，流量增加相同「比例」"
+  },
+  {
+   "name": "Plug",
+   "zh": "閥塞（平衡式）",
+   "step": "part",
+   "tech": "車削＋鑽孔",
+   "note": "頂部四個平衡孔讓上下壓力相等，致動器不必對抗全壓差"
+  },
+  {
+   "name": "Gaskets",
+   "zh": "墊片組",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Bonnet",
+   "zh": "閥帽",
+   "step": "form",
+   "tech": "車削＋鑽孔",
+   "note": "上端凸台承接軛，內孔是填料函"
+  },
+  {
+   "name": "BonnetStuds",
+   "zh": "閥體—閥帽螺樁與螺帽",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BonnetStudsPlane",
+   "zh": "閥體—閥帽螺樁（剖面上的兩支）",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Packing",
+   "zh": "填料組（彈簧＋V 形環）",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": "下方彈簧持續頂住 V 形環；溫度循環不必一直鎖緊"
+  },
+  {
+   "name": "PackingFlange",
+   "zh": "填料壓環與壓蓋",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "PackingStuds",
+   "zh": "填料螺樁與螺帽",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Yoke",
+   "zh": "軛（上段是彈簧筒）",
+   "step": "form",
+   "tech": "距離場：圓錐筒開窗，融出兩支帶筋的腳與下環",
+   "note": "頂板右側鑽一道氣孔，把定位器來的空氣引到膜片下方"
+  },
+  {
+   "name": "Locknut",
+   "zh": "軛鎖緊螺帽",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "TravelScale",
+   "zh": "行程指示尺",
+   "step": "detail",
+   "tech": "板件＋畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "ActuatorPlate",
+   "zh": "致動器銘牌",
+   "step": "detail",
+   "tech": "貼合筒面的薄片",
+   "note": ""
+  },
+  {
+   "name": "Stem",
+   "zh": "閥桿",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Indicator",
+   "zh": "行程指針與鎖緊螺帽",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ConnectorFront",
+   "zh": "桿連接塊（前半）",
+   "step": "part",
+   "tech": "擠出：夾住閥桿與致動桿",
+   "note": ""
+  },
+  {
+   "name": "ConnectorBack",
+   "zh": "桿連接塊（後半）",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Rod",
+   "zh": "致動桿",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SpringSeat",
+   "zh": "彈簧座與調整螺帽",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": "調整螺帽改變彈簧預壓，決定閥開始動作的氣壓"
+  },
+  {
+   "name": "DiaphragmPlate",
+   "zh": "膜片盤",
+   "step": "part",
+   "tech": "車削",
+   "note": "在膜片上方：空氣從下面把膜片壓在盤上"
+  },
+  {
+   "name": "Spring",
+   "zh": "致動彈簧",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "上端頂住軛頂板，下端壓彈簧座：開閥時被壓短 51 mm，失氣時把閥推回關閉"
+  },
+  {
+   "name": "LowerCasing",
+   "zh": "下膜片外殼",
+   "step": "form",
+   "tech": "車削＋鑽孔",
+   "note": ""
+  },
+  {
+   "name": "SealBushing",
+   "zh": "密封襯套與 O 形環",
+   "step": "part",
+   "tech": "車削",
+   "note": "膜室的空氣不會沿著桿漏進彈簧筒"
+  },
+  {
+   "name": "UpperCasing",
+   "zh": "上膜片外殼",
+   "step": "form",
+   "tech": "車削＋鑽孔",
+   "note": ""
+  },
+  {
+   "name": "Vent",
+   "zh": "通氣帽",
+   "step": "detail",
+   "tech": "車削",
+   "note": "彈簧側通大氣；不可堵塞或塗死"
+  },
+  {
+   "name": "CasingBolts",
+   "zh": "外殼螺栓 20 支",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Diaphragm",
+   "zh": "膜片",
+   "step": "part",
+   "tech": "車削＋兩根骨頭：外緣夾住不動，中心跟著膜片盤",
+   "note": "外緣被兩片外殼夾緊；捲曲處展開，所以行程中有效面積幾乎不變"
+  },
+  {
+   "name": "Positioner",
+   "zh": "數位定位器本體",
+   "step": "form",
+   "tech": "擠出（前面挖空的鑄鋁盒）",
+   "note": ""
+  },
+  {
+   "name": "PositionerInside",
+   "zh": "定位器內部（電路、I/P、氣動放大器、端子）",
+   "step": "detail",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Cover",
+   "zh": "定位器外蓋",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Gauges",
+   "zh": "壓力錶（左：供氣，右：輸出）",
+   "step": "part",
+   "tech": "車削＋畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Bracket",
+   "zh": "安裝板與墊柱",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "FeedbackArm",
+   "zh": "回授臂",
+   "step": "part",
+   "tech": "擠出（長孔套在連接塊的銷上）",
+   "note": "直線行程變成轉角，定位器由此知道閥真正的位置"
+  },
+  {
+   "name": "Regulator",
+   "zh": "過濾調壓器",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": "濾掉水與油，並把儀表空氣降到定位器要的壓力"
+  },
+  {
+   "name": "AirLine",
+   "zh": "輸出氣管與接頭",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "定位器輸出 → 軛頂板氣孔 → 膜片下方"
+  },
+  {
+   "name": "SupplyLine",
+   "zh": "儀表空氣入口",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "SignalCable",
+   "zh": "訊號電纜與格蘭頭",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": "從下方進線，雨水不會沿電纜流入"
+  },
+  {
+   "name": "PipeIn",
+   "zh": "入口配管法蘭與短管",
+   "step": "part",
+   "tech": "車削＋鑽孔",
+   "note": ""
+  },
+  {
+   "name": "JointIn",
+   "zh": "入口法蘭墊片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "StudsIn",
+   "zh": "入口法蘭螺樁",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "SaddleIn",
+   "zh": "入口管托與 U 形螺栓",
+   "step": "part",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "PipeOut",
+   "zh": "出口配管法蘭與短管",
+   "step": "part",
+   "tech": "車削＋鑽孔",
+   "note": ""
+  },
+  {
+   "name": "JointOut",
+   "zh": "出口法蘭墊片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "StudsOut",
+   "zh": "出口法蘭螺樁",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "SaddleOut",
+   "zh": "出口管托與 U 形螺栓",
+   "step": "part",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  }
+ ]
+}

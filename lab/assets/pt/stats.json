@@ -1,0 +1,382 @@
+{
+ "triangles": 239924,
+ "meshes": 109,
+ "materials": 33,
+ "parts": 42,
+ "buildMs": 3654,
+ "glbKB": 2027,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "parts.js"
+ ],
+ "codeChars": 66735,
+ "iou": {
+  "front": 0.96,
+  "side": 0.976,
+  "top": 0.988
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "InService",
+   "zh": "三閥組投用順序",
+   "period": 9,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "ZeroCheck",
+   "zh": "線上零點檢查",
+   "period": 13,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Pressure",
+   "zh": "差壓來回：膜片與輸出（變形誇大）",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "DP",
+   "zh": "差壓",
+   "kind": "slide"
+  },
+  {
+   "name": "BlockH",
+   "zh": "高壓側隔離閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "BlockL",
+   "zh": "低壓側隔離閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Equalise",
+   "zh": "平衡閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Vent",
+   "zh": "排放閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "RearCover",
+   "zh": "接線側蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "FrontCover",
+   "zh": "顯示側視窗蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "TurnHead",
+   "zh": "表頭轉向 0–180°",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Manifold",
+   "zh": "三閥組本體",
+   "step": "form",
+   "tech": "距離場：實心塊減掉鑽孔",
+   "note": "每一側：製程接口→斜鑽孔→閥座→閥腔→出口；兩側閥腔之間由平衡閥隔開"
+  },
+  {
+   "name": "Gaskets",
+   "zh": "PTFE 墊片",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "CoplanarFlange",
+   "zh": "共平面法蘭",
+   "step": "form",
+   "tech": "距離場：鑄件外形＋斜流道",
+   "note": "兩個隔離膜片朝下、在同一平面，所以叫共平面"
+  },
+  {
+   "name": "SideMarks",
+   "zh": "H／L 標記",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "FlangeBolts",
+   "zh": "法蘭螺栓 7/16-20 UNF ×4",
+   "step": "part",
+   "tech": "車削＋螺紋＋陣列",
+   "note": "從三閥組底面穿過共平面法蘭，鎖進感測模組底板，並要露出板面"
+  },
+  {
+   "name": "BlockHBonnet",
+   "zh": "高壓側隔離閥閥帽與填料",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "BlockH",
+   "zh": "高壓側隔離閥",
+   "step": "part",
+   "tech": "車削：閥桿、錐形閥尖、T 形把手",
+   "note": ""
+  },
+  {
+   "name": "BlockLBonnet",
+   "zh": "低壓側隔離閥閥帽與填料",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "BlockL",
+   "zh": "低壓側隔離閥",
+   "step": "part",
+   "tech": "車削：閥桿、錐形閥尖、T 形把手",
+   "note": ""
+  },
+  {
+   "name": "EqualiseBonnet",
+   "zh": "平衡閥閥帽與填料",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "Equalise",
+   "zh": "平衡閥",
+   "step": "part",
+   "tech": "車削：閥桿、錐形閥尖、T 形把手",
+   "note": ""
+  },
+  {
+   "name": "VentH",
+   "zh": "高壓側排放閥",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "VentL",
+   "zh": "低壓側排放閥",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "ModuleBase",
+   "zh": "感測模組底板",
+   "step": "form",
+   "tech": "鑽孔板：膜片座與毛細孔",
+   "note": ""
+  },
+  {
+   "name": "ModuleCan",
+   "zh": "感測模組外殼",
+   "step": "form",
+   "tech": "車削：焊道、肩部、頸部",
+   "note": "感測元件浮在油裡，跟製程法蘭的鎖緊力隔開"
+  },
+  {
+   "name": "ModuleLabel",
+   "zh": "模組雷射標示",
+   "step": "detail",
+   "tech": "曲面貼片＋程式畫的文字",
+   "note": ""
+  },
+  {
+   "name": "IsolatingDiaphragms",
+   "zh": "隔離膜片與填充油",
+   "step": "part",
+   "tech": "薄片蒙皮：中心推、邊緣不動",
+   "note": "變形誇大顯示；實際位移只有百分之幾毫米"
+  },
+  {
+   "name": "Capillaries",
+   "zh": "毛細管（矽油）",
+   "step": "detail",
+   "tech": "掃掠：空心管＋油柱",
+   "note": ""
+  },
+  {
+   "name": "CapacitanceCell",
+   "zh": "電容感測元件",
+   "step": "part",
+   "tech": "車削：杯體、玻璃、電極",
+   "note": "感測膜片夾在兩片電極之間，偏向低壓側時一邊電容變大、一邊變小"
+  },
+  {
+   "name": "SensorBoard",
+   "zh": "感測模組電路與氣密端子",
+   "step": "detail",
+   "tech": "車削＋方塊",
+   "note": ""
+  },
+  {
+   "name": "ProcessFluid",
+   "zh": "製程流體（紅 H、藍 L）",
+   "step": "detail",
+   "tech": "距離場：把流道反過來當實體",
+   "note": "只在剖面看得到，用來看清楚每個閥座隔開了哪一段"
+  },
+  {
+   "name": "ImpulseTubing",
+   "zh": "導壓管 1/2\" OD",
+   "step": "part",
+   "tech": "掃掠：真的有管壁",
+   "note": "向取壓口下斜 1:12，氣體管線裡的冷凝液會流回管線"
+  },
+  {
+   "name": "Connectors",
+   "zh": "卡套接頭 1/2 NPT",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "TubeClamp",
+   "zh": "雙管管夾",
+   "step": "detail",
+   "tech": "圓角方塊",
+   "note": ""
+  },
+  {
+   "name": "PipeStand",
+   "zh": "2\" 管架",
+   "step": "form",
+   "tech": "管件、擠出肋板、鑽孔底板",
+   "note": ""
+  },
+  {
+   "name": "PipeCap",
+   "zh": "管端塞",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Bracket",
+   "zh": "Z 形支架",
+   "step": "part",
+   "tech": "折板：側面輪廓擠出",
+   "note": ""
+  },
+  {
+   "name": "UBolt",
+   "zh": "2\" U 形螺栓",
+   "step": "part",
+   "tech": "掃掠＋六角",
+   "note": ""
+  },
+  {
+   "name": "Housing",
+   "zh": "雙艙表頭鑄件",
+   "step": "form",
+   "tech": "距離場：筒、導線座、頸部融成一體再挖空",
+   "note": "中間隔板把接線側和電子側分開"
+  },
+  {
+   "name": "FrontCover",
+   "zh": "顯示側視窗蓋",
+   "step": "part",
+   "tech": "車削＋八個手指凸耳",
+   "note": ""
+  },
+  {
+   "name": "RearCover",
+   "zh": "接線側蓋",
+   "step": "part",
+   "tech": "車削＋八個手指凸耳",
+   "note": ""
+  },
+  {
+   "name": "Display",
+   "zh": "液晶顯示",
+   "step": "part",
+   "tech": "程式畫的七段字，跟著差壓走",
+   "note": "顯示差壓、4–20 mA 與百分比長條"
+  },
+  {
+   "name": "Electronics",
+   "zh": "電子板組",
+   "step": "part",
+   "tech": "圓板＋元件",
+   "note": ""
+  },
+  {
+   "name": "NeckRibbon",
+   "zh": "感測模組排線",
+   "step": "detail",
+   "tech": "掃掠：扁截面",
+   "note": ""
+  },
+  {
+   "name": "TerminalBlock",
+   "zh": "端子台",
+   "step": "part",
+   "tech": "車削底座＋隔片＋銅螺絲",
+   "note": "接線側：＋、－迴路端子與測試端子"
+  },
+  {
+   "name": "Feedthrough",
+   "zh": "隔板氣密接頭",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Conduit",
+   "zh": "電纜接頭與電纜",
+   "step": "part",
+   "tech": "六角＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "ConduitPlug",
+   "zh": "導線口塞",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "EarthLug",
+   "zh": "外部接地端子",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "SetScrews",
+   "zh": "鎖蓋螺絲與轉向止付螺絲",
+   "step": "detail",
+   "tech": "內六角",
+   "note": ""
+  },
+  {
+   "name": "Nameplate",
+   "zh": "不鏽鋼銘牌",
+   "step": "detail",
+   "tech": "彎曲薄片＋程式畫的文字",
+   "note": ""
+  },
+  {
+   "name": "WireTag",
+   "zh": "不鏽鋼掛牌",
+   "step": "detail",
+   "tech": "薄板＋掃掠鐵絲",
+   "note": ""
+  }
+ ]
+}

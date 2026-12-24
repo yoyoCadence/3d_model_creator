@@ -26,7 +26,7 @@ window.lab = {
   meta: () => meta,
   /** One picture. o: { w, h, step, clay, explode, motion, t, run, set: { control: value }, live: seconds, keys, view, az, el, zoom, at, backdrop, label, wire, only: [part names] } */
   cell(o) {
-    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); model.set(o.set); if (o.motion || o.set) model.pose(o.motion, o.t ?? 0, o.run ?? 0); if (o.live && model.live) for (let i = 0; i < o.live * 60; i++) model.live.tick(1 / 60, { keys: new Set(o.keys ?? []), pressed: new Set(i ? [] : o.keys ?? []), values: model.values }); model.explode(o.explode ?? 0);
+    stage.resize(o.w * SS, o.h * SS); stage.section(null); model.reset(); model.step(o.step ?? 'final', o.clay ?? null); model.set(o.set); if (o.motion || o.set || model.controls.length) model.pose(o.motion, o.t ?? 0, o.run ?? 0); if (o.live && model.live) for (let i = 0; i < o.live * 60; i++) model.live.tick(1 / 60, { keys: new Set(o.keys ?? []), pressed: new Set(i ? [] : o.keys ?? []), values: model.values }); model.explode(o.explode ?? 0);
     if (o.only) for (const p of model.parts) p.outer.visible = o.only.includes(p.name);
     if (o.hide) for (const p of model.parts) if (o.hide.includes(p.name)) p.outer.visible = false;
     if (o.section) stage.section(o.section);

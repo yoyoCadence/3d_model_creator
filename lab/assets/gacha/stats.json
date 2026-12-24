@@ -1,0 +1,356 @@
+{
+ "triangles": 248598,
+ "meshes": 300,
+ "materials": 39,
+ "parts": 41,
+ "buildMs": 1027,
+ "glbKB": 2230,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "art.js",
+  "parts.js",
+  "physics.js",
+  "toys.js"
+ ],
+ "codeChars": 116021,
+ "iou": {
+  "front": 0.991,
+  "side": 0.972,
+  "top": 0.997
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Return",
+   "zh": "退幣",
+   "period": 2.4,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Turn",
+   "zh": "扭一下",
+   "period": 9.6,
+   "loop": false,
+   "runs": 6
+  }
+ ],
+ "controls": [
+  {
+   "name": "Coin",
+   "zh": "硬幣",
+   "kind": "toggle"
+  },
+  {
+   "name": "Force",
+   "zh": "不投幣硬扭",
+   "kind": "press"
+  },
+  {
+   "name": "Flap",
+   "zh": "推活板",
+   "kind": "press"
+  },
+  {
+   "name": "Lock",
+   "zh": "鑰匙",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lid",
+   "zh": "上蓋",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Stand",
+   "zh": "短腳座",
+   "step": "form",
+   "tech": "線腳：封閉剖面沿圓角矩形走一圈",
+   "note": ""
+  },
+  {
+   "name": "Tray",
+   "zh": "托盤與透明擋板",
+   "step": "part",
+   "tech": "線腳＋擠出",
+   "note": ""
+  },
+  {
+   "name": "CashBox",
+   "zh": "錢箱",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "StandSign",
+   "zh": "底座橫條",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "橡膠腳",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Housing",
+   "zh": "機身外殼",
+   "step": "form",
+   "tech": "擠出：開口的薄牆",
+   "note": ""
+  },
+  {
+   "name": "Bands",
+   "zh": "腰圈與上框",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "Panel",
+   "zh": "前面板",
+   "step": "form",
+   "tech": "擠出（孔都是真的）",
+   "note": ""
+  },
+  {
+   "name": "SideStickers",
+   "zh": "側面貼紙",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Back",
+   "zh": "散熱孔與銘牌",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Hood",
+   "zh": "透明罩",
+   "step": "form",
+   "tech": "擠出：一片折彎的壓克力",
+   "note": ""
+  },
+  {
+   "name": "Card",
+   "zh": "台紙",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Funnel",
+   "zh": "集蛋漏斗",
+   "step": "form",
+   "tech": "放樣：圓口接方框",
+   "note": ""
+  },
+  {
+   "name": "Deck",
+   "zh": "滑板（出口孔在後）",
+   "step": "part",
+   "tech": "擠出（孔都是真的）",
+   "note": ""
+  },
+  {
+   "name": "Wheel",
+   "zh": "五格轉盤與面齒輪",
+   "step": "form",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Axle",
+   "zh": "轉盤軸與軸座",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Tunnel",
+   "zh": "隧道蓋（只讓一顆過）",
+   "step": "form",
+   "tech": "帶厚度的面",
+   "note": ""
+  },
+  {
+   "name": "Knob",
+   "zh": "旋鈕",
+   "step": "form",
+   "tech": "擠出＋放樣的指柄",
+   "note": ""
+  },
+  {
+   "name": "Shaft",
+   "zh": "主軸、小齒輪、棘輪",
+   "step": "part",
+   "tech": "擠出：漸開線齒形",
+   "note": ""
+  },
+  {
+   "name": "CoinDrum",
+   "zh": "投幣轉鼓",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Bearings",
+   "zh": "軸承架",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Pawl",
+   "zh": "棘爪",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "CoinUnit",
+   "zh": "投幣機構外盒",
+   "step": "form",
+   "tech": "擠出（內部是空的）",
+   "note": ""
+  },
+  {
+   "name": "CoinCover",
+   "zh": "投幣機構面板",
+   "step": "form",
+   "tech": "擠出＋斜邊",
+   "note": ""
+  },
+  {
+   "name": "CoinSlot",
+   "zh": "投幣口",
+   "step": "part",
+   "tech": "擠出（槽是真的）",
+   "note": ""
+  },
+  {
+   "name": "KnobRing",
+   "zh": "旋鈕座（箭頭圈）",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Plates",
+   "zh": "價格牌與步驟牌",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Feeler",
+   "zh": "擋桿（沒有硬幣就卡住）",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Flag",
+   "zh": "指示牌（請投幣／可以轉）",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": "坐在擋桿上：硬幣把擋桿頂起來，牌子就跟著升一格"
+  },
+  {
+   "name": "ReturnButton",
+   "zh": "退幣鈕與推桿",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "ButtonRing",
+   "zh": "退幣鈕座",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ReturnCup",
+   "zh": "退幣槽與退幣杯",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Chute",
+   "zh": "滑道",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "OutletFrame",
+   "zh": "取物口框",
+   "step": "part",
+   "tech": "擠出＋斜邊",
+   "note": ""
+  },
+  {
+   "name": "Flap",
+   "zh": "取物口活板",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "上蓋",
+   "step": "form",
+   "tech": "線腳：剖面收到中心",
+   "note": ""
+  },
+  {
+   "name": "Key",
+   "zh": "鎖芯與鑰匙",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "KeyTag",
+   "zh": "鑰匙牌",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Hinges",
+   "zh": "上蓋鉸鏈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Coins",
+   "zh": "硬幣",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Capsules",
+   "zh": "扭蛋（裡面都有東西）",
+   "step": "form",
+   "tech": "車削＋距離場",
+   "note": "堆疊與掉落由 physics.js 先算好：54 顆球、摩擦、壁面接觸"
+  }
+ ]
+}
