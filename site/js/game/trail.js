@@ -15,6 +15,7 @@ export const WEAPON = {
   qinglian: { bone: 'handR', base: [0.16, 0.03, 0.33], tip: [0.4, 0.016, 0.85], color: '#1f4a44', ink: true },
   verdant: { bone: 'staff', base: [0, 0.4, 0], tip: [0, 0.86, 0], color: '#a8ff8a' },
   witch: { bone: 'broom', base: [0, -0.25, 0], tip: [0, -0.73, 0], color: '#c08bff' },
+  reaper: { bone: 'scythe', base: [0.02, 0.87, 0.12], tip: [0.279, 0.512, 0.63], color: '#9fe3ff' },
   rinne: { bone: 'handR', base: [0.09, 0.041, -0.11], tip: [0.206, 0.041, -0.282], color: '#9fe3ff' },
 };
 

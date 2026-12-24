@@ -39,7 +39,7 @@ node lab/tools/serve.mjs
 - 進度與交接：[docs/PROGRESS.md](docs/PROGRESS.md)
 - 給 agent 的說明：[CLAUDE.md](CLAUDE.md)
 - **可玩原型「餘燼遺跡」**：`site/game.html`（three.js 第三人稱動作；14 個角色都能操控，WASD／跳躍／招式，四張場景（黃昏的餘燼遺跡、下雪月夜的霜月古城（結冰水窪會打滑）、熔岩環繞的熔淵祭壇（掉進去會燒傷彈起，也能把對手打下去）、浮在雲上的雲海神苑（踩風眼騰空，掉出島緣會被風送回來），選角畫面切換），三波對手＋兩種首領（巨型機甲：跳躍重擊、飛彈齊射；巫后：法球星環、毒沼、瞬移；都會半血暴怒）、三段連擊、爆發必殺技、無敵閃避、可打破的陶罐與掉落物、可打翻的火盆（火堆燒對手）、選角畫面、三種難度、無盡模式（每 5 波一隻首領，比誰撐得久）、設定頁（鏡頭靈敏度／反轉、震動、音量）、畫面外對手指示箭頭、主流按鍵配置（WASD＋滑鼠轉視角、左鍵攻擊、右鍵／Shift 閃避、Q 爆發），14 名可操作角色（含 Muse 時崎狂三 A81 非官方粉絲創作，與原創法師霜月璃音），每個角色都有連擊／蓄力／下落／衝刺攻擊與專屬 E 技能（地裂、箭雨、光束掃射、毒沼…12 種），精英對手（會用技能，帶護盾／狂暴／堅甲特性），合成音效、個人紀錄，手機有觸控搖桿）
-  - 三波對手（其他角色的 LOD 版，AI 會追擊、遠程角色會拉開距離射擊）、血條、hit-stop、勝利／倒下結算
+  - 三波對手：每張場景自己的怪物（遺跡的燼石衛、古城的霜骨鐮衛、熔淵的熔渣鬼、神苑的狐面靈，各有三招、弱點和倒下的方式）＋其他角色（LOD 版，AI 會追擊、遠程角色會拉開距離射擊）、血條、hit-stop、勝利／倒下結算
 
   ![遊戲操控](assets/renders/game/controller.png)
   ![戰鬥](assets/renders/game/combat.png)
@@ -58,6 +58,7 @@ node lab/tools/serve.mjs
   ![12 種 E 技能](assets/renders/game/skills.png)
   ![精英對手](assets/renders/game/elites.png)
   ![首領巫后](assets/renders/game/witch.png)
+  ![場景怪物](assets/renders/monsters/monsters.jpg)
   ![時崎狂三（Muse 研究版）施放刻々帝・七之彈](assets/renders/game/kurumi.png)
 - 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
   - Godot 4.4 已實測：骨架、動作、物理骨鏈、卡通渲染（`tools/engine/godot/`，對照圖 `assets/renders/godot_toon_compare.png`）
@@ -84,6 +85,7 @@ node lab/tools/serve.mjs
 | Q版潮玩公仔 | 布丁、可可 | `blender/build_chibi.py` | 9.3／9.0 萬面、一體成形大頭、甜點服裝（草莓、馬卡龍、糖霜、餅乾盾）、裙與披風彈簧骨、眨眼 morph |
 | 科幻機甲硬表面 | 鐵鷹 MK-II、夜梟 RX-9 | `blender/build_mecha.py` | 421／437 零件、8.2／9.5 萬面、倒角裝甲＋內嵌面板、液壓桿、握槍的分節手指、鳥翼與羽毛翅膀、編號與隊徽、布尾彈簧骨 |
 | 體素藝術 | 方塊遊俠、方塊魔女 | `blender/build_voxel.py` | 8.4／7.9 萬體素（1.5 cm，9.3k／33.9k 面）；每個零件自己的體素格、圖集烘倒角法線與金屬發光、提燈／斗篷／雙辮物理、魔女騎掃帚衝浪、LOD |
+| 場景怪物 | 燼石衛、霜骨鐮衛、熔渣鬼、狐面靈 | `blender/build_monsters.py` | 距離場雕塑：風化石塊與熔火裂縫、骷髏與冰鐮、黑曜石爪的小鬼、白狐面具與三條毛尾；3.6–7.2 萬面、單一材質、遠景版、每隻三招 |
 | 水墨武俠 NPR | 墨白、青蓮 | `blender/build_ink.py` | 廣袖長袍／齊胸襦裙＋油紙傘、即時水墨 shader（墨色三階＋宣紙＋墨線） |
 
 ### 動作（所有角色共用動作庫＋各自招式）

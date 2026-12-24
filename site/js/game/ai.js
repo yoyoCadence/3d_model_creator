@@ -34,7 +34,8 @@ export class Brain {
     }
     this.hopDir = null;
     inp.face = Math.atan2(tx, tz);
-    const reach = this.game.reach(me) + P.a.radius;
+    const reach = (me.a.spec.hold ?? this.game.reach(me)) + P.a.radius;
+    if (this._first?.(dist)) return inp;
     // a shooter caught at close range by a winding-up hero: dash away (back and a little to the side)
     if (this.ranged && dist < 3.2 && P.state === 'attack' && this.dodgeT <= 0 && me.dodgeCd <= 0) {
       if (Math.random() < 0.4) {
@@ -69,13 +70,9 @@ export class Brain {
       this.skillWait = 2 + Math.random() * 2;
       return Object.assign(inp, { skill: true, aimYaw: inp.face });
     }
-    // attack when in range, rested, and not more than two opponents swinging at once
-    // shooters do not fire point-blank: a hero who closes in has earned the hit
-    const inRange = this.ranged ? dist > 2.2 && dist < 13 && this._clear(P) : dist < reach;
-    if (inRange && this.cool <= 0 && this.game.attackers() < 2 && P.state !== 'dead') {
+    if (this._strike(dist, reach, P)) {
       inp.attack = true;
       inp.aimYaw = inp.face;
-      this.cool = (this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4) * this.game.RD.rest * (me.restMul ?? 1);
       return inp;
     }
     // keep apart from the other opponents
@@ -130,6 +127,16 @@ export class Brain {
     return inp;
   }
 
+  // strike now? when in range, rested, and not more than two opponents swinging at once (sets the rest that follows)
+  _strike(dist, reach, P) {
+    const me = this.me;
+    if (this.cool > 0 || this.game.attackers() >= 2 || P.state === 'dead') return false;
+    // shooters do not fire point-blank: a hero who closes in has earned the hit
+    if (!(this.ranged ? dist > 2.2 && dist < 13 && this._clear(P) : dist < reach)) return false;
+    this.cool = (this.ranged ? 3.0 + Math.random() * 1.5 : 1.9 + Math.random() * 1.4) * this.game.RD.rest * (me.restMul ?? 1);
+    return true;
+  }
+
   // something solid just ahead at knee height but clear at head-of-a-jump height: a wall worth hopping
   _lowAhead(mx, mz) {
     const me = this.me, l = Math.hypot(mx, mz);
@@ -147,6 +154,53 @@ export class Brain {
       p.lerpVectors(a, b, i / n);
       if (this.game.level.solidAt(p.x, p.y, p.z, 0)) return false;
     }
+    return true;
+  }
+}
+
+// A scene's monster (monsters.js): the same legs, but it picks among moves of its own by how far the hero is, each
+// with its own pause; the fox steps out of the world when someone stays on top of it.
+export class MonsterBrain extends Brain {
+  constructor(me, game) {
+    super(me, game);
+    this.ranged = me.a.spec.reach === 'ranged';
+    this.wait = {};
+    this.blinkCool = 2;
+    this.near = 0;
+    this.last = null;
+  }
+
+  think(dt) {
+    for (const k in this.wait) this.wait[k] -= dt;
+    this.blinkCool -= dt;
+    const P = this.game.player, me = this.me, spec = me.a.spec;
+    if (spec.blink && P?.alive) this.near = Math.hypot(P.pos.x - me.pos.x, P.pos.z - me.pos.z) < spec.blink - 0.8 ? this.near + dt : Math.max(0, this.near - dt);
+    return super.think(dt);
+  }
+
+  // crowded for a moment: gone, and back some way off
+  _first() {
+    if (!this.me.a.spec.blink || this.blinkCool > 0 || this.near < 0.9 || this.me.state !== 'move' || !this.me.grounded) return false;
+    this.game.blink(this.me, { color: '#8fc4ff', r0: 5, r1: 3 });
+    this.blinkCool = 6 + Math.random() * 3;
+    this.near = 0;
+    this.cool = Math.min(this.cool, 0.9);
+    return true;
+  }
+
+  _strike(dist, reach, P) {
+    const me = this.me, g = this.game;
+    if (this.cool > 0 || g.attackers() >= 2 || P.state === 'dead') return false;
+    const edge = dist - P.a.radius, can = Object.entries(me.a.spec.strikes).filter(([n, s]) =>
+      edge >= (s.min ?? 0) && edge <= s.max && !(this.wait[n] > 0) && Math.abs(P.pos.y - me.pos.y) < (s.clear ? 3 : 1.2) && (!s.clear || this._clear(P)));
+    if (!can.length) return false;
+    // (the last one again only if nothing else will do)
+    const fresh = can.filter(([n]) => n !== this.last), from = fresh.length ? fresh : can;
+    let r = Math.random() * from.reduce((a, [, s]) => a + s.w, 0);
+    const [name, S] = from.find(([, s]) => (r -= s.w) <= 0) || from[0];
+    me.strikeName = this.last = name;
+    this.wait[name] = (S.cool ?? 0) * (0.8 + 0.4 * Math.random());
+    this.cool = (this.ranged ? 2.6 + Math.random() * 1.4 : 1.7 + Math.random() * 1.3) * g.RD.rest * (me.restMul ?? 1);
     return true;
   }
 }

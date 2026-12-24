@@ -16,6 +16,9 @@ function flat(color, opacity) {
   return m;
 }
 
+// what broken bodies leave (debris): stone, slag, ice
+export const shardMaterial = (color, emissive = '#000000') => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.5, roughness: 0.55 });
+
 // shockwave radius at progress u (0..1): fast out, easing at the rim (main.js tests hits with the same curve)
 export const shockR = (R, u) => R * (1 - (1 - Math.min(1, u)) ** 2);
 
@@ -164,6 +167,30 @@ export class Fx {
     }
   }
 
+  // a pillar of flame shooting up from `at`: r wide at the foot, h high, gone after `life` seconds
+  pillar(at, r, h, life, color) {
+    const n = 20, rows = [[0, 1, 0.95, 0.55], [0.18, 1.12, 0.85, 0.15], [0.55, 0.62, 0.5, 0], [1, 0.12, 0, 0]], C = new THREE.Color(color);
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2, wob = 1 + 0.16 * Math.sin(a * 5) + 0.08 * Math.sin(a * 11);
+      rows.forEach(([y, k, o, white], j) => {
+        pos.push(Math.cos(a + y * 1.4) * r * k * wob, y * h * (0.85 + 0.15 * Math.sin(a * 3)), Math.sin(a + y * 1.4) * r * k * wob);
+        col.push(C.r + (1 - C.r) * white, C.g + (1 - C.g) * white, C.b + (1 - C.b) * white, o);
+        if (i && j) { const p = i * 4 + j, q = p - 4; idx.push(q - 1, p - 1, q, q, p - 1, p); }
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    geo.setIndex(idx);
+    const mat = flat('#ffffff', 1);
+    mat.vertexColors = true;
+    const obj = new THREE.Mesh(geo, mat);
+    obj.position.copy(at);
+    this.scene.add(obj);
+    this.items.push({ kind: 'pillar', obj, t: 0, life });
+  }
+
   // a flat coloured disc (or ring) on the ground fading out over `life` seconds (the hero's skill areas)
   decal(at, r, life, color, { ring = false, opacity = 0.35 } = {}) {
     const obj = new THREE.Mesh(ring ? new THREE.RingGeometry(r * 0.82, r, 48) : new THREE.CircleGeometry(r, 48), flat(color, opacity));
@@ -259,6 +286,11 @@ export class Fx {
         const u = f.t / f.life;
         f.obj.material.opacity = (1 - u) ** 1.5;
         f.obj.scale.y = 0.4 + 0.6 * Math.min(1, u * 7);
+      } else if (f.kind === 'pillar') {
+        const u = f.t / f.life, k = 1 - 0.45 * u;
+        f.obj.scale.set(k, 0.25 + 0.75 * Math.min(1, u * 5), k);
+        f.obj.rotation.y = f.t * 7;
+        f.obj.material.opacity = Math.min(1, 1.6 * (1 - u));
       } else if (f.kind === 'decal') {  // fade in quickly, hold, fade out over the last quarter
         f.obj.material.opacity = f.base * Math.min(1, f.t * 6, (f.life - f.t) / (f.life * 0.25));
       } else if (f.kind === 'fall') {

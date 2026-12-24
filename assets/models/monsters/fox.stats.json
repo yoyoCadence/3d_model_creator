@@ -1,0 +1,34 @@
+{
+  "character": "fox",
+  "vertices": 36818,
+  "triangles": 72207,
+  "bones": 22,
+  "spring_chains": 20,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Foxfire",
+    "Combo2",
+    "Combo3"
+  ],
+  "height_m": 1.843,
+  "build_seconds": 326.1,
+  "hits": {
+    "Foxfire": {
+      "hit": 0.625
+    },
+    "Combo2": {
+      "hit": 0.5417
+    },
+    "Combo3": {
+      "hit": 0.75
+    }
+  },
+  "glb_bytes": 13418624
+}
