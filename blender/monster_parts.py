@@ -366,6 +366,15 @@ class Paint:
             self.lay(k, "#1A0F0A")
         return self
 
+    def relief(self, h, strength=0.6, depth=0.01):
+        """A height worked out per texel, on top of whatever bump there is."""
+        bsdf = self.nt.nodes["Principled BSDF"]
+        n = self.node("Bump", Strength=strength, Distance=depth, Height=h)
+        if bsdf.inputs["Normal"].links:
+            self.put(n.inputs["Normal"], bsdf.inputs["Normal"].links[0].from_socket)
+        self.nt.links.new(n.outputs["Normal"], bsdf.inputs["Normal"])
+        return self
+
     def capsules(self, lines, front=0.0, axes=("X", "Z"), soft=0.0015):
         """A mask: tapering strokes [(x0, z0, x1, z1, r0, r1), ...] on what lies before y = front, as sharp as the texture allows."""
         sep = self.node("SeparateXYZ")

@@ -36,7 +36,7 @@ const out = await page.evaluate(async ([seed, seconds]) => {
     const id = `${f.team} ${f.a.spec.id} ${f.state}`, p = f.pos;
     if (![p.x, p.y, p.z, f.vel.x, f.vel.z, f.vy, f.yaw, f.hp, f.visY].every(Number.isFinite)) return bad('not a number', `${id} ${p.toArray()} ${f.hp}`);
     if (Math.hypot(p.x, p.z) > L().boundsR + 0.5) bad('outside the level', `${id} ${p.toArray().map((v) => v.toFixed(1))}`);
-    if (p.y > 12) bad('too high', `${id} ${p.y.toFixed(1)}`);
+    if (p.y > (f.state === 'fly' ? 18 : 12)) bad('too high', `${id} ${p.y.toFixed(1)}`);
     const floor = L().terrain(p.x, p.z);
     if (p.y < floor - 0.3 && f.alive) bad('under the ground', `${id} ${p.y.toFixed(2)} < ${floor.toFixed(2)}`);
     if (f.alive && L().solidAt(p.x, p.y + f.a.height * 0.5, p.z, -f.a.radius * 0.5)) { if ((f._in = (f._in || 0) + 1) > 20) bad('inside something', `${id} ${p.toArray().map((v) => v.toFixed(1))}`); } else f._in = 0;
@@ -47,7 +47,7 @@ const out = await page.evaluate(async ([seed, seconds]) => {
     if (f.hp < 0 || f.hp > f.maxHp) bad('health', `${id} ${f.hp}`);
   };
   // (the arc the hero's weapon draws is theirs: some heroes have one, some not)
-  const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.length - (g.player.a.trail ? 1 : 0), geometries: m.geometries, textures: m.textures, bars: document.getElementById('bars').childElementCount }; };
+  const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.filter((o) => !g.fx.items.some((i) => i.obj === o)).length - (g.player.a.trail ? 1 : 0), geometries: m.geometries, textures: m.textures, bars: document.querySelectorAll('#bars > :not(.num)').length }; };
   g.stop(); g.setChoice?.('mode', 'endless'); g.runMode = 'endless';
   let base = null;
   while (performance.now() - start < seconds * 1000) {
@@ -91,8 +91,9 @@ const out = await page.evaluate(async ([seed, seconds]) => {
       if (res.steps % 240 === 0) g.render();
     }
     g.reset(); g.step(0, { x: 0, y: 0 }); g.hud?.(g); await tick();
-    const n = things(); (res.after ||= []).push(Object.values(n).join('/'));
-    if (!base) base = n; else for (const k of ['objects', 'bars']) if (n[k] > base[k] + (k === 'bars' ? 12 : 0)) bad(`${k} left after a reset`, `${base[k]} -> ${n[k]}`);
+    const n = things(), kids = g.scene.children.map((o) => `${o.type}:${o.name || o.geometry?.type || ''}:${o.material?.type || ''}:${o.children.length}`); (res.after ||= []).push(Object.values(n).join('/'));
+    if (base && n.objects > base.objects) { const left = [...base.kids]; for (const k of kids) { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); else (res.left ||= []).push(k); } }
+    if (!base) base = { ...n, kids }; else for (const k of ['objects', 'bars']) if (n[k] > base[k] + (k === 'bars' ? 12 : 0)) bad(`${k} left after a reset`, `${base[k]} -> ${n[k]}`);
   }
   return res;
 }, [+seed, +seconds]);

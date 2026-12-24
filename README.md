@@ -59,6 +59,7 @@ node lab/tools/serve.mjs
   ![精英對手](assets/renders/game/elites.png)
   ![首領巫后](assets/renders/game/witch.png)
   ![場景怪物](assets/renders/monsters/monsters.jpg)
+  ![熔淵祭壇的首領熔鱗飛龍](assets/renders/game/dragon_boss.jpg)
   ![時崎狂三（Muse 研究版）施放刻々帝・七之彈](assets/renders/game/kurumi.png)
 - 匯入遊戲引擎：[docs/engine_import.md](docs/engine_import.md)（Unity／Unreal／Godot）
   - Godot 4.4 已實測：骨架、動作、物理骨鏈、卡通渲染（`tools/engine/godot/`，對照圖 `assets/renders/godot_toon_compare.png`）
@@ -86,6 +87,7 @@ node lab/tools/serve.mjs
 | 科幻機甲硬表面 | 鐵鷹 MK-II、夜梟 RX-9 | `blender/build_mecha.py` | 421／437 零件、8.2／9.5 萬面、倒角裝甲＋內嵌面板、液壓桿、握槍的分節手指、鳥翼與羽毛翅膀、編號與隊徽、布尾彈簧骨 |
 | 體素藝術 | 方塊遊俠、方塊魔女 | `blender/build_voxel.py` | 8.4／7.9 萬體素（1.5 cm，9.3k／33.9k 面）；每個零件自己的體素格、圖集烘倒角法線與金屬發光、提燈／斗篷／雙辮物理、魔女騎掃帚衝浪、LOD |
 | 場景怪物 | 燼石衛、霜骨鐮衛、熔渣鬼、狐面靈 | `blender/build_monsters.py` | 距離場雕塑：風化石塊與熔火裂縫、骷髏與冰鐮、黑曜石爪的小鬼、白狐面具與三條毛尾；3.6–7.2 萬面、單一材質、遠景版、每隻三招 |
+| 場景首領 | 熔鱗飛龍 | `blender/build_monsters.py --char dragon` | 四足飛龍：距離場身體＋三層鱗片（玄武岩鱗、稜鱗、黑曜石刃）、發光腹甲、五片翼膜、反向運動學動作；10 萬面、48 骨、13 個動作，遊戲裡七招 |
 | 水墨武俠 NPR | 墨白、青蓮 | `blender/build_ink.py` | 廣袖長袍／齊胸襦裙＋油紙傘、即時水墨 shader（墨色三階＋宣紙＋墨線） |
 
 ### 動作（所有角色共用動作庫＋各自招式）

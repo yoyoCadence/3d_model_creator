@@ -336,7 +336,7 @@ if (page) {
   for (const src of list) if (!only.size || only.has(path.basename(src, '.glb'))) await pack(src, src.replace('assets/models/', 'assets/web/models/'), {});
 } else {
   // what the game loads: the roster's files and the levels
-  const text = ['main', 'monsters'].map((n) => fs.readFileSync(path.join(ROOT, `site/js/game/${n}.js`), 'utf8')).join('\n');
+  const text = ['main', 'monsters', 'dragon'].map((n) => fs.readFileSync(path.join(ROOT, `site/js/game/${n}.js`), 'utf8')).join('\n');
   const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'props'].map((n) => `level/${n}`));
   for (const name of new Set(jobs)) {
     const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
