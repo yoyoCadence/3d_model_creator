@@ -27,7 +27,7 @@ export function foilMaps({ seed = 5, size = 1024, slope = 0.5, waves = 22 } = {}
   let e = 0; const q = K.rng(2), d = 1 / size; for (let i = 0; i < 400; i++) { const u = q(), v = q(); e += (h(u + d, v) - h(u - d, v)) ** 2 + (h(u, v + d) - h(u, v - d)) ** 2; }
   const normal = K.normals(size, size, h, slope / Math.sqrt(e / 800)), R = K.noise(seed + 9);
   const rough = K.pixels(512, 512, (u, v) => clamp(0.34 + 0.3 * R.fbm(u * 5, v * 5, 0, 4, 5) + 0.12 * R(u * 40, v * 40, 3, 40), 0.14, 0.8));
-  const sheet = K.pixels(256, 256, (u, v) => clamp(0.4 + 0.06 * R.fbm(u * 3, v * 3, 5, 3, 3) + 0.05 * R(u * 64, v * 64, 8, 64), 0.2, 0.7)); // rolled plate: nearly even
+  const sheet = K.pixels(256, 256, (u, v) => clamp(0.49 + 0.07 * R.fbm(u * 3, v * 3, 5, 3, 3) + 0.06 * R(u * 64, v * 64, 8, 64), 0.25, 0.8)); // rolled plate: nearly even
   return { normal, rough, sheet };
 }
 

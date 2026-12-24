@@ -1,0 +1,342 @@
+{
+ "triangles": 249280,
+ "meshes": 397,
+ "materials": 42,
+ "parts": 42,
+ "buildMs": 721,
+ "glbKB": 2258,
+ "files": [
+  "sheet.js",
+  "model.js"
+ ],
+ "codeChars": 87736,
+ "iou": {
+  "front": 0.879,
+  "side": 0.897,
+  "top": 0.998
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Ride",
+   "zh": "轉動",
+   "period": 24,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lights",
+   "zh": "燈光",
+   "kind": "toggle"
+  },
+  {
+   "name": "Next",
+   "zh": "下一艙",
+   "kind": "step"
+  },
+  {
+   "name": "Door",
+   "zh": "艙門",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Rims",
+   "zh": "雙輪圈",
+   "step": "form",
+   "tech": "桁架圖→弦桿；外環車削",
+   "note": ""
+  },
+  {
+   "name": "Lattice",
+   "zh": "輪圈斜撐",
+   "step": "form",
+   "tech": "桁架圖→腹桿（一次繪製）",
+   "note": "64 個外節點、64 個內節點交錯半格，連出來就是正三角形"
+  },
+  {
+   "name": "Spokes",
+   "zh": "桁架輪幅與橫向繫桿",
+   "step": "part",
+   "tech": "桁架圖→弦桿、綴條、環桿",
+   "note": ""
+  },
+  {
+   "name": "Cables",
+   "zh": "交叉鋼索",
+   "step": "detail",
+   "tech": "桁架圖→細桿",
+   "note": ""
+  },
+  {
+   "name": "Gussets",
+   "zh": "節點板與鉚釘",
+   "step": "detail",
+   "tech": "由節點的桿件方向求凸包",
+   "note": "每塊板的外形由接到該節點的桿件自動算出"
+  },
+  {
+   "name": "Pivots",
+   "zh": "吊艙軸",
+   "step": "part",
+   "tech": "桁架圖→軸；車削軸蓋",
+   "note": ""
+  },
+  {
+   "name": "Hub",
+   "zh": "輪轂",
+   "step": "part",
+   "tech": "車削＋肋板陣列",
+   "note": ""
+  },
+  {
+   "name": "SunburstFront",
+   "zh": "前星芒招牌",
+   "step": "part",
+   "tech": "折面：每道光芒兩片斜面",
+   "note": "蓋住 32 根輪幅匯集的地方，中心才不會亂"
+  },
+  {
+   "name": "SunburstBack",
+   "zh": "後星芒招牌",
+   "step": "part",
+   "tech": "折面：每道光芒兩片斜面",
+   "note": "蓋住 32 根輪幅匯集的地方，中心才不會亂"
+  },
+  {
+   "name": "WheelLights",
+   "zh": "輪圈與輪幅燈泡",
+   "step": "detail",
+   "tech": "陣列：每顆燈泡一個矩陣",
+   "note": ""
+  },
+  {
+   "name": "Canopies",
+   "zh": "扇形邊傘頂",
+   "step": "form",
+   "tech": "傘頂函式：平面輪廓×剖面×分瓣",
+   "note": ""
+  },
+  {
+   "name": "Tubs",
+   "zh": "南瓜形桶身",
+   "step": "form",
+   "tech": "參數曲面：12 瓣起伏，門口留空",
+   "note": ""
+  },
+  {
+   "name": "TubTrim",
+   "zh": "垂幔、肋條與扶手",
+   "step": "detail",
+   "tech": "沿桶身同一個函式取線",
+   "note": ""
+  },
+  {
+   "name": "Hangers",
+   "zh": "吊架、中柱與轉盤",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Seats",
+   "zh": "環形座椅與地板",
+   "step": "part",
+   "tech": "弧形放樣，椅背鼓包",
+   "note": ""
+  },
+  {
+   "name": "Doors",
+   "zh": "艙門與號碼牌",
+   "step": "part",
+   "tech": "從桶身切下一瓣，做成有厚度的門",
+   "note": ""
+  },
+  {
+   "name": "GondolaLights",
+   "zh": "傘緣小燈",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "TowerFront",
+   "zh": "前塔架",
+   "step": "form",
+   "tech": "桁架圖→角柱、綴條、橫梁",
+   "note": "四根角柱由 1.12 m 收到 0.6 m，綴條全部由節點表產生"
+  },
+  {
+   "name": "TowerPlatesFront",
+   "zh": "前塔節點板與鉚釘",
+   "step": "detail",
+   "tech": "凸包節點板＋鉚釘陣列",
+   "note": ""
+  },
+  {
+   "name": "FootingsFront",
+   "zh": "前塔基座",
+   "step": "part",
+   "tech": "線腳基座＋放樣靴座",
+   "note": ""
+  },
+  {
+   "name": "BearingFront",
+   "zh": "前軸承座",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "TowerBack",
+   "zh": "後塔架",
+   "step": "form",
+   "tech": "桁架圖→角柱、綴條、橫梁",
+   "note": "四根角柱由 1.12 m 收到 0.6 m，綴條全部由節點表產生"
+  },
+  {
+   "name": "TowerPlatesBack",
+   "zh": "後塔節點板與鉚釘",
+   "step": "detail",
+   "tech": "凸包節點板＋鉚釘陣列",
+   "note": ""
+  },
+  {
+   "name": "FootingsBack",
+   "zh": "後塔基座",
+   "step": "part",
+   "tech": "線腳基座＋放樣靴座",
+   "note": ""
+  },
+  {
+   "name": "BearingBack",
+   "zh": "後軸承座",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Ladder",
+   "zh": "檢修爬梯",
+   "step": "detail",
+   "tech": "桁架圖→細桿",
+   "note": ""
+  },
+  {
+   "name": "NameBoard",
+   "zh": "燈泡招牌",
+   "step": "detail",
+   "tech": "擠出＋字樣貼圖",
+   "note": ""
+  },
+  {
+   "name": "DriveUnits",
+   "zh": "驅動輪胎",
+   "step": "part",
+   "tech": "車削（胎紋是真的溝）",
+   "note": ""
+  },
+  {
+   "name": "DriveStands",
+   "zh": "驅動架與馬達",
+   "step": "part",
+   "tech": "桁架圖＋車削",
+   "note": ""
+  },
+  {
+   "name": "Platform",
+   "zh": "登車平台",
+   "step": "part",
+   "tech": "木板陣列＋線腳＋交叉格柵",
+   "note": ""
+  },
+  {
+   "name": "Railings",
+   "zh": "欄杆",
+   "step": "detail",
+   "tech": "桁架圖→立柱、扶手、直欄",
+   "note": ""
+  },
+  {
+   "name": "Stairs",
+   "zh": "入口與出口階梯",
+   "step": "part",
+   "tech": "鋸齒側板擠出＋踏板陣列",
+   "note": ""
+  },
+  {
+   "name": "ControlCabin",
+   "zh": "控制室",
+   "step": "part",
+   "tech": "亭子函式：線腳＋傘頂函式（方形）",
+   "note": ""
+  },
+  {
+   "name": "LightSwitch",
+   "zh": "燈光開關",
+   "step": "detail",
+   "tech": "倒角箱體＋轉軸拉桿",
+   "note": ""
+  },
+  {
+   "name": "TicketBooth",
+   "zh": "售票亭",
+   "step": "part",
+   "tech": "亭子函式：線腳＋傘頂函式（方形）",
+   "note": ""
+  },
+  {
+   "name": "Base",
+   "zh": "圓形基座",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Paving",
+   "zh": "放射鋪石",
+   "step": "form",
+   "tech": "逐塊生成石板，圖案由座標決定",
+   "note": "每塊石板有自己的倒角與深淺；星形由石板中心落在哪一道光芒裡決定"
+  },
+  {
+   "name": "Lamps",
+   "zh": "街燈",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Bunting",
+   "zh": "三角旗",
+   "step": "detail",
+   "tech": "懸垂線＋陣列",
+   "note": ""
+  },
+  {
+   "name": "QueueRopes",
+   "zh": "排隊繩欄",
+   "step": "detail",
+   "tech": "車削立柱＋懸垂繩",
+   "note": ""
+  },
+  {
+   "name": "Benches",
+   "zh": "長椅",
+   "step": "detail",
+   "tech": "木條陣列＋掃掠鐵架",
+   "note": ""
+  },
+  {
+   "name": "Trees",
+   "zh": "盆栽樹",
+   "step": "detail",
+   "tech": "起伏球叢＋葉片陣列",
+   "note": ""
+  }
+ ]
+}

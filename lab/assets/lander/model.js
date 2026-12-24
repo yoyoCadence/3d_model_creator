@@ -11,12 +11,12 @@ export function build({ detail = 1 } = {}) {
 
   // ---------------------------------------------------------------- materials
   // colour lives in the vertices, so one foil material covers gold, amber, black and silver sheets
-  const T0 = performance.now(); const fm = foilMaps({ seed: 5, slope: 0.62 }), tex = (c, r = 0.8) => K.texture(c, { repeat: [r, r] });
-  const T1 = performance.now(); const M = {
+  const fm = foilMaps({ seed: 5, slope: 0.62, size: 768 }), tex = (c, r = 0.8) => K.texture(c, { repeat: [r, r] });
+  const M = {
     foil: mat.metal('#ffffff', { vertexColors: true, roughness: 0.85, roughnessMap: tex(fm.rough), normalMap: tex(fm.normal), normalScale: new THREE.Vector2(0.85, 0.85), envMapIntensity: 1.25 }),
-    soot: mat.metal('#ffffff', { vertexColors: true, metalness: 0.85, roughness: 1.15, roughnessMap: tex(fm.rough), normalMap: tex(fm.normal, 0.7), normalScale: new THREE.Vector2(0.38, 0.38) }),
+    soot: mat.metal('#ffffff', { vertexColors: true, metalness: 0.85, roughness: 1, roughnessMap: tex(fm.rough), normalMap: tex(fm.normal, 0.7), normalScale: new THREE.Vector2(0.38, 0.38) }),
     plate: mat.metal('#ffffff', { vertexColors: true, metalness: 0.92, roughness: 1, roughnessMap: tex(fm.sheet), normalMap: tex(fm.normal, 0.35), normalScale: new THREE.Vector2(0.07, 0.07) }),
-    grey: mat.paint('#ffffff', { vertexColors: true, metalness: 0.45, roughness: 1.25, roughnessMap: tex(fm.sheet), normalMap: tex(fm.normal, 0.35), normalScale: new THREE.Vector2(0.09, 0.09) }),
+    grey: mat.paint('#ffffff', { vertexColors: true, metalness: 0.45, roughness: 1, roughnessMap: tex(fm.sheet), normalMap: tex(fm.normal, 0.35), normalScale: new THREE.Vector2(0.09, 0.09) }),
     black: mat.paint('#ffffff', { vertexColors: true, metalness: 0.35, roughness: 0.62, normalMap: tex(fm.normal, 0.5), normalScale: new THREE.Vector2(0.2, 0.2) }),
     tape: mat.metal('#ffffff', { vertexColors: true, metalness: 0.75, roughness: 0.46, normalMap: tex(fm.normal, 0.7), normalScale: new THREE.Vector2(0.35, 0.35) }),
     hull: mat.paint('#0e0f11', { roughness: 0.8 }), dark: mat.paint('#17181b', { roughness: 0.62, metalness: 0.3, side: THREE.DoubleSide }),
@@ -24,7 +24,7 @@ export function build({ detail = 1 } = {}) {
     niobium: mat.metal('#4a4643', { roughness: 0.44, side: THREE.DoubleSide }), goldM: mat.gold({ roughness: 0.3, color: '#e2ab4a', side: THREE.DoubleSide }), rubber: mat.rubber('#141517'),
   };
   // tone -> [colour, material on the ascent stage]; on the descent stage every tone is foil
-  const PLATE = { silver: ['#c9cdd2', 'plate'], grey: ['#83898f', 'grey'], black: ['#1d1e21', 'black'], amber: ['#b4651f', 'foil'], gold: ['#e3a63a', 'foil'] };
+  const PLATE = { silver: ['#a9aeb4', 'plate'], grey: ['#83898f', 'grey'], black: ['#1d1e21', 'black'], amber: ['#b4651f', 'foil'], gold: ['#e3a63a', 'foil'] };
   const FOIL = { gold: '#eab045', amber: '#b9671f', copper: '#87401b', black: '#24221f', silver: '#d3d7db' };
   // collects geometry by material, so a part made of fifty panels is two or three meshes
   const bag = () => { const B = {}; return { put(k, ...g) { (B[k] ??= []).push(...g.flat()); return this; }, meshes: () => Object.entries(B).map(([k, g]) => mesh(merge(...g), M[k], k)) }; };
@@ -32,7 +32,7 @@ export function build({ detail = 1 } = {}) {
   // ---------------------------------------------------------------- hardware used everywhere
   const rivetGeo = K.lathe([[0.0095, 0], [0, 0.0062]], { seg: 5 }), boltGeo = K.lathe([[0.016, 0], [0.016, 0.008], [0.011, 0.013], [0, 0.014]], { seg: 6, crease: 40 });
   /** A strut with tapered ends and rod-end balls, from a to b. */
-  const rod = (a, b, r, { seg = 12, eye = 1.25, taper = 3.5 } = {}) => { const L = Math.hypot(...sub(b, a)), t = Math.min(r * taper, L * 0.2); return merge(K.lathe([[r * 0.5, 0], [r * 0.5, t * 0.35], [r, t], [r, L - t], [r * 0.5, L - t * 0.35], [r * 0.5, L]], { seg: n(seg, 6) }), xf(K.ball(r * eye, n(10, 6))), xf(K.ball(r * eye, n(10, 6)), { p: [0, L, 0] })).applyMatrix4(mat4({ p: a, y: sub(b, a) })); };
+  const rod = (a, b, r, { seg = 12, eye = 1.25, taper = 3.5 } = {}) => { const L = Math.hypot(...sub(b, a)), t = Math.min(r * taper, L * 0.2); return merge(K.lathe([[r * 0.5, 0], [r * 0.5, t * 0.35], [r, t], [r, L - t], [r * 0.5, L - t * 0.35], [r * 0.5, L]], { seg: n(seg, 6) }), K.ball(r * eye, n(8, 5)), xf(K.ball(r * eye, n(8, 5)), { p: [0, L, 0] })).applyMatrix4(mat4({ p: a, y: sub(b, a) })); };
   const tube = (a, b, r, seg = 10) => K.lathe([[0, 0], [r, 0], [r, Math.hypot(...sub(b, a))], [0, Math.hypot(...sub(b, a))]], { seg: n(seg, 5) }).applyMatrix4(mat4({ p: a, y: sub(b, a) }));
   /** Fork end bolted to a face: base plate, two ears and the pin. normal: out of the wall, pin: along the pin. */
   const lug = (p, normal, pin, s = 1) => merge(xf(K.box(0.15, 0.018, 0.13, 0.006, 1), { p: [0, 0.009, 0] }), ...[-1, 1].map((k) => xf(K.extrude(K.roundPoly([[-0.05, 0], [0.05, 0], [0.028, 0.095], [-0.028, 0.095]], [0, 0, 0.026, 0.026], 3), 0.016), { p: [0, 0.01, k * 0.036] })), xf(K.cyl(0.016, 0.12, { seg: 10 }), { p: [0, 0.07, -0.06], r: [90, 0, 0] })).applyMatrix4(mat4({ p, y: normal, up: pin, s }));
@@ -52,7 +52,7 @@ export function build({ detail = 1 } = {}) {
     core.put('black', K.tint(K.grid(ring(top, 0.52, DS.y1, 10), { closeV: true, flip: true, uv: (u, v, p) => [p[0], p[2]] }), (p) => (Math.hypot(p[0], p[2]) < 0.9 ? '#0d0d0e' : '#2a2b2e')));
     core.put('niobium', K.lathe([[0, DS.y1 - 0.34], [0.2, DS.y1 - 0.32], [0.44, DS.y1 - 0.2], [0.52, DS.y1]].reverse(), { seg: n(40, 16) }));
     // belly: crumpled heat shield with a round opening for the engine
-    const f = folds(81, 0.34), belly = K.grid(ring(low, 0.5, DS.y0, 26), { closeV: true, uv: (u, v, p) => [p[0] / 0.8, p[2] / 0.8] }); K.warp(belly, ([x, y, z]) => { const r = Math.hypot(x, z), k = smooth(0.5, 0.62, r) * smooth(2.08, 1.9, r); return [x, y - 0.012 - 0.03 * k * (f(x, z) + 0.4), z]; });
+    const f = folds(81, 0.34), belly = K.grid(ring(low, 0.5, DS.y0, 20), { closeV: true, flip: true, uv: (u, v, p) => [p[0] / 0.8, p[2] / 0.8] }); K.warp(belly, ([x, y, z]) => { const r = Math.hypot(x, z), k = smooth(0.5, 0.62, r) * smooth(2.08, 1.9, r); return [x, y - 0.012 - 0.03 * k * (f(x, z) + 0.4), z]; });
     core.put('foil', K.tint(belly, ([x, , z]) => new THREE.Color(FOIL.amber).lerp(new THREE.Color('#3a2a20'), smooth(1.5, 0.5, Math.hypot(x, z)))));
     m.part('DescentCore', { zh: '下降段艙體', step: 'form', tech: '折面：八角頂點表', explode: [0, 1.3, 0], note: '深色內殼，箔片之間露出的縫就是它；設備艙是真的開口' }, core.meshes());
   }
@@ -64,7 +64,7 @@ export function build({ detail = 1 } = {}) {
       const F = bayFace(i), nrm = faceNormal(F), W = Math.hypot(...sub(F[1], F[0])), H = DS.y1 - DS.y0, r = K.rng(i * 41 + 3);
       D.foil[D.faces[i]].forEach(([u0, v0, u1, v1, tone], j) => {
         const P = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => onFace(F, u, v)), dark = tone === 'black' || tone === 'silver';
-        b.put(tone === 'black' ? 'soot' : 'foil', panel(P, { tone: FOIL[tone], seed: i * 10 + j + 1, cell: cell(0.045), amp: dark ? 0.014 : 0.026 + 0.012 * r(), size: dark ? 0.2 : 0.22 + 0.14 * r(), lift: 0.012, gap: 0.004, sag: 0.018, vary: 0.2, dirt: 0.5 }));
+        b.put(tone === 'black' ? 'soot' : 'foil', panel(P, { tone: FOIL[tone], seed: i * 10 + j + 1, cell: cell(0.05), amp: dark ? 0.014 : 0.026 + 0.012 * r(), size: dark ? 0.2 : 0.22 + 0.14 * r(), lift: 0.012, gap: 0.004, sag: 0.018, vary: 0.2, dirt: 0.5 }));
         // tape along the lower and left seams; short patches where the foil was mended
         const T = (a, c, w, t, k) => tapes.push(tape(onFace(F, ...a), onFace(F, ...c), nrm, { w, seed: i * 100 + j * 7 + k, tone: t, lift: 0.019 })), col = r() < 0.55 ? '#c99442' : r() < 0.5 ? '#9b9a94' : '#8a5a28';
         if (v0 > 0) T([u0 + 0.01, v0], [u1 - 0.01, v0], 0.052, col, 1); if (u0 > 0) T([u0, v0 + 0.01], [u0, v1 - 0.01], 0.05, col, 2);
@@ -81,8 +81,8 @@ export function build({ detail = 1 } = {}) {
   });
 
   // ---------------------------------------------------------------- 3. descent engine
-  { const P = D.bell.slice().reverse(), r = K.table(P.map(([a, y]) => [y, a])), ys = range(n(26, 8), (i, k) => lerp(P[0][1], P[P.length - 1][1], i / (k - 1))), out = ys.map((y) => [r(y), y]);
-    const skin = K.lathe([...out.slice().reverse().map(([a, y]) => [a - 0.014, y]), ...out], { seg: n(64, 20), crease: 50 }); K.tint(skin, ([x, y, z], N) => (N[0] * x + N[2] * z < 0 ? new THREE.Color('#5b534c').lerp(new THREE.Color('#0c0b0b'), smooth(0.45, 1.2, y)) : new THREE.Color('#8b8078').lerp(new THREE.Color('#3a3634'), smooth(0.4, 1.0, y))));
+  { const P = D.bell.slice().reverse(), r = K.table(P.map(([a, y]) => [y, a])), ys = range(n(17, 8), (i, k) => lerp(P[0][1], P[P.length - 1][1], i / (k - 1))), out = ys.map((y) => [r(y), y]);
+    const skin = K.lathe([...out.slice().reverse().map(([a, y]) => [a - 0.014, y]), ...out], { seg: n(52, 20), crease: 50 }); K.tint(skin, ([x, y, z], N) => (N[0] * x + N[2] * z < 0 ? new THREE.Color('#5b534c').lerp(new THREE.Color('#0c0b0b'), smooth(0.45, 1.2, y)) : new THREE.Color('#8b8078').lerp(new THREE.Color('#3a3634'), smooth(0.4, 1.0, y))));
     const nio = M.niobium.clone(); nio.color.set('#ffffff'); nio.vertexColors = true;
     const bands = [0.42, 0.6, 0.78, 0.96].map((y) => xf(K.torus(r(y) + 0.004, 0.012, { seg: n(56, 20), ring: 8 }), { r: [90, 0, 0], p: [0, y, 0] })), lines = range(24, (i) => { const a = TAU * i / 24; return K.sweep(range(9, (k) => { const y = lerp(0.44, 1.02, k / 8); return [(r(y) + 0.003) * Math.cos(a), y, (r(y) + 0.003) * Math.sin(a)]; }), { r: 0.0055, seg: n(7, 5), ring: 4, caps: false }); });
     m.part('DescentEngine', { zh: '下降引擎', tech: '車削噴口＋箍環', explode: [0, 0.45, 0] }, mesh(skin, nio), mesh(merge(...bands, ...lines), M.iron), mesh(merge(K.lathe([[0.2, 1.5], [0.3, 1.5], [0.3, 1.62], [0.2, 1.62]], { seg: 32 }), ...range(6, (i) => { const a = TAU * i / 6; return rod([0.24 * Math.cos(a), 1.34, 0.24 * Math.sin(a)], [0.46 * Math.cos(a + 0.3), 1.56, 0.46 * Math.sin(a + 0.3)], 0.016, { seg: 8 }); })), M.aluDull)); }
@@ -90,7 +90,7 @@ export function build({ detail = 1 } = {}) {
   // ---------------------------------------------------------------- 4. legs: outrigger, primary strut, two secondaries, sliding foot
   const Lg = D.leg, feet = [], soilAt = makeSoil();
   ['前', '左', '後', '右'].forEach((zh, k) => {
-    const L = leg(k), b = bag(), len = Math.hypot(...sub(L.foot, L.top)), P = (t) => vec.lerp(L.top, L.foot, t), lathe = (pts, p, y = L.axis, seg = 24) => K.lathe(pts, { seg: n(seg, 8) }).applyMatrix4(mat4({ p, y }));
+    const L = leg(k), b = bag(), len = Math.hypot(...sub(L.foot, L.top)), P = (t) => vec.lerp(L.top, L.foot, t), lathe = (pts, p, y = L.axis, seg = 18) => K.lathe(pts, { seg: n(seg, 8) }).applyMatrix4(mat4({ p, y }));
     // outer cylinder: foil sleeve held by black bands, machined collar at the mouth
     b.put('foil', wrap(P(0.05), P(0.585), Lg.rOut * 0.94, { seed: k + 1, tone: FOIL.gold, amp: 0.36, pinch: [0.13, 0.32, 0.5].map((t) => (t - 0.05) * len), cell: cell(0.045), ring: n(14, 8) }));
     b.put('black', ...[0.13, 0.32, 0.5].map((t) => K.tint(lathe([[Lg.rOut, -0.045], [Lg.rOut + 0.006, -0.03], [Lg.rOut + 0.006, 0.03], [Lg.rOut, 0.045]], P(t)), () => '#1a1a1c')));
@@ -98,14 +98,14 @@ export function build({ detail = 1 } = {}) {
     // knee: a clamp ring with two ears for the secondaries
     b.put('aluDull', lathe([[0.06, -0.07], [Lg.rOut + 0.012, -0.07], [Lg.rOut + 0.026, -0.055], [Lg.rOut + 0.026, 0.055], [Lg.rOut + 0.012, 0.07], [0.06, 0.07]], L.knee), ...[-1, 1].map((s) => xf(K.ball(0.05, n(12, 6)), { p: add(add(L.knee, mul(L.side, s * 0.1)), mul(L.dir, -0.05)) })));
     [0, 1].forEach((i) => { const s = i ? 1 : -1, kp = add(add(L.knee, mul(L.side, s * 0.1)), mul(L.dir, -0.05)), tp = add(L.top, mul(L.side, s * 0.07)), hi = add(L.hi[i], mul(L.dir, 0.07)), lo = add(L.lo[i], mul(L.dir, 0.07)), lo2 = add(lo, [0, 0.13, 0]);
-      b.put('alu', rod(lo, kp, 0.03)); b.put('foil', wrap(vec.lerp(lo, kp, 0.12), vec.lerp(lo, kp, 0.56), 0.041, { seed: k * 9 + i + 20, tone: FOIL.amber, cell: cell(0.055), ring: n(9, 6) }));
-      b.put('aluDull', rod(lo2, tp, 0.024)); b.put('foil', wrap(vec.lerp(hi, tp, 0.03), vec.lerp(hi, tp, 0.9), 0.04, { seed: k * 9 + i + 50, tone: i ? FOIL.gold : FOIL.amber, cell: cell(0.055), ring: n(9, 6) })); b.put('aluDull', tube(hi, tp, 0.026));
+      b.put('alu', rod(lo, kp, 0.03)); b.put('foil', wrap(vec.lerp(lo, kp, 0.12), vec.lerp(lo, kp, 0.56), 0.041, { seed: k * 9 + i + 20, tone: FOIL.amber, cell: cell(0.07), ring: n(9, 6) }));
+      b.put('aluDull', rod(lo2, tp, 0.024)); b.put('foil', wrap(vec.lerp(hi, tp, 0.03), vec.lerp(hi, tp, 0.9), 0.04, { seed: k * 9 + i + 50, tone: i ? FOIL.gold : FOIL.amber, cell: cell(0.07), ring: n(9, 6) })); b.put('aluDull', tube(hi, tp, 0.026));
       b.put('aluDull', lug(L.hi[i], L.dir, L.side), lug(L.lo[i], L.dir, L.side), lug(add(L.lo[i], [0, 0.13, 0]), L.dir, L.side)); });
     // cross bar and lock brace of the outrigger
     const A = L.lo.map((p, i) => vec.lerp(add(add(p, mul(L.dir, 0.07)), [0, 0.13, 0]), add(L.top, mul(L.side, (i ? 1 : -1) * 0.07)), 0.5)); b.put('aluDull', rod(A[0], A[1], 0.016), rod(vec.lerp(A[0], A[1], 0.5), P(0.3), 0.018));
     // the foot slides along the strut axis: its own node, pivot at the ankle ball
     const c = [L.foot[0], 0, L.foot[2]], f = bag(), rel = (g) => xf(g, { p: mul(L.foot, -1) });
-    const pf = folds(k + 60, 0.16, 6), pad = K.lathe([[0, 0], [0.2, 0], [0.29, 0.012], [0.37, 0.04], [0.43, 0.09], [0.462, 0.15], [Lg.padR, Lg.padH], [0.462, Lg.padH + 0.008], [0.448, Lg.padH - 0.002], [0.41, 0.098], [0.35, 0.056], [0.27, 0.032], [0.1, 0.028]], { seg: n(52, 20), crease: 70 });
+    const pf = folds(k + 60, 0.16, 6), pad = K.lathe([[0, 0], [0.2, 0], [0.29, 0.012], [0.37, 0.04], [0.43, 0.09], [0.462, 0.15], [Lg.padR, Lg.padH], [0.462, Lg.padH + 0.008], [0.448, Lg.padH - 0.002], [0.41, 0.098], [0.35, 0.056], [0.27, 0.032], [0.1, 0.028]], { seg: n(44, 20), crease: 70 });
     K.warp(pad, (p, N) => { const a = Math.atan2(p[2], p[0]), r = Math.hypot(p[0], p[2]), h = 0.012 * smooth(0.1, 0.3, r) * pf(a * 0.42 * 0.95, r * 1.4 + p[1]) * smooth(3.14159, 2.9, Math.abs(a)); return add(p, mul(N, h)); }); K.boxUV(pad, 0.6);
     f.put('foil', rel(xf(K.tint(pad, (p, N) => (N[1] > 0.1 ? '#8d8f92' : FOIL.amber)), { p: c }))); f.put('alu', rel(tube(P(0.5), P(0.985), Lg.rIn, 20)), rel(xf(K.ball(0.078, n(20, 8)), { p: L.foot })));
     f.put('aluDull', rel(xf(K.lathe([[0.2, 0.026], [0.2, 0.04], [0.13, 0.07], [0.1, 0.17], [0.112, 0.2], [0.112, 0.235], [0.084, 0.25], [0.076, 0.21], [0, 0.2]], { seg: n(28, 10) }), { p: c })), rel(xf(xf(K.torus(Lg.rIn + 0.008, 0.011, { seg: 20, ring: 6 }), { r: [90, 0, 0] }).applyMatrix4(mat4({ y: L.axis })), { p: P(0.9) })), ...range(6, (i) => { const a = TAU * i / 6; return rel(xf(xf(K.box(0.012, 0.05, 0.2, 0.004, 1), { p: [0, 0.055, 0.21] }), { r: [0, a * 57.3, 0], p: c })); }));
@@ -121,7 +121,7 @@ export function build({ detail = 1 } = {}) {
     for (const s of [-1, 1]) g.push(K.sweep([add(at(Q.from, s * Q.half), [0, 0.1, -0.02]), at(Q.from + 0.03, s * Q.half), at(0.4, s * Q.half), at(Q.to, s * Q.half)], { r: 0.019, seg: n(20, 6), ring: n(10, 6) }));
     range(Q.rungs, (i) => { const t = Q.from + 0.03 + (Q.to - Q.from - 0.05) * i / (Q.rungs - 1); g.push(tube(at(t, -Q.half), at(t, Q.half), 0.014)); for (const s of [-1, 1]) j.push(xf(K.ball(0.025, 8), { p: at(t, s * Q.half) })); });
     for (const t of [0.1, 0.36, 0.56]) for (const s of [-1, 1]) j.push(rod(at(t, s * Q.half), add(vec.lerp(L.top, L.foot, t), mul(L.side, s * 0.07)), 0.012, { seg: 8 }));
-    const out = [0, 0.55, 1.5]; m.part('Ladder', { zh: '梯子', tech: '掃掠邊桿＋橫階', explode: [0, 0.35, 2.1] }, mesh(merge(...g), M.white), mesh(merge(...j), M.aluDull));
+    m.part('Ladder', { zh: '梯子', tech: '掃掠邊桿＋橫階', explode: [0, 0.35, 2.1] }, mesh(merge(...g), M.white), mesh(merge(...j), M.aluDull));
     const p = D.porch, y = p.y, F = bag(), Z = p.z1 - p.z0;
     F.put('aluDull', ...[-1, 1].map((s) => xf(K.box(0.04, 0.06, Z, 0.008, 1), { p: [s * (p.half - 0.02), y - 0.03, (p.z0 + p.z1) / 2] })), ...[0, 1].map((k) => xf(K.box(p.half * 2, 0.055, 0.04, 0.008, 1), { p: [0, y - 0.03, k ? p.z1 - 0.02 : p.z0 + 0.02] })));
     F.put('alu', ...range(13, (i) => xf(K.box(p.half * 2 - 0.07, 0.022, 0.07, 0.007, 1), { p: [0, y - 0.012, p.z0 + 0.09 + i * (Z - 0.18) / 12] })));
@@ -171,8 +171,8 @@ export function build({ detail = 1 } = {}) {
     faces(id).forEach((f, i) => { if (/^(window|hatch)/.test(f.key)) return; // these two are plates with holes, built below
       b.put('hull', K.fan(f.pts)); const [color, kind] = PLATE[f.tone];
       (f.pts.length === 4 ? split(f.pts, f.cut) : [f.pts]).forEach((P, j) => { const soft = kind === 'foil', seed = h * 1000 + i * 10 + j + 1;
-        b.put(kind, panel(P, { tone: color, seed, cell: cell(soft ? 0.09 : 0.11), amp: soft ? 0.014 : 0.0028, size: soft ? 0.22 : 0.55, sag: soft ? 0.01 : (r() - 0.45) * 0.016, lift: 0.014 + r() * 0.004, gap: 0.0055, roll: 0.012, vary: soft ? 0.16 : 0.1, dirt: soft ? 0.4 : 0.25, turn: soft ? null : 0 }));
-        if (!soft) riv.push(...rivetsOn(P, { step: 0.17 / Math.min(1, detail), edge: 0.028 })); }); });
+        b.put(kind, panel(P, { tone: color, seed, cell: cell(f.cap && id === 'mid' ? 0.4 : soft ? 0.12 : 0.15), amp: soft ? 0.014 : 0.0028, size: soft ? 0.22 : 0.55, sag: soft ? 0.01 : (r() - 0.45) * 0.016, lift: 0.014 + r() * 0.004, gap: 0.0055, roll: 0.012, vary: soft ? 0.16 : 0.1, dirt: soft ? 0.4 : 0.25, turn: soft ? null : 0 }));
+        if (!soft) riv.push(...rivetsOn(P, { step: 0.19 / Math.min(1, detail), edge: 0.028 })); }); });
     up(name, { zh, step: 'form', tech: '折面：頂點表逐片包板', explode: ex, note: id === 'cabin' ? '26 個頂點的不規則多面體，窗面是真平面，窗頂前突' : '' }, b.meshes());
     up(`${name}Rivets`, { zh: `${zh} 鉚釘`, step: 'detail', tech: '沿面內縮排列', explode: ex }, K.instances(rivetGeo, M.aluDull, riv));
   });
@@ -268,8 +268,9 @@ export function build({ detail = 1 } = {}) {
     const decal = (P, w, h, [x, y], map, lift = 0.0215) => { const F = frame(P), g = K.flat([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]), t = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) t.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); const c = F.to2(onFace(P, x, y)); return mesh(xf(g, { p: [...c, lift] }).applyMatrix4(new THREE.Matrix4().makeBasis(...[F.X, F.Y, F.n].map((v) => new THREE.Vector3(...v))).setPosition(...F.o)), ink(map)); };
     const patch = cut(512, 512, (g) => { g.translate(256, 256); const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }; disc(250, '#d9b25a'); disc(238, '#16243f'); disc(176, '#d9b25a'); disc(168, '#0c1424'); g.save(); g.beginPath(); g.arc(0, 0, 168, 0, 7); g.clip(); g.fillStyle = '#b9bbbd'; g.beginPath(); g.arc(0, 250, 200, 0, 7); g.fill(); g.fillStyle = '#9b9da0'; for (const [x, y, r] of [[-60, 90, 16], [40, 110, 24], [100, 140, 14]]) { g.beginPath(); g.ellipse(x, y, r, r * 0.5, 0, 0, 7); g.fill(); } g.strokeStyle = '#e8c36a'; g.lineWidth = 9; g.beginPath(); g.arc(-10, 60, 150, -2.7, -0.75); g.stroke(); g.fillStyle = '#f3e7c4'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 10 : 34; g.lineTo(96 + r * Math.sin(a), -48 - r * Math.cos(a)); } g.fill(); g.restore(); g.fillStyle = '#f3e7c4'; g.font = '700 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'LUNAR SURVEY'].forEach((ch, i, s) => { g.save(); g.rotate((i - (s.length - 1) / 2) * 0.2); g.fillText(ch, 0, -206); g.restore(); }); g.font = '700 44px Georgia, serif'; g.fillText('07', 0, 208); });
     const word = (s, w, h, px, ink = '#ecebe4') => cut(w, h, (g) => { g.fillStyle = ink; g.font = `700 ${px}px "Arial Narrow", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, h / 2 + px * 0.04); });
-    const cheek = faces('cabin').find((f) => f.key === 'cheekL').pts, side = bayFace(2), front = bayFace(0), fuelFace = [[1.18, 3.9, 0.8], [1.6, 3.9, 0.8], [1.6, 4.75, 0.8], [1.18, 4.75, 0.8]];
-    up('Patch', { zh: '虛構任務章', step: 'detail', tech: '畫布貼圖', explode: [0, RISE, 1.4] }, decal(cheek, 0.36, 0.36, [0.5, 0.76], patch), decal(fuelFace, 0.4, 0.34, [0.5, 0.5], word('07', 512, 436, 420, '#24262a'), 0.024));
+    const cheek = faces('cabin').find((f) => f.key === 'cheekL').pts, side = bayFace(2), front = bayFace(0), fuelFace = [[1.2, 3.75, 0.8], [1.66, 3.75, 0.8], [1.66, 4.6, 0.8], [1.2, 4.6, 0.8]];
+    up('Patch', { zh: '虛構任務章', step: 'detail', tech: '畫布貼圖', explode: [0, RISE, 1.4] }, decal(cheek, 0.36, 0.36, [0.5, 0.76], patch));
+    up('Number', { zh: '艙側編號', step: 'detail', tech: '畫布貼圖', explode: [1.15, RISE, 0] }, decal(fuelFace, 0.4, 0.34, [0.5, 0.5], word('07', 512, 436, 420, '#24262a'), 0.024));
     m.part('Lettering', { zh: '編號字樣', step: 'detail', tech: '畫布貼圖', explode: [1.25, 1.3, 0.25] }, decal(side, 0.92, 0.2, [0.5, 0.885], word('LANDER 07', 1024, 224, 190), 0.056)); }
 
   // ---------------------------------------------------------------- 16. the ground: stand, regolith, rocks, bootprints, a small seismometer
@@ -279,7 +280,7 @@ export function build({ detail = 1 } = {}) {
       for (const [cx, cz, R, dep] of D.craters) { const q = Math.hypot(x - cx, z - cz) / R * (1 + 0.08 * N(x * 3, z * 3, 7)); if (q < 2) h += (q < 1 ? -dep * (1 - q * q) ** 1.15 : 0) + dep * 0.42 * Math.exp(-(((q - 1.03) / 0.24) ** 2)); }
       if (r < 2.6) h += (0.02 * N(Math.atan2(z, x) * 7, r * 0.7, 3) - 0.035 * smooth(1.6, 0.2, r)) * smooth(2.6, 1.2, r); // exhaust scoured it in rays
       return h - 0.075 * smooth(4.55, D.disc, r); }; }
-  { const b = [], nr = n(68, 30), na = n(176, 60), R0 = D.disc, soil = K.surface((u, v) => { const r = R0 * u ** 0.86, a = v * TAU, x = r * Math.cos(a), z = -r * Math.sin(a); return [x, soilAt(x, z), z]; }, nr, na, { closeV: true, flip: false, uv: (u, v, p) => [p[0] / 0.9, p[2] / 0.9] }), N = K.noise(8), dk = new THREE.Color('#2c2c2d'), md = new THREE.Color('#494949'), lt = new THREE.Color('#6c6b6a'), c = new THREE.Color();
+  { const b = [], nr = n(58, 30), na = n(150, 60), R0 = D.disc, soil = K.surface((u, v) => { const r = R0 * u ** 0.86, a = v * TAU, x = r * Math.cos(a), z = -r * Math.sin(a); return [x, soilAt(x, z), z]; }, nr, na, { closeV: true, flip: false, uv: (u, v, p) => [p[0] / 0.9, p[2] / 0.9] }), N = K.noise(8), dk = new THREE.Color('#2c2c2d'), md = new THREE.Color('#494949'), lt = new THREE.Color('#6c6b6a'), c = new THREE.Color();
     const shadeSoil = ([x, y, z]) => { let k = 0.5 + 0.55 * N.fbm(x * 0.8, z * 0.8, 2, 4) + 0.18 * N(x * 9, z * 9); for (const [cx, cz, q] of D.craters) { const d = Math.hypot(x - cx, z - cz) / q; k += 0.32 * Math.exp(-(((d - 1.05) / 0.3) ** 2)) - 0.3 * smooth(0.95, 0.3, d); } const r = Math.hypot(x, z); k += 0.22 * smooth(2.4, 0.8, r) * (0.6 + N(Math.atan2(z, x) * 7, r)); return c.copy(dk).lerp(md, clamp(k * 2)).lerp(lt, clamp(k * 2 - 1)).clone(); };
     if (soil.attributes.normal.getY(5) < 0) { const i = soil.index.array, q = soil.attributes.normal.array; for (let k = 0; k < i.length; k += 3) [i[k + 1], i[k + 2]] = [i[k + 2], i[k + 1]]; for (let k = 0; k < q.length; k++) q[k] = -q[k]; }
     K.tint(soil, shadeSoil); const dirt = mat.paint('#ffffff', { vertexColors: true, roughness: 0.96, normalMap: K.bump('rough', { size: 512, strength: 2.2 }, 21, 14, 5), normalScale: new THREE.Vector2(0.75, 0.75) });
@@ -288,11 +289,11 @@ export function build({ detail = 1 } = {}) {
     // rocks: a ball chopped by random planes, then roughened
     const rockGeo = (seed, seg) => { const r = K.rng(seed), P = range(11, () => ({ d: unit([r() * 2 - 1, r() * 1.6 - 0.8, r() * 2 - 1]), k: 0.55 + 0.35 * r() })), q = K.noise(seed); const g = K.warp(K.ball(1, seg), (p) => { let k = 1; for (const { d, k: h } of P) { const s = dot(p, d); if (s > h) k = Math.min(k, h / s); } return mul([p[0], p[1] * 0.78, p[2]], k * (1 + 0.07 * q(p[0] * 3, p[1] * 3, p[2] * 3))); }, 24); return K.tint(g, (p, N) => new THREE.Color('#3e3d3b').lerp(new THREE.Color('#7b7975'), clamp(0.3 + 0.5 * N[1] + 0.4 * q(p[0] * 5, p[1] * 5, p[2] * 5)))); };
     const r = K.rng(77), stone = mat.paint('#ffffff', { vertexColors: true, roughness: 0.93, normalMap: K.bump('rough', { size: 512, strength: 2.2 }, 21, 14, 5) }), put = (x, z, s, k = 0.3) => mat4({ p: [x, soilAt(x, z) + s * k, z], r: [r() * 40, r() * 360, r() * 40], s: [s * (0.85 + 0.4 * r()), s * (0.7 + 0.3 * r()), s] });
-    const small = range(n(150, 40), () => { const a = r() * TAU, q = 0.5 + Math.sqrt(r()) * 4.4; return put(q * Math.cos(a), q * Math.sin(a), 0.012 + 0.035 * r() ** 3, 0.2); });
-    m.part('Rocks', { zh: '岩塊與碎石', tech: '亂數平面切球＋陣列', explode: [0, -0.35, 0] }, ...[0, 1, 2].map((k) => K.instances(rockGeo(40 + k, n(22, 8)), stone, D.rocks.filter((_, i) => i % 3 === k).map(([x, z, s]) => put(x, z, s, 0.35)))), K.instances(rockGeo(50, 6), stone, small));
+    const small = range(n(110, 40), () => { const a = r() * TAU, q = 0.5 + Math.sqrt(r()) * 4.4; return put(q * Math.cos(a), q * Math.sin(a), 0.012 + 0.035 * r() ** 3, 0.2); });
+    m.part('Rocks', { zh: '岩塊與碎石', tech: '亂數平面切球＋陣列', explode: [0, -0.35, 0] }, ...[0, 1, 2].map((k) => K.instances(rockGeo(40 + k, n(18, 8)), stone, D.rocks.filter((_, i) => i % 3 === k).map(([x, z, s]) => put(x, z, s, 0.52)))), K.instances(rockGeo(50, 6), stone, small));
     // one bootprint: a pushed-up rim round a sole with cross bars, laid on the soil a few centimetres at a time
-    const half = K.table([[-0.5, 0.0], [-0.47, 0.042], [-0.3, 0.054], [-0.05, 0.05], [0.25, 0.066], [0.42, 0.05], [0.5, 0.0]]), sole = K.surface((u, v) => { const L = 0.33, s = (u - 0.5) * 1.42, w = half(clamp(s, -0.499, 0.499)), k = (v - 0.5) * 2, x = k * (w + 0.05), d = Math.max(Math.abs(x) - w, (Math.abs(s) - 0.5) * L), inn = smooth(0.004, -0.006, d), bar = inn * 0.009 * (Math.sin(s * L * TAU / 0.036) > 0 ? 1 : 0), rim = 0.011 * Math.exp(-(((d - 0.018) / 0.016) ** 2)); return [x, 0.002 + bar + rim - 0.016 * smooth(0.022, 0.05, d), s * L]; }, n(34, 16), n(13, 9), { flip: true, uv: (u, v) => [v * 0.3, u * 0.5] }); if (sole.attributes.normal.getY(200) < 0) K.xf(sole, { s: [-1, 1, 1] });
-    K.tint(sole, ([x, y]) => new THREE.Color('#1d1c1b').lerp(new THREE.Color('#4b4a48'), smooth(0.001, 0.0125, y)));
+    const half = K.table([[-0.5, 0.0], [-0.47, 0.042], [-0.3, 0.054], [-0.05, 0.05], [0.25, 0.066], [0.42, 0.05], [0.5, 0.0]]), sole = K.surface((u, v) => { const L = 0.33, s = (u - 0.5) * 1.42, w = half(clamp(s, -0.499, 0.499)), k = (v - 0.5) * 2, x = k * (w + 0.05), over = Math.max(0, (Math.abs(s) - 0.5) * L), side = Math.abs(x) - w, d = over > 0 ? Math.hypot(over, Math.max(0, side)) : side, inn = smooth(0.004, -0.006, d), bar = inn * 0.009 * (Math.sin(s * L * TAU / 0.052) > -0.2 ? 1 : 0), rim = 0.0065 * Math.exp(-(((d - 0.016) / 0.014) ** 2)); return [x, 0.0005 + 0.7 * bar + rim - 0.014 * smooth(0.014, 0.05, d), s * L]; }, n(28, 16), n(11, 9), { uv: (u, v) => [v * 0.3, u * 0.5] });
+    K.tint(sole, ([x, y]) => new THREE.Color('#262525').lerp(new THREE.Color('#474645'), y < 0 ? 1 : smooth(0.0, 0.0065, y)));
     const walk = (pts, step, start = 0) => { const P = K.spline(pts), L = K.pathLength(P.points(60)), k = Math.floor(L / step); return range(k, (i) => { const t = (i + 0.5) / k, a = P(t), q = P(Math.min(1, t + 0.02)), h = P(Math.max(0, t - 0.02)), d = unit([q[0] - h[0], 0, q[1] - h[1]]), s = (i + start) % 2 ? 1 : -1, x = a[0] + d[2] * 0.12 * s, z = a[1] - d[0] * 0.12 * s, e = 0.1, nn = unit([soilAt(x - e, z) - soilAt(x + e, z), 2 * e, soilAt(x, z - e) - soilAt(x, z + e)]); return mat4({ p: [x, soilAt(x, z) + 0.006, z], y: nn, up: add(d, mul([d[2], 0, -d[0]], s * 0.16)) }); }); };
     m.part('Bootprints', { zh: '靴印', step: 'detail', tech: '單一壓痕面片＋沿路徑陣列', explode: [0, -0.35, 0] }, K.instances(sole, dirt, [...walk([[0.62, 4.3], [1.15, 3.5], [1.75, 2.95], [2.25, 2.6]], 0.4), ...walk([[-0.6, 4.35], [-1.2, 3.75], [-2.0, 3.2], [-2.55, 3.2]], 0.42, 1), ...walk([[-2.4, 2.55], [-2.75, 1.6], [-3.1, 0.7]], 0.44), ...walk([[2.35, 2.2], [2.75, 1.5], [3.1, 0.95]], 0.42, 1), ...walk([[1.25, 3.0], [0.75, 3.45], [0.45, 3.95]], 0.38)]));
     // seismometer: base, foil drum, two tilted solar wings, a stub antenna
@@ -305,16 +306,15 @@ export function build({ detail = 1 } = {}) {
 
   // ---------------------------------------------------------------- motions
   const scan = (t, p) => { const k = t / p * TAU; radarDish.rotation.set(-0.16 + 0.22 * Math.sin(k * 2), 0.85 * Math.sin(k), 0); sDish.rotation.set(0.3 * Math.sin(k), 0, 0.28 * Math.sin(k * 2)); };
-  m.motion('Radar', { zh: '雷達與天線掃描', period: 8 }, (t) => scan(t, 8));
+  m.motion('Radar', { zh: '雷達與天線掃描', period: 8, trigger: ['Radar', 'SBand'], sounds: [{ t: 0, kind: 'whirr', f: 140, gain: 0.2 }] }, (t) => scan(t, 8));
   m.control('Hatch', { zh: '前艙門', kind: 'toggle', time: 1.6, sound: 'click', sound2: 'thud', names: ['打開', '關上'] }, (v) => { door.rotation.y = -1.72 * smooth(0, 1, v); });
   m.control('Tray', { zh: '工具托盤高度', part: 'EquipmentBay', kind: 'slide', hint: '收短吊索，托盤抬到水平' }, (v) => setTray(lerp(B.drop, -4, v)));
-  m.motion('Liftoff', { zh: '上升段分離起飛', period: 12, when: (v) => !v.Hatch, why: '先關上艙門' }, (t) => { const k = smooth(0.8, 5.2, t) * (1 - smooth(6.6, 11.2, t)), kick = Math.sin(clamp((t - 0.8) / 4) * Math.PI) * 0.05; for (const g of fly) { g.position.set(0, 3.0 * k, 0.55 * k * kick * 4); } scan(t, 12); });
+  m.motion('Liftoff', { zh: '上升段分離起飛', period: 12, sounds: [{ t: 0.8, kind: 'clack' }, { t: 1, kind: 'whirr', f: 70, gain: 0.35 }, { t: 11.2, kind: 'thud' }], when: (v) => !v.Hatch, why: '先關上艙門' }, (t) => { const k = smooth(0.8, 5.2, t) * (1 - smooth(6.6, 11.2, t)), kick = Math.sin(clamp((t - 0.8) / 4) * Math.PI) * 0.05; for (const g of fly) { g.position.set(0, 3.0 * k, 0.55 * k * kick * 4); } scan(t, 12); });
   // touchdown: the legs hang 0.16 m further out in flight; once the pads are down the body sinks on the struts, the probes fold as the soil comes up
-  m.motion('Touchdown', { zh: '著陸，腿部壓縮', period: 5, loop: false }, (t) => {
+  m.motion('Touchdown', { zh: '著陸，腿部壓縮', period: 5, loop: false, sounds: [{ t: 2.6, kind: 'thud', f: 80 }] }, (t) => {
     const s = clamp(t / 2.6), y = t < 2.6 ? lerp(1.7, 0.145, s) : 0.145 * Math.exp(-(t - 2.6) * 2.6) * Math.cos((t - 2.6) * 4.4) * (1 - smooth(4.2, 5, t)), ext = Math.min(0.16, y / -leg(0).axis[1]);
     for (const p of m.parts) if (!GROUND.includes(p.name)) p.inner.position.y = y;
     for (const { foot, probe, L } of feet) { foot.position.set(...add(L.foot, mul(L.axis, ext))); if (probe) { const h = 0.095 + y + L.axis[1] * ext; probe.rotation.x = Math.max(probe.userData.rest, Math.asin(clamp(h / D.leg.probe))); } } });
-  const tri = {}; for (const p of m.parts) p.outer.traverse((o) => { if (o.isMesh) tri[p.name] = (tri[p.name] ?? 0) + Math.round((o.geometry.index?.count ?? 0) / 3 * (o.count ?? 1)); }); console.warn(JSON.stringify(tri), Math.round(T1 - T0), Math.round(performance.now() - T1));
   const GROUND = ['Blockout', 'Regolith', 'Rocks', 'Bootprints', 'Seismometer'];
   return m;
 }

@@ -59,8 +59,8 @@ button{cursor:pointer}
 .back{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;min-height:44px}
 .bar p{color:var(--soft);font-size:17px}
 #facts{grid-row:2/4;grid-column:2;display:flex;gap:24px;text-align:right}
-#facts div{display:flex;flex-direction:column-reverse}#facts dd{font-size:24px;font-weight:700;line-height:1.1}#facts dt{font-size:14px;color:var(--soft)}
-.desk{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:clamp(460px,72vh,860px)}
+#facts div{display:flex;flex-direction:column-reverse;min-width:0;flex:none}#facts div:nth-child(2){flex:0 1 auto}#facts dd{font-size:24px;font-weight:700;line-height:1.1}#facts dt{font-size:14px;color:var(--soft)}
+.desk{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 360px;height:clamp(460px,72vh,860px)}
 .stage{position:relative;background:var(--plane);overflow:hidden;height:100%}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
 .stage canvas.hand{cursor:pointer}
@@ -127,7 +127,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}td,th{text-align:left;p
 .stage:fullscreen{height:100%}
 
 @media(max-width:1000px){
-  .desk{grid-template-columns:minmax(0,1fr);height:auto}.stage{height:min(66vh,92vw)}.panel{height:auto;max-height:none}.pane{max-height:460px}
+  .desk{grid-template:auto auto/minmax(0,1fr);height:auto}.stage{height:min(66vh,92vw)}.panel{height:auto;max-height:none}.pane{max-height:460px}
   .lead{grid-template-columns:minmax(0,1fr);min-height:0}.wipe a{min-height:min(64vw,440px)}
   .bar{grid-template-columns:minmax(0,1fr)}#facts{grid-row:auto;grid-column:1;text-align:left;margin-top:8px}
   .cols,.round-row{grid-template-columns:minmax(0,1fr)}

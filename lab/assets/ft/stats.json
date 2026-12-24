@@ -1,0 +1,346 @@
+{
+ "triangles": 249556,
+ "meshes": 293,
+ "materials": 41,
+ "parts": 41,
+ "buildMs": 2244,
+ "glbKB": 2386,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "cast.js"
+ ],
+ "codeChars": 73170,
+ "iou": {
+  "front": 0.979,
+  "side": 0.945,
+  "top": 0.97
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Pulse",
+   "zh": "時差量測（誇大顯示）",
+   "period": 4.4,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Flow",
+   "zh": "流速 3 → 8 m/s",
+   "kind": "slide"
+  },
+  {
+   "name": "XRay",
+   "zh": "透視聲道",
+   "kind": "toggle"
+  },
+  {
+   "name": "Isolate",
+   "zh": "停流洩壓",
+   "kind": "toggle"
+  },
+  {
+   "name": "Pull",
+   "zh": "拆下換能器 A2",
+   "kind": "toggle"
+  },
+  {
+   "name": "Cover",
+   "zh": "旋下表頭前蓋",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Body",
+   "zh": "錶體（鍛造塊、八個斜孔）",
+   "step": "form",
+   "tech": "距離場＋雙重等值面：八個凸座與八個孔都由同一張聲道表定位",
+   "note": "四條弦高度 ±0.309R、±0.809R；孔與管軸夾 60°"
+  },
+  {
+   "name": "MeterFlanges",
+   "zh": "錶體法蘭（NPS 6，Class 150 RF）",
+   "step": "form",
+   "tech": "車削＋真的螺孔（工具箱 eng.flange）",
+   "note": ""
+  },
+  {
+   "name": "BodyWelds",
+   "zh": "環焊道與密封面",
+   "step": "detail",
+   "tech": "車削：V 形坡口、蓋面、根部",
+   "note": ""
+  },
+  {
+   "name": "FlowArrow",
+   "zh": "流向箭頭（鑄在錶體上）",
+   "step": "detail",
+   "tech": "沿圓筒面鋪格點",
+   "note": "上下拖曳可改變流速"
+  },
+  {
+   "name": "PipeIn",
+   "zh": "上游配管與對接法蘭",
+   "step": "form",
+   "tech": "車削",
+   "note": "實際安裝要有足夠直管段，這裡只畫一小段"
+  },
+  {
+   "name": "GasketIn",
+   "zh": "上游纏繞墊片",
+   "step": "part",
+   "tech": "車削：纏繞帶與定位環",
+   "note": ""
+  },
+  {
+   "name": "BoltingIn",
+   "zh": "上游螺樁與螺帽（3/4 吋 × 8）",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "PipeOut",
+   "zh": "下游配管與對接法蘭",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "GasketOut",
+   "zh": "下游纏繞墊片",
+   "step": "part",
+   "tech": "車削：纏繞帶與定位環",
+   "note": ""
+  },
+  {
+   "name": "BoltingOut",
+   "zh": "下游螺樁與螺帽（3/4 吋 × 8）",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "TransducerA1",
+   "zh": "換能器 A1（上游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerA2",
+   "zh": "換能器 A2（下游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "可拆：先停流洩壓，再拔接頭、退螺帽、抽出"
+  },
+  {
+   "name": "TransducerB1",
+   "zh": "換能器 B1（上游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerB2",
+   "zh": "換能器 B2（下游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerC1",
+   "zh": "換能器 C1（上游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerC2",
+   "zh": "換能器 C2（下游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerD1",
+   "zh": "換能器 D1（上游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "TransducerD2",
+   "zh": "換能器 D2（下游）",
+   "step": "part",
+   "tech": "車削：窗、壓電片、背襯、彈簧、O 環、鎖緊螺帽",
+   "note": "點一下就發射脈波"
+  },
+  {
+   "name": "Cables",
+   "zh": "同軸電纜",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "JunctionBox",
+   "zh": "接線盒",
+   "step": "form",
+   "tech": "線腳＋擠出蓋板",
+   "note": "八條同軸電纜在這裡匯集，再由支柱進到表頭"
+  },
+  {
+   "name": "BoxGlands",
+   "zh": "電纜格蘭",
+   "step": "detail",
+   "tech": "六角＋車削，陣列",
+   "note": ""
+  },
+  {
+   "name": "Nameplate",
+   "zh": "名牌",
+   "step": "detail",
+   "tech": "程式畫的貼圖＋鉚釘",
+   "note": ""
+  },
+  {
+   "name": "Terminals",
+   "zh": "接線盒內部：端子排",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "CableA2",
+   "zh": "A2 電纜與接頭（可拔）",
+   "step": "part",
+   "tech": "掃掠＋骨架",
+   "note": ""
+  },
+  {
+   "name": "Post",
+   "zh": "中空支柱",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "TransmitterHead",
+   "zh": "雙艙傳送器表頭",
+   "step": "form",
+   "tech": "距離場鑄件（工具箱 eng.transmitterHead）",
+   "note": "時間差換算成流量；雙艙：前電子、後端子"
+  },
+  {
+   "name": "HeadCover",
+   "zh": "表頭前蓋（螺紋旋下）",
+   "step": "part",
+   "tech": "車削＋陣列凸耳",
+   "note": "防爆型：斷電並確認無可燃氣後才可開蓋"
+  },
+  {
+   "name": "HeadWiring",
+   "zh": "電源／訊號進線與盲塞",
+   "step": "detail",
+   "tech": "掃掠＋六角件",
+   "note": ""
+  },
+  {
+   "name": "ConduitPlug",
+   "zh": "未用進線孔盲塞",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "Display",
+   "zh": "液晶顯示（七段字）",
+   "step": "detail",
+   "tech": "每一段是一個節點，讀數才能跟著流速變",
+   "note": "流量、順流與逆流的傳播時間（誇大比例）、真實時間差 Δt"
+  },
+  {
+   "name": "BleedValve",
+   "zh": "取壓口與洩壓針閥",
+   "step": "part",
+   "tech": "六角＋車削＋螺紋",
+   "note": "拆換能器之前先在這裡確認壓力歸零"
+  },
+  {
+   "name": "BleedHandle",
+   "zh": "洩壓閥 T 形手柄",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "HoistIn",
+   "zh": "上游旋轉吊環",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": "法蘭頂攻牙孔用旋轉吊環，不可用一般吊環螺栓；一定要兩個一起吊"
+  },
+  {
+   "name": "HoistOut",
+   "zh": "下游旋轉吊環",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": "法蘭頂攻牙孔用旋轉吊環，不可用一般吊環螺栓；一定要兩個一起吊"
+  },
+  {
+   "name": "Earth",
+   "zh": "等電位接地螺柱",
+   "step": "detail",
+   "tech": "六角＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "StandIn",
+   "zh": "上游管鞍",
+   "step": "part",
+   "tech": "擠出鈑件",
+   "note": ""
+  },
+  {
+   "name": "UBoltsIn",
+   "zh": "上游 U 形螺栓",
+   "step": "detail",
+   "tech": "掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "StandOut",
+   "zh": "下游管鞍",
+   "step": "part",
+   "tech": "擠出鈑件",
+   "note": ""
+  },
+  {
+   "name": "UBoltsOut",
+   "zh": "下游 U 形螺栓",
+   "step": "detail",
+   "tech": "掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "AcousticPaths",
+   "zh": "聲道與脈波（示意）",
+   "step": "detail",
+   "tech": "由同一張聲道表取兩端窗面中心，圓柱連線",
+   "note": "聲束看不見，這裡畫出來；兩端正好落在換能器窗面"
+  },
+  {
+   "name": "FlowProfile",
+   "zh": "流速分布（示意）",
+   "step": "detail",
+   "tech": "同時出發的箭頭列，1/7 次方律",
+   "note": "紊流的速度分布：中間快、靠壁慢"
+  }
+ ]
+}

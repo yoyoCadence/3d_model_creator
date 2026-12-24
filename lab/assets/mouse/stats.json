@@ -1,0 +1,439 @@
+{
+ "triangles": 229989,
+ "meshes": 164,
+ "materials": 68,
+ "parts": 45,
+ "buildMs": 1050,
+ "glbKB": 2123,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "parts.js",
+  "skin.js"
+ ],
+ "codeChars": 98631,
+ "iou": {
+  "front": 0.923,
+  "side": 0.955,
+  "top": 0.993
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Assemble",
+   "zh": "組裝",
+   "period": 11,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Glow",
+   "zh": "燈光與試按",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Load",
+   "zh": "全自動裝滿配重",
+   "period": 9.5,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Left",
+   "zh": "左鍵",
+   "kind": "press"
+  },
+  {
+   "name": "Right",
+   "zh": "右鍵",
+   "kind": "press"
+  },
+  {
+   "name": "Wheel",
+   "zh": "滾輪",
+   "kind": "step"
+  },
+  {
+   "name": "Middle",
+   "zh": "按下滾輪（中鍵）",
+   "kind": "press"
+  },
+  {
+   "name": "Mode",
+   "zh": "滾輪模式",
+   "kind": "toggle"
+  },
+  {
+   "name": "DPI",
+   "zh": "DPI 段數",
+   "kind": "step"
+  },
+  {
+   "name": "ThumbFront",
+   "zh": "側鍵（前進）",
+   "kind": "press"
+  },
+  {
+   "name": "ThumbBack",
+   "zh": "側鍵（後退）",
+   "kind": "press"
+  },
+  {
+   "name": "Cable",
+   "zh": "充電線",
+   "kind": "toggle"
+  },
+  {
+   "name": "Cover",
+   "zh": "掌蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Bottom",
+   "zh": "翻面",
+   "kind": "toggle"
+  },
+  {
+   "name": "Door",
+   "zh": "配重艙門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Weights",
+   "zh": "裝配重（顆）",
+   "kind": "step"
+  },
+  {
+   "name": "Power",
+   "zh": "電源",
+   "kind": "toggle"
+  },
+  {
+   "name": "Pair",
+   "zh": "配對鈕",
+   "kind": "press"
+  }
+ ],
+ "live": "插上線會充電：五顆燈一格一格補滿，鼻端的燈跟著呼吸",
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "底殼",
+   "step": "form",
+   "tech": "擠出（真的開孔）＋主曲面裙邊",
+   "note": ""
+  },
+  {
+   "name": "Screws",
+   "zh": "底殼螺絲（藏在腳貼下）",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "鐵氟龍腳貼",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "PowerSwitch",
+   "zh": "電源滑鈕",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "PowerTrack",
+   "zh": "滑鈕底色",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "PairKey",
+   "zh": "配對鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Door",
+   "zh": "配重艙門",
+   "step": "part",
+   "tech": "擠出＋車削鉸鏈",
+   "note": "鉸鏈在尾端，翻面後往後掀開 118°"
+  },
+  {
+   "name": "Cartridge",
+   "zh": "配重匣",
+   "step": "part",
+   "tech": "擠出（六角孔）",
+   "note": ""
+  },
+  {
+   "name": "Board",
+   "zh": "主電路板",
+   "step": "part",
+   "tech": "擠出＋貼圖＋陣列",
+   "note": "輪槽與感測器孔是真的開口"
+  },
+  {
+   "name": "Sensor",
+   "zh": "光學感測器與透鏡",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Switches",
+   "zh": "微動開關",
+   "step": "part",
+   "tech": "圓角方塊組合",
+   "note": "左右鍵與中鍵各一顆；按下時柱塞真的縮進去"
+  },
+  {
+   "name": "Wheel",
+   "zh": "滾輪",
+   "step": "part",
+   "tech": "放樣：輪胎花紋是真的起伏",
+   "note": "一圈 24 格，每格 15°，和棘輪的齒數一樣"
+  },
+  {
+   "name": "WheelHouse",
+   "zh": "輪座與編碼器",
+   "step": "part",
+   "tech": "擠出",
+   "note": "左右兩片夾板托住輪軸；編碼器在無名指側"
+  },
+  {
+   "name": "Detent",
+   "zh": "棘輪彈臂",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": "每過一齒彈起一次；切到自由轉動時整支抬開"
+  },
+  {
+   "name": "Battery",
+   "zh": "鋰聚合物電池",
+   "step": "part",
+   "tech": "圓角方塊＋印刷",
+   "note": "3.7 V 500 mAh，兩條線插進主板的白色端子"
+  },
+  {
+   "name": "Bridge",
+   "zh": "鉸鏈座",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": "兩支鋼銷就是左右鍵的轉軸"
+  },
+  {
+   "name": "Posts",
+   "zh": "磁鐵柱",
+   "step": "part",
+   "tech": "車削",
+   "note": "三顆磁鐵吸住掌蓋"
+  },
+  {
+   "name": "Liner",
+   "zh": "內框",
+   "step": "part",
+   "tech": "主曲面往內 2.4 mm",
+   "note": "側板扣在它外面，所以縫裡看到的是黑色"
+  },
+  {
+   "name": "Nose",
+   "zh": "鼻端面板",
+   "step": "part",
+   "tech": "主曲面切片（插座孔、燈孔、散熱槽）",
+   "note": ""
+  },
+  {
+   "name": "ChargeLamp",
+   "zh": "充電燈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "GripLeft",
+   "zh": "拇指側防滑側板",
+   "step": "form",
+   "tech": "主曲面切片＋六角防滑粒陣列",
+   "note": "腰線內收、下緣外擴成拇指托；防滑粒是真的凸起"
+  },
+  {
+   "name": "GripRight",
+   "zh": "無名指側防滑側板",
+   "step": "form",
+   "tech": "主曲面切片＋六角防滑粒陣列",
+   "note": ""
+  },
+  {
+   "name": "Tail",
+   "zh": "尾端面板",
+   "step": "form",
+   "tech": "主曲面切片",
+   "note": ""
+  },
+  {
+   "name": "ThumbFront",
+   "zh": "側鍵（前）",
+   "step": "part",
+   "tech": "主曲面切片，沿上緣轉動",
+   "note": ""
+  },
+  {
+   "name": "ThumbBack",
+   "zh": "側鍵（後）",
+   "step": "part",
+   "tech": "主曲面切片，沿上緣轉動",
+   "note": ""
+  },
+  {
+   "name": "ThumbBoard",
+   "zh": "側鍵電路板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "LightStrip",
+   "zh": "燈條",
+   "step": "part",
+   "tech": "主曲面上的一條帶子",
+   "note": "藏在白色上殼的下緣，從拇指側繞過尾端；掛一張會移動的發光貼圖"
+  },
+  {
+   "name": "Spine",
+   "zh": "中脊",
+   "step": "form",
+   "tech": "主曲面切片（輪槽、鍵孔、燈孔）",
+   "note": ""
+  },
+  {
+   "name": "DpiKey",
+   "zh": "DPI 鍵",
+   "step": "detail",
+   "tech": "主曲面切片",
+   "note": ""
+  },
+  {
+   "name": "ModeKey",
+   "zh": "滾輪模式鍵",
+   "step": "detail",
+   "tech": "主曲面切片",
+   "note": ""
+  },
+  {
+   "name": "KeyBoard",
+   "zh": "上層小板",
+   "step": "detail",
+   "tech": "主曲面往內 5.6 mm",
+   "note": ""
+  },
+  {
+   "name": "Leds",
+   "zh": "DPI 指示燈",
+   "step": "detail",
+   "tech": "放樣＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Left",
+   "zh": "左鍵",
+   "step": "form",
+   "tech": "放樣：從同一張主曲面切下，邊緣 0.55 mm 圓角",
+   "note": "整片連著後方的長桿，在掌蓋下面的鉸鏈轉動；前端的肋條壓到微動開關"
+  },
+  {
+   "name": "Right",
+   "zh": "右鍵",
+   "step": "form",
+   "tech": "放樣：從同一張主曲面切下，邊緣 0.55 mm 圓角",
+   "note": "整片連著後方的長桿，在掌蓋下面的鉸鏈轉動；前端的肋條壓到微動開關"
+  },
+  {
+   "name": "PalmCover",
+   "zh": "掌蓋",
+   "step": "form",
+   "tech": "放樣：從同一張主曲面切下，邊緣 0.55 mm 圓角",
+   "note": "三顆磁鐵吸住，往上一掀就看到電池"
+  },
+  {
+   "name": "Mat",
+   "zh": "桌墊",
+   "step": "part",
+   "tech": "線腳＋縫線陣列",
+   "note": ""
+  },
+  {
+   "name": "Case",
+   "zh": "配重盒",
+   "step": "part",
+   "tech": "擠出（六角槽）＋線腳＋印刷",
+   "note": "槽底印著拿走這顆之後的總重，不用螢幕也看得到現在幾克"
+  },
+  {
+   "name": "Slug1",
+   "zh": "配重塊 1",
+   "step": "part",
+   "tech": "擠出＋刻字",
+   "note": ""
+  },
+  {
+   "name": "Slug2",
+   "zh": "配重塊 2",
+   "step": "part",
+   "tech": "擠出＋刻字",
+   "note": ""
+  },
+  {
+   "name": "Slug3",
+   "zh": "配重塊 3",
+   "step": "part",
+   "tech": "擠出＋刻字",
+   "note": ""
+  },
+  {
+   "name": "Slug4",
+   "zh": "配重塊 4",
+   "step": "part",
+   "tech": "擠出＋刻字",
+   "note": ""
+  },
+  {
+   "name": "Slug5",
+   "zh": "配重塊 5",
+   "step": "part",
+   "tech": "擠出＋刻字",
+   "note": ""
+  },
+  {
+   "name": "Cable",
+   "zh": "編織線與 USB-A 端",
+   "step": "part",
+   "tech": "掃掠：三圈繞成一束",
+   "note": ""
+  },
+  {
+   "name": "Lead",
+   "zh": "線（活動段）",
+   "step": "part",
+   "tech": "骨架：27 節固定長度",
+   "note": "每節長度不變，所以插拔時線不會伸縮"
+  },
+  {
+   "name": "Plug",
+   "zh": "USB-C 插頭",
+   "step": "part",
+   "tech": "放樣＋擠出（空心外殼）",
+   "note": "外殼是空心的，插進去時真的套住插座的舌片"
+  }
+ ]
+}

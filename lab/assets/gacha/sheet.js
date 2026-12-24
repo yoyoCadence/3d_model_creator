@@ -6,20 +6,22 @@ export const D = {
   feet: { r: 15, h: 14, x: 116, z: 178 },
   stand: { w: 288, z0: -210, z1: 210, y0: 12, y1: 80, r: 26, wall: 4 },          // short stand; its front ledge carries tray and coins
   tray: { w: 100, z0: 113, z1: 194, y: 70, r: 14, guard: 100 },
+  panel: 106,                                                                     // half width of the cream front panel
   body: { w: 260, z0: -204, z1: 110, r: 22, y0: 80, y1: 292, wall: 4 },          // mechanism housing
   waist: { y0: 288, y1: 304, out: 4 },
   hood: { w: 254, z1: 107, y0: 302, y1: 514, r: 20, t: 3, back: -92 },            // clear front, wrapped round both sides
   crown: { y0: 512, y1: 526, out: 4 },
   lid: { y0: 527, y1: 578 },
-  hopper: { x: 122, z0: -135, z1: 100, slope: 38 },                               // inside of the bin; funnel angle in degrees
+  hopper: { x: 122, z0: -135, z1: 100, r: 17, edge: 306 },                       // inside of the bin; the funnel ends level at y = edge
   card: { w: 204, h: 98, y: 458, z: 101 },
   // the train: knob, shaft, 10-tooth pinion, 50-tooth face gear under the wheel's rim -> one turn of the knob = one pocket of five
   wheel: { z: -35, pockets: 5, at: 51, hole: 26.5, chamfer: 3.3, r: 90, y0: 241, y1: 275, teeth: 50, pinion: 10, pitch: 84 },
   deck: { y0: 236, y1: 240, hole: 29 },                                           // plate the capsules slide on, with one outlet at the back
   knob: { y: 228, r: 40, z0: 134, z1: 176 },
-  unit: { x: 94, y0: 168, y1: 292, z0: 110, z1: 134 },                            // coin unit: a cast box on the front panel
-  coin: { r: 13, t: 2, z: 121, slot: -66, drum: 36, seat: 23.5, track: [[-84, 274], [-15.5, 262.4]], stack: [[103, 158, 4], [129, 178, 2]] },
-  outlet: { w: 84, y0: 84, y1: 151, hinge: 152 },
+  unit: { x: 94, y0: 168, y1: 300, z0: 110, z1: 134 },                            // coin unit: a cast box on the front panel
+  coin: { r: 13, t: 2, z: 121, slot: -66, drum: 36, seat: 23.5, track: [[-84, 274], [-15.5, 262.4]], stack: [[103, 158, 4], [129, 178, 3]] },
+  window: [[-87, 262], [-36, 262], [-24, 270], [8, 276], [8, 293], [-87, 293]],   // small window in the coin unit
+  outlet: { w: 84, y0: 84, y1: 153, hinge: 152 },
   cup: { x: -79, y0: 96, y1: 134, w: 38 },
   chute: { w: 62, floor: [[-117, 236], [-117, 188], [-112, 176], [-98, 169], [100, 85.5], [113, 83]] },   // [z, y]
 };
@@ -48,23 +50,23 @@ export default defineSheet({
       g.mirror(() => g.rect(D.feet.x - D.feet.r, 0, D.feet.x + D.feet.r, D.feet.h, { f: 'dark' }, 4));
       g.rect(-S.w / 2, S.y0, S.w / 2, S.y1, { f: 'red', w: 1.8 }, 9); g.line([[-S.w / 2 + 4, 24], [S.w / 2 - 4, 24]], { w: 0.9 }); g.rect(-D.tray.w / 2 - 5, S.y1 - 24, D.tray.w / 2 + 5, S.y1 + 1, { f: 'dark', sil: false }, 5);
       // housing and front panel
-      g.rect(-B.w / 2, B.y0, B.w / 2, B.y1, { f: 'red', w: 1.8 }, 3); g.rect(-112, 82, 112, 288, { f: 'cream', sil: false }, 8);
-      g.mirror(() => { screw(g, 104, 90); screw(g, 104, 160); });
+      g.rect(-B.w / 2, B.y0, B.w / 2, B.y1, { f: 'red', w: 1.8 }, 3); g.rect(-D.panel, 82, D.panel, 288, { f: 'cream', sil: false }, 6);
+      g.mirror(() => { screw(g, 98, 90); screw(g, 98, 160); });
       // delivery opening, flap, coin cup, lock plate
       g.rect(-D.outlet.w / 2 - 7, D.outlet.y0 - 2, D.outlet.w / 2 + 7, D.outlet.y1 + 9, { f: 'red', sil: false }, 9); g.rect(-D.outlet.w / 2, D.outlet.y0, D.outlet.w / 2, D.outlet.y1, { f: '#cfd6da', sil: false }, 5); g.line([[-30, 140], [30, 140]], { w: 1 }).line([[-24, 96], [24, 96]], { w: 3, s: '#9aa4aa' });
       g.rect(D.cup.x - D.cup.w / 2, D.cup.y0, D.cup.x + D.cup.w / 2, D.cup.y1, { f: 'steel', sil: false }, 8).rect(D.cup.x - 13, D.cup.y0 + 6, D.cup.x + 13, D.cup.y1 - 5, { f: 'dark', sil: false }, 5);
       g.rect(60, 98, 100, 132, { f: 'steel', sil: false }, 3).line([[66, 122], [94, 122]], { w: 2 }).line([[66, 114], [88, 114]], { w: 1.2 }).line([[66, 107], [92, 107]], { w: 1.2 });
-      // coin unit: slot, window with the track, knob, plates
-      g.rect(-U.x, U.y0, U.x, U.y1, { f: 'steel', w: 1.8, sil: false }, 14); g.rect(-U.x + 5, U.y0 + 5, U.x - 5, U.y1 - 5, { w: 0.8 }, 10);
-      g.shape([[-87, 258], [-32, 258], [-20, 269], [8, 275], [8, 286], [-87, 286]], { f: '#5d666e', sil: false }); g.line(C.track, { s: 'yellow', t: 2.4 }); g.circle(-46, 281.5, C.r, { f: 'yellow', w: 1.2, sil: false }).circle(-46, 281.5, C.r - 3, { w: 0.8 });
-      g.circle(0, K.y, 47, { f: 'cream', sil: false }); for (let i = 0; i < 3; i++) g.at(0, K.y, { rot: -i * 120 + 50 }, (p) => p.curve([[-9, 43], [0, 44], [9, 43]], { s: 'red', w: 2.4 }).line([[5, 46.4], [9.6, 43], [5, 39.4]], { s: 'red', w: 2 }));
-      g.circle(0, K.y, K.r, { f: 'yellow', w: 1.8, sil: false }).circle(0, K.y, K.r - 4, { w: 0.9 }); g.rect(-37, K.y - 9.5, 37, K.y + 9.5, { f: 'yellow', w: 1.8, sil: false }, 9).line([[-28, K.y + 4], [28, K.y + 4]], { s: '#fbe0a0', w: 2.4 });
-      g.circle(64, 272, 9, { f: 'red', sil: false }).circle(64, 272, 6.4, { w: 0.9 }); g.rect(48, 188, 86, 250, { f: 'cream', sil: false }, 4).rect(51, 208, 83, 247, { f: 'red', s: 'none', sil: false }, 3); g.rect(-86, 188, -50, 246, { f: 'cream', sil: false }, 4); for (const v of [234, 218, 202]) g.circle(-79, v, 4, { f: 'red', s: 'none', sil: false }).line([[-72, v], [-55, v]], { w: 1.4 });
-      g.mirror(() => { screw(g, 86, 176); }); screw(g, 86, 284);
       // clear bin with the heap, card, bands, lid
       g.rect(-D.hood.w / 2, D.hood.y0, D.hood.w / 2, D.hood.y1, { f: 'clear', w: 1.6 }); heap(g, -D.hopper.x, D.hopper.x, 296, 3);
       g.rect(-D.card.w / 2, D.card.y - D.card.h / 2, D.card.w / 2, D.card.y + D.card.h / 2, { f: 'yellow', sil: false }, 3).rect(-D.card.w / 2 + 5, D.card.y - D.card.h / 2 + 5, D.card.w / 2 - 5, D.card.y - 2, { f: 'cream', s: 'none', sil: false }, 4); for (let i = 0; i < 6; i++) g.circle(-80 + i * 32, D.card.y - 24, 12, { f: ['#f0a24e', 'green', '#a87245', 'yellow', '#7cc4d8', '#e3904a'][i], w: 1, sil: false }).circle(-84 + i * 32, D.card.y - 22, 1.5, { f: '#222', s: 'none', sil: false }).circle(-76 + i * 32, D.card.y - 22, 1.5, { f: '#222', s: 'none', sil: false }); g.line([[-66, D.card.y + 24], [66, D.card.y + 24]], { s: 'red', w: 12 });
-      g.rect(-B.w / 2 - D.waist.out, D.waist.y0, B.w / 2 + D.waist.out, D.waist.y1, { f: 'red', w: 1.6 }, 5); g.rect(C.slot - 21, U.y1 - 3, C.slot + 21, 306, { f: 'yellow', sil: false }, 4).rect(C.slot - 14, 302.5, C.slot + 14, 306, { f: 'dark', sil: false });
+      g.rect(-B.w / 2 - D.waist.out, D.waist.y0, B.w / 2 + D.waist.out, D.waist.y1, { f: 'red', w: 1.6 }, 5); g.rect(C.slot - 21, U.y1 - 3, C.slot + 21, 312, { f: 'yellow', sil: false }, 4).rect(C.slot - 14, 308.5, C.slot + 14, 312, { f: 'dark', sil: false });
+      // coin unit: slot, window with the track, knob, plates
+      g.rect(-U.x, U.y0, U.x, U.y1, { f: 'steel', w: 1.8, sil: false }, 14); g.rect(-U.x + 5, U.y0 + 5, U.x - 5, U.y1 - 5, { w: 0.8 }, 10);
+      g.shape(D.window, { f: '#5d666e', sil: false }); g.line(C.track, { s: 'yellow', t: 2.4 }); g.circle(-46, 280.8, C.r, { f: 'yellow', w: 1.2, sil: false }).circle(-46, 280.8, C.r - 3, { w: 0.8 });
+      g.circle(0, K.y, 47, { f: 'cream', sil: false }); for (let i = 0; i < 3; i++) g.at(0, K.y, { rot: -i * 120 + 50 }, (p) => p.curve([[-9, 43], [0, 44], [9, 43]], { s: 'red', w: 2.4 }).line([[5, 46.4], [9.6, 43], [5, 39.4]], { s: 'red', w: 2 }));
+      g.circle(0, K.y, K.r, { f: 'yellow', w: 1.8, sil: false }).circle(0, K.y, K.r - 4, { w: 0.9 }); g.rect(-37, K.y - 9.5, 37, K.y + 9.5, { f: 'yellow', w: 1.8, sil: false }, 9).line([[-28, K.y + 4], [28, K.y + 4]], { s: '#fbe0a0', w: 2.4 });
+      g.circle(64, 279, 9, { f: 'red', sil: false }).circle(64, 279, 6.4, { w: 0.9 }); g.rect(48, 188, 86, 250, { f: 'cream', sil: false }, 4).rect(51, 208, 83, 247, { f: 'red', s: 'none', sil: false }, 3); g.rect(-86, 188, -50, 246, { f: 'cream', sil: false }, 4); for (const v of [234, 218, 202]) g.circle(-79, v, 4, { f: 'red', s: 'none', sil: false }).line([[-72, v], [-55, v]], { w: 1.4 });
+      g.mirror(() => { screw(g, 86, 176); }); screw(g, 86, 292);
       g.rect(-B.w / 2 - D.crown.out, D.crown.y0, B.w / 2 + D.crown.out, D.crown.y1, { f: 'red', w: 1.6 }, 5);
       g.path([['M', -130, D.lid.y0], ['L', 130, D.lid.y0], ['L', 130, 552], ['Q', 129, 566, 112, 571], ['Q', 60, 578, 0, 578], ['Q', -60, 578, -112, 571], ['Q', -129, 566, -130, 552], ['Z']], { f: 'red', w: 1.8 }).curve([[-116, 562], [-60, 569], [0, 570.5], [60, 569], [116, 562]], { s: '#f39a86', w: 2.4 });
       g.circle(0, 543, 10, { f: 'steel', sil: false }).rect(-1.5, 536, 1.5, 550, { f: 'dark', sil: false }); g.rect(-6, 520, 6, 536, { f: 'steel', sil: false }, 4);
@@ -72,7 +74,7 @@ export default defineSheet({
       // coins on the ledge
       for (const [x, , n] of C.stack) { g.rect(x - C.r, 80, x + C.r, 80 + n * C.t, { f: 'yellow' }, 0.8); for (let i = 1; i < n; i++) g.line([[x - C.r, 80 + i * C.t], [x + C.r, 80 + i * C.t]], { w: 0.8 }); }
       g.dim([-144, 0], [144, 0], '腳座 288', -30).dim([-144, 0], [-144, 578], '578', 26).dim([-94, 168], [94, 168], '投幣機構 188', -13).dim([-40, K.y], [40, K.y], '旋鈕 Ø 80', 0);
-      g.note([-46, 284], [-148, 330], '硬幣小窗').note([C.slot, 306], [-148, 366], '投幣口').note([64, 272], [172, 300], '退幣鈕').note([D.cup.x, 112], [-148, 122], '退幣杯').note([0, 543], [172, 552], '鎖與鑰匙').note([30, 110], [172, 60], '取物口活板');
+      g.note([-46, 284], [-148, 330], '硬幣小窗').note([C.slot, 312], [-148, 366], '投幣口').note([64, 279], [172, 300], '退幣鈕').note([D.cup.x, 112], [-148, 122], '退幣杯').note([0, 543], [172, 552], '鎖與鑰匙').note([30, 110], [172, 60], '取物口活板');
     },
     side(g) { // h = z, the front points right; the near wall is taken away
       for (const k of [-1, 1]) g.rect(k * D.feet.z - D.feet.r, 0, k * D.feet.z + D.feet.r, D.feet.h, { f: 'dark' }, 4);
@@ -85,7 +87,7 @@ export default defineSheet({
       ball(g, -80, 189, 2, 40); ball(g, 26, 145, 1, -70); g.curve([[-60, 178], [-20, 160], [2, 152]], { s: 'yellow', w: 2.4 }).line([[-6, 160], [3, 151], [-8, 149]], { s: 'yellow', w: 2.4 });
       g.at(108, D.outlet.hinge, { rot: 24 }, (p) => p.rect(-1.2, -64, 1.2, 0, { f: '#dfe5e8', sil: false }).circle(0, 0, 3, { f: 'steel', sil: false }));
       // hopper: back board, funnel, heap, wheel, deck, tunnel
-      const tan = Math.tan(D.hopper.slope * Math.PI / 180), fy = (r) => W.y1 + (r - 92) * tan; // funnel height at a radius
+      const fy = () => D.hopper.edge;
       g.rect(B.z0, D.hood.y0, D.hood.back, D.hood.y1, { f: 'red', w: 1.6 }); g.rect(D.hood.back, D.hood.y0, D.hood.z1, D.hood.y1, { f: 'clear', w: 1.6 }); g.rect(D.hopper.z0 - 3, W.y1, D.hopper.z0, D.hood.y1, { f: 'white', sil: false });
       heap(g, D.hopper.z0, D.hopper.z1, 272, 3, (h, v) => v < 308 && (Math.abs(h - W.z) > 62 || h < -40));
       g.shape([[W.z + 92, W.y1 - 14], [W.z + 92, W.y1], [D.hopper.z1, fy(D.hopper.z1 - W.z)], [D.hopper.z1, fy(D.hopper.z1 - W.z) - 4], [W.z + 95, W.y1 - 4], [W.z + 95, W.y1 - 14]], { f: 'white', sil: false });
@@ -99,7 +101,7 @@ export default defineSheet({
       g.rect(30, K.y - 5, 140, K.y + 5, { f: 'steel', sil: false }).rect(43, K.y - 19.5, 55, K.y + 19.5, { f: 'yellow', sil: false }); for (const v of [-13, -5, 5, 13]) g.line([[43, K.y + v], [55, K.y + v]], { w: 1 });
       g.rect(32, 206, 38, D.deck.y0, { f: 'steel', sil: false }).rect(78, K.y - 24, 86, K.y + 24, { f: 'steel', sil: false }).rect(92, 206, 98, D.deck.y0, { f: 'steel', sil: false });
       g.rect(U.z0, U.y0, U.z1, U.y1, { f: 'steel', w: 1.6 }, 5); g.rect(U.z0 + 4, U.y0 + 6, U.z1 - 5, U.y1 - 4, { f: '#5d666e', sil: false }).rect(117, K.y - C.drum, 125, K.y + C.drum, { f: 'white', sil: false }).rect(120, K.y + C.seat - C.r, 122, K.y + C.seat + C.r, { f: 'yellow', sil: false });
-      g.rect(115.5, U.y1 - 3, 128, 306, { f: 'yellow', w: 1.2 }, 3);
+      g.rect(115, U.y1 - 3, 128, 312, { f: 'yellow', w: 1.2 }, 3);
       g.path([['M', K.z0, K.y - K.r], ['L', K.z0 + 12, K.y - K.r + 1], ['Q', K.z0 + 17, K.y - 38, K.z0 + 19, K.y - 34], ['L', K.z1 - 4, K.y - 31], ['Q', K.z1, K.y - 30, K.z1, K.y - 25], ['L', K.z1, K.y + 25], ['Q', K.z1, K.y + 30, K.z1 - 4, K.y + 31], ['L', K.z0 + 19, K.y + 34], ['Q', K.z0 + 17, K.y + 38, K.z0 + 12, K.y + K.r - 1], ['L', K.z0, K.y + K.r], ['Z']], { f: 'yellow', w: 1.8 });
       g.rect(D.card.z, D.card.y - 49, D.card.z + 1.5, D.card.y + 49, { f: 'yellow', sil: false });
       // bands, lid, key

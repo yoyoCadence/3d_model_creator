@@ -1,0 +1,221 @@
+{
+ "triangles": 249192,
+ "meshes": 437,
+ "materials": 18,
+ "parts": 22,
+ "buildMs": 2606,
+ "glbKB": 4342,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "bricks.js",
+  "design.js",
+  "fall.js",
+  "plan.js",
+  "scatter.js"
+ ],
+ "codeChars": 127248,
+ "iou": {
+  "front": 0.966,
+  "side": 0.95,
+  "top": 0.995
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Build",
+   "zh": "一鍵拼裝",
+   "period": 33,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Break",
+   "zh": "拆散",
+   "period": 3.82,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Light",
+   "zh": "燈塔轉燈",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "CottageDoor",
+   "zh": "小屋的門",
+   "kind": "toggle"
+  },
+  {
+   "name": "TowerDoor",
+   "zh": "燈塔的門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Roof",
+   "zh": "小屋的屋頂",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Sea",
+   "zh": "海面底板",
+   "step": "form",
+   "tech": "凸點底板",
+   "note": ""
+  },
+  {
+   "name": "Rock1",
+   "zh": "岩石第一層",
+   "step": "form",
+   "tech": "規則：鋪滿一層並錯縫，邊緣自動換成斜磚",
+   "note": ""
+  },
+  {
+   "name": "Rock2",
+   "zh": "岩石第二層與海蝕洞",
+   "step": "form",
+   "tech": "規則：同上，洞口是拱磚",
+   "note": ""
+  },
+  {
+   "name": "Rock3",
+   "zh": "岩石第三層",
+   "step": "form",
+   "tech": "規則：同上",
+   "note": ""
+  },
+  {
+   "name": "Core",
+   "zh": "塔心圓柱",
+   "step": "part",
+   "tech": "車削圓磚",
+   "note": ""
+  },
+  {
+   "name": "TowerFoot",
+   "zh": "塔基與門廊",
+   "step": "form",
+   "tech": "擠出圓環磚、圓錐環",
+   "note": ""
+  },
+  {
+   "name": "TowerDoor",
+   "zh": "塔門",
+   "step": "part",
+   "tech": "框與門扇",
+   "note": ""
+  },
+  {
+   "name": "ShaftLow",
+   "zh": "塔身下段",
+   "step": "form",
+   "tech": "圓環磚，每圈錯縫",
+   "note": ""
+  },
+  {
+   "name": "ShaftHigh",
+   "zh": "塔身上段",
+   "step": "form",
+   "tech": "圓環磚，每圈錯縫",
+   "note": ""
+  },
+  {
+   "name": "Gallery",
+   "zh": "迴廊與欄杆",
+   "step": "part",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Lamp",
+   "zh": "旋轉燈",
+   "step": "part",
+   "tech": "車削菲涅耳透鏡",
+   "note": ""
+  },
+  {
+   "name": "Lantern",
+   "zh": "透明燈室與塔頂",
+   "step": "part",
+   "tech": "圓弧玻璃框＋車削屋頂",
+   "note": ""
+  },
+  {
+   "name": "Cottage",
+   "zh": "小屋牆面與窗",
+   "step": "part",
+   "tech": "規則：四角交錯砌牆",
+   "note": ""
+  },
+  {
+   "name": "CottageDoor",
+   "zh": "小屋門",
+   "step": "part",
+   "tech": "框與門扇",
+   "note": ""
+  },
+  {
+   "name": "Chimney",
+   "zh": "煙囪",
+   "step": "part",
+   "tech": "疊磚",
+   "note": ""
+  },
+  {
+   "name": "Inside",
+   "zh": "屋內家具",
+   "step": "detail",
+   "tech": "疊磚",
+   "note": ""
+  },
+  {
+   "name": "Roof",
+   "zh": "可掀開的屋頂",
+   "step": "part",
+   "tech": "斜磚錯縫",
+   "note": ""
+  },
+  {
+   "name": "Jetty",
+   "zh": "棧橋",
+   "step": "part",
+   "tech": "疊磚",
+   "note": ""
+  },
+  {
+   "name": "Gull",
+   "zh": "海鷗",
+   "step": "detail",
+   "tech": "放樣",
+   "note": ""
+  },
+  {
+   "name": "Boat",
+   "zh": "小船",
+   "step": "part",
+   "tech": "疊磚，船首放樣",
+   "note": ""
+  },
+  {
+   "name": "Water",
+   "zh": "浪與泡沫",
+   "step": "detail",
+   "tech": "薄片與浪花磚",
+   "note": ""
+  },
+  {
+   "name": "Garden",
+   "zh": "草叢、圍籬與石階",
+   "step": "detail",
+   "tech": "薄片與草",
+   "note": ""
+  }
+ ]
+}

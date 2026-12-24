@@ -18,8 +18,16 @@ const spin = (q, wx, wy, wz, h) => { // quaternion + half omega x quaternion
   const l = Math.hypot(...q); for (let i = 0; i < 4; i++) q[i] /= l;
 };
 
+/** Distance from the wheel's axis to the wall of the bin (a rectangle with rounded corners) in the direction (dx, dz). */
+export function reach(D, dx, dz) {
+  const P = D.hopper, l = Math.hypot(dx, dz), ux = Math.abs(dx) / l, uz = dz / l, zw = (uz > 0 ? P.z1 : P.z0) - D.wheel.z, far = Math.min(ux > 1e-9 ? P.x / ux : 1e9, Math.abs(uz) > 1e-9 ? zw / uz : 1e9), cx = P.x - P.r, cz = zw - Math.sign(uz) * P.r;
+  if (ux * far <= cx || Math.abs(uz) * far <= Math.abs(cz)) return far; const b = ux * cx + uz * cz; return b + Math.sqrt(Math.max(0, b * b - cx * cx - cz * cz + P.r * P.r));
+}
+/** Height of the funnel: round at the wheel, level along the wall, so its slope is different in every direction. */
+export const funnelY = (D, dx, dz) => D.wheel.y1 + (D.hopper.edge - D.wheel.y1) * (Math.hypot(dx, dz) - 92) / (reach(D, dx, dz) - 92);
+
 export function simulate(D, { runs = 6, seed = 5 } = {}) {
-  const N = D.capsule.count, R = D.capsule.r, W = D.wheel, P = D.hopper, tan = Math.tan(P.slope * Math.PI / 180), cs = Math.cos(P.slope * Math.PI / 180), sn = Math.sin(P.slope * Math.PI / 180), rand = rng(seed);
+  const N = D.capsule.count, R = D.capsule.r, W = D.wheel, P = D.hopper, rand = rng(seed);
   const hole = [0, W.z - W.at], step = Math.PI * 2 / W.pockets, X = new Float64Array(N * 3), V = new Float64Array(N * 3), O = new Float64Array(N * 3), Q = Array.from({ length: N }, () => [0, 0, 0, 1]), prev = new Float64Array(N * 3), live = new Uint8Array(N).fill(1);
   const pocket = (k, turn) => { const a = Math.PI + step * k + turn; return [Math.sin(a) * W.at, W.z + Math.cos(a) * W.at]; };
 
@@ -34,7 +42,10 @@ export function simulate(D, { runs = 6, seed = 5 } = {}) {
     if (x > P.x - R) push(i, -1, 0, 0, x - P.x + R); else if (x < R - P.x) push(i, 1, 0, 0, R - P.x - x);
     if (z > P.z1 - R) push(i, 0, 0, -1, z - P.z1 + R); else if (z < P.z0 + R) push(i, 0, 0, 1, P.z0 + R - z);
     const dx = X[k], dz = X[k + 2] - W.z, rho = Math.hypot(dx, dz) || 1e-6; y = X[k + 1];
-    const d = (y - W.y1 - (rho - 92) * tan) * cs; if (d < R && rho + d * sn > 92) push(i, -dx / rho * sn, cs, -dz / rho * sn, R - d); // funnel
+    if (rho > 92 - R && y < P.edge + R + 4) { // funnel: slope and direction from the height of the surface under the point of contact
+      const q = Math.max(rho, 94) / rho, gx = dx * q, gz = dz * q, h0 = funnelY(D, gx, gz), sx = (funnelY(D, gx + 0.5, gz) - h0) * 2, sz = (funnelY(D, gx, gz + 0.5) - h0) * 2, l = Math.hypot(1, sx, sz), d = (y - h0 + (gx - dx) * sx + (gz - dz) * sz) / l;
+      if (d < R && d > -R && rho + d * Math.hypot(sx, sz) / l > 92) push(i, -sx / l, 1 / l, -sz / l, R - d);
+    }
     // the wheel: a disc with five holes
     if (rho < 92 + R && y < W.y1 + R) {
       let best = 1e9, cx = 0, cz = 0; for (let q = 0; q < W.pockets; q++) { const [a, b] = pocket(q, turn), l = Math.hypot(X[k] - a, X[k + 2] - b); if (l < best) { best = l; cx = a; cz = b; } }

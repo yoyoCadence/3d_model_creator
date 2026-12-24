@@ -21,5 +21,5 @@ export async function exportGLB(model, sheet, meta = {}, fps = 20) {
     for (const n of nodes) { if (moves(n.p, 3)) tracks.push(new THREE.VectorKeyframeTrack(`${n.o.uuid}.position`, times, n.p)); if (moves(n.q, 4)) tracks.push(new THREE.QuaternionKeyframeTrack(`${n.o.uuid}.quaternion`, times, n.q)); if (moves(n.s, 3)) tracks.push(new THREE.VectorKeyframeTrack(`${n.o.uuid}.scale`, times, n.s)); }
     return new THREE.AnimationClip(mo.name, mo.period, tracks);
   }); model.reset();
-  try { return await new GLTFExporter().parseAsync(root, { binary: true, animations: clips, onlyVisible: false, maxTextureSize: 1024 }); } finally { for (const f of undo.reverse()) f(); }
+  try { return await new GLTFExporter().parseAsync(root, { binary: true, animations: clips.filter((c) => c.tracks.length), /* a control that only lights a lamp has nothing to bake */ onlyVisible: false, maxTextureSize: 1024 }); } finally { for (const f of undo.reverse()) f(); }
 }

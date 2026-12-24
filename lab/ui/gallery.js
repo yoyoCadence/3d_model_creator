@@ -29,7 +29,8 @@ function lead(list) {
   const r = $('lead-range'), set = () => $('lead-wipe').style.setProperty('--w', `${r.value}%`); r.addEventListener('input', set); set();
 }
 
+/** For every technique the five assets that lean on it most (methods: share of the parts, in percent). */
 function methods(list) {
-  const names = [...new Set(list.flatMap((x) => x.methods ?? []))].map((n) => [n, list.filter((x) => x.methods?.includes(n))]).sort((a, b) => b[1].length - a[1].length);
-  $('methods').replaceChildren(...names.map(([n, xs]) => el('div', {}, el('b', {}, n), el('span', {}, xs.map((x) => el('a', { href: `#${x.id}` }, x.name))))));
+  const names = [...new Set(list.flatMap((x) => Object.keys(x.methods ?? {})))].map((n) => [n, list.filter((x) => x.methods?.[n]).sort((a, b) => b.methods[n] - a.methods[n])]).sort((a, b) => b[1].length - a[1].length);
+  $('methods').replaceChildren(...names.map(([n, xs]) => el('div', {}, el('b', {}, n), el('span', {}, xs.slice(0, 5).map((x) => el('a', { href: `#${x.id}` }, x.name))))));
 }

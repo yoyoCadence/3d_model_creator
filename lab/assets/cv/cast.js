@@ -37,30 +37,33 @@ export function castMesh(f, bounds, cell, { keep = null, crease = 32 } = {}) {
 // ---------------------------------------------------------------- fields
 const cylY = (r, y0, y1, x = 0, z = 0) => (p) => Math.max(Math.hypot(p[0] - x, p[2] - z) - r, y0 - p[1], p[1] - y1);
 const roundCyl = (x, y0, y1, r, k) => (p) => { const a = Math.hypot(p[0] - x, p[2]) - r + k, b = Math.abs(p[1] - (y0 + y1) / 2) - (y1 - y0) / 2 + k; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - k; };
-/** Table looked up every half unit, because the fields ask a million times. */
-function lut(rows) { const T = K.table(rows), x0 = rows[0][0], x1 = rows[rows.length - 1][0], N = Math.round((x1 - x0) * 2), L = K.range(N + 1, (i) => { const x = x0 + i / 2, v = [T(x)].flat(); return [...v, ([T(x + 0.5)].flat()[0] - [T(x - 0.5)].flat()[0])]; }); return (x) => L[clamp(Math.round((x - x0) * 2), 0, N)]; }
+/** Table sampled every half unit and joined by straight lines (steps would show as ragged shading), because the fields ask a million times. */
+function lut(rows) { const T = K.table(rows), x0 = rows[0][0], x1 = rows[rows.length - 1][0], N = Math.round((x1 - x0) * 2), L = K.range(N + 1, (i) => { const x = x0 + i / 2, v = [T(x)].flat(); return [...v, ([T(x + 0.5)].flat()[0] - [T(x - 0.5)].flat()[0])]; }); const C = L[0].length; return (x) => { const t = clamp((x - x0) * 2, 0, N - 1e-6), i = Math.floor(t), u = t - i, a = L[i], b = L[i + 1], out = []; for (let c = 0; c < C; c++) out.push(a[c] + (b[c] - a[c]) * u); return out; }; }
 
 /** Valve body: { outer, solid }. The outside is the cores grown by the wall, which is how a pattern maker thinks. */
 export function bodyField() {
   const B = D.body, back = D.ff / 2 - D.flange.t;
-  const passage = (rows, end) => { const T = lut(rows); return (p) => { const [yc, h, w, s] = T(p[0]), d = (Math.hypot((p[1] - yc) / h, p[2] / w) - 1) * Math.min(h, w) / Math.sqrt(1 + s * s); return Math.max(d, end(p[0])); }; };
+  // a tube through the stations; past its inner end it closes with a round cap (a flat cut there leaves a crease right through the blends)
+  const passage = (rows, past) => { const T = lut(rows); return (p) => { const [yc, h, w, s] = T(p[0]), q = Math.min(h, w); return (Math.hypot((p[1] - yc) / h, p[2] / w, Math.max(0, past(p[0])) / q) - 1) * q / Math.sqrt(1 + s * s); }; };
   const xi = B.inlet[B.inlet.length - 1][0], xo = B.outlet[0][0], G = B.gallery, W = B.bowl, N = B.neck;
-  const upper = sdf.blend(12, passage(B.inlet, (x) => x - xi), roundCyl(G.x, G.y0, G.y1, G.r, G.round)), lower = sdf.blend(12, passage(B.outlet, (x) => xo - x), sdf.ellipsoid([W.x, W.y, 0], [W.rx, W.ry, W.rz]));
-  const grown = sdf.blend(26, upper, lower), skin = (p) => grown(p) - B.wall;
-  const outer = sdf.blend(16, sdf.blend(20, skin, roundCyl(0, 20, 104, 100, 12)), roundCyl(0, N.y0, N.y1 + 20, N.r, 2), cylY(B.drain.r, B.drain.y, -96)), slab = (p) => back - Math.abs(p[0]);
+  const inlet = passage(B.inlet, (x) => x - xi), outlet = passage(B.outlet, (x) => xo - x), gallery = roundCyl(G.x, G.y0, G.y1, G.r, G.round), bowl = sdf.ellipsoid([W.x, W.y, 0], [W.rx, W.ry, W.rz]);
+  const upper = sdf.blend(20, inlet, gallery), lower = sdf.blend(22, outlet, bowl); // the two cores; they never blend with each other: what lies between them is the bridge wall
+  const grown = sdf.blend(36, sdf.blend(26, inlet, gallery), sdf.blend(28, outlet, bowl)), skin = (p) => grown(p) - B.wall; // the same shapes melt much more on the outside: generous foundry radii
+  const outer = sdf.blend(16, sdf.blend(34, skin, roundCyl(0, 24, 104, 98, 14)), roundCyl(0, N.y0, N.y1 + 20, N.r, 6), cylY(B.drain.r, B.drain.y, -96)), slab = (p) => back - Math.abs(p[0]);
   const cavities = sdf.union(upper, lower, cylY(B.guide, 40, B.counter[1] + 1), cylY(B.counter[0], B.counter[1], 140), cylY(B.recess[0], B.recess[1], 140), cylY(B.web[1], B.web[2], 0), cylY(B.web[0], -52, 0), ...K.range(D.bonnet.n, (i) => { const a = i / D.bonnet.n * K.TAU; return cylY(9.9, D.bonnet.studs[0] - 2, 140, D.bonnet.bc * Math.cos(a), D.bonnet.bc * Math.sin(a)); }));
   const shape = sdf.blend(13, outer, slab); return { outer, solid: (p) => Math.max(shape(p), p[1] - N.y1, -cavities(p)), back };
 }
 
 /** Yoke: spring barrel, two ribbed legs, collar, top plate. */
 export function yokeField() {
-  const Y = D.yoke, bar = lut([[430, 84.4], ...Y.barrel, [800, 98.6]]), leg = lut(Y.leg), T = Y.legT, [y0, y1] = [Y.leg[0][0], Y.leg[Y.leg.length - 1][0]];
+  const Y = D.yoke, bar = lut([[180, 84], [430, 84.4], ...Y.barrel, [800, 98.6]]), leg = lut(Y.leg), T = Y.legT, [y0, y1] = [Y.leg[0][0], Y.leg[Y.leg.length - 1][0]];
   const box2 = (a, b, k) => Math.hypot(Math.max(a + k, 0), Math.max(b + k, 0)) + Math.min(Math.max(a, b) + k, 0) - k;
-  const barrel = (p) => Math.max(Math.hypot(p[0], p[2]) - bar(p[1])[0], Y.barrel[0][0] - p[1], p[1] - Y.plate[1] - 4), window = (p) => { const y = p[1] - 500, w = 74; return y < 0 ? Math.abs(p[0]) - w : (Math.hypot(p[0] / w, y / (Y.crown - 500)) - 1) * 44; };
-  const legs = (p) => { const [x, h, s] = leg(p[1]), u = Math.abs(p[0]) - x, k = 1 / Math.sqrt(1 + s * s), rib = Y.rib * K.smooth(515, 440, p[1]) * K.smooth(206, 240, p[1]); return Math.max(Math.min(box2(Math.abs(u) - T, Math.abs(p[2]) - h, 4), box2(Math.abs(u - T) - rib / 2, Math.abs(p[2]) - 6, 2.5)) * k, y0 - p[1], p[1] - y1 - 10); };
-  const pads = (p) => { let d = 1e9; for (const [x, y] of D.pos.pads) d = Math.min(d, Math.max(Math.hypot(Math.abs(p[0]) - x, p[1] - y) - 12, Math.abs(p[2]) - leg(y)[1] - 3)); return d; };
-  const shell = (p) => Math.max(barrel(p), -window(p)), hollow = (p) => Math.max(Math.hypot(p[0], p[2]) - bar(p[1])[0] + Y.wall, 462 - p[1], p[1] - Y.plate[1]);
+  const barrel = (p) => { const a = Math.hypot(p[0], p[2]) - bar(p[1])[0], b = Y.barrel[0][0] - p[1], m = Math.max(0, 16 - Math.abs(a - b)) / 16; return Math.max(Math.max(a, b) + m * m * 4, p[1] - Y.plate[1] - 4); }, window = (p) => { const y = p[1] - 500, w = 74; return y < 0 ? Math.abs(p[0]) - w : (Math.hypot(p[0] / w, y / (Y.crown - 500)) - 1) * 44; };
+  const legs = (p) => { const [x, h, s] = leg(p[1]), u = Math.abs(p[0]) - x, k = 1 / Math.sqrt(1 + s * s), rib = Y.rib * K.smooth(515, 440, p[1]) * K.smooth(206, 240, p[1]), a = box2(Math.abs(u) - T, Math.abs(p[2]) - h, 7), b = box2(Math.abs(u - T) - rib / 2, Math.abs(p[2]) - 10, 8), m = Math.max(0, 9 - Math.abs(a - b)) / 9; return Math.max((Math.min(a, b) - m * m * 2.25) * k, y0 - p[1], p[1] - y1 - 10); }; // m: the rib melts into the leg over 9 mm
+  // towards the top the flat leg takes the curve of the barrel, outside and inside, and sinks into its wall
+  const arms = (p) => { const r = Math.hypot(p[0], p[2]), R = bar(p[1])[0], k = K.smooth(524, 425, p[1]); return Math.max(legs(p), r - (R - 5 + 46 * k), R - 6 - 60 * k - r); };
+  const shell = (p) => Math.max(barrel(p), -window(p)), hollow = (p) => Math.max(Math.hypot(p[0], p[2]) - bar(p[1])[0] + Y.wall + 18 * (1 - K.smooth(425, 482, p[1])), 425 - p[1], p[1] - Y.plate[1]); // the bore tapers out between the legs instead of ending in a shelf
   const [cr, c0, c1] = Y.collar, port = (p) => Math.max(Math.hypot(p[1] - Y.port, p[2]) - 10.5, 90 - p[0], p[0] - 122);
-  const solid = sdf.blend(5, sdf.blend(14, shell, legs, roundCyl(0, c0, c1, cr, 4)), roundCyl(0, Y.plate[1], Y.plate[2], Y.plate[0], 2.5), port, pads);
+  const solid = sdf.blend(5, sdf.blend(14, shell, arms, roundCyl(0, c0, c1, cr, 7)), roundCyl(0, Y.plate[1], Y.plate[2], Y.plate[0], 2.5), port);
   return (p) => Math.max(solid(p), -hollow(p), 35.8 - Math.hypot(p[0], p[2]) + (p[1] < 420 ? 0 : -1e3), p[1] > 700 ? 17 - Math.hypot(p[0], p[2]) : -1e3, c0 - p[1], p[1] - Y.plate[2]);
 }

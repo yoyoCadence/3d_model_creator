@@ -14,7 +14,8 @@ export const D = {
   angle: 60,
   paths: [{ id: 'A', h: 0.809, dir: 1, w: 0.1382 }, { id: 'B', h: 0.309, dir: -1, w: 0.3618 }, { id: 'C', h: -0.309, dir: 1, w: 0.3618 }, { id: 'D', h: -0.809, dir: -1, w: 0.1382 }],
   td: { face: 10, stem: 11, hole: 11.4, inside: 52, boss: 22.5, seat: 2, af: 41, nut: 15, barrel: 14.5, barrelL: 30, cap: 17.5, capL: 17 }, // transducer, measured outward from its face
-  tap: { angle: 45, boss: 19, out: 118, bore: 3 },                     // pressure tap, degrees above the horizontal, towards the front
+  tap: { angle: 30, boss: 19, out: 118, bore: 3, hex: 26, hexL: 24, stem: 6.5, bar: [160, 24, 3.6] }, // pressure tap with its bleed valve: degrees above the horizontal, towards the front; bar: distance out, half length, radius
+  arrow: { x0: -60, neck: -14, x1: 18, y: -20, w: 8, head: 17 },       // cast on the front of the body, heights from the centre line
   box: { w: 150, d: 86, y0: 119, y1: 177, r: 9 },                      // junction box, heights above the centre line
   post: { r: 20, y0: 177, y1: 203 },
   head: { r: 46, half: 34, neck: [22, 64], bossAt: 66, bossY: -4 },    // transmitter housing (kit), its axis sits at post.y1 + neck
@@ -52,7 +53,7 @@ function turned(g, view, at, dir, profile, o, n = 28) {
 const T = D.td, S1 = T.inside, S2 = S1 + T.seat, S3 = S2 + T.nut, S4 = S3 + T.barrelL, S5 = S4 + T.capL;
 export const STATIONS = { S1, S2, S3, S4, S5 };                        // boss end, seat ring, nut, barrel, cap
 /** Way out of the cable gland: the upper transducer of a pair points up and out, the lower one sideways, so their cables never cross. */
-export function glandDir(p) { const a = D.angle * RAD, e = [Math.sin(a) * p.end, 0, -Math.cos(a) * p.side], up = p.upper !== (p.k === 1 || p.k === 2 ? false : false) ? 1 : 0; const c = up ? 0.55 : 0.12, k = Math.sqrt(1 - c * c); return [e[0] * k, c, e[2] * k]; }
+export function glandDir(p) { const a = D.angle * RAD, e = [Math.sin(a) * p.end, 0, -Math.cos(a) * p.side]; const c = isUpper(p) ? 0.55 : 0.12, k = Math.sqrt(1 - c * c); return [e[0] * k, c, e[2] * k]; }
 export const isUpper = (p) => p.k < 2;
 /** Cable from a transducer gland to its gland on the end of the junction box. */
 export function cable(p) {
@@ -62,6 +63,9 @@ export function cable(p) {
 
 const bolts = Array.from({ length: 8 }, (_, i) => (i + 0.5) * 45 * RAD).map((a) => [D.flange.bc / 2 * Math.cos(a), D.flange.bc / 2 * Math.sin(a)]); // [z, y]
 const F = D.flange, half = D.L / 2;
+
+/** Round plate with the bore left open, so that the silhouette shows daylight through the pipe. */
+function annulus(g, h, v, r, o, r0 = D.R) { const k = 0.5522847, c = (q, s) => [['M', h + q, v], ['C', h + q, v + s * k * q, h + k * q, v + s * q, h, v + s * q], ['C', h - k * q, v + s * q, h - q, v + s * k * q, h - q, v], ['C', h - q, v - s * k * q, h - k * q, v - s * q, h, v - s * q], ['C', h + k * q, v - s * q, h + q, v - s * k * q, h + q, v], ['Z']]; return g.path([...c(r, 1), ...c(r0, -1)], o); }
 
 // a transducer as it looks outside the boss
 const tdColour = (i) => ({ f: ['machined', 'steel', 'steel', 'steel', 'cap', 'cap'][i], w: 1.1 });
@@ -79,6 +83,12 @@ function wire(g, view, p) {
   turned(g, view, gl, c.dir, [[8.5, T.barrel - 2], [8.5, T.barrel + 8], [6.4, T.barrel + 9], [6.4, T.barrel + 15]], { f: 'machined', w: 0.9 });
   turned(g, view, (s) => [c.to[0] + p.end * s, c.to[1], c.to[2]], [p.end, 0, 0], [[9.5, 0], [9.5, 8], [8, 9], [8, 20]], { f: 'machined', w: 0.9 });
 }
+export const TAP = [0, Math.sin(D.tap.angle * RAD), Math.cos(D.tap.angle * RAD)];
+function tapDraw(g, view) {
+  const t = D.tap, at = (s) => [0, D.H + TAP[1] * s, TAP[2] * s], P = VIEW[view];
+  turned(g, view, at, TAP, [[t.boss + 4, 94], [t.boss, 104], [t.boss, t.out]], { f: 'petrol' }); turned(g, view, at, TAP, [[t.hex / 1.732, t.out], [t.hex / 1.732, t.out + t.hexL]], { f: 'steel' }, 6); turned(g, view, at, TAP, [[t.stem, t.out + t.hexL], [t.stem, t.bar[0]]], { f: 'machined' }, 16);
+  const c = at(t.bar[0]); g.line([[-t.bar[1], c[1], c[2]], [t.bar[1], c[1], c[2]]].map(P), { s: 'steel', t: t.bar[2] * 2 });
+}
 function hoist(g, view, x) {
   const h = D.hoist, y = D.H + F.od / 2; const P = VIEW[view];
   turned(g, view, (s) => [x, y + s, 0], [0, 1, 0], [[h.r - 2, -2], [h.r - 2, 3], [h.r - 3, 4], [h.r - 3, 15]], { f: 'hoist' });
@@ -88,9 +98,9 @@ function hoist(g, view, x) {
 
 export default defineSheet({
   id: 'ft', title: '超音波流量計（四聲道內嵌式）', sub: 'NPS 6　Class 150 RF　·　面對面 400 mm　·　內徑 154.1 mm（全通徑）　·　四條弦向聲道，與管軸夾 60°　·　流向由左至右', unit: 'mm', grid: 50, layout: 'tall',
-  bounds: { x: [-END_X, END_X], y: [0, HEAD_Y + 52], z: [-195, 195] },
+  bounds: { x: [-D.stand.x - 46, D.stand.x + 46], y: [0, HEAD_Y + 52], z: [-190, 190] },
   palette: [
-    { key: 'petrol', name: '錶體與法蘭 石油綠環氧漆', hex: '#1f666d' }, { key: 'pipe', name: '配管 淺灰漆', hex: '#a9b1b4' }, { key: 'light', name: '表頭與接線盒 淺灰粉體', hex: '#e2e5e3' }, { key: 'steel', name: '換能器外殼 316 不鏽鋼', hex: '#c2c8cc' },
+    { key: 'petrol', name: '錶體與法蘭 石油藍環氧漆', hex: '#1d5a74' }, { key: 'pipe', name: '配管 淺灰漆', hex: '#a9b1b4' }, { key: 'light', name: '表頭與接線盒 淺灰粉體', hex: '#e2e5e3' }, { key: 'steel', name: '換能器外殼 316 不鏽鋼', hex: '#c2c8cc' },
     { key: 'machined', name: '機加工面、鍍鎳格蘭', hex: '#dfe3e5' }, { key: 'cap', name: '換能器後蓋 陽極黑', hex: '#3a4248' }, { key: 'cable', name: '同軸電纜', hex: '#24282b' }, { key: 'hoist', name: '旋轉吊環', hex: '#d8782a' },
     { key: 'gasket', name: '纏繞墊片定位環', hex: '#4b8f63' }, { key: 'stand', name: '管鞍', hex: '#565e65' }, { key: 'beam', name: '聲道（示意）', hex: '#12b5a6' },
   ],
@@ -105,30 +115,30 @@ export default defineSheet({
         stand(s);
         // stub pipe and mating flange, then the meter's own flange
         const X = (a) => s * a, j = half + D.gasket.gap, e = j + F.len;
-        g.rect(X(e - 4), H - F.neck / 2, X(END_X), H + F.neck / 2, { f: 'pipe' }); for (const y of [40, 62]) g.line([[X(e + 4), H + y], [X(END_X - 2), H + y]], { s: '#ffffff', w: 1, o: 0.6 });
+        g.rect(X(e - 15), H - F.neck / 2, X(END_X), H + F.neck / 2, { f: 'pipe' }); for (const y of [40, 62]) g.line([[X(e + 4), H + y], [X(END_X - 2), H + y]], { s: '#ffffff', w: 1, o: 0.6 });
         const weld = (a, b, f) => g.shape([[X(a), H + F.neck / 2], [X(b), H + F.hub / 2], [X(b), H - F.hub / 2], [X(a), H - F.neck / 2]], { f });
         weld(e - 14, j + F.t + 3, 'pipe'); g.line([[X(e), H - F.neck / 2 - 1.5], [X(e), H + F.neck / 2 + 1.5]], { s: '#7e8689', w: 3 });
         g.rect(X(half), H - D.gasket.ring / 2, X(j), H + D.gasket.ring / 2, { f: 'gasket' });
         weld(half - F.len + 12, half - F.t - 3, 'petrol'); g.rect(X(half - F.len - 1), H - F.neck / 2, X(half - F.len + 14), H + F.neck / 2, { f: 'petrol', s: 'none' });
         for (const [a, b, f] of [[j + 2, j + F.t, 'pipe'], [half - 2, half - F.t, 'petrol']]) { g.rect(X(a), H - F.od / 2, X(b), H + F.od / 2, { f }, 2); g.rect(X(a), H - F.rf / 2, X(a < half ? half : j), H + F.rf / 2, { f: 'machined' }); }
-        for (const [z, y] of bolts) if (z > 0) for (const [a, b] of [[half - F.t - F.bolt, half - F.t], [j + F.t, j + F.t + F.bolt]]) { const m = X((a + b) / 2) ; g.line([[X(half - 49), H + y], [X(j + 49), H + y]], { s: 'steel', t: 17 }); }
+        for (const [z, y] of bolts) if (z > 0) for (const [a, b] of [[half - F.t - F.bolt, half - F.t], [j + F.t, j + F.t + F.bolt]]) { const m = X((a + b) / 2) ; g.line([[X(half - 41), H + y], [X(j + 41), H + y]], { s: 'steel', t: 17 }); }
         for (const [z, y] of bolts) if (z > 0) for (const [a, b] of [[half - F.t - F.bolt, half - F.t], [j + F.t, j + F.t + F.bolt]]) { g.rect(X(a), H + y - 17.5, X(b), H + y + 17.5, { f: 'steel' }, 2.5); g.line([[X(a + 1), H + y - 8], [X(b - 1), H + y - 8]], { w: 0.8 }); g.line([[X(a + 1), H + y + 8], [X(b - 1), H + y + 8]], { w: 0.8 }); }
         g.rect(X(half - 2), H - F.od / 2, X(half - F.t), H + F.od / 2, { f: 'petrol' }, 2); g.rect(X(j + 2), H - F.od / 2, X(j + F.t), H + F.od / 2, { f: 'pipe' }, 2);
         hoist(g, 'front', s * D.hoist.x); over(s);
       }
       // spool body
       g.shape([[-B.half, H - F.neck / 2], [-B.cone, H - B.ro], [B.cone, H - B.ro], [B.half, H - F.neck / 2], [B.half, H + F.neck / 2], [B.cone, H + B.ro], [-B.cone, H + B.ro], [-B.half, H + F.neck / 2]], { f: 'petrol' });
-      for (const s of [-1, 1]) g.line([[s * (half - F.len), H - F.neck / 2 - 1.5], [s * (half - F.len), H + F.neck / 2 + 1.5]], { s: '#174b51', w: 4 });
-      g.line([[-B.half + 26, H + 90], [B.half - 26, H + 90]], { s: '#5b9aa0', w: 1.4 });
+      for (const s of [-1, 1]) g.line([[s * (half - F.len), H - F.neck / 2 - 1.5], [s * (half - F.len), H + F.neck / 2 + 1.5]], { s: '#15435a', w: 4 });
+      g.line([[-B.half + 26, H + 90], [B.half - 26, H + 90]], { s: '#5b93aa', w: 1.4 });
       // hidden lines: bore and the four chords
-      for (const y of [-D.R, D.R]) g.line([[-half, H + y], [half, H + y]], { s: '#0d3337', w: 1, dash: '7 5' });
+      for (const y of [-D.R, D.R]) g.line([[-half, H + y], [half, H + y]], { s: '#0b2d3d', w: 1, dash: '7 5' });
       for (const p of PORTS.filter((q) => q.end > 0)) { const q = port(p.k, -1); g.line([[q.face[0], q.face[1]], [p.face[0], p.face[1]]], { s: 'beam', w: 2.2, dash: '9 4' }); }
       g.rect(-B.padW / 2, H + B.ro - 14, B.padW / 2, H + B.pad, { f: 'petrol' }, 3); g.rect(-B.padW / 2 + 2, H + B.pad, B.padW / 2 - 2, H + D.box.y0, { f: 'light' }, 2);
       for (const x of [-46, 46]) g.rect(x - 5, H + D.box.y0 - 5, x + 5, H + D.box.y0 + 1, { f: 'steel' });
       // pressure tap: 45 degrees up, towards the viewer
-      { const c = Math.SQRT1_2, at = (s) => [0, H + s * c, s * c]; turned(g, 'front', at, [0, c, c], [[D.tap.boss + 4, 94], [D.tap.boss, 104], [D.tap.boss, D.tap.out]], { f: 'petrol' }); turned(g, 'front', at, [0, c, c], [[12, D.tap.out], [12, D.tap.out + 9]], { f: 'steel' }, 6); }
+      tapDraw(g, 'front');
       // flow arrow, cast on the body
-      g.shape([[-36, H - 37], [8, H - 37], [8, H - 48], [36, H - 28], [8, H - 8], [8, H - 19], [-36, H - 19]], { f: 'light', w: 1.2 });
+      { const a = D.arrow; g.shape([[a.x0, H + a.y - a.w], [a.neck, H + a.y - a.w], [a.neck, H + a.y - a.head], [a.x1, H + a.y], [a.neck, H + a.y + a.head], [a.neck, H + a.y + a.w], [a.x0, H + a.y + a.w]], { f: 'light', w: 1.2 }); }
       for (const p of PORTS.filter((q) => q.side > 0)) { boss(g, 'front', p); transducer(g, 'front', p); }
       // junction box, post, transmitter
       const b = D.box; g.rect(-b.w / 2, H + b.y0, b.w / 2, H + b.y1, { f: 'light' }, b.r); g.rect(-b.w / 2 + 7, H + b.y0 + 6, b.w / 2 - 7, H + b.y1 - 6, { w: 1 }, 6);
@@ -140,7 +150,7 @@ export default defineSheet({
       g.circle(0, y, h.r + 5, { f: 'petrol' }); for (let i = 0; i < 8; i++) g.at(0, y, { rot: 22.5 + i * 45 }, (q) => q.rect(h.r + 2, -4.5, h.r + 7.5, 4.5, { f: 'petrol', w: 1 }, 1)); g.circle(0, y, h.r - 8, { f: '#23282b' }); g.rect(-28, y - 19, 28, y + 21, { f: '#b9c7ad', w: 1 }, 2); g.rect(-22, y + 2, 22, y + 15, { f: '#263026', s: 'none', sil: false }, 1); for (let i = 0; i < 4; i++) g.rect(-22 + i * 11.6, y - 14, -13.6 + i * 11.6, y - 8 + [3, 5, 5, 3][i], { f: '#263026', s: 'none', sil: false });
       // dimensions and labels
       g.dim([-half, 0], [half, 0], '面對面 400', -30).dim([-END_X, 0], [END_X, 0], `${Math.round(END_X * 2)}`, -58).dim([-END_X, 0], [-END_X, HEAD_Y + 52], `${Math.round(HEAD_Y + 52)}`, 26).dim([END_X, 0], [END_X, H], `中心高 ${H}`, -24)
-        .note([-88, H + 26], [-250, 392], '換能器 B1（八支，每聲道一對）').note([36, H + D.box.y0 + 40], [190, 424], '接線盒與名牌').note([0, H + 90], [-190, 445], '取壓口 1/2 NPT，水平以上 45°').note([D.hoist.x, H + F.od / 2 + 52], [262, 395], '旋轉吊環（成對）').note([-half - 1.6, H - 105], [-262, 62], '纏繞墊片');
+        .note([-88, H + 26], [-250, 392], '換能器 B1（八支，每聲道一對）').note([36, H + D.box.y0 + 40], [190, 424], '接線盒與名牌').note([0, H + TAP[1] * 150], [-190, 445], '取壓口與洩壓閥，水平以上 30°').note([D.hoist.x, H + F.od / 2 + 52], [262, 395], '旋轉吊環（成對）').note([-half - 1.6, H - 105], [-262, 62], '纏繞墊片');
     },
     side(g) {
       const H = D.H, o = [0, 0, 0];
@@ -156,17 +166,17 @@ export default defineSheet({
       g.rect(h.half - 1, y - h.r - 5, h.half + 26, y + h.r + 5, { f: 'petrol' }, 4); g.rect(-h.half + 1, y - h.r - 5, -h.half - 20, y + h.r + 5, { f: 'petrol' }, 4); for (const [a, c] of [[h.half + 5, h.half + 21], [-h.half - 16, -h.half - 5]]) for (const v of [-20, 20]) g.rect(a, y + v - 4.5, c, y + v + 4.5, { w: 1 }, 1);
       // end on: mating flange, bolts, pipe
       const P = VIEW.side; hoist(g, 'side', -D.hoist.x);
-      g.circle(0, H, F.od / 2, { f: 'pipe', w: 1.8 }); g.circle(0, H, F.od / 2 - 4, { w: 0.8 }); g.circle(0, H, F.hub / 2 + 3, { w: 1 });
+      annulus(g, 0, H, F.od / 2, { f: 'pipe', w: 1.8 }); g.circle(0, H, F.od / 2 - 4, { w: 0.8 }); g.circle(0, H, F.hub / 2 + 3, { w: 1 });
       for (const [z, v] of bolts) { g.shape(ring([0, 0, 0], [1, 0, 0], 17.6, 6, 0.5).map(([, a, c]) => [z + c, H + v + a]), { f: 'steel' }); g.circle(z, H + v, 9.5, { f: 'machined', w: 1 }); }
-      g.circle(0, H, F.hub / 2, { f: 'pipe', w: 1 });
+      annulus(g, 0, H, F.hub / 2, { f: 'pipe', w: 1 });
       // stand
-      g.rect(-bd / 2, 0, bd / 2, bh, { f: 'stand' }, 2); g.shape([[-62, bh], [62, bh], [80, H + D.stand.ear - 9], [-80, H + D.stand.ear - 9]], { f: 'stand' });
+      g.rect(-bd / 2, 0, bd / 2, bh, { f: 'stand' }, 2); g.shape([[-62, bh], [62, bh], [80, H + D.stand.ear - 9], ...Array.from({ length: 15 }, (_, i) => { const a = -0.62 - (Math.PI - 1.24) * i / 14; return [95 * Math.cos(a), H + 95 * Math.sin(a)]; }), [-80, H + D.stand.ear - 9]], { f: 'stand' });
       for (const s of [-1, 1]) { g.rect(s * 72, H + D.stand.ear - 9, s * D.stand.earZ, H + D.stand.ear, { f: 'stand' }, 1); g.circle(s * (bd / 2 - 16), 5, 3, { f: 'light', sil: false }); }
       const arc = (r, a0, a1, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * RAD; return [r * Math.cos(a), H + r * Math.sin(a)]; }), a1 = Math.asin(-D.stand.ear / 94) / RAD;
       g.shape([...arc(95, 180 + a1, 360 - a1), ...arc(86.5, 360 - a1, 180 + a1)], { f: 'stand' });
       g.line([...[[-D.stand.ub, H + D.stand.ear - 22], [-D.stand.ub, H]], ...arc(D.stand.ub, 180, 0), [D.stand.ub, H + D.stand.ear - 22]], { s: 'machined', t: D.stand.rod });
       for (const s of [-1, 1]) { g.rect(s * D.stand.ub - 11, H + D.stand.ear, s * D.stand.ub + 11, H + D.stand.ear + 10, { f: 'steel' }); g.rect(s * D.stand.ub - 11, H + D.stand.ear - 19, s * D.stand.ub + 11, H + D.stand.ear - 9, { f: 'steel' }); }
-      g.circle(0, H, F.neck / 2, { f: 'pipe', w: 1.8 }); g.circle(0, H, D.R, { f: '#30393e', w: 1.6 });
+      annulus(g, 0, H, F.neck / 2, { f: 'pipe', w: 1.8 }); g.circle(0, H, D.R, { f: '#30393e', w: 1.6, sil: false });
       // the four chords seen along the pipe
       for (const p of PORTS.filter((q) => q.end > 0)) { g.line([[-p.half, H + p.y], [p.half, H + p.y]], { s: 'beam', w: 2.6 }); g.line([[-p.half - 30, H + p.y], [-p.half, H + p.y]], { s: 'beam', w: 1, dash: '4 3' }); g.line([[p.half, H + p.y], [p.half + 30, H + p.y]], { s: 'beam', w: 1, dash: '4 3' }); }
       g.line([[-96, H], [96, H]], { s: '#8b979c', w: 0.8, dash: '12 4 3 4' }).line([[0, H - 96], [0, H + 96]], { s: '#8b979c', w: 0.8, dash: '12 4 3 4' });
@@ -178,20 +188,20 @@ export default defineSheet({
         const X = (a) => s * a, j = half + D.gasket.gap, e = j + F.len, [bw, bd] = D.stand.base, x = s * D.stand.x, st = D.stand;
         g.rect(x - bw / 2, -bd / 2, x + bw / 2, bd / 2, { f: 'stand' }, 3); for (const k of [-1, 1]) for (const q of [-1, 1]) g.circle(x + q * 30, k * (bd / 2 - 13), 5, { f: 'light', w: 1, sil: false }); g.rect(x - st.w / 2, -st.earZ, x + st.w / 2, st.earZ, { f: 'stand' }, 2);
         for (const k of [-13, 13]) for (const q of [-1, 1]) g.circle(x + k, q * st.ub, 9, { f: 'steel' });
-        g.rect(X(e - 4), -F.neck / 2, X(END_X), F.neck / 2, { f: 'pipe' });
+        g.rect(X(e - 15), -F.neck / 2, X(END_X), F.neck / 2, { f: 'pipe' });
         for (const k of [-13, 13]) g.line([[x + k, -st.ub], [x + k, st.ub]], { s: 'machined', t: 9 });
         for (const [a, b, f] of [[e - 14, j + F.t + 3, 'pipe'], [half - F.len + 12, half - F.t - 3, 'petrol']]) g.shape([[X(a), F.neck / 2], [X(b), F.hub / 2], [X(b), -F.hub / 2], [X(a), -F.neck / 2]], { f });
         g.rect(X(half - F.len - 1), -F.neck / 2, X(half - F.len + 14), F.neck / 2, { f: 'petrol', s: 'none' }); g.line([[X(e), -F.neck / 2 - 1.5], [X(e), F.neck / 2 + 1.5]], { s: '#7e8689', w: 3 });
         g.rect(X(half), -D.gasket.ring / 2, X(j), D.gasket.ring / 2, { f: 'gasket' });
-        for (const [z, y] of bolts) if (y > 0) { g.line([[X(half - 49), z], [X(j + 49), z]], { s: 'steel', t: 17 }); for (const [a, b] of [[half - F.t - F.bolt, half - F.t], [j + F.t, j + F.t + F.bolt]]) { g.rect(X(a), z - 17.5, X(b), z + 17.5, { f: 'steel' }, 2.5); g.line([[X(a + 1), z - 8], [X(b - 1), z - 8]], { w: 0.8 }); g.line([[X(a + 1), z + 8], [X(b - 1), z + 8]], { w: 0.8 }); } }
+        for (const [z, y] of bolts) if (y > 0) { g.line([[X(half - 41), z], [X(j + 41), z]], { s: 'steel', t: 17 }); for (const [a, b] of [[half - F.t - F.bolt, half - F.t], [j + F.t, j + F.t + F.bolt]]) { g.rect(X(a), z - 17.5, X(b), z + 17.5, { f: 'steel' }, 2.5); g.line([[X(a + 1), z - 8], [X(b - 1), z - 8]], { w: 0.8 }); g.line([[X(a + 1), z + 8], [X(b - 1), z + 8]], { w: 0.8 }); } }
         g.rect(X(half - 2), -F.od / 2, X(half - F.t), F.od / 2, { f: 'petrol' }, 2); g.rect(X(j + 2), -F.od / 2, X(j + F.t), F.od / 2, { f: 'pipe' }, 2); hoist(g, 'top', s * D.hoist.x);
       }
       for (const p of PORTS.filter((q) => q.k > 1)) { boss(g, 'top', p); transducer(g, 'top', p); }
       g.shape([[-B.half, -F.neck / 2], [-B.cone, -B.ro], [B.cone, -B.ro], [B.half, -F.neck / 2], [B.half, F.neck / 2], [B.cone, B.ro], [-B.cone, B.ro], [-B.half, F.neck / 2]], { f: 'petrol' });
-      for (const s of [-1, 1]) g.line([[s * (half - F.len), -F.neck / 2 - 1.5], [s * (half - F.len), F.neck / 2 + 1.5]], { s: '#174b51', w: 4 });
+      for (const s of [-1, 1]) g.line([[s * (half - F.len), -F.neck / 2 - 1.5], [s * (half - F.len), F.neck / 2 + 1.5]], { s: '#15435a', w: 4 });
       for (const p of PORTS.filter((q) => q.k < 2)) { boss(g, 'top', p); transducer(g, 'top', p); }
-      { const c = Math.SQRT1_2, at = (s) => [0, D.H + s * c, s * c]; turned(g, 'top', at, [0, c, c], [[D.tap.boss + 4, 94], [D.tap.boss, 104], [D.tap.boss, D.tap.out]], { f: 'petrol' }); turned(g, 'top', at, [0, c, c], [[12, D.tap.out], [12, D.tap.out + 9]], { f: 'steel' }, 6); }
-      for (const z of [-D.R, D.R]) g.line([[-half, z], [half, z]], { s: '#0d3337', w: 1, dash: '7 5' });
+      tapDraw(g, 'top');
+      for (const z of [-D.R, D.R]) g.line([[-half, z], [half, z]], { s: '#0b2d3d', w: 1, dash: '7 5' });
       for (const p of PORTS) wire(g, 'top', p);
       const b = D.box, h = D.head; g.rect(-B.padW / 2, -B.padD / 2, B.padW / 2, B.padD / 2, { f: 'petrol' }, 4); g.rect(-b.w / 2, -b.d / 2, b.w / 2, b.d / 2, { f: 'light' }, b.r); g.rect(-b.w / 2 + 7, b.d / 2 - 1, b.w / 2 - 7, b.d / 2 + 6, { f: 'light' }, 2);
       g.rect(-h.bossAt, -17, h.bossAt, 17, { f: 'light' }, 3); g.rect(-h.r, -h.half, h.r, h.half, { f: 'light' }, 5); g.rect(-9, -19, 9, 19, { w: 1 }, 3); g.rect(-h.r - 5, h.half - 1, h.r + 5, h.half + 26, { f: 'petrol' }, 4); g.rect(-h.r - 5, -h.half + 1, h.r + 5, -h.half - 20, { f: 'petrol' }, 4); for (const x of [-34, -12, 12, 34]) { g.rect(x - 4.5, h.half + 5, x + 4.5, h.half + 21, { w: 1 }, 1); g.rect(x - 4.5, -h.half - 16, x + 4.5, -h.half - 5, { w: 1 }, 1); }
@@ -199,7 +209,7 @@ export default defineSheet({
       // acoustic paths as centre lines, carried through the ports
       for (const k of [0, 1]) { const a = port(k, -1).at(S5 + 16), c = port(k, 1).at(S5 + 16); g.line([V(a), V(c)], { s: 'beam', w: 2, dash: '12 4 3 4' }); }
       const Y = -186; g.shape([[-60, Y - 4], [30, Y - 4], [30, Y - 11], [56, Y], [30, Y + 11], [30, Y + 4], [-60, Y + 4]], { f: 'beam', w: 1, sil: false });
-      const e = port(0, 1).at(S5); g.curve([[60, 0], [52, -30], [30, -52]], { s: '#b3402a', w: 1.1 }); g.note([44, -41], [-262, -170], '60°（聲道與管軸）').note([-40, Y], [-262, -196], '流向').note(V(port(0, 1).at(S5 - 6)), [262, -168], 'A2、C2（A 在上、C 在下）').note(V(port(1, 1).at(S5 - 6)), [262, 172], 'B2、D2').note(V(port(0, -1).at(S5 - 6)), [-262, 172], 'A1、C1（上游端）');
+      const e = port(0, 1).at(S5); g.curve([[60, 0], [52, -30], [30, -52]], { s: '#b3402a', w: 1.1 }); g.note([44, -41], [262, -196], '60°（聲道與管軸）').note([-40, Y], [-262, -196], '流向').note(V(port(0, 1).at(S5 - 6)), [262, -168], 'A2、C2（A 在上、C 在下）').note(V(port(1, 1).at(S5 - 6)), [262, 172], 'B2、D2').note(V(port(0, -1).at(S5 - 6)), [-262, 172], 'A1、C1（上游端）');
     },
   },
 });

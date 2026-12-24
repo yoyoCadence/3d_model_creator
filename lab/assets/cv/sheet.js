@@ -8,8 +8,8 @@ export const D = {
   flange: flangeDim(4, 300), pipe: { od: PIPE[4].od, id: PIPE[4].od - 2 * PIPE[4][40], end: 342 }, gasket: 3.2,
   // The body casting: two cores (the passages) and a wall round them. Stations [x, centre y, half height, half width (z)].
   body: {
-    inlet: [[-184, 0, 50.8, 50.8], [-150, 0, 50.8, 50.8], [-120, 6, 49, 54], [-92, 14, 45, 64], [-62, 19, 38, 78], [-24, 19, 36, 82]],
-    outlet: [[16, -76, 38, 68], [50, -74, 38, 68], [80, -64, 40, 62], [110, -40, 46, 56], [138, -13, 50, 52], [158, 0, 50.8, 50.8], [184, 0, 50.8, 50.8]],
+    inlet: [[-184, 0, 50.8, 50.8], [-150, 0, 50.8, 50.8], [-120, 6, 49, 54], [-92, 14, 45, 64], [-62, 19, 38, 78], [-24, 19, 36, 80], [6, 19, 30, 68], [30, 19, 20, 44]],
+    outlet: [[-40, -74, 22, 36], [-10, -75, 32, 55], [16, -76, 38, 67], [50, -74, 38, 68], [80, -64, 40, 62], [110, -40, 46, 56], [138, -13, 50, 52], [158, 0, 50.8, 50.8], [184, 0, 50.8, 50.8]],
     gallery: { x: -8, y0: -18, y1: 56, r: 86, round: 14 }, bowl: { x: 4, y: -70, rx: 74, ry: 44, rz: 72 }, wall: 14,
     neck: { r: 113, y0: 84, y1: 116 }, drain: { r: 21, y: -134 },
     guide: 66.3, counter: [74, 99.8], recess: [88, 113.6], web: [60, 67.2, -24.6], // bores [r, floor]: cage guide, cage flange, bonnet gasket, seat ring
@@ -26,7 +26,7 @@ export const D = {
   packing: { flange: [264.2, 276, 38, 18], studs: 27, studTop: 297 },
   stem: { r: 6.35, y0: 13, y1: 368 }, nuts: [316, 332], disc: { r: 31, y: 332.2 }, block: { y0: 336, y1: 404, w: 23, d: 20 }, pin: 370,
   rod: { r: 9.55, y0: 374, y1: 806 }, adjuster: { y0: 474, y1: 506, r: 25 }, springSeat: { y: 506.2, r: 70 },
-  spring: { r: 58, wire: 12.7, y0: 514.2, y1: 771.8, turns: 8 },
+  spring: { r: 56, wire: 19, y0: 514.2, y1: 771.8, turns: 7.5 }, // 5.5 active turns: about 165 N/mm, which is what 677 cm2 needs to travel 51 mm between 0.8 and 2.1 bar
   // leg: [y, x of the web, half width in z]; barrel: [y, outer radius]
   yoke: { collar: [57, 190.2, 224], lock: [50, 224.3, 246], leg: [[196, 47, 26], [226, 62, 25], [262, 70, 25], [350, 77, 28], [450, 82, 35], [520, 83, 42]], legT: 9, rib: 16, barrel: [[452, 85], [540, 90], [772, 98]], wall: 10, crown: 548, plate: [108, 772, 790], port: 781 },
   casing: { r: 203, t: 4, rim: 832, bc: 190, n: 20,
@@ -90,7 +90,7 @@ export default defineSheet({
       g.at(0, D.cl, {}, (g) => {
         spool(g, 1); spool(g, -1); casing(g);
         // spring, seat and adjuster seen through the yoke window
-        g.rect(-80, 470, 80, 556, { f: '#1c2928', s: 'none', sil: false }); g.line([[-62, 526], [62, 540]], { s: 'spring', t: 12.7, sil: false });
+        g.rect(-80, 470, 80, 556, { f: '#1c2928', s: 'none', sil: false }); g.line([[-62, 526], [62, 540]], { s: 'spring', t: D.spring.wire, sil: false });
         drum(g, D.rod.r, D.rod.y0, 480, 'steel'); drum(g, D.springSeat.r, D.springSeat.y, 519, 'steel'); drum(g, D.adjuster.r, D.adjuster.y0, D.adjuster.y1, 'bolt'); for (const x of [-14, 14]) g.line([[x, 476], [x, 504]], { w: 0.8 });
         // yoke
         drum(g, Yk.plate[0], Yk.plate[1], Yk.plate[2], 'act'); const [b0, b1, b2] = Yk.barrel;
@@ -158,7 +158,7 @@ export default defineSheet({
           for (const k of [1, -1]) { g.shape([[x(f), k * ri], [x(f), k * 78], [x(f + 2), k * 78], [x(f + 2), k * 127], [x(f + F.t), k * 127], [x(f + F.t), k * 73], [x(f + F.len - 18), k * r], [x(D.pipe.end), k * r], [x(D.pipe.end), k * ri]], { f: 'pipe' }); g.rect(x(184), k * 54, x(f), k * 74, { f: 'gasket', w: 0.8 }); }
         }
         // the casting: upper wall, far wall, lower wall with the bridge. Each inner edge is a core edge.
-        const I = B.inlet, O = B.outlet, inTop = I.slice(0, 5).map(([x, y, h]) => [x, y + h]), inBot = I.slice(0, 5).map(([x, y, h]) => [x, y - h]), ouTop = O.slice(1).map(([x, y, h]) => [x, y + h]), ouBot = O.slice(1).map(([x, y, h]) => [x, y - h]);
+        const I = B.inlet, O = B.outlet, inTop = I.slice(0, 5).map(([x, y, h]) => [x, y + h]), inBot = I.slice(0, 5).map(([x, y, h]) => [x, y - h]), ouTop = O.slice(3).map(([x, y, h]) => [x, y + h]), ouBot = O.slice(3).map(([x, y, h]) => [x, y - h]);
         g.shape([...B.outline.top, ...B.outline.bottom], { f: '#dbe6ee', s: 'none' });
         g.shape([[-184, 127], [-152, 127], [-152, 66], ...B.outline.top.slice(1, 6), [-88, 116], [-88, 113.6], [-74, 113.6], [-74, 99.8], [-66.3, 99.8], [-66.3, 57], ...inTop.slice().reverse()], { f: 'body' });
         g.shape([[88, 116], [113, 116], ...B.outline.top.slice(7), [152, 127], [184, 127], ...ouTop.slice().reverse(), [60, -38], [60, -24.6], [67.2, -24.6], [67.2, -18], [72, -16], [78, -6], [78, 44], [74, 53], [66.3, 56], [66.3, 99.8], [74, 99.8], [74, 113.6], [88, 113.6]], { f: 'body' });
@@ -177,7 +177,7 @@ export default defineSheet({
         g.shape(mir([[80, 548], [b2[1] - w, 772]]), { f: '#1f4f4a', s: 'none' });
         cut(g, [[35.8, 190.2], [57, 190.2], ...L.slice(1).map(([y, x]) => [x + T + (y < 480 ? 7 : 0), y]), [b1[1], 540], [b2[1], 772], [108, 772], [108, 790], [17, 790], [17, 772], [b2[1] - w, 772], [b1[1] - w, 548], ...L.slice(1).reverse().map(([y, x]) => [x - T, y]), [52, 224], [35.8, 224]], { f: 'act' });
         cut(g, [[35.6, 224.3], [50, 224.3], [50, 246], [35.6, 246]], { f: 'bolt' }); g.rect(108, 771, 122, 791, { f: 'act' }, 2); g.rect(56, 777, 122, 785, { f: '#e8ecea', w: 0.8 }); g.rect(56, 785, 64, 794, { f: '#e8ecea', s: 'none' });
-        const S = D.spring, step = (S.y1 - S.y0 - 12.7) / (S.turns * 2); for (let i = 0; i < S.turns * 2; i++) { const y = S.y0 + 6.4 + step * i, s = i % 2 ? 1 : -1; g.line([[s * S.r, y], [-s * S.r, y + step]], { s: '#8f3324', t: 11, sil: false }); } for (let i = 0; i <= S.turns * 2; i++) g.circle((i % 2 ? 1 : -1) * S.r, S.y0 + 6.4 + step * i, 6.35, { f: 'spring' });
+        const S = D.spring, step = (S.y1 - S.y0 - S.wire) / (S.turns * 2); for (let i = 0; i < S.turns * 2; i++) { const y = S.y0 + S.wire / 2 + step * i, s = i % 2 ? 1 : -1; g.line([[s * S.r, y], [-s * S.r, y + step]], { s: '#8f3324', t: S.wire - 2, sil: false }); } for (let i = 0; i <= S.turns * 2; i++) g.circle((i % 2 ? 1 : -1) * S.r, S.y0 + S.wire / 2 + step * i, S.wire / 2, { f: 'spring' });
         drum(g, D.rod.r, D.rod.y0, D.rod.y1, 'steel'); drum(g, D.stem.r, D.stem.y0, D.stem.y1, 'steel');
         cut(g, [[9.7, 506.2], [70, 506.2], [70, 520], [66, 520], [66, 514], [9.7, 514]], { f: 'bolt' }); cut(g, [[9.7, 474], [25, 474], [25, 506], [9.7, 506]], { f: 'bolt' }); cut(g, [[9.7, 768], [16.9, 768], [16.9, 790.4], [27, 790.4], [27, 796], [9.7, 796]], { f: 'cage' });
         cut(g, [[9.6, D.block.y0], [D.block.w, D.block.y0], [D.block.w, D.block.y1], [9.6, D.block.y1]], { f: 'steel' }); nut(g, 0, 316, 21, 7.6); nut(g, 0, 324, 21, 7.6); g.rect(-31, 332, 31, 335.4, { f: 'seat', w: 1 });
