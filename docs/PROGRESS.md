@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- 資產實驗室新增「雲鶴懷錶」（Claude）：[lab/assets/watch](../lab/assets/watch/)。真的會走的機械懷錶：發條盒、四個輪、擒縱叉、擺輪與游絲全疊在 8.5 公釐裡。擒縱機構由 `escape.js` 求接觸點得出（鎖住、解鎖時倒退 0.24°、推一下、落下），走時由 `train.js` 的齒數決定；可看二十分之一慢動作、打開後蓋、把三塊夾板拆下來放在木座上、上發條、撥針。`check.mjs`（約 35 秒）驗擒縱每一步、齒形切入量、走時誤差，並用 0.1 公釐格子掃過整段拆裝，抓到夾板途中互撞等五處真的錯。GLB 驗證 0 錯誤。`lab/catalog.json` 一樣沒動（等實驗室 agent 的分支合併後跑 `node lab/tools/lab.mjs index`）。
 - 資產實驗室新增「菲涅耳燈塔透鏡」（Claude）：[lab/assets/fresnel](../lab/assets/fresnel/)。六面、每面 18 圈稜鏡，形狀由折射定律與全反射條件解出（`optics.js`），再用光線追蹤驗證：向上的光 91% 平行射出。重錘經 1：30 的齒輪轉動透鏡（`train.js`），調速器會甩開、滾輪架轉半速、透鏡門打得開；「光路」開關可在剖面裡看到每一道光怎麼轉彎。`check.mjs`（約 15 秒）驗光學、齒輪方向、齒形切入量與碰撞，抓到齒隙公式正負號寫反、整片門打不開兩個真的錯。輪廓重疊 前 0.96／側 0.96／上 0.998，GLB 1.2 MB、驗證 0 錯誤。`lab/catalog.json` 一樣沒動（等實驗室 agent 的分支合併後跑 `node lab/tools/lab.mjs index`）。
 - 資產實驗室新增「手搖縫紉機」（Claude）：[lab/assets/sewing](../lab/assets/sewing/)。真的會打鎖式線跡：旋梭勾線、線圈繞過梭殼、挑線桿抽緊；機身可以整台往後掀，慢慢轉一針看得到全程。時間點與線長全在 `stitch.js`（不依賴 three.js），挑線桿八個尺寸由搜尋得出；`check.mjs`（約 1 分鐘）檢查連桿、線長、送布時機，並把一針切成 24 個角度確認沒有零件互撞，十多處碰撞都是它抓到的。輪廓重疊 前 0.94／側 0.92／上 0.99，13.9 萬三角形，GLB 1.4 MB。`lab/catalog.json` 一樣沒動（等實驗室 agent 的分支合併後跑 `node lab/tools/lab.mjs index`，會一起補上 steam、orrery、sewing）。
 - 資產實驗室新增「太陽系儀」（Claude）：[lab/assets/orrery](../lab/assets/orrery/)。手搖式，31 個齒輪的齒數由真實公轉週期搜尋而來（最差百萬分之 57，百年後水星差 7°），月亮照默冬週期、地軸永遠朝同一方向；可搖一年、拉到 30 年後任一天、開關太陽燈。`node lab/assets/orrery/check.mjs` 驗比值、嚙合、以及任何日期都不會相撞。輪廓重疊 前 0.928／側 0.928／俯 0.991，12.9 萬三角形、GLB 2.0 MB。`lab/catalog.json` 同樣沒有更新，等 lab 的另一個分支合併後執行 `node lab/tools/lab.mjs index`。
