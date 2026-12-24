@@ -55,8 +55,9 @@ function tables() {
   const twist = table(2187, all, (v, m) => { const o = digits(v, 3, 8); return number(m.cp.map((a, s) => (o[a] + m.co[s]) % 3), 3); });
   const flip = table(2048, all, (v, m) => { const o = digits(v, 2, 12); return number(m.ep.map((a, s) => (o[a] + m.eo[s]) % 2), 2); });
   const slice = table(495, all, (v, m) => { let q = 0; for (let s = 0; s < 12; s++) if (MASKS[v] >> m.ep[s] & 1) q |= 1 << s; return MASK_AT[q]; });
-  const cperm = table(40320, PHASE2, (v, m) => { const p = unrank(v, 8); return rank(m.cp.map((a) => p[a]), 0, 8); });
-  const eperm = table(40320, PHASE2, (v, m) => { const p = unrank(v, 8); return rank(m.ep.slice(0, 8).map((a) => p[a]), 0, 8); });
+  const perms = Array.from({ length: 40320 }, (_, v) => unrank(v, 8));
+  const cperm = table(40320, PHASE2, (v, m) => { const p = perms[v]; return rank(m.cp.map((a) => p[a]), 0, 8); });
+  const eperm = table(40320, PHASE2, (v, m) => { const p = perms[v], q = []; for (let i = 0; i < 8; i++) q.push(p[m.ep[i]]); return rank(q, 0, 8); });
   const sperm = table(24, PHASE2, (v, m) => { const p = unrank(v, 4); return rank(m.ep.slice(8).map((a) => p[a - 8]), 0, 4); });
   const far = (A, a0, B, b0, nb, na, moves) => { const d = new Int8Array(na * nb).fill(-1), q = new Int32Array(na * nb); let h = 0, t = 1; q[0] = a0 * nb + b0; d[q[0]] = 0; while (h < t) { const v = q[h++], b = v % nb, a = (v - b) / nb, e = d[v] + 1; for (const i of moves) { const w = A[a * 18 + i] * nb + B[b * 18 + i]; if (d[w] < 0) { d[w] = e; q[t++] = w; } } } return d; };
   return (T = { twist, flip, slice, cperm, eperm, sperm, solvedMask, d1: far(twist, 0, slice, solvedMask, 495, 2187, all), d2: far(flip, 0, slice, solvedMask, 495, 2048, all), d3: far(cperm, 0, sperm, 0, 24, 40320, PHASE2), d4: far(eperm, 0, sperm, 0, 24, 40320, PHASE2), M });

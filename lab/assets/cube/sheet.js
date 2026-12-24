@@ -3,12 +3,12 @@ import { defineSheet } from '../../kit/sheet.js';
 
 export const D = {
   // one cube, all distances from its centre. cut: the plane between layers. A layer can only turn if every joint is a plane, a ball or a cylinder about its axis.
-  cube: { half: 28, cut: 28 / 3, gap: 0.14, lip: 1.15, inner: 2.1, skirt: 6.6, wall: 1.5 },   // lip: outer edge radius; inner: radius of the long hidden edges (corner cutting)
+  cube: { half: 28, cut: 28 / 3, gap: 0.14, lip: 1.15, inner: 2.1, skirt: 4.2, wall: 1.5 },   // lip: outer edge radius; inner: radius of the long hidden edges (corner cutting)
   feet: { cut: 5.4, under: 19.5, top: 19.3, bottom: 12.6, wall: 1.8 },                       // hooks live in the shell between two balls, cut nearer to the middle than the bodies, so they reach under the neighbours
   core: { ball: 7.2, arm: 3.4, tip: 12.2, stem: 5.05, bore: 3.5, floor: 14.6, screw: 1.25, head: 2.9, headY: 21.2, spring: 2.65, wire: 0.42, turns: 5 },
-  magnet: { at: 15.6, r: 1.9 },
+  magnet: { at: 19.8, r: 1.9 },
   pose: { azU: -60, tip: 12 },                                                              // stands on the corner L-D-B; U looks to the left front, F to the right front, L down to the front
-  stand: { r: 25, h: 7, crown: 18.5, top: 25.5, neck: 13 },
+  stand: { r: 25, h: 7, crown: 18, top: 21.8, valley: 14.6, neck: 12, seat: 0.9 },              // a turned cup whose rim rises to three claws, one under each lower edge
   timer: { x: 34, z: 53, w: 86, d: 34, h: 13, back: 17, pad: 11.8, padX: 28.5, lcd: [27, 11.5], lift: 1.2 },
 };
 export const HUE = { U: '#f2f1ea', D: '#f7cf1b', L: '#f5761a', R: '#cf1f2e', F: '#1fa35a', B: '#1f5fc4' };
@@ -37,8 +37,14 @@ function cube(g, view) {
 }
 const S = D.stand, W = D.timer, CU = D.cube, FT = D.feet, CO = D.core;
 const base = (g) => { g.rect(-S.r, 0, S.r, S.h, { f: 'alu' }, 1.6); g.line([[-S.r + 0.4, 2], [S.r - 0.4, 2]], { s: '#8b9298', w: 0.9 }); g.line([[-S.r + 0.8, S.h - 1.2], [S.r - 0.8, S.h - 1.2]], { s: '#f7f8f8', w: 1.2 }); };
-/** The claws from outside: a tulip whose rim follows the cube. rim: [[h, v], …] left to right. */
-const crown = (g, rim) => { const n = S.neck, r = S.crown; g.path([['M', -n - 1.6, S.h], ['C', -n - 0.6, S.h + 6, -r + 1.5, S.h + 8, rim[0][0], rim[0][1]], ...rim.slice(1).map((q) => ['L', ...q]), ['C', r - 1.5, S.h + 8, n + 0.6, S.h + 6, n + 1.6, S.h], ['Z']], { f: 'alu', s: '#59616a', w: 1.4 }); };
+/** The cup: radius outside at height y, and how high the rim is at azimuth az (degrees): three claws, three valleys. */
+export const flare = (y) => { const t = Math.max(0, (y - S.h) / (S.top - S.h)); return S.neck + 1.8 * Math.max(0, 1 - t) ** 3 + (S.crown - S.neck) * t ** 1.7; };
+export const rim = (az) => { const c = (1 + Math.cos(3 * (az - 60) * RAD)) / 2; return S.valley + (S.top - S.valley) * (0.35 * c + 0.65 * c * c * (3 - 2 * c)); };
+/** Seen from az0: the whole outline first (behind the cube), then, with front = true, only the near half (before it). */
+function crown(g, az0, front) {
+  const hi = new Array(73).fill(-1), lo = new Array(73).fill(99); for (let a = front ? -90 : 0; a <= (front ? 90 : 360); a += 1.5) for (let i = 0; i <= 40; i++) { const y = S.h + (rim(az0 + a) - S.h) * i / 40, b = Math.round((flare(y) * Math.sin(a * RAD)) * 2) + 36; hi[b] = Math.max(hi[b], y); lo[b] = Math.min(lo[b], y); }
+  const at = hi.map((_, i) => i).filter((i) => hi[i] > 0); g.shape([...at.map((i) => [(i - 36) / 2, hi[i]]), ...at.reverse().map((i) => [(i - 36) / 2, lo[i]])], { f: front ? 'alu' : '#9aa1a7', s: '#59616a', w: 1.3 });
+}
 const digits = (g, text, x, y, h, k = 1) => { const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd' }, w = h * 0.52 * k, L = { a: [0, 1, 1, 1], b: [1, 1, 1, 0.5], c: [1, 0.5, 1, 0], d: [0, 0, 1, 0], e: [0, 0, 0, 0.5], f: [0, 0.5, 0, 1], g: [0, 0.5, 1, 0.5] }; let q = x; for (const c of text) { if (c === '.') { g.circle(q - h * 0.06, y, h * 0.07, { f: 'ink', s: 'none', sil: false }); q += h * 0.16; continue; } for (const s of SEG[c]) { const [a, b, e, f] = L[s]; g.line([[q + a * w, y + b * h], [q + e * w, y + f * h]], { s: 'ink', w: 2.2 }); } q += w + h * 0.24; } };
 
 // ------------------------------------------------------------------ mechanism: a cut through the middle of the axes, drawn larger in the fourth place
@@ -71,17 +77,16 @@ export default defineSheet({
     { key: 'U', name: '上 白', hex: HUE.U }, { key: 'D', name: '下 黃', hex: HUE.D }, { key: 'L', name: '左 橙', hex: HUE.L }, { key: 'R', name: '右 紅', hex: HUE.R }, { key: 'F', name: '前 綠', hex: HUE.F }, { key: 'B', name: '後 藍', hex: HUE.B },
     { key: 'body', name: '內構 石墨色尼龍', hex: '#2b3238' }, { key: 'core', name: '核心 象牙白尼龍', hex: '#ddd6c6' }, { key: 'alu', name: '底座 噴砂鋁', hex: '#c3c8cc' }, { key: 'steel', name: '螺絲與彈簧', hex: '#aeb4b9' }, { key: 'lcd', name: '液晶', hex: '#b9c2ae' }, { key: 'ink', name: '液晶字', hex: '#1b2320' },
   ],
-  notes: ['立在一個角上，三支爪從下方托住三條稜', '層與層之間只有平面與球面，所以六面都轉得動', '勾腳的切面離中心 5.4，比外殼的 9.33 近：伸到隔壁底下勾住', '角勾在邊下，邊勾在中心下，中心由螺絲拉住', '彩色外殼往側面包 6.6 mm，轉到一半看得到', '上三面可以直接轉；下三面要先提起 16 mm，否則會撞到爪', '計時器：兩個觸控墊、一塊液晶'],
+  notes: ['立在一個角上，三支爪從下方托住三條稜', '層與層之間只有平面與球面，所以六面都轉得動', '勾腳的切面離中心 5.4，比外殼的 9.33 近：伸到隔壁底下勾住', '角勾在邊下，邊勾在中心下，中心由螺絲拉住', '彩色外殼往側面包 4.2 mm，轉到一半看得到', '上三面可以直接轉；下三面要先提起 16 mm，否則會撞到爪', '計時器：兩個觸控墊、一塊液晶'],
   views: {
     front(g) {
-      base(g); const [a, b] = [S.crown, S.top]; cube(g, 'front');
-      crown(g, [[-a, b - 1], [-a + 2.4, b], [-9, 18.5], [-4.5, 13.5], [0, 11.6], [4.5, 13.5], [9, 18.5], [a - 2.4, b], [a, b - 1]]);
+      base(g); crown(g, 0, false); cube(g, 'front'); crown(g, 0, true);
       const x = W.x, w = W.w / 2; g.rect(x - w, W.lift, x + w, W.back + W.lift - 0.4, { f: 'body' }, 2.6); g.rect(x - w + 0.8, 11, x + w - 0.8, W.back + W.lift - 1.2, { f: 'alu', sil: false, w: 1 }, 2); for (const s of [-1, 1]) { g.rect(x + s * W.padX - W.pad, 13.2, x + s * W.padX + W.pad, 17.2, { f: 'body', sil: false, w: 1 }, 1.6); g.rect(x + s * 32 - 5, 0, x + s * 32 + 5, W.lift + 0.6, { f: 'body' }, 0.5); }
       g.rect(x - W.lcd[0] / 2, 12.6, x + W.lcd[0] / 2, 17, { f: 'lcd', sil: false, w: 1 }, 0.6); digits(g, '05.25', x - 9.4, 13.4, 3);
-      g.dim([-39.6, 0], [-39.6, 108], '108', 9).dim([-S.r, 0], [S.r, 0], 'Ø 50', -13).dim([x - w, 0], [x + w, 0], '86', -6.5).note([20, 92], [44, 101], '每塊的彩色外殼往側面包 6.6').note([12, 20], [46, 33], '爪：托稜，不碰面');
+      g.dim([-39.6, 0], [-39.6, 108], '108', 9).dim([-S.r, 0], [S.r, 0], 'Ø 50', -13).dim([x - w, 0], [x + w, 0], '86', -6.5).note([20, 92], [44, 101], '每塊的彩色外殼往側面包 4.2').note([12, 20], [46, 33], '爪：托稜，不碰面');
     },
     side(g) {
-      base(g); cube(g, 'side'); const a = S.crown; crown(g, [[-a + 0.6, S.top - 1], [-a + 3, S.top], [-9, 19], [-2, 12.6], [3, 15.4], [6, 18.6], [9.4, S.top - 0.8], [11.4, S.top - 2.2]].concat([[a - 4.4, 17]]));
+      base(g); crown(g, -90, false); cube(g, 'side'); crown(g, -90, true);
       const z = W.z, d = W.d / 2; g.shape([[z - d, W.lift + 1], [z - d + 1, W.lift], [z + d - 1, W.lift], [z + d, W.lift + 1], [z + d, W.h - 1.4], [z + d - 1.4, W.h], [z - d + 1.6, W.back + W.lift - 0.4], [z - d, W.back - 1.2]], { f: 'body' }); g.line([[z - d, 11.6], [z + d, 8.4]], { s: '#87909a', w: 1.2 }); for (const s of [-1, 1]) g.rect(z + s * 11 - 3, 0, z + s * 11 + 3, W.lift + 0.8, { f: 'body' }, 0.5);
       g.dim([-39, 60.5 - 48.5], [-39, 60.5 + 48.5], '56 × √3 = 97', 12).note([z + 4, 13], [z + 2, 34], '面板往前斜 8°').dim([z - d, 0], [z + d, 0], '34', -7);
     },

@@ -24,11 +24,11 @@ export function build({ detail = 1 } = {}) {
   // ================================================================ 1. materials
   // wrinkle finish: a tangle of rounded ridges, two sizes
   const N = K.noise(21), wrinkle = K.normals(384, 384, (u, v) => { const w = N.fbm(u * 6, v * 6, 3, 2, 6) * 0.5, a = 1 - Math.abs(N(u * 34 + w * 3, v * 34, 0, 34)) * 2.6, b = 1 - Math.abs(N(u * 22, v * 22 + w * 3, 7, 22)) * 2.6; return clamp(Math.max(a, b)) ** 0.7; }, 2);
-  const both = K.THREE.DoubleSide, enamel = mat.lacquer('#0f4636', { roughness: 0.38, clearcoatRoughness: 0.05, side: both });
-  const crinkle = mat.paint('#17392f', { roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.35, normalMap: K.texture(wrinkle), side: both });
+  const both = K.THREE.DoubleSide, enamel = mat.lacquer('#0b3b2d', { roughness: 0.38, clearcoatRoughness: 0.05, side: both });
+  const crinkle = mat.paint('#112f26', { roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.35, normalMap: K.texture(wrinkle), side: both });
   const nickel = mat.metal('#d3d4d2', { roughness: 0.17 }), steel = mat.steel({ roughness: 0.34 }), inner = mat.steel({ color: '#c2c6c9', roughness: 0.36, vertexColors: true });
   const dark = mat.iron({ color: '#15181a', roughness: 0.62 }), rubber = mat.rubber('#242527', { roughness: 0.7 }), bakelite = mat.plastic('#141415', { roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.18 });
-  const leaf = mat.gold({ color: '#f0b94e', roughness: 0.42, metalness: 0.55, side: both }), felt = mat.cloth('#7c2420'), ribbonMat = mat.cloth('#ffffff', { vertexColors: true, sheen: 0.2 });
+  const leaf = mat.gold({ color: '#f0b94e', roughness: 0.42, metalness: 0.55, side: both }), felt = mat.cloth('#7c2420'), segSteel = mat.steel({ color: '#a9adb0', roughness: 0.42, vertexColors: true }), ribbonMat = mat.cloth('#ffffff', { vertexColors: true, sheen: 0.2 });
 
   // ================================================================ 2. shell: one wall that runs round the foot outline
   const plan = K.even(shellPlan(12), n(280, 90), true).map((p, i, a) => { const b = a[(i + 1) % a.length], c = a[(i + a.length - 1) % a.length], l = Math.hypot(b[0] - c[0], b[1] - c[1]); return { x: p[0], z: p[1], nx: (b[1] - c[1]) / l, nz: -(b[0] - c[0]) / l }; });
@@ -39,7 +39,7 @@ export function build({ detail = 1 } = {}) {
   const sidePt = (s, z) => ({ x: s * (S.half - 3 * (z - S.back) / (S.front - S.back)), z, nx: s, nz: 0.01 }); // the straight part of a side
   function wall({ back = 0, top = true } = {}) { // back: distance behind the outer face; top: with the rolled edge and the flange
     return K.grid(plan.map((p) => {
-      const H = edge(p.z), L = lean(p.nz), R = S.roll, y1 = H - R, k = top ? 14 : 5, a = range(k, (i) => { const y = lerp(S.y0 + 0.3, y1, i / (k - 1)); return [inset(y, H, p.nz) + back, y]; }), q = [];
+      const H = edge(p.z), L = lean(p.nz), R = S.roll, y1 = H - R - (top ? 0 : 7), k = top ? 14 : 5, a = range(k, (i) => { const y = lerp(S.y0 + 0.3, y1, i / (k - 1)); return [inset(y, H, p.nz) + back, y]; }), q = [];
       if (top) {
         const from = a[k - 1]; for (let i = 1; i <= 6; i++) { const t = i / 6; q.push([(1 - t) ** 2 * from[0] + 2 * t * (1 - t) * L + t * t * (L + R), (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * H + t * t * H]); }
         const w = L + R + S.flange; q.push([w - 1.6, H - 0.15], [w - 0.5, H - 0.6], [w, H - 1.6], [w, H - 9]); a.unshift([3, S.y0], [0.6, S.y0]);
@@ -69,7 +69,7 @@ export function build({ detail = 1 } = {}) {
       out.push([q[0], yb - 9, q[1]]); return out;
     }));
   })();
-  m.part('RibbonCover', { zh: '色帶蓋', step: 'form', tech: '衝壓面：外輪廓與開口之間逐點放樣', explode: [0, 118, 30], note: '前緣中央下凹 28 mm，讓坐著的人看得到字桿' }, mesh(K.boxUV(cover, 46), crinkle));
+  m.part('RibbonCover', { zh: '色帶蓋', step: 'form', tech: '衝壓面：外輪廓與開口之間逐點放樣', explode: [0, 118, 30], note: '前緣中央下凹 28 mm，讓坐著的人看得到字桿' }, mesh(K.boxUV(cover, 27), crinkle));
   m.part('MouthTrim', { zh: '開口鍍鎳邊', step: 'detail', tech: '掃掠', explode: [0, 118, 30] }, mesh(K.sweep(mouth(90).map(([x, z]) => [x, coverTop(x, z) - 0.6, z]), { r: 1.25, seg: n(150, 50), ring: n(10, 6) }), nickel));
   // the machine is black inside: bulkhead, deck under the carriage, fulcrum bar for the key levers
   const KD = D.keys, [py, pz] = KD.pivot;
@@ -133,7 +133,7 @@ export function build({ detail = 1 } = {}) {
   const step = 2 * D.bars.theta / (D.bars.count - 1), tooth = xf(K.box(0.95, 15, 7.5), { p: [0, -rho, 0.8] }), teeth = range(D.bars.count + 1, (i) => xf(tooth.clone(), { r: [0, 0, -D.bars.theta - step / 2 + i * step] }));
   const wire = K.sweep(range(30, (i) => { const t = lerp(-am, am, i / 29); return [(rho + 0.2) * Math.sin(t), -(rho + 0.2) * Math.cos(t), 4.2]; }), { r: 0.8, seg: n(60, 20), ring: 6 }), screwHead = K.lathe([[0, 0], [3.4, 0], [3.4, 0.8], [2.6, 1.7], [1.2, 2.1], [0, 2.2]], { seg: n(18, 8) }), screwCut = xf(K.box(5.6, 1, 0.8), { p: [0, 1.95, 0] });
   const segScrew = (g) => merge([-0.98, 0, 0.98].map((t) => onSegment(xf(g.clone(), { s: 0.6, r: [90, 0, 0], p: [(rho - 8.6) * Math.sin(t), -(rho - 8.6) * Math.cos(t), 0] }))));
-  basket.push(m.part('Segment', { zh: '字桿座', tech: '擠出＋陣列：44 片隔齒', explode: [0, 38, -14] }, mesh(merge(onSegment(K.extrude(sector(rho - 11, rho + 10, am), 6, { bevel: 0.7 }), -6), onSegment(K.extrude(sector(rho + 6.6, rho + 10, am), 8, { bevel: 0.6 }), 0.4)), nickel), mesh(onSegment(merge(...teeth)), steel), mesh(merge(onSegment(wire), segScrew(screwCut)), dark), mesh(segScrew(screwHead), nickel)));
+  basket.push(m.part('Segment', { zh: '字桿座', tech: '擠出＋陣列：44 片隔齒', explode: [0, 38, -14] }, mesh(merge(shade(onSegment(K.extrude(sector(rho - 11, rho + 10, am), 6, { bevel: 0.7 }), -6), () => 0.62), shade(onSegment(K.extrude(sector(rho + 6.6, rho + 10, am), 8, { bevel: 0.6 }), 0.4), () => 0.5), shade(onSegment(merge(...teeth)), () => 0.42)), segSteel), mesh(merge(onSegment(wire), segScrew(screwCut)), dark), mesh(segScrew(screwHead), nickel)));
   // felt pad the heads rest on, and the pull wires that vanish into the dark
   const pad = BARS.map((b) => { const q = new Vector3(...b.tan).cross(new Vector3(...b.dir)), s = q.y > 0 ? -1 : 1; return b.head.map((v, k) => v + s * q.getComponent(k) * 4.4 - b.dir[k] * 7); });
   basket.push(m.part('BarRest', { zh: '字桿托與拉線', tech: '掃掠', explode: [0, 14, 26] }, mesh(K.sweep(pad, { seg: n(90, 30), shape: () => K.superellipse(2.2, 3.4, 3, 12) }), felt),
@@ -159,7 +159,7 @@ export function build({ detail = 1 } = {}) {
   }
   m.part('GuidePosts', { zh: '色帶導柱', step: 'detail', tech: '車削＋陣列', explode: [0, 134, 10] }, K.instances(post, nickel, [-1, 1].map((s) => K.mat4({ p: [s * gx, 103.6, gz + 0.4] }))));
   const vibrator = m.part('Vibrator', { zh: '色帶升降架', step: 'detail', tech: '擠出', explode: [0, 104, -10] }, mesh(strip([-9.6, zr], [9.6, zr]), ribbonMat), mesh(xf(K.extrude(K.roundPoly([[-11.5, 97], [11.5, 97], [11.5, 115], [8.6, 115], [8.6, 101.4], [-8.6, 101.4], [-8.6, 115], [-11.5, 115]], [2, 2, 1.2, 1.2, 1.5, 1.5, 1.2, 1.2], 3), 0.9, { bevel: 0.25 }), { p: [0, 0, -65.4] }), nickel), mesh(xf(K.box(5, 26, 1.2), { p: [0, 85, -65.2] }), steel));
-  m.part('TypeGuide', { zh: '字桿導槽', step: 'detail', tech: '擠出', explode: [0, 62, -14] }, mesh(xf(K.extrude(K.roundPoly([[-4, 88], [4, 88], [4, 108], [5.6, 111], [4.4, 121], [2.4, 121], [2.1, 112.4], [-2.1, 112.4], [-2.4, 121], [-4.4, 121], [-5.6, 111], [-4, 108]], [1, 1, 2, 2, 0.9, 0.9, 1.4, 1.4, 0.9, 0.9, 2, 2], 3), 1.3, { bevel: 0.35 }), { p: [0, 0, -61.2] }), nickel));
+  m.part('TypeGuide', { zh: '字桿導槽', step: 'detail', tech: '擠出', explode: [0, 62, -14] }, mesh(xf(K.extrude(K.roundPoly([[-4, 88], [4, 88], [4, 104], [5.4, 107], [4.2, 115.6], [2.4, 115.6], [2.1, 108.4], [-2.1, 108.4], [-2.4, 115.6], [-4.2, 115.6], [-5.4, 107], [-4, 104]], [1, 1, 2, 2, 0.9, 0.9, 1.4, 1.4, 0.9, 0.9, 2, 2], 3), 1.3, { bevel: 0.35 }), { p: [0, 0, -61.2] }), nickel));
 
   // ================================================================ 7. carriage: everything here rides sideways together
   const riding = [], ride = (name, opts, ...o) => { const g = m.part(name, { ...opts, at: [C.x, 0, 0] }, ...o); riding.push(g); return g; }, turn = (g) => xf(g, { r: [0, 0, -90] }); // turn: lathe axis to +x
@@ -186,8 +186,8 @@ export function build({ detail = 1 } = {}) {
   const backName = maker(96).map((s) => lineOn(s.p.map(([x, y]) => K.frameAt(tableAt, 0.5 - x / tw, 0.56 + y / 64 * 0.56, true)), s.w, 1.75));
   ride('TableGilding', { zh: '靠紙板描金', step: 'detail', tech: '貼面條帶', explode: [0, 168, -190] }, mesh(merge(lineOn(border(5, false), 0.5, 0.14), lineOn(border(5, true), 0.5, 1.7), ...backName), leaf));
   // two wires stand up behind the table and touch the tail of the page
-  const tail = paperPath(), behind = (y, gap) => { let q = D.paper.up + tail.W; while (tail.at(q)[1] < y) q += 0.5; return tail.at(q)[0] - gap; }, sheetZ = (y) => -100.4 - (y - 104.6) * Math.tan(tl);
-  ride('PaperArms', { zh: '紙托鋼線', step: 'detail', tech: '掃掠', explode: [0, 196, -210] }, mesh(merge([-1, 1].flatMap((s) => [K.sweep([[s * 84, 122, sheetZ(122) - 3], [s * 84, 140, sheetZ(140) - 3], [s * 84, 158, sheetZ(158) - 3.4], [s * 84, 172, behind(172, 2)], [s * 83, 184, behind(184, 1.4)], [s * 78, 190, behind(190, 1.4)], [s * 66, 191, behind(191, 1.4)]], { r: 1.1, seg: n(60, 20), ring: 8 }), xf(K.cyl(3.2, 2.2, { seg: 16, bevel: 0.5 }), { r: [-90 - T.lean + 66, 180, 0], p: [s * 84, 124, sheetZ(124) - 1.4] })])), nickel));
+  const tail = paperPath(), crest = tail.at(D.paper.l)[1] - 5, behind = (y, gap) => { let q = D.paper.up + tail.W; while (q < D.paper.l && tail.at(q)[1] < y) q += 0.5; return tail.at(q)[0] - gap; }, sheetZ = (y) => -100.4 - (y - 104.6) * Math.tan(tl);
+  ride('PaperArms', { zh: '紙托鋼線', step: 'detail', tech: '掃掠', explode: [0, 196, -210] }, mesh(merge([-1, 1].flatMap((s) => [K.sweep([[s * 84, 122, sheetZ(122) - 3], [s * 84, 140, sheetZ(140) - 3], [s * 84, 158, sheetZ(158) - 3.4], [s * 84, crest - 17, behind(crest - 17, 2)], [s * 83, crest - 6, behind(crest - 6, 1.4)], [s * 78, crest - 1, behind(crest - 1, 1.4)], [s * 66, crest, behind(crest, 1.4)]], { r: 1.1, seg: n(60, 20), ring: 8 }), xf(K.cyl(3.2, 2.2, { seg: 16, bevel: 0.5 }), { r: [-90 - T.lean + 66, 180, 0], p: [s * 84, 124, sheetZ(124) - 1.4] })])), nickel));
 
   // ---- paper: one path from the side view, printed on the outer face only. lay(up) moves the page along the path
   const A = D.paper, PP = paperPath(), rowsP = n(150, 60), across = n(24, 8);
@@ -198,11 +198,11 @@ export function build({ detail = 1 } = {}) {
   const PW = 1180, PH = Math.round(PW * A.l / A.w), px = PW / A.w, typeface = '"Courier New", "Liberation Mono", Courier, monospace', rnd = K.rng(8);
   const blank = (g) => { const r = K.rng(5); g.fillStyle = '#f6f0df'; g.fillRect(0, 0, PW, PH); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '120,96,50' : '255,255,255'},${0.02 + r() * 0.05})`; g.fillRect(r() * PW, r() * PH, 2 + r() * 16, 1 + r() * 2); } };
   /** Prints a letter, x from the middle of the page and q from its top edge, in mm: a hair off line and never twice as black. */
-  const ink = (g, ch, x, q) => { g.save(); g.font = `400 ${(4.2 * px).toFixed(1)}px ${typeface}`; g.textAlign = 'center'; g.fillStyle = `rgba(28,30,38,${0.74 + rnd() * 0.22})`; g.translate((x + A.w / 2 + (rnd() - 0.5) * 0.12) * px, (q + 1.4 + (rnd() - 0.5) * 0.24) * px); g.rotate((rnd() - 0.5) * 0.02); g.fillText(ch, 0, 0); g.restore(); };
+  const ink = (g, ch, x, q) => { g.save(); g.font = `400 ${(4.2 * px).toFixed(1)}px ${typeface}`; g.textAlign = 'center'; g.fillStyle = `rgba(28,30,38,${0.74 + rnd() * 0.22})`; g.translate((x + A.w / 2 + (rnd() - 0.5) * 0.12) * px, (q + 1.4 + (rnd() - 0.5) * 0.24) * px); g.rotate((rnd() - 0.5) * 0.02); g.fillText(ch, 0, 0); g.strokeStyle = g.fillStyle; g.lineWidth = 0.17 * px; g.strokeText(ch, 0, 0); g.restore(); };
   const pageCanvas = K.canvas(PW, PH, (g) => { blank(g); TEXT.forEach((line, i) => [...line].forEach((ch, j) => { if (ch !== ' ') ink(g, ch, 26 - A.w / 2 + (j + 0.5) * CHAR, PP.print - (TEXT.length - i) * LINE); })); }), pageTexture = K.texture(pageCanvas, { color: true, wrap: false });
   const page = ride('Paper', { zh: '信紙', step: 'form', tech: '沿側視圖的路徑成面，字打在貼圖上', explode: [0, 236, -40], note: '一張 216 × 279 mm 的信紙：前頁 122 mm、繞過滾筒、尾端靠在靠紙板上。轉旋鈕時整張紙沿同一條路徑往上走' }, mesh(faces[0].g, mat.paint('#ffffff', { map: pageTexture, roughness: 0.86 })), mesh(faces[1].g, mat.paint('#f1ead8', { roughness: 0.88 })));
   // the letters the motion types: one small quad each, waiting inside the platen
-  const inkAtlas = K.texture(K.canvas(1024, 96, (g, w, h) => { const k = w / (TYPED.length * CHAR); g.font = `400 ${(4.2 * k).toFixed(1)}px ${typeface}`; g.textAlign = 'center'; g.fillStyle = '#1c1e26'; [...TYPED].forEach((ch, i) => g.fillText(ch, (i + 0.5) * CHAR * k, h * 0.68)); }), { color: true, wrap: false });
+  const inkAtlas = K.texture(K.canvas(1024, 96, (g, w, h) => { const k = w / (TYPED.length * CHAR); g.font = `400 ${(4.2 * k).toFixed(1)}px ${typeface}`; g.textAlign = 'center'; g.fillStyle = '#1c1e26'; g.strokeStyle = '#1c1e26'; g.lineWidth = 0.17 * k; [...TYPED].forEach((ch, i) => { g.fillText(ch, (i + 0.5) * CHAR * k, h * 0.68); g.strokeText(ch, (i + 0.5) * CHAR * k, h * 0.68); }); }), { color: true, wrap: false });
   const inkMat = mat.paint('#ffffff', { map: inkAtlas, transparent: true, roughness: 0.8, depthWrite: false }), glyphH = 96 / 1024 * TYPED.length * CHAR, face = PL.z + PL.r + 0.5, hidden = -2;
   const letters = [...TYPED].map((ch, i) => { if (ch === ' ') return null; const o = mesh(K.grid([1, 0].map((v) => [0, 1].map((u) => [(u - 0.5) * CHAR, (v - 0.5) * glyphH, 0])), { uv: (v, u) => [(i + u) / TYPED.length, 1 - v] }), inkMat, `Letter_${i}`); o.position.set(-C.x + i * CHAR, PL.y, face + hidden); page.add(o); return o; });
 
@@ -233,7 +233,7 @@ export function build({ detail = 1 } = {}) {
   // ================================================================ 9. trim: louvres, pinstripes, name, screws
   // louvre: the metal is pressed out over a dark slot
   const hood = K.surface((u, v) => { const t = u * 2 - 1, w = Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 5)); return [lerp(-2.6, 2.4, v) * lerp(0.4, 1, w), 2.4 * w * Math.sin(v * Math.PI * 0.62), t * 16]; }, n(20, 8), n(8, 4)), cut = xf(K.extrude(K.rrect(4.2, 30, 2, 4), 0.5), { r: [90, 0, 0], p: [2.6, 0.12, 0] }), one = new Vector3(1, 1, 1);
-  const slots = [...[-1, 1].flatMap((s) => range(7, (i) => { const w = onWall(sidePt(s, -116 + i * 9.5), 45); return new Matrix4().compose(new Vector3(...w.p), K.aim(w.n, [0, Math.cos(14 * RAD), -Math.sin(14 * RAD)]), one); })), ...[-1, 1].flatMap((s) => range(4, (i) => { const w = onWall({ x: s * 80, z: S.back, nx: 0, nz: -1 }, 31 + i * 9.5); return new Matrix4().compose(new Vector3(...w.p), K.aim(w.n, [1, 0, 0]), new Vector3(1, 1, 1.7)); }))];
+  const slots = [...[-1, 1].flatMap((s) => range(7, (i) => { const w = onWall(sidePt(s, -116 + i * 9.5), 45); return new Matrix4().compose(new Vector3(...w.p), K.aim(w.n, [0, -s * Math.cos(14 * RAD), s * Math.sin(14 * RAD)]), one); })), ...[-1, 1].flatMap((s) => range(4, (i) => { const w = onWall({ x: s * 80, z: S.back, nx: 0, nz: -1 }, 31 + i * 9.5); return new Matrix4().compose(new Vector3(...w.p), K.aim(w.n, [1, 0, 0]), new Vector3(1, 1, 1.7)); }))];
   m.part('Louvres', { zh: '散熱百葉', step: 'detail', tech: '壓出的葉片＋陣列', explode: [0, 0, 0] }, K.instances(hood, enamel, slots), K.instances(cut, dark, slots));
   const along = (q, w) => inlay(q.map((e) => e.p), q.map((e) => e.n), w), apron = (x, y) => onWall({ x, z: S.front, nx: 0, nz: 1 }, y);
   const pin = [-1, 1].flatMap((s) => [[13.4, 0.62], [16.4, 0.3]].map(([d, w]) => along(range(110, (i) => { const z = lerp(-114, 119, i / 109); return onWall(sidePt(s, z), edge(z) - d * lerp(1, 0.62, smooth(56, 119, z))); }), w)));
@@ -250,7 +250,10 @@ export function build({ detail = 1 } = {}) {
   // ================================================================ 10. mechanism
   // A state: down = Map(key index or 'space' -> 0..1), x = carriage travel in mm, up = paper above the platen, lever, shift, reel, hammer, out = sheet pulled out.
   const rest = () => ({ down: new Map(), x: 0, up: A.up, lever: 0, shift: 0, reel: 0, hammer: 0, out: 0, letters: 0 }), v = new Vector3(), throwOf = (d) => d ** 1.8; // the bar gathers speed as the key goes down
+  // a drum lid is lifted off and laid on the table beside the machine; the path keeps in front of the return lever
+  const lidPath = K.spline([[R.x, R.y0, R.z], [R.x, R.y0 + 24, R.z + 12], [R.x + 40, R.y0 + 22, R.z + 58], [R.x + 84, 44, R.z + 72], [R.x + 86, -12.5, R.z + 72]]);
   const hand = { Knob: 0, Return: 0, Lids: 0, NewSheet: 0 }; // what the controls say
+  const paperUp = (up) => clamp(up + hand.Knob * LINE / 2, -60, A.l - 12); // the knob can always turn; the page stops at its end
   function apply(s) {
     let lift = 0; const barUp = new Map();
     for (const [i, d] of s.down) if (i !== 'space' && KEYS[i].bar !== null) { barUp.set(KEYS[i].bar, throwOf(d)); lift = Math.max(lift, smooth(0.25, 0.95, d)); }
@@ -258,28 +261,30 @@ export function build({ detail = 1 } = {}) {
     typeBars.forEach((o, i) => { o.quaternion.setFromAxisAngle(o.swing.axis, o.swing.angle * (barUp.get(i) ?? 0)); }); for (const g of basket) g.position.y = -SHIFT * s.shift;
     vibrator.position.y = 9 * lift; for (const [run, d] of runs) run.quaternion.setFromAxisAngle(v.set(d.z, 0, -d.x).normalize(), -Math.asin(9 * lift / d.length()));
     for (const g of riding) g.position.x = C.x + s.x; page.position.y = 260 * s.out ** 2; page.position.z = -90 * s.out ** 2; letters.forEach((o, i) => { if (o) o.position.z = face + (i < s.letters ? 0 : hidden); });
-    const up = s.up + hand.Knob * LINE / 2; lay(up); platen.rotation.x = -(up - A.up) / PL.r; lever.rotation.y = -0.62 * Math.max(s.lever, hand.Return); reels.forEach((o) => { o.rotation.y = s.reel; }); hammer.rotation.z = s.hammer;
-    lids.forEach((o, i) => { const k = smooth(0, 0.55, hand.Lids), q = smooth(0.35, 1, hand.Lids); o.position.set((i ? 1 : -1) * (R.x + 26 * q), R.y0 + 34 * k - 10 * q, R.z + 34 * q); o.rotation.set(-0.5 * q, 0, (i ? -1 : 1) * 0.35 * q); });
+    lay(paperUp(s.up)); platen.rotation.x = -(s.up + hand.Knob * LINE / 2 - A.up) / PL.r; lever.rotation.y = -0.62 * Math.max(s.lever, hand.Return); reels.forEach((o) => { o.rotation.y = s.reel; }); hammer.rotation.z = s.hammer;
+    lids.forEach((o, i) => { const k = i ? 1 : -1, [x, y, z] = lidPath(hand.Lids), tip = Math.sin(Math.PI * hand.Lids) ** 2; o.position.set(k * x, y, z); o.rotation.set(0.5 * tip, 0, -k * 0.7 * tip); });
   }
   // the sentence that is typed in the loop
   const BEAT = 0.3, LEAD = 0.3, back0 = LEAD + TYPED.length * BEAT + 0.25, PERIOD = back0 + 1.4, keyOf = new Map(KEYS.map((k, i) => [k.s, i]));
   const strokes = [...TYPED].map((ch, i) => ({ t: LEAD + i * BEAT, key: ch === ' ' ? 'space' : keyOf.get(ch.toUpperCase()) })), pulse = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
-  let shown = null, lastT = 0; // state set by the motion since the last frame
-  const typing = typist({ rest, KEYS, keyOf, upMax: A.l - PP.W - 14, page: { knob: () => hand.Knob * LINE / 2, clear: () => { blank(pageCanvas.getContext('2d')); pageTexture.needsUpdate = true; }, print: (ch, col, up) => { ink(pageCanvas.getContext('2d'), ch, col * CHAR - C.x, up + hand.Knob * LINE / 2 + PP.print - A.up); pageTexture.needsUpdate = true; } } });
+  let shown = null, lastT = 0, carry = 0; // shown: state set by the motion since the last frame; carry: where the visitor left the carriage
+  const typing = typist({ rest, KEYS, keyOf, upMax: A.l - PP.W - 14, page: { knob: () => hand.Knob * LINE / 2, clear: () => { blank(pageCanvas.getContext('2d')); pageTexture.needsUpdate = true; }, print: (ch, col, up) => { ink(pageCanvas.getContext('2d'), ch, col * CHAR - C.x, paperUp(up) + PP.print - A.up); pageTexture.needsUpdate = true; } } });
   m.motion('Type', { zh: '自動打一行', period: PERIOD, loop: true, hint: '字桿一支接一支甩上去，滑架一格一格往左走', sounds: [...strokes.flatMap((s) => [{ t: s.t + 0.1, kind: s.key === 'space' ? 'clack' : 'snap', gain: 0.8 }, { t: s.t + 0.2, kind: 'click', gain: 0.35 }]), { t: back0 - 0.02, kind: 'ratchet', gain: 0.7 }, { t: back0 + 0.2, kind: 'slide' }, { t: back0 + 0.92, kind: 'thud', gain: 0.7 }] }, (t) => {
     const s = rest(), r = t - back0; let steps = 0;
     for (const k of strokes) { const q = t - k.t; if (q > 0 && q < 0.28) s.down.set(k.key, q < 0.1 ? q / 0.1 : 1 - smooth(0.12, 0.27, q)); steps += smooth(0.17, 0.25, q); if (q >= 0.1 - 1e-6 && r < 0.55) s.letters++; }
     s.x = -CHAR * steps * (1 - smooth(0.18, 0.95, r)); s.lever = pulse(r, 0, 0.2, 0.9, 1.2); s.reel = TAU * steps / TYPED.length;
-    if (Math.abs(t - lastT) > 1e-9) typing.release(); lastT = t; shown = s; s.up = typing.state.up; apply(s);
+    const dt = Math.abs(t - lastT); lastT = t; if (dt > 1e-9 && typing.release(t)) carry = typing.state.x;
+    if (typing.live) { shown = null; return; } carry *= Math.exp(-dt * 9); s.x += carry; s.up = typing.state.up; shown = s; apply(s);
   });
   // ---- by hand. The page calls these; typing.js keeps the state of the line, the page and the carriage
-  const pose = () => apply(typing.live ? typing.state : shown ?? rest()), knobs = (name, o) => m.control(name, o, (x) => { hand[name] = x; pose(); });
+  const idle = () => ({ ...rest(), up: typing.state.up });
+  const pose = () => apply(typing.live ? typing.state : shown ?? idle()), knobs = (name, o) => m.control(name, o, (x) => { hand[name] = x; pose(); });
   knobs('Return', { zh: '回車', part: 'ReturnLever', kind: 'press', hint: '回車並往上捲一行' }); onPress('Return', 'ratchet', () => typing.return());
   knobs('Knob', { zh: '滾筒旋鈕', part: ['Platen', 'Latches'], kind: 'step', time: 0.16, sound: 'click', hint: '半行一格，在旋鈕上滾動滑鼠滾輪也可以' });
-  knobs('NewSheet', { zh: '換一張白紙', part: 'Paper', kind: 'press' }); onPress('NewSheet', 'slide', () => typing.newSheet());
+  knobs('NewSheet', { zh: '換一張白紙', part: 'PaperArms', kind: 'press' }); onPress('NewSheet', 'slide', () => typing.newSheet());
   knobs('Lids', { zh: '色帶盒蓋', part: ['DrumLids', 'Drums'], kind: 'toggle', time: 0.8, names: ['掀開', '蓋上'], sound: 'click', sound2: 'clack' });
   // one control for the whole keyboard: `includes` is how the page asks which part is under the pointer, and `when` is called once per press
-  const E = keyOf.get('E'); m.control('Keys', { zh: '', part: ['KeyRow1', 'KeyRow2', 'KeyRow3', 'KeyRow4', 'SpaceBar'], kind: 'press', when: () => { typing.press(pointed); return true; } }, (x) => { if (typing.live) { apply(typing.state); return; } const s = shown ?? rest(); shown = null; if (x > 0) s.down.set(E, x); apply(s); });
+  const E = keyOf.get('E'); m.control('Keys', { zh: '', part: ['KeyRow1', 'KeyRow2', 'KeyRow3', 'KeyRow4', 'SpaceBar'], kind: 'press', when: () => { typing.press(pointed); return true; } }, (x) => { if (typing.live) { apply(typing.state); return; } const s = shown ?? idle(); shown = null; if (x > 0) s.down.set(E, x); apply(s); });
   let pointed = null; const board = m.controls[m.controls.length - 1]; board.used = true; board.part.includes = (name) => { pointed = name === 'SpaceBar' ? 'space' : /^Key_\d+$/.test(name) ? Number(name.slice(4)) : null; return pointed !== null; };
   // a quick click can fall between two frames; reading `sound` is the one thing the page does exactly when a press begins
   function onPress(name, sound, fn) { Object.defineProperty(m.controls.find((c) => c.name === name), 'sound', { get() { fn(); return sound; } }); }
