@@ -67,7 +67,7 @@ const out = await page.evaluate(async ([mode, hero, boss]) => {
       g.enemies.forEach((e, i) => { const s = L.spawns.enemies[i % 4], q = L.drySpot(s[0] * 0.72, s[2] * 0.72, 1); e.spawn(q[0], 0, q[1], 0); e.dryAt = null; e.hp = e.maxHp = 1e6; });
       for (let i = 0; i < 60 * 18; i++) {
         p.hp = 100; p.invuln = 1; step(still());
-        g.enemies.forEach((e, j) => { if (got[j] == null && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < (e.brain.ranged ? 13.5 : g.reach(e) + 2.6)) got[j] = +(i * D).toFixed(1); });
+        g.enemies.forEach((e, j) => { if (got[j] == null && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < (e.brain.ranged ? 13.5 : g.reach(e) + (e.a.spec.monster ? 3.4 : 2.6))) got[j] = +(i * D).toFixed(1); });
         if (i % 120 === 0) await tick();
       }
       res.reached.push(Object.values(got));

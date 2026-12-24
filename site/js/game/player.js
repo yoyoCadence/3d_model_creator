@@ -57,6 +57,7 @@ export class Player {
     this.team = 'hero';
     this.hp = this.maxHp = 100;
     this.invuln = 0;      // seconds of i-frames left after a hit
+    this.strikeName = this.strike = this.carry = null;  // monsters: the move picked, under way, and what bears it along
     this.lead = 0.42;     // press -> blow lands (opponents telegraph theirs longer)
     this.speedScale = 1;
     this.tilt = 0;        // knock-down: fall backwards about the body's x axis
@@ -243,6 +244,8 @@ export class Player {
       this.vel.set(this.dodge.x * v, 0, this.dodge.z * v);
     } else if (this.state === 'skill' && this.skillVel) {  // a skill carrying the hero along (a dash)
       this.vel.copy(this.skillVel);
+    } else if (this.state === 'attack' && this.carry && this.stateT >= this.carry.t0 && this.stateT < this.carry.t1) {  // a monster's glide or leap
+      this.vel.set(this.carry.x, 0, this.carry.z);
     } else if (this.state === 'attack' && this.lungeT > 0) {  // step-in at the start of a swing
       this.lungeT -= dt;
       this.vel.copy(this.lungeV);
@@ -536,13 +539,14 @@ export class Player {
     this.chain = kind ? 0 : this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
     const finisher = this.chain === 3;
     // each strike of the chain is a move of its own; opponents throw any of the three
-    const clip = this.a.strikes[kind === 'charged' ? 2 : kind === 'dash' ? 1 : this.team === 'hero' ? this.chain - 1 : Math.floor(Math.random() * 3)];
+    const own = this.a.spec.strikes?.[this.strikeName];  // a monster's own move (monsters.js), picked by its brain
+    const clip = own ? this.a.anim.clip(this.strikeName) : this.a.strikes[kind === 'charged' ? 2 : kind === 'dash' ? 1 : this.team === 'hero' ? this.chain - 1 : Math.floor(Math.random() * 3)];
     const hitT = hitOf(clip);
     // the charged blow starts from the wind-up pose and comes out fast; the dash strike is quick too; a chained one
     // skips the first frames out of the resting pose, so it flows from the last
     const from = kind === 'charged' ? hitT * 0.45 : this.chain > 1 || kind === 'dash' ? 0.1 : 0;
-    const lead = this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1) * (kind === 'charged' ? 0.5 : kind === 'dash' ? 0.7 : 1);
-    const speed = THREE.MathUtils.clamp((hitT - from) / lead, 0.8, 2.6);
+    const lead = own ? own.lead * this.lead : this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1) * (kind === 'charged' ? 0.5 : kind === 'dash' ? 0.7 : 1);
+    const speed = THREE.MathUtils.clamp((hitT - from) / lead, own ? 0.5 : 0.8, 2.6);
     this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT), finisher, kind };
     this.chainT = 0;
     this.chainWin = this.atk.cancelAt / speed + 0.45;
@@ -564,5 +568,8 @@ export class Player {
     if (kind) this.onAction?.(this, kind);
     this.vel.multiplyScalar(0.3);
     this._set('attack');
+    this.strike = own || null;
+    this.carry = null;
+    if (own) this.onStrike?.(this, own);
   }
 }

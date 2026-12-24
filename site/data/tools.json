@@ -103,6 +103,38 @@
       "team": "sky",
       "height": 1.66,
       "group": "original"
+    },
+    {
+      "id": "golem",
+      "name": "燼石衛",
+      "role": "遺跡守衛（怪物）",
+      "team": "orange",
+      "height": 2.23,
+      "group": "monsters"
+    },
+    {
+      "id": "reaper",
+      "name": "霜骨鐮衛",
+      "role": "古城守陵人（怪物）",
+      "team": "sky",
+      "height": 1.98,
+      "group": "monsters"
+    },
+    {
+      "id": "imp",
+      "name": "熔渣鬼",
+      "role": "熔淵小鬼（怪物）",
+      "team": "crimson",
+      "height": 1.29,
+      "group": "monsters"
+    },
+    {
+      "id": "fox",
+      "name": "狐面靈",
+      "role": "神苑遊魂（怪物）",
+      "team": "violet",
+      "height": 1.84,
+      "group": "monsters"
     }
   ],
   "tools": [
@@ -991,6 +1023,183 @@
       "pose": "Idle"
     },
     {
+      "id": "monsters",
+      "name": "場景怪物（Blender 距離場雕塑）",
+      "kind": "程序化建模 · 怪物",
+      "input": "每張遊戲場景的主題",
+      "where": "本機 CPU",
+      "cost": "免費（GPL）",
+      "licence": "輸出歸你所有",
+      "native_scale": true,
+      "pose": "Idle",
+      "pipeline": [
+        "每張場景先定一種守在那裡的東西：遺跡的石像、古城的骸骨、熔淵的小鬼、神苑的狐靈",
+        "身體用距離場雕成一體（石塊的風化缺角、頭骨、眼窩、肋骨、狐面都是），再重新鋪成乾淨的網格",
+        "裂縫裡的火：先在頂點記下「離火心多近」，再疊上會彎曲分岔的裂紋，一起烘進發光貼圖",
+        "破布與斗篷由程式撕開：下緣長短不一、掛霜；鬃毛與三條尾巴是一束束的毛簇",
+        "烘焙成一張材質：顏色、法線（含石面、毛絲）、ORM、發光，各 2048",
+        "骨架＋彈簧骨；每隻自己的走法（石衛拖著腳、熔渣鬼四肢著地、狐靈飄著）與三招",
+        "遠景版 2 萬面；遊戲裡各有自己的腦袋、弱點和倒下的方式（site/js/game/monsters.js）"
+      ],
+      "scores": {
+        "shape": 5,
+        "texture": 5,
+        "topology": 4,
+        "game_ready": 5
+      },
+      "pros": [
+        "四隻共用一套怪物工具（blender/monster_parts.py：石塊、裂火、冰晶、破布、毛尾）",
+        "單一材質、單一網格，遊戲包裝後每隻不到 2 MB",
+        "每隻都有自己的剪影，遠看就分得出來"
+      ],
+      "cons": [
+        "臉部沒有表情變化（面具、骷髏、石頭本來就不需要）",
+        "距離場的細節受格點大小限制，極薄的邊要另外做"
+      ],
+      "models": {
+        "golem": {
+          "glb": "assets/models/monsters/golem.glb",
+          "seconds": 263.5,
+          "triangles": 58068,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "19 骨＋腰布 4 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/golem_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/golem_studio_front.png",
+            "studio_back": "assets/renders/monsters/golem_studio_back.png",
+            "flat_front": "assets/renders/monsters/golem_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/golem_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/golem_lod1.glb",
+              "triangles": 19948,
+              "bytes": 5474848,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "reaper": {
+          "glb": "assets/models/monsters/reaper.glb",
+          "seconds": 88.8,
+          "triangles": 58209,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "20 骨（含鐮刀）＋斗篷、破布 15 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Reap/Combo2/Combo3",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/reaper_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/reaper_studio_front.png",
+            "studio_back": "assets/renders/monsters/reaper_studio_back.png",
+            "flat_front": "assets/renders/monsters/reaper_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/reaper_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/reaper_lod1.glb",
+              "triangles": 19946,
+              "bytes": 4934540,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "imp": {
+          "glb": "assets/models/monsters/imp.glb",
+          "seconds": 224.5,
+          "triangles": 36345,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "19 骨＋尾巴物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Rake/Combo2/Combo3",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/imp_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/imp_studio_front.png",
+            "studio_back": "assets/renders/monsters/imp_studio_back.png",
+            "flat_front": "assets/renders/monsters/imp_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/imp_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/imp_lod1.glb",
+              "triangles": 16228,
+              "bytes": 3836548,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "fox": {
+          "glb": "assets/models/monsters/fox.glb",
+          "seconds": 326.1,
+          "triangles": 72207,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "22 骨（含三朵狐火）＋鬃毛、袖、袍、三尾 20 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Foxfire/Combo2/Combo3",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/fox_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/fox_studio_front.png",
+            "studio_back": "assets/renders/monsters/fox_studio_back.png",
+            "flat_front": "assets/renders/monsters/fox_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/fox_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/fox_lod1.glb",
+              "triangles": 19975,
+              "bytes": 5181296,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "hunyuan3d-blender",
       "name": "Hunyuan3D-2mini + Blender 後處理",
       "kind": "AI + 自動後處理",
@@ -1764,6 +1973,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 62
+    "checked": 70
   }
 }

@@ -1,0 +1,293 @@
+{
+ "triangles": 74078,
+ "meshes": 89,
+ "materials": 19,
+ "parts": 33,
+ "buildMs": 967,
+ "glbKB": 1158,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "escape.js",
+  "train.js"
+ ],
+ "codeChars": 53054,
+ "iou": {
+  "front": 0.962,
+  "side": 0.96,
+  "top": 0.968
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Slow",
+   "zh": "慢動作（二十分之一）",
+   "period": 8,
+   "loop": false,
+   "runs": 15
+  },
+  {
+   "name": "Run",
+   "zh": "走時",
+   "period": 6,
+   "loop": false,
+   "runs": 10
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lid",
+   "zh": "後蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Bridges",
+   "zh": "夾板",
+   "kind": "toggle"
+  },
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "kind": "slide"
+  },
+  {
+   "name": "Set",
+   "zh": "撥針",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "木座",
+   "step": "form",
+   "tech": "沿輪廓車線腳",
+   "note": ""
+  },
+  {
+   "name": "Arch",
+   "zh": "拱架",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "Hook",
+   "zh": "掛鉤",
+   "step": "part",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "Chain",
+   "zh": "錶鏈",
+   "step": "detail",
+   "tech": "沿曲線陣列",
+   "note": ""
+  },
+  {
+   "name": "Case",
+   "zh": "錶殼",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Bow",
+   "zh": "錶環",
+   "step": "part",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "Bezel",
+   "zh": "錶圈與玻璃",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "後蓋",
+   "step": "form",
+   "tech": "車削＋機刻花紋",
+   "note": ""
+  },
+  {
+   "name": "Crown",
+   "zh": "龍頭與柄軸",
+   "step": "part",
+   "tech": "車削＋陣列滾花",
+   "note": ""
+  },
+  {
+   "name": "Dial",
+   "zh": "琺瑯錶面",
+   "step": "form",
+   "tech": "平板＋畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "HourHand",
+   "zh": "時針",
+   "step": "part",
+   "tech": "擠出＋燒藍",
+   "note": ""
+  },
+  {
+   "name": "MinuteHand",
+   "zh": "分針",
+   "step": "part",
+   "tech": "擠出＋燒藍",
+   "note": ""
+  },
+  {
+   "name": "SecondHand",
+   "zh": "秒針",
+   "step": "part",
+   "tech": "擠出＋燒藍",
+   "note": ""
+  },
+  {
+   "name": "Plate",
+   "zh": "主夾板",
+   "step": "form",
+   "tech": "擠出＋魚鱗紋",
+   "note": ""
+  },
+  {
+   "name": "Barrel",
+   "zh": "發條盒",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "BarrelArbor",
+   "zh": "發條軸",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Centre",
+   "zh": "中心輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Third",
+   "zh": "三輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Fourth",
+   "zh": "四輪（帶秒針）",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Escape",
+   "zh": "擒縱輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Lever",
+   "zh": "擒縱叉",
+   "step": "part",
+   "tech": "擠出；寶石角度由計算決定",
+   "note": "左右兩顆紅寶石輪流鎖住、推開擒縱輪"
+  },
+  {
+   "name": "Balance",
+   "zh": "擺輪",
+   "step": "part",
+   "tech": "雙金屬切口輪＋配重螺絲",
+   "note": "每秒來回 2.5 次，左右各擺 270 度"
+  },
+  {
+   "name": "Spring",
+   "zh": "游絲",
+   "step": "part",
+   "tech": "螺旋帶＋骨架：一圈圈收放",
+   "note": "外端固定、內端跟著擺輪轉，所以會一縮一放"
+  },
+  {
+   "name": "BarrelBridge",
+   "zh": "發條夾板",
+   "step": "part",
+   "tech": "沿弧線畫外形，日內瓦紋",
+   "note": ""
+  },
+  {
+   "name": "TrainBridge",
+   "zh": "傳動夾板",
+   "step": "part",
+   "tech": "沿弧線畫外形，日內瓦紋",
+   "note": ""
+  },
+  {
+   "name": "EscapeCock",
+   "zh": "擒縱夾板",
+   "step": "part",
+   "tech": "沿弧線畫外形，日內瓦紋",
+   "note": ""
+  },
+  {
+   "name": "BalanceCock",
+   "zh": "擺輪夾板",
+   "step": "part",
+   "tech": "沿弧線畫外形，日內瓦紋",
+   "note": ""
+  },
+  {
+   "name": "Ratchet",
+   "zh": "棘輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "CrownWheel",
+   "zh": "小鋼輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Click",
+   "zh": "棘爪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "Cannon",
+   "zh": "分輪管",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "MinuteWheel",
+   "zh": "跨輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  },
+  {
+   "name": "HourWheel",
+   "zh": "時輪",
+   "step": "part",
+   "tech": "齒形計算",
+   "note": ""
+  }
+ ]
+}

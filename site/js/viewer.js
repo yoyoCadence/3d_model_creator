@@ -242,6 +242,10 @@ const SPRING_PRESETS = {
   sleeve: { stiffness: 1.3, drag: 0.44, gravity: 1.7, hit: 0.012, wind: 0.30, limit: 50 },
   // a light scarf hung over the arm: next to no shape of its own
   scarf: { stiffness: 0.5, drag: 0.30, gravity: 1.5, hit: 0.015, wind: 0.42, limit: 70 },
+  // a tail with muscle in it (slag imp, fox wraith): keeps its own curve against its weight, whips round in a turn
+  tail: { stiffness: 6.0, drag: 0.30, gravity: 0.20, hit: 0.02, wind: 0.16, limit: 34 },
+  // cloth with nothing in it and next to no weight (fox wraith's robe): streams behind, comes back slowly
+  ghost: { stiffness: 2.6, drag: 0.34, gravity: 0.12, hit: 0.02, wind: 0.36, limit: 36 },
   // a lamp on its bail: hangs straight down however the hand turns, and swings
   lantern: { stiffness: 0.10, drag: 0.10, gravity: 2.6, hit: 0.01, wind: 0.10, limit: 160 },
 };

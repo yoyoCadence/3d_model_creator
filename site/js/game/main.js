@@ -8,7 +8,8 @@ import { Level } from './level.js';
 import { Actor, loadModel, keepModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
 import { SKILLS } from './skills.js';
-import { Brain, BossBrain, WitchBrain } from './ai.js';
+import { MONSTERS } from './monsters.js';
+import { Brain, BossBrain, WitchBrain, MonsterBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
 import { Trail } from './trail.js';
@@ -42,23 +43,26 @@ export const ROSTER = [
     outline: { thickness: 0.0024, color: [0.10, 0.12, 0.22] } },
 ];
 
-// three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download)
+// three waves and a boss; opponents use the LOD1 models (same rig and clips, a third of the download). Of the n places
+// `mob` go to the scene's own monsters (monsters.js; the slag imps come one and a half to a place), the rest to rivals
 export const WAVES = [
-  { n: 2, hp: 80, speed: 0.7 },
-  { n: 3, hp: 100, speed: 0.76, elites: 1 },
-  { n: 4, hp: 120, speed: 0.82, elites: 1 },
-  { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two minions at half health
+  { n: 2, mob: 2, hp: 80, speed: 0.7 },
+  { n: 3, mob: 2, hp: 100, speed: 0.76, elites: 1 },
+  { n: 4, mob: 2, hp: 120, speed: 0.82, elites: 1 },
+  { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two of the scene's monsters at half health
 ];
 
 // endless mode: wave k (from 0) gains an opponent every third wave (up to 6), more health, speed and shooters;
 // once those top out (wave 13 or so) their hits grow 8% a wave. Every fifth wave is a boss, the two mechas
-// taking turns, 30% more health each time round
+// taking turns, 30% more health each time round. Half of each wave are monsters; from the sixth on, now and then
+// another scene's
 export function endlessWave(k) {
   if ((k + 1) % 5 === 0) {
     const m = (k + 1) / 5 - 1;
     return { n: 1, hp: Math.round(560 * (1 + 0.3 * m)), speed: 0.8, boss: true, scale: 1.75, alt: m % 2 === 1 };
   }
-  return { n: Math.min(6, 2 + Math.floor(k / 3)), hp: Math.min(200, 80 + 10 * k), speed: Math.min(0.95, 0.7 + 0.02 * k),
+  const n = Math.min(6, 2 + Math.floor(k / 3));
+  return { n, mob: Math.ceil(n / 2), stray: k >= 5 && Math.random() < 0.4, hp: Math.min(200, 80 + 10 * k), speed: Math.min(0.95, 0.7 + 0.02 * k),
     ranged: Math.min(3, 1 + Math.floor(k / 5)), dmg: Math.round(DAMAGE.foe * (1 + 0.08 * Math.max(0, k - 11))),
     elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)) };
 }
@@ -691,6 +695,12 @@ export class Game {
     this.fx.sparks(at.clone().setY(top + 0.3), H.dust, cloud ? 30 : 14, 0.9, { dust: true });
     this.fx.shockwave(at.clone().setY(top + 0.05), 1.3, 0.35, H.wave);
     this.fx.pop(at.clone().setY(top + 0.6), H.wave);
+    if (f.fireproof && !cloud) {  // it was born in there: up and out it comes, none the worse
+      f.scaldT = 0;
+      const up = this.level.groundAt(x, z, 50, 0, 0) - at.y;
+      this.events.push({ type: 'scald', team: f.team, dmg: 0, at: f.a.bonePos('chest', 0.6) });
+      return f.hopOut(x, z, up, again > 1, 7.5);
+    }
     // (not while simply watching: the select screen's hero cannot die)
     if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
     f.a.flash.value = 0.5;
@@ -778,6 +788,7 @@ export class Game {
 
   // the signature move's hit frame: melee checks reach + arc in front, ranged launches a projectile
   _onHit(att, clip) {
+    if (att.strike) return att.strike.run(this, att);  // a monster's own move (monsters.js)
     const A = att.a, fwd = A.forward();
     const ranged = RANGED[A.move.name];
     const hand = A.bonePos('handR', 0.6);
@@ -1083,6 +1094,7 @@ export class Game {
       for (const s of this.shells) s.mark.life = 0;
       this.shells = [];
     }
+    if (t.a.spec.fall && !t.molten) t.a.spec.fall(this, t);  // a monster goes its own way (monsters.js)
     if (t.team === 'foe') {
       this.stats.kills++;
       this.events.push({ type: 'kill', at: at.clone() });
@@ -1131,7 +1143,7 @@ export class Game {
 
   // a spilled brazier's fire: small ticks, no stagger, no hit-stop (opponents only)
   _burn(t, dmg, f) {
-    if (!t.alive) return;
+    if (!t.alive || t.fireproof) return;
     t.hp = Math.max(0, t.hp - dmg);
     t.a.flash.value = Math.max(t.a.flash.value, 0.2);
     const at = t.a.bonePos('chest', 0.6);
@@ -1309,16 +1321,24 @@ export class Game {
       const [a, b] = W.alt || (this.endless && (k + 1) % 20 === 15) ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
       return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
     }
+    const mobs = this._mobs(W.mob || 0, W.stray), shoot = mobs[0]?.reach === 'ranged' ? 1 : 0;
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
     // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
     const regular = WAVES.filter((w) => !w.boss).length, pick = [];
-    const maxRanged = W.ranged ?? (k + 1 < regular ? 1 : 2);
+    const maxRanged = Math.max(0, (W.ranged ?? (k + 1 < regular ? 1 : 2)) - shoot);
     for (const c of pool) {
-      if (pick.length >= W.n + (k > 0 ? this.RD.extra : 0)) break;
+      if (pick.length >= W.n - (W.mob || 0) + (k > 0 ? this.RD.extra : 0)) break;
       if (c.reach === 'ranged' && pick.filter((x) => x.reach === 'ranged').length >= maxRanged) continue;
       pick.push(c);
     }
-    return pick;
+    return [...pick, ...mobs];  // (rivals first: the elites are taken from the front)
+  }
+
+  // the monsters for n places in a wave: this scene's own kind (stray: another scene's)
+  _mobs(n, stray = false) {
+    const own = MONSTERS[this.levelId] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
+    const m = stray ? others[Math.floor(Math.random() * others.length)] : own;
+    return Array(Math.min(4, Math.round(n * (m.swarm || 1)))).fill(m);
   }
 
   _queueWave() {
@@ -1343,7 +1363,8 @@ export class Game {
     const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite) : 0, traits = Object.keys(ELITE_TRAITS);
     W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
-    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, boss: W.boss ? (W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
+    const mob = specs.find((c) => c.monster);
+    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, mob, mobs: specs.filter((c) => c.monster).length, boss: W.boss ? (W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
     // (a download that fails is tried again: without its opponents the run could not go on)
     const fetchThem = (n) => Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
@@ -1368,15 +1389,15 @@ export class Game {
       const s = spots[i % spots.length], j = Math.floor(i / spots.length);
       // land between the spawn point and the player, a few metres in, so the fight comes to the arena
       const [x, z] = this.level.drySpot(s[0] * 0.72 + (j ? 1.6 : 0), s[2] * 0.72 + (j ? 1.6 : 0), 1);
-      const f = new Player(actor, this.level);
+      const f = new Player(actor, this.level), M = actor.spec.monster ? actor.spec : null;
       f.team = 'foe';
-      f.hp = f.maxHp = Math.round(W.hp * this.RD.hp);
-      f.lead = 0.68 * this.RD.lead;  // a clear wind-up the player can read and dodge
-      f.speedScale = f.baseSpeed = W.speed;
+      f.hp = f.maxHp = Math.round(W.hp * this.RD.hp * (M?.hp ?? 1));
+      f.lead = (M ? 1 : 0.68) * this.RD.lead;  // a clear wind-up the player can read and dodge (a monster's moves have their own)
+      f.speedScale = f.baseSpeed = W.speed * (M?.speed ?? 1);
       if (W.dmg) f.dmg = W.dmg;
       f.onHit = (a, clip) => this._onHit(a, clip);
       const trait = W.elite?.[i];
-      actor.marker(trait ? '#b06bff' : '#ff5a36');
+      actor.marker(trait ? '#b06bff' : M?.ring || '#ff5a36');
       this.scene.add(actor.root);
       f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), 3.5);
       if (trait) {
@@ -1389,7 +1410,17 @@ export class Game {
         if (trait === 'guard') f.guard = true;
         if (trait === 'shield') this.shieldUp(f, Math.round(ELITE.shield * this.RD.hp), Infinity, { burst: false, color: '#8ac8ff' });
       }
-      f.brain = new Brain(f, this);
+      if (M) {
+        f.guard = !!M.guard;
+        f.restMul = M.rest ?? 1;
+        f.fireproof = !!M.fireproof;
+        f.onStrike = (a, st) => {
+          if (st.name) this._cast(a, st.name);
+          if (st.warn) this.events.push({ type: 'growl', kind: M.id, at: a.pos.clone() });
+          st.start?.(this, a);
+        };
+      }
+      f.brain = new (M ? MonsterBrain : Brain)(f, this);
       if (W.boss && W.kind === 'witch') {
         f.boss = f.armor = true;
         f.witch = true;
@@ -1412,12 +1443,11 @@ export class Game {
     if (!W.summon) this.pending = null;
   }
 
-  // the boss calls in help at half health: two random opponents leap in (already cached LOD models)
+  // the boss calls in help at half health: the scene's monsters leap in (already cached LOD models)
   _summon(n) {
-    const run = this.run, specs = ROSTER.filter((c) => c.id !== this.spec.id && c.reach !== 'ranged')
-      .sort(() => Math.random() - 0.5).slice(0, n);
+    const run = this.run, specs = this._mobs(n);
     this.summoning++;
-    this.events.push({ type: 'summon', n });
+    this.events.push({ type: 'summon', n: specs.length });
     Promise.all(specs.map((c) => Actor.load(c, null, c.lod || c.url))).then((actors) => {
       this.summoning--;
       if (this.run !== run || this.mode !== 'play') return actors.forEach((a) => a.dispose());
@@ -1450,7 +1480,7 @@ export class Game {
     const at = f.pos.clone(), P = this.player;
     this.fx.shockwave(at.clone().setY(at.y + 0.06), BOSS.R, BOSS.ringT);
     this.fx.sparks(at.clone().setY(at.y + 0.1), '#cbb497', 40, 1.6, { dust: true });
-    this.shocks.push({ x: at.x, z: at.z, y: at.y, t: 0, att: f, done: false });
+    this.shocks.push({ x: at.x, z: at.z, y: at.y, t: 0, att: f, done: false, R: BOSS.R, T: BOSS.ringT, dmg: BOSS.ring });
     this.events.push({ type: 'slam', at });
     const d = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
     this.cam.shake = Math.max(this.cam.shake, 0.35 * Math.max(0.3, 1 - d / 20));
@@ -1458,6 +1488,35 @@ export class Game {
       if (P.state === 'dodge') this._evade(P);
       else this._damage(P, f, new THREE.Vector3(P.pos.x - at.x, 0, P.pos.z - at.z).normalize(), BOSS.crush);
     }
+  }
+
+  // a ring rolling out over the ground from `at` (a stone guard's fists; jump it, dodge through, stand on something)
+  quake(f, at, { R, time, dmg, color }) {
+    this.fx.shockwave(at.clone().setY(at.y + 0.06), R, time, color);
+    this.fx.shockwave(at.clone().setY(at.y + 0.09), R * 0.55, time * 0.6, '#fff0d0');
+    this.fx.sparks(at.clone().setY(at.y + 0.1), '#8d7c6c', 44, 1.7, { dust: true });
+    this.fx.sparks(at.clone().setY(at.y + 0.2), color, 26, 1.4);
+    this.shocks.push({ x: at.x, z: at.z, y: at.y, t: 0, att: f, done: false, R, T: time, dmg });
+    this.events.push({ type: 'slam', at });
+    for (const kind of this.props.blast(at.x, at.y, at.z, 1.2)) this._broke(kind);
+    this.shake(at, 0.34);
+  }
+
+  // the ground shudders at `at`: less the further off the hero is
+  shake(at, k) {
+    const d = Math.hypot(this.player.pos.x - at.x, this.player.pos.z - at.z);
+    this.cam.shake = Math.max(this.cam.shake, k * Math.max(0.15, 1 - d / 14));
+  }
+
+  // a small burn: no stagger (slag left on the ground)
+  singe(t, dmg) {
+    if (!t.alive || t.invuln > 0 || this.mode !== 'play') return;
+    const d = Math.max(1, Math.round(dmg * this.RD.dmg));
+    t.hp = Math.max(0, t.hp - d);
+    this.stats.taken += d;
+    t.a.flash.value = Math.max(t.a.flash.value, 0.3);
+    this.events.push({ type: 'hurt', dmg: d, at: t.a.bonePos('chest', 0.6) });
+    if (t.hp <= 0) t.die(new THREE.Vector3(0, 0, 1), 1);
   }
 
   // barrage: the boss raises an arm and calls shells down around the player: the first on the player's
@@ -1484,9 +1543,12 @@ export class Game {
   }
 
   // blink: vanish in a puff, reappear 6.5-9 m from the hero on the far side of her, then a quick bolt
-  witchBlink(f) {
+  witchBlink(f) { this.blink(f); }
+
+  // gone, and a moment later somewhere r0 .. r0 + r1 metres from the hero (the witch queen; the fox wraith)
+  blink(f, { color = '#c78bff', r0 = 6.5, r1 = 2.5 } = {}) {
     const P = this.player;
-    this.fx.sparks(f.a.bonePos('chest', 0.6), '#c78bff', 50, 1.6);
+    this.fx.sparks(f.a.bonePos('chest', 0.6), color, 50, 1.6);
     this.events.push({ type: 'blink', at: f.pos.clone() });
     f.channel(WITCH.blinkT, f.a.move.name, 0.01);  // (hidden meanwhile)
     f.invuln = WITCH.blinkT + 0.1;
@@ -1496,11 +1558,11 @@ export class Game {
       const away = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z);
       let spot = null;
       for (let k = 0; k < 24 && !spot; k++) {
-        const a = away + (Math.random() - 0.5) * 2.2, r = 6.5 + Math.random() * 2.5;
+        const a = away + (Math.random() - 0.5) * 2.2, r = r0 + Math.random() * r1;
         const x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
-        if (Math.hypot(x, z) > 8) continue;  // stay inside the arena ring
+        if (f.boss && Math.hypot(x, z) > 8) continue;  // stay inside the arena ring
         const y = this.ground(x, z, P.pos.y + 1);
-        if (this.level.isLava(x, z)) continue;
+        if (!this.level.isDry(x, z, 0.4)) continue;
         if (!(Math.abs(y - P.pos.y) < 1.2) || this.level.solidAt(x, y + 1, z, f.a.radius)) continue;
         spot = { x, y, z };
       }
@@ -1508,7 +1570,7 @@ export class Game {
       f.yaw = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z);
       f.a.root.visible = true;
       f._apply();
-      this.fx.sparks(f.a.bonePos('chest', 0.6), '#c78bff', 50, 1.6);
+      this.fx.sparks(f.a.bonePos('chest', 0.6), color, 50, 1.6);
       this.events.push({ type: 'blink', at: f.pos.clone() });
     });
   }
@@ -1630,7 +1692,7 @@ export class Game {
     for (const w of this.shocks) {
       w.t += dt;
       if (w.done || !P.alive) continue;
-      const r = shockR(BOSS.R, w.t / BOSS.ringT), d = Math.hypot(P.pos.x - w.x, P.pos.z - w.z);
+      const r = shockR(w.R, w.t / w.T), d = Math.hypot(P.pos.x - w.x, P.pos.z - w.z);
       if (Math.abs(d - r) > 0.45) {
         if (r > d + 0.45) w.done = true;  // already swept past
         continue;
@@ -1642,15 +1704,15 @@ export class Game {
         this.events.push({ type: 'evade', team: 'hero', at: P.a.bonePos('chest', 0.6) });
       }
       else if (P.state === 'dodge') this._evade(P);
-      else this._damage(P, w.att, new THREE.Vector3(P.pos.x - w.x, 0, P.pos.z - w.z).normalize(), BOSS.ring);
+      else this._damage(P, w.att, new THREE.Vector3(P.pos.x - w.x, 0, P.pos.z - w.z).normalize(), w.dmg);
     }
-    this.shocks = this.shocks.filter((w) => w.t < BOSS.ringT);
+    this.shocks = this.shocks.filter((w) => w.t < w.T);
   }
 
   // ranged opponents show a thin aim line from the weapon hand to the player while they wind up
   _aimLines() {
     for (const e of this.enemies) {
-      const S = e.a.anim.shot, winding = e.alive && e.brain.ranged && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT;
+      const S = e.a.anim.shot, winding = e.alive && e.brain.ranged && !e.strike && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT;
       if (!winding) { if (e.aimLine) e.aimLine.visible = false; continue; }
       if (!e.aimLine) {
         const m = new THREE.LineBasicMaterial({ color: '#ff5a36', transparent: true, depthWrite: false, fog: false });
@@ -1700,6 +1762,10 @@ export class Game {
       e.wardT = Math.max(0, (e.wardT || 0) - dt);
       if (e.baseSpeed) e.speedScale = e.baseSpeed * (e.rage ? 1.25 : 1) * (e.slowT > 0 ? 0.5 : 1);
       // elites: a red flicker while winding up a skill (read it and get clear), a hot glow when in a frenzy
+      if (e.a.spec.monster && e.alive) {
+        const S = e.a.anim.shot, wind = e.strike?.warn && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT;
+        e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.22 + 0.14 * Math.sin(this.time * 30) : 0);
+      }
       if (e.elite && e.alive) {
         const wind = e.state === 'skill' && e.stateT < (e.skillFire ?? 0);
         e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.3 + 0.15 * Math.sin(this.time * 30) : e.elite === 'frenzy' ? 0.1 + 0.05 * Math.sin(this.time * 6) : 0);
@@ -1712,7 +1778,7 @@ export class Game {
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
       e.a.update(dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
-      if (e.mark && (!e.alive || e.state !== 'charge' && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
+      if (e.mark && (!e.alive || !['charge', 'attack'].includes(e.state) && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
     p.wardT = Math.max(0, (p.wardT || 0) - dt);
     for (const c of [p, ...this.enemies]) this._skid(c, dt);
