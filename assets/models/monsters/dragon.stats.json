@@ -1,0 +1,47 @@
+{
+  "character": "dragon",
+  "vertices": 51584,
+  "triangles": 101057,
+  "bones": 48,
+  "spring_chains": 0,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Bite",
+    "Combo2",
+    "Combo3",
+    "Breath",
+    "Fly",
+    "Dive",
+    "Fall"
+  ],
+  "height_m": 2.757,
+  "build_seconds": 577.5,
+  "hits": {
+    "Wave": {
+      "hit": 0.5833
+    },
+    "Bite": {
+      "hit": 0.5417
+    },
+    "Combo2": {
+      "hit": 0.6667
+    },
+    "Combo3": {
+      "hit": 0.7083
+    },
+    "Breath": {
+      "hit": 0.6667
+    },
+    "Fall": {
+      "hit": 0.5
+    }
+  },
+  "glb_bytes": 15586760
+}

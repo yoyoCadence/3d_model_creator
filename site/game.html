@@ -567,7 +567,7 @@ const hud = (game) => {
   }
   for (const e of game.events.splice(0)) {
     rumble(e);
-    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss); sfx.play('wave', 1, 'boss'); }
+    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
       const others = e.n - e.mobs, who = [e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
@@ -584,7 +584,9 @@ const hud = (game) => {
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'growl') hear(game, 'growl', e.at, e.kind);
-    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom'].includes(e.type)) hear(game, e.type, e.at);
+    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom', 'inhale', 'flap', 'sweep'].includes(e.type)) hear(game, e.type, e.at);
+    else if (e.type === 'roar') hear(game, 'roar', e.at, '', e.k);
+    else if (e.type === 'breath') hear(game, 'breath', e.at, String(e.dur));
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'skill' && e.team === 'foe') { floatNumber(game, e.at, `${e.name}！`, 'ouch'); hear(game, 'skill', e.at, '', 0.8); }
