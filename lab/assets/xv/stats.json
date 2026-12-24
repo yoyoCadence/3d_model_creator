@@ -3,14 +3,14 @@
  "meshes": 147,
  "materials": 56,
  "parts": 66,
- "buildMs": 1822,
- "glbKB": 2542,
+ "buildMs": 1742,
+ "glbKB": 2543,
  "files": [
   "sheet.js",
   "model.js",
   "solid.js"
  ],
- "codeChars": 85294,
+ "codeChars": 85656,
  "iou": {
   "front": 0.959,
   "side": 0.984,
