@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>狂三模型對照</title>
+<meta name="claude:search" content="3D model comparison viewer for an anime figure in a red and black gothic dress. Drag a divider between the reference drawing and the model, or between the old and the new model, switch front, side and back, zoom to the face or skirt, play walking and waving clips, hide parts, show the wireframe. Grey drawing-paper stage under a wine red band, with bars comparing colour error per view. Also: turnaround overlay, 狂三 三視圖對照, blink comparator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170b10);--ink:light-dark(#1d1115,#f6ecee);--soft:light-dark(#6a5a5f,#b9a7ac);
+ --wine:#7d1427;--red:light-dark(#b01d38,#e4546c);--old:light-dark(#8b8387,#bdb0b4);--line:light-dark(#ddd3d6,#43292f);--key:light-dark(#f5eef0,#28141b);--paper:#c6c7cb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--wine);color:#fff;padding:18px max(4vw,16px)}
+h1{font:700 clamp(28px,4vw,40px)/1.15 "Noto Serif TC",serif;margin:0}
+header p{margin:6px 0 0;max-width:46em}
+h2{font:700 24px/1.3 "Noto Serif TC",serif;margin:0 0 4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;background:var(--paper)}
+#stage{position:sticky;top:0;align-self:start;background:var(--paper);height:min(92vh,980px);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.tag{position:absolute;top:12px;background:#1d1115d9;color:#fff;padding:2px 10px;border-radius:4px;font-size:14px;pointer-events:none}
+#tagL{left:12px}#tagR{right:12px}
+#say{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#1d1115;font-size:14px;pointer-events:none}
+#say span{background:#ffffffd9;padding:3px 10px;border-radius:4px;display:inline-block}
+#bar{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none}
+#bar::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:#fff}
+#bar::after{content:"";position:absolute;left:7px;top:calc(50% - 15px);width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0006}
+aside{padding:16px;display:grid;gap:12px;align-content:start;background:var(--bg)}
+fieldset{border:0;padding:0;margin:0}
+legend,.lab{font-size:14px;color:var(--soft);padding:0;margin-bottom:5px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px/1.2 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+summary{cursor:pointer;padding:11px 0;color:var(--soft);font-size:14px}
+section{padding:36px max(4vw,16px);max-width:1240px;margin:auto}
+section>p{max-width:46em;margin:0 0 18px;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+h3{font-size:16px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:3em minmax(0,1fr);gap:0 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row i{display:grid;grid-template-columns:minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-style:normal;font-variant-numeric:tabular-nums;font-size:14px;line-height:18px}
+.row b{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--old)}
+.row .n b{background:var(--red)}.row .n span{font-weight:700}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 16px;font-size:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--old)}
+.key .n::before{background:var(--red)}
+ul{margin:0;padding-left:1.2em;max-width:48em}li{margin-bottom:8px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#stage{position:relative;height:min(66vh,760px)}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <h1>狂三模型對照</h1>
+ <p>新版 A81 和原圖的色差，四個方向都不到舊版 v30 的一半。拖動中間的白線自己比。</p>
+</header>
+<main>
+ <div id="stage">
+  <span class="tag" id="tagL">原圖</span><span class="tag" id="tagR">新版 A81</span>
+  <div id="bar" aria-hidden="true"></div>
+  <div id="say" role="status"><span>載入模型…</span></div>
+ </div>
+ <aside>
+  <fieldset><legend>比較</legend><div class="seg" id="pair"></div></fieldset>
+  <fieldset><legend>視角（也可以直接拖著轉）</legend><div class="seg" id="view"></div></fieldset>
+  <fieldset><legend>部位</legend><div class="seg" id="zoom"></div></fieldset>
+  <fieldset><legend>方式</legend><div class="seg" id="mode"></div>
+   <label class="lab" for="mix" id="mixlab" style="margin:10px 0 0">分割線位置</label><input type="range" id="mix" min="0" max="1000" value="500"></fieldset>
+  <fieldset><legend>動作</legend><div class="seg" id="clip"></div></fieldset>
+  <fieldset><legend>檢查</legend><div class="seg" id="opt"></div></fieldset>
+  <details><summary>拆開新版的部位（點掉就隱藏）</summary><div class="seg" id="part"></div></details>
+ </aside>
+</main>
+<section>
+ <h2>四個方向的分數</h2>
+ <p>兩版用同一支程式、同一張原圖量。色差是模型與原圖重疊處的平均 ΔE，越低越好；結構相似度（SSIM）最高 1，越高越好。</p>
+ <div class="key"><span class="n">新版 A81</span><span>舊版 v30</span></div>
+ <div class="two"><div><h3>色差 ΔE（越低越好）</h3><div id="de"></div></div><div><h3>結構相似度（越高越好）</h3><div id="ss"></div></div></div>
+</section>
+<section>
+ <h2>看的時候要知道的事</h2>
+ <ul>
+  <li>原圖側面的身體是正側面，頭卻朝觀眾轉了約 20°。對照側面時，模型的頭會跟著轉 20°；按「頭不轉」可以關掉。</li>
+  <li>原圖正面和背面的長馬尾在角色右邊，側面圖（角色左側）卻畫成左邊有長馬尾。模型照正面和背面做，所以側面的馬尾對不上原圖。</li>
+  <li>原圖沒有右側面。「右側」的分數是把側面圖左右翻轉後量的。</li>
+  <li>舊版從 v10 起另外參考了動畫設定與手辦照片，頭飾的花、項圈的寶石是刻意加的，不在這張原圖上。</li>
+  <li>舊版側面的分數取頭轉與不轉之中較好的一組。</li>
+ </ul>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -10,16 +10,13 @@ gives master/Kurumi-Editable.blend). This script never saves over it.
 A finished Muse GLB (v14 onwards ships Pocket / Lite / Mini builds) needs no working file: `player` keeps its
 meshes as they are, `lod1` applies a generic reduction (eyes and clip-driven shape keys kept; static
 shape-key sliders such as v19's body shape are baked into the mesh first so it can be decimated). glTF import
-gives the bones the same rest axes as the working file, so the same clips apply. Clips the GLB already has
-(v16+ ship their own Walk) are kept, not replaced; shape-key clips (Blink, expressions) stay too.
+gives the bones the same rest axes as the working file, so the same clips apply. Shape-key clips (Blink) stay.
 
 - decimation per part follows the Muse v14 Pocket build (art/muse/studies/kurumi-v14 src/lod.py, by the
   Muse agent): face, eyes and every shape-keyed mesh stay whole, the 42 forelock pieces are joined first,
   the two corneal grids are resampled at half density; `lod1` (the game's opponents) goes further
-- the rig already uses this repo's 19-bone naming and front = -Y, so the shared clips from
-  build_character.py (Walk, Run, Jump, Hit) drive it unchanged; her own Idle, Wave and Blink stay
-- her signature move `Pistol`: an old-style pistol raised and fired one-handed (hit frame 12), the shot
-  itself drawn by the game (viewer.js RANGED.Pistol)
+- the rig already uses this repo's 19-bone naming and front = -Y; all the body's clips come from muse_moves.py (stance, gaits, jump, three pistol moves)
+- a flintlock (flintlock.py) in her closed right hand; the shot itself is drawn by the game (viewer.js RANGED.Pistol)
 - the model stays 1 m tall as built; the game scales it (ROSTER `scale`)
 """
 from __future__ import annotations
@@ -33,6 +30,11 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_character as bc  # noqa: E402
+import flintlock  # noqa: E402
+from muse_moves import HELD, KURUMI  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "rinne"))
+import staff  # noqa: E402  (fist(): the shared base's hand, closed)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out = Path(argv[0]).resolve(), Path(argv[1]).resolve()
@@ -84,7 +86,7 @@ def animated_keys(ob):
     return bool(ad and (ad.action or len(ad.nla_tracks)))
 
 
-EYES = ("Eyes", "Kurumi", "Curved crimson eye", "Articulated eyelids")
+EYES = ("Eyes", "Kurumi", "Curved crimson eye", "Articulated eyelids", "Hand R")
 
 
 def fraction(ob):
@@ -142,41 +144,18 @@ arm = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
 P = arm.pose.bones
 
 
-@bc.hit(12)  # the shot leaves the muzzle at full aim (frame 12): the game launches the bullet here
-def pistol_keys(a):
-    """Right arm swings up to point straight ahead, a sharp recoil kick at the shot, then lowers; the left
-    hand stays back at the hip, the body turns side-on into the aim like a duellist."""
-    for f, aim, kick, turn in ((1, 0, 0, 0), (6, 0.85, 0, 0.8), (10, 1, 0, 1), (12, 1, 1, 1), (15, 1, 0.35, 1),
-                               (19, 0.9, 0, 0.8), (26, 0, 0, 0)):
-        bc.key_rot(P["upper_arm.R"], f, x=-(78 * aim + 14 * kick), z=-6 * aim)
-        bc.key_rot(P["forearm.R"], f, x=-6 * aim + 10 * kick)
-        bc.key_rot(P["hand.R"], f, x=-8 * kick)
-        bc.key_rot(P["upper_arm.L"], f, x=14 * aim, z=8 * aim)
-        bc.key_rot(P["forearm.L"], f, x=-35 * aim)
-        bc.key_rot(P["chest"], f, x=-4 * kick, y=-14 * turn)
-        bc.key_rot(P["spine"], f, y=-6 * turn)
-        bc.key_rot(P["head"], f, y=12 * turn)
-
-
-CLIPS = {"Walk": bc.walk_keys, "Run": bc.run_keys, "Jump": bc.jump_keys, "Hit": bc.hit_keys, "Pistol": pistol_keys}
+# her right hand closed round the grip of a flintlock (it is modelled open), then every move of the body: see muse_moves.py for why none of the model's own
+# body clips is kept. Clips of shape keys (Blink) stay.
+HELD["frame"] = staff.fist(bpy.data.objects["Hand R"], arm.data.bones["hand.R"])
+gun = flintlock.build(arm, HELD["frame"])
+CLIPS = KURUMI
 arm.animation_data_create()
-keep = arm.animation_data.action
-have = {t.name for t in arm.animation_data.nla_tracks} | ({keep.name.split("_")[0]} if keep else set())
-for name, fn in CLIPS.items():
-    if name in have:  # the model's own clip of that name wins (v16+ Walk)
-        print(f"MUSE_GAME keeps its own {name}")
-        continue
-    act = bpy.data.actions.new(name)
-    arm.animation_data.action = act
-    bc.reset_pose(arm)
-    fn(arm)
-    act.use_fake_user = True
-    track = arm.animation_data.nla_tracks.new()
-    track.name = name
-    track.strips.new(name, int(act.frame_range[0]), act)
-    track.mute = True
-arm.animation_data.action = keep
-bc.reset_pose(arm)
+arm.animation_data.action = None
+for t in list(arm.animation_data.nla_tracks):
+    arm.animation_data.nla_tracks.remove(t)
+for act in [a for a in bpy.data.actions if a.name.split("_")[0] in CLIPS]:
+    bpy.data.actions.remove(act)
+bc.animate(arm, CLIPS)
 # a shape-key clip left active after a glTF import (not on an NLA track) would be dropped by the NLA export
 for ob in bpy.context.scene.objects:
     sk = ob.data.shape_keys if ob.type == "MESH" else None
@@ -186,58 +165,6 @@ for ob in bpy.context.scene.objects:
         t.name = ad.action.name.split("_")[0]
         t.strips.new(t.name, int(ad.action.frame_range[0]), ad.action)
         ad.action = None
-
-# ---- 2b. her flintlock: a small pistol in the right hand (rides the hand bone; barrel along the fingers) ---
-from mathutils import Matrix  # noqa: E402
-
-
-def flintlock():
-    def mat(name, color, metal, rough):
-        m = bpy.data.materials.new(name)
-        m.use_nodes = True
-        b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (*color, 1)
-        b.inputs["Metallic"].default_value = metal
-        b.inputs["Roughness"].default_value = rough
-        return m
-
-    steel, gold, wood = mat("Flintlock steel", (0.05, 0.05, 0.06), 0.9, 0.35), mat("Flintlock gold", (0.75, 0.52, 0.18), 1.0, 0.3), \
-        mat("Flintlock wood", (0.16, 0.05, 0.03), 0.0, 0.6)
-    me = bpy.data.meshes.new("Flintlock")
-    for m_ in (steel, gold, wood):
-        me.materials.append(m_)
-    bm = bmesh.new()
-
-    def part(geom_fn, mi, M):
-        made = geom_fn()
-        verts = made["verts"]
-        bmesh.ops.transform(bm, matrix=M, verts=verts)
-        for f in {f for v in verts for f in v.link_faces}:
-            f.material_index = mi
-            f.smooth = True
-
-    # local frame: +Y = barrel (the hand bone's axis, toward the fingertips), +Z = top of the gun
-    cyl = lambda r1, r2, d: lambda: bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=r1, radius2=r2, depth=d)
-    box = lambda: bmesh.ops.create_cube(bm, size=1)
-    rot_y = Matrix.Rotation(-1.5708, 4, "X")  # cone axis Z -> Y
-    part(cyl(0.0062, 0.0055, 0.082), 0, Matrix.Translation((0, 0.05, 0.012)) @ rot_y)      # barrel
-    part(cyl(0.0075, 0.0075, 0.008), 1, Matrix.Translation((0, 0.088, 0.012)) @ rot_y)     # muzzle ring
-    part(cyl(0.0075, 0.0075, 0.006), 1, Matrix.Translation((0, 0.016, 0.012)) @ rot_y)     # breech ring
-    part(box, 2, Matrix.Translation((0, -0.004, -0.008)) @ Matrix.Rotation(0.45, 4, "X") @ Matrix.Diagonal((0.011, 0.016, 0.038, 1)))  # grip
-    part(box, 1, Matrix.Translation((0, 0.01, 0.024)) @ Matrix.Diagonal((0.004, 0.014, 0.008, 1)))  # hammer / lock plate
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("Flintlock", me)
-    bpy.context.scene.collection.objects.link(ob)
-    hand = arm.data.bones["hand.R"]
-    ob.parent, ob.parent_type, ob.parent_bone = arm, "BONE", "hand.R"
-    bpy.context.view_layer.update()
-    # in the palm a little past the wrist, the gun's top turned to the back of the hand
-    ob.matrix_world = arm.matrix_world @ hand.matrix_local @ Matrix.Translation((0, 0.035, 0.0)) @ Matrix.Rotation(3.1416, 4, "Y")
-    return ob
-
-
-gun = flintlock()
 
 # ---- 3. export (the working file's export set, as Muse's own builds do) ---------------------------------
 out.parent.mkdir(parents=True, exist_ok=True)

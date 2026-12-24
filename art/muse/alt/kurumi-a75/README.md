@@ -2,6 +2,8 @@
 
 這不是 GPT agent 的 v 系列，而是審查用的替代製程實驗，說明見[製程審查 §4.73](../../../../docs/muse-base/audit/kurumi-method-review.md#473-實驗-a75瀏海的細髮與臉的輪廓)。本實驗為非官方、非營利粉絲創作，聲明見 [NOTICE.md](NOTICE.md)。
 
+> **已有新版：[A81](../kurumi-a81/) 的 `Kurumi-A81-Game.glb`，要換到遊戲請用那一版。**
+
 | 檔案 | 用途 |
 |---|---|
 | `Kurumi-A75-Wisps.glb` | 完整模型，兩手張開 |

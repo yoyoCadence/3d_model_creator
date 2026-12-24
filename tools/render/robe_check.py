@@ -20,7 +20,7 @@ import sys
 import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-ROBE = r"^spring_(robe|skirt)\d"          # the robe's own chains are numbered; ribbons have names (robeScarf, clothSashL)
+ROBE = r"^spring_(robe|skirt)(Hem)?\d"    # the robe's own chains are numbered; ribbons have names (robeScarf, clothSashL)
 RIBBON = r"^spring_\w*(Scarf|Pibo|Sash|Ribbon)"
 LEG = r"^(thigh|shin|foot)"
 
@@ -36,14 +36,27 @@ def read(glb):
         v = doc["bufferViews"][a["bufferView"]]
         kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[a["componentType"]]
         size = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
-        return np.frombuffer(data, kind, a["count"] * size, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, size)
+        at, wide = v.get("byteOffset", 0) + a.get("byteOffset", 0), size * kind().itemsize
+        step = v.get("byteStride", wide)                       # (some files interleave their attributes)
+        raw = np.frombuffer(data, np.uint8, step * (a["count"] - 1) + wide, at)
+        return np.lib.stride_tricks.as_strided(raw, (a["count"], wide), (step, 1)).copy().view(kind)
 
-    prims = [p["attributes"] for m in doc["meshes"] for p in m["primitives"] if "JOINTS_0" in p["attributes"]]
     names = [doc["nodes"][j]["name"] for j in doc["skins"][0]["joints"]]
-    joints = np.concatenate([acc(p["JOINTS_0"]) for p in prims])
-    weights = np.concatenate([acc(p["WEIGHTS_0"]) for p in prims]).astype(float)
-    mesh = next(n["name"] for n in doc["nodes"] if "mesh" in n and "skin" in n)
-    return names, joints, weights / weights.sum(1, keepdims=True), np.concatenate([acc(p["POSITION"]) for p in prims]), mesh
+    robe = np.array([bool(re.search(ROBE, n)) for n in names])
+    # the mesh most of the robe is in (a body may come as several: face, eyes ...), by the name three.js gives it
+    best = None
+    for n in doc["nodes"]:
+        if "mesh" not in n or "skin" not in n:
+            continue
+        prims = [p["attributes"] for p in doc["meshes"][n["mesh"]]["primitives"]]
+        many = [n["name"]] if len(prims) == 1 else [doc["meshes"][n["mesh"]]["name"] + (f"_{i}" if i else "") for i in range(len(prims))]
+        for p, name in zip(prims, many):
+            much = (robe[acc(p["JOINTS_0"])] * acc(p["WEIGHTS_0"]).astype(float)).sum() if "JOINTS_0" in p else 0
+            if best is None or much > best[0]:
+                best = much, p, name
+    _, p, mesh = best
+    joints, weights = acc(p["JOINTS_0"]), acc(p["WEIGHTS_0"]).astype(float)
+    return names, joints, weights / weights.sum(1, keepdims=True), acc(p["POSITION"]), mesh
 
 
 def measure(glb, prefix, clips):
@@ -51,6 +64,7 @@ def measure(glb, prefix, clips):
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     names, joints, weights, rest, mesh = read(glb)
+    flat = mesh.replace(" ", "_")                              # (as spring_probe.mjs writes its files)
     share = lambda rx: (np.array([bool(re.search(rx, s)) for s in names])[joints] * weights).sum(1)
     robe, leg = share(ROBE), np.where((share(LEG) > 0.6) & (share(ROBE) < 0.01))[0][::3]
     key = {}
@@ -62,7 +76,7 @@ def measure(glb, prefix, clips):
             i = par[i]
         return i
 
-    first = np.fromfile(f"{prefix}_{clips[0]}_{mesh}.idx", np.uint32).reshape(-1, 3)
+    first = np.fromfile(f"{prefix}_{clips[0]}_{flat}.idx", np.uint32).reshape(-1, 3)
     for t in first:
         a, b, c = map(find, t)
         par[b] = a
@@ -72,8 +86,8 @@ def measure(glb, prefix, clips):
     cloth = np.isin(root, wide)
     free = np.where((share(RIBBON) > 0.5) | ((robe > 0.5) & ~cloth))[0][::4]
     for clip in clips:
-        frames = np.fromfile(f"{prefix}_{clip}_{mesh}.f32", np.float32).reshape(-1, len(rest), 3)
-        tris = np.fromfile(f"{prefix}_{clip}_{mesh}.idx", np.uint32).reshape(-1, 3)
+        frames = np.fromfile(f"{prefix}_{clip}_{flat}.f32", np.float32).reshape(-1, len(rest), 3)
+        tris = np.fromfile(f"{prefix}_{clip}_{flat}.idx", np.uint32).reshape(-1, 3)
         tris = [tuple(map(int, t)) for t in tris[cloth[tris].all(1)]]
         legs, ribbons = [], []
         for v in frames:

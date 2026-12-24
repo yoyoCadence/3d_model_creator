@@ -69,7 +69,7 @@
       "name": "方塊遊俠",
       "role": "探險家",
       "team": "teal",
-      "height": 1.62,
+      "height": 1.68,
       "group": "voxel"
     },
     {
@@ -77,7 +77,7 @@
       "name": "方塊魔女",
       "role": "藥水魔女",
       "team": "purple",
-      "height": 1.9,
+      "height": 1.85,
       "group": "voxel"
     },
     {
@@ -95,6 +95,14 @@
       "team": "ink",
       "height": 1.72,
       "group": "ink"
+    },
+    {
+      "id": "rinne",
+      "name": "霜月璃音",
+      "role": "霜月法師",
+      "team": "sky",
+      "height": 1.66,
+      "group": "original"
     }
   ],
   "tools": [
@@ -114,7 +122,7 @@
         "程序化 bump（布紋/錘紋/皮革/木紋/鎖甲/絎縫/髮絲）",
         "距離場法線（拋光金屬不再有撕裂高光）＋每片布自己的 UV",
         "Cycles 烘焙 PBR + 法線貼圖",
-        "GLB（共用動作庫 Walk/Run/Jump/Wave/Hit ＋ Attack/Cast）"
+        "GLB（共用動作庫 Walk/Run/Jump/Wave/Hit ＋ 每人自己的三段連擊）"
       ],
       "scores": {
         "shape": 4,
@@ -137,7 +145,7 @@
           "seconds": 318.8,
           "triangles": 123668,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
-          "rig": "20 骨（含戰錘）＋披風、前襟、帽纓彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Attack",
+          "rig": "20 骨（含戰錘）＋披風、前襟、帽纓彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Attack/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/anvil_studio_three_quarter.png",
             "studio_front": "assets/renders/blender/anvil_studio_front.png",
@@ -188,7 +196,7 @@
           "seconds": 329,
           "triangles": 99535,
           "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
-          "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
+          "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/verdant_studio_three_quarter.png",
             "studio_front": "assets/renders/blender/verdant_studio_front.png",
@@ -252,7 +260,7 @@
         "距離場身體與衣物＋畫好的臉、眼、髮束、火焰與風紋貼圖",
         "蒼嵐：弓弦與箭跟著 nock 骨拉開；緋槍：長槍能在手中滑動（spear 骨）；雙骨 IK 讓手真的握住武器",
         "平塗色烘焙（AO 極少、無法線貼圖）",
-        "19–20 骨 + 共用動作庫 + Shoot/Thrust",
+        "19–20 骨 + 共用動作庫 + 每人自己的三段連擊",
         "GLB → 卡通渲染 + 描邊 + 輪廓光",
         "Spring bones 次級動態：披風／裙襬／長髮／飄帶骨鏈＋腿部膠囊碰撞，viewer 即時模擬",
         "SDF 式臉部陰影（卡通渲染）：臉部依頭部座標＋光線角度畫一條乾淨的明暗分界，不再有法線造成的碎斑"
@@ -277,7 +285,7 @@
           "seconds": 121,
           "triangles": 104042,
           "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、風紋）",
-          "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Shoot + Blink",
+          "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Shoot/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/anime-blender/sora_studio_three_quarter.png",
             "studio_front": "assets/renders/anime-blender/sora_studio_front.png",
@@ -328,7 +336,7 @@
           "seconds": 159.1,
           "triangles": 103138,
           "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、火焰下襬、背後火翼）",
-          "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Thrust + Blink",
+          "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Thrust/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/anime-blender/kai_studio_three_quarter.png",
             "studio_front": "assets/renders/anime-blender/kai_studio_front.png",
@@ -416,7 +424,7 @@
           "seconds": 254,
           "triangles": 92761,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
-          "rig": "20 骨（含糖果杖）＋雙馬尾、裙襬、蝴蝶結彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl + Blink",
+          "rig": "20 骨（含糖果杖）＋雙馬尾、裙襬、蝴蝶結彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/pudding_studio_three_quarter.png",
             "studio_front": "assets/renders/chibi/pudding_studio_front.png",
@@ -467,7 +475,7 @@
           "seconds": 262.2,
           "triangles": 89815,
           "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
-          "rig": "20 骨（含劍）＋披風、裙襬、糖果彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
+          "rig": "20 骨（含劍）＋披風、裙襬、糖果彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/cocoa_studio_three_quarter.png",
             "studio_front": "assets/renders/chibi/cocoa_studio_front.png",
@@ -554,7 +562,7 @@
           "seconds": 316.8,
           "triangles": 82300,
           "texture": "2048 BaseColor/ORM/Emissive",
-          "rig": "22 骨（含步槍、雙翼）+ Idle/Walk/Run/Jump/Wave/Hit/Aim",
+          "rig": "22 骨（含步槍、雙翼）+ Idle/Walk/Run/Jump/Wave/Hit/Aim/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/ironhawk_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/ironhawk_studio_front.png",
@@ -605,7 +613,7 @@
           "seconds": 333.1,
           "triangles": 95026,
           "texture": "2048 BaseColor/ORM/Emissive",
-          "rig": "22 骨（含狙擊槍、雙翼）＋布尾彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe",
+          "rig": "22 骨（含狙擊槍、雙翼）＋布尾彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/nightowl_studio_three_quarter.png",
             "studio_front": "assets/renders/mecha/nightowl_studio_front.png",
@@ -663,38 +671,38 @@
       "licence": "輸出歸你所有",
       "native_scale": true,
       "pipeline": [
-        "2 cm 體素網格（以公尺繪製方塊/橢球/膠囊/圓錐）",
-        "每個體素記錄色票＋所屬骨骼；`--char` 多角色",
-        "面剔除＋Greedy meshing：同色、同骨、AO 均勻的相鄰面合併成大四邊形（AO 有漸層的面保留單格）",
-        "±5% 色彩抖動（手工感）",
-        "自發光材質：提燈（暖橘）／藥水（螢光綠）",
-        "魔女裙下半部依左右分給大腿骨 → 走路時腿不會穿出裙子",
-        "魔女斗篷＋長髮掛 5 條骨鏈（spring bones）：這些體素依「頂點位置」算權重 → 相鄰體素共用的角點權重相同、彎曲不會裂開；不做 greedy 合併、與身體之間保留封閉面",
-        "19 骨剛性綁定 + 共用動作庫 + Swing／Cast"
+        "每個零件一個自己的體素格（1.5 cm），手臂、武器順著骨頭擺正，不再是斜放的階梯",
+        "每個體素記錄材質、色階、跟著誰動；五官、徽章、星圖用像素圖直接畫在表面",
+        "共用圖集：每個體素面 7–8 texel，烘進顏色、近處與遠處的陰影、倒角法線、粗糙度、金屬、發光",
+        "顏色都在貼圖裡 → 三角形只看形狀，同一平面不管幾種顏色都是一個矩形",
+        "手肘、膝蓋、腰是逐層漸變的權重，只在關節附近切開；看不見的面剔除，共面的零件自動錯開",
+        "裙子、斗篷、雙辮、圍巾、貓尾是彈簧骨；提燈與帽尖星星用「吊掛」預設，永遠垂直向下",
+        "手握武器用雙骨 IK；魔女跑步時站在掃帚上衝浪；眼皮是平時捲起的一片，用形變蓋下"
       ],
       "scores": {
-        "shape": 4,
-        "texture": 4,
+        "shape": 5,
+        "texture": 5,
         "topology": 4,
         "game_ready": 5
       },
       "pros": [
-        "遊俠 27,847／魔女 32,505 個體素，各 3–4 秒建好；造型改一行就能重出",
-        "不需貼圖：顏色與 AO 都在頂點色，檔案小",
-        "每個體素直接綁骨，動作不會變形；裙子／斗篷可依位置分骨",
-        "Greedy meshing 後面數減 40–57%（遊俠 22k→9.7k、魔女 29.6k→17.8k；魔女加物理後斗篷／長髮不合併 → 21.2k），外觀不變"
+        "遊俠 83,663／魔女 78,763 個體素（舊版約 3 萬），三角形只有 9,286／33,866",
+        "每塊體素都有圓角反光，金屬、玻璃、布料看得出不同質感",
+        "造型用程式碼描述：改一個數字或一格像素就能重出，20–45 秒建好",
+        "一套體素工具（voxel_parts.py），給色盤和零件就是新角色"
       ],
       "cons": [
         "體素風格的曲線（帽簷、圍巾）只能用階梯近似",
-        "物理部分（魔女斗篷）擺動時體素會剪切變形，不再是完美方塊"
+        "布料擺動時體素會略微剪切，不再是完美方塊",
+        "圖集每個面各自一塊，貼圖比頂點色版大（2048 四張）"
       ],
       "models": {
         "cuberanger": {
           "glb": "assets/models/voxel/cuberanger.glb",
-          "seconds": 2.6,
-          "triangles": 9694,
-          "texture": "頂點色（體素 AO）",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Swing",
+          "seconds": 23,
+          "triangles": 9286,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "19 骨＋提燈、馬尾、圍巾 4 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Swing/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/voxel/cuberanger_studio_three_quarter.png",
             "studio_front": "assets/renders/voxel/cuberanger_studio_front.png",
@@ -704,18 +712,34 @@
           },
           "validation": {
             "errors": 0,
-            "warnings": 1,
+            "warnings": 2,
             "codes": {
+              "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "lods": [
+            {
+              "glb": "assets/models/voxel/cuberanger_lod1.glb",
+              "triangles": 8732,
+              "bytes": 2171444,
+              "validation": {
+                "errors": 0,
+                "warnings": 2,
+                "codes": {
+                  "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ]
         },
         "witch": {
           "glb": "assets/models/voxel/witch.glb",
-          "seconds": 3.8,
-          "triangles": 21184,
-          "texture": "頂點色（體素 AO）",
-          "rig": "19 骨 + 斗篷／長髮 5 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Cast",
+          "seconds": 43.9,
+          "triangles": 33866,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "21 骨（含掃帚、藥瓶）＋裙、斗篷、雙辮等 19 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Cast/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/voxel/witch_studio_three_quarter.png",
             "studio_front": "assets/renders/voxel/witch_studio_front.png",
@@ -725,11 +749,27 @@
           },
           "validation": {
             "errors": 0,
-            "warnings": 1,
+            "warnings": 2,
             "codes": {
+              "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "lods": [
+            {
+              "glb": "assets/models/voxel/witch_lod1.glb",
+              "triangles": 29910,
+              "bytes": 4969956,
+              "validation": {
+                "errors": 0,
+                "warnings": 2,
+                "codes": {
+                  "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -750,7 +790,7 @@
         "油紙傘：傘面用程式畫的紅梅、16 傘骨＋撐骨、紅傘緣；手持紅蓮（兩層花瓣）",
         "即時水墨 shader：亮度→三階墨色、保留朱紅、宣紙紋理",
         "粗墨線描邊 + 宣紙背景",
-        "19 骨 + 共用動作庫 + Slash／Dance（旋身）+ Blink",
+        "19 骨 + 共用動作庫 + 每人自己的三段連擊 + Blink",
         "Spring bones 次級動態：披風／裙襬／長髮／飄帶骨鏈＋腿部膠囊碰撞，viewer 即時模擬"
       ],
       "scores": {
@@ -774,7 +814,7 @@
           "seconds": 84.6,
           "triangles": 84174,
           "texture": "2048 BaseColor/ORM（平塗＋墨竹、朱印）",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash + Blink",
+          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash/Combo2/Combo3 + Blink",
           "shading": "ink",
           "renders": {
             "studio_three_quarter": "assets/renders/ink/mobai_studio_three_quarter.png",
@@ -826,7 +866,7 @@
           "seconds": 117.5,
           "triangles": 87404,
           "texture": "2048 BaseColor/ORM（平塗＋墨荷、紅梅）",
-          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Dance + Blink",
+          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Dance/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/ink/qinglian_studio_three_quarter.png",
             "studio_front": "assets/renders/ink/qinglian_studio_front.png",
@@ -873,6 +913,82 @@
           }
         }
       }
+    },
+    {
+      "id": "rinne",
+      "name": "共用母模 + Blender（原創女角精修）",
+      "kind": "程序化建模 · 分輪精修",
+      "input": "角色設計規格＋概念圖（只定方向）",
+      "where": "本機 CPU",
+      "cost": "免費（GPL）",
+      "licence": "輸出歸你所有",
+      "shading": "line",
+      "pipeline": [
+        "設計規格與三張概念圖",
+        "共用母模：頭骨、眼球、眼皮、耳、手、腿、19 骨骨架",
+        "程式重塑臉型，重做眼睛、眉、唇與皮膚貼圖",
+        "髮量外殼＋懸垂髮片、側辮；襯衫、斗篷、腰封、三層裙、靴子",
+        "光影畫進頂點色（主光、交界、遮蔽、投影），無光照材質",
+        "依固定鏡頭檢討 27 輪",
+        "裙襬、斗篷、長髮的物理骨鏈＋雙骨 IK 持杖",
+        "GLB → 原色＋細描線"
+      ],
+      "scores": {
+        "shape": 4,
+        "texture": 5,
+        "topology": 3,
+        "game_ready": 4
+      },
+      "pros": [
+        "目前最精細的角色：臉、眼、髮、服裝都一輪一輪對著固定鏡頭修",
+        "光影畫進模型，任何引擎、任何燈光下看起來都一樣",
+        "149 根物理骨：長髮、側辮、斗篷、三層裙各自擺動"
+      ],
+      "cons": [
+        "最花時間：27 輪檢討",
+        "光影不隨場景燈光改變，暗處要靠引擎另外壓暗",
+        "面數與材質多（遊戲打包後併成少數幾個網格）"
+      ],
+      "models": {
+        "rinne": {
+          "glb": "assets/models/rinne/rinne.glb",
+          "seconds": 71,
+          "triangles": 169362,
+          "texture": "8 張（髮、皮膚、眼、刺繡、蕾絲）＋頂點色",
+          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Frost/Combo2/Combo3 + Blink",
+          "renders": {
+            "studio_three_quarter": "assets/renders/rinne/rinne_studio_three_quarter.png",
+            "studio_front": "assets/renders/rinne/rinne_studio_front.png",
+            "studio_back": "assets/renders/rinne/rinne_studio_back.png",
+            "flat_front": "assets/renders/rinne/rinne_flat_front.png",
+            "sunset_three_quarter": "assets/renders/rinne/rinne_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/rinne/rinne_lod1.glb",
+              "triangles": 106889,
+              "texture": 1024,
+              "bytes": 8289164,
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 32,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 32
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 32,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 32
+            }
+          }
+        }
+      },
+      "pose": "Idle"
     },
     {
       "id": "hunyuan3d-blender",
@@ -1648,6 +1764,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 58
+    "checked": 62
   }
 }

@@ -1,0 +1,232 @@
+{
+ "triangles": 129064,
+ "meshes": 84,
+ "materials": 21,
+ "parts": 26,
+ "buildMs": 3673,
+ "glbKB": 1982,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "land.js",
+  "train.js"
+ ],
+ "codeChars": 57977,
+ "iou": {
+  "front": 0.928,
+  "side": 0.928,
+  "top": 0.991
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Crank",
+   "zh": "搖一年",
+   "period": 12,
+   "loop": false,
+   "runs": 12
+  }
+ ],
+ "controls": [
+  {
+   "name": "Date",
+   "zh": "撥到 30 年後",
+   "kind": "slide"
+  },
+  {
+   "name": "Lamp",
+   "zh": "太陽燈",
+   "kind": "toggle"
+  },
+  {
+   "name": "Day",
+   "zh": "地球自轉一天",
+   "kind": "step"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "桃花心木鼓座",
+   "step": "form",
+   "tech": "車削：空心的殼",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "銅腳",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Floor",
+   "zh": "下夾板（魚鱗紋）",
+   "step": "form",
+   "tech": "車削＋轉盤紋貼圖",
+   "note": "一顆一顆用磨頭壓出來的亂紋，古董天文儀器常見的裝飾，也能藏刮痕"
+  },
+  {
+   "name": "Pillars",
+   "zh": "六根柱",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Dial",
+   "zh": "曆盤（上夾板）",
+   "step": "form",
+   "tech": "擠出＋刻度貼圖",
+   "note": "外圈月份與日，內圈黃道十二宮與度：指針指的是從太陽看地球的方向"
+  },
+  {
+   "name": "Screws",
+   "zh": "藍鋼螺絲",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Crank",
+   "zh": "搖柄",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "搖 12 圈是一年；順時針往未來"
+  },
+  {
+   "name": "Bearing",
+   "zh": "軸承座",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Pinion",
+   "zh": "傘齒與小齒輪",
+   "step": "part",
+   "tech": "齒形擠出再收成錐",
+   "note": ""
+  },
+  {
+   "name": "ArborF",
+   "zh": "快軸（一年約 1.14 圈）",
+   "step": "part",
+   "tech": "齒數算出的齒形",
+   "note": ""
+  },
+  {
+   "name": "ArborL",
+   "zh": "慢軸（帶木星與土星）",
+   "step": "part",
+   "tech": "齒數算出的齒形",
+   "note": ""
+  },
+  {
+   "name": "Fixed",
+   "zh": "橋與不動管",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": "夾在地球管和火星管之間、固定在兩根柱上；上端兩個齒輪永遠不轉，地軸與月亮的輪系繞著它們滾"
+  },
+  {
+   "name": "Mercury",
+   "zh": "水星",
+   "step": "part",
+   "tech": "套管＋齒形＋彩繪球",
+   "note": "管子最長，在最裡面"
+  },
+  {
+   "name": "Venus",
+   "zh": "金星",
+   "step": "part",
+   "tech": "套管＋齒形＋彩繪球",
+   "note": ""
+  },
+  {
+   "name": "Mars",
+   "zh": "火星",
+   "step": "part",
+   "tech": "套管＋齒形＋彩繪球",
+   "note": "管上有兩個齒輪：一個被快軸帶，一個去帶慢軸"
+  },
+  {
+   "name": "Jupiter",
+   "zh": "木星",
+   "step": "part",
+   "tech": "套管＋齒形＋彩繪球",
+   "note": "四顆伽利略衛星用鐵絲撐著，要自己用手撥"
+  },
+  {
+   "name": "Saturn",
+   "zh": "土星",
+   "step": "part",
+   "tech": "套管＋齒形＋彩繪球",
+   "note": "29.4 年才走一圈：搖柄要搖 353 圈"
+  },
+  {
+   "name": "DateHand",
+   "zh": "日期指針",
+   "step": "part",
+   "tech": "套管＋擠出",
+   "note": "和地球同轉速，另外走最外面的一根管：如果直接裝在地球臂上，會撞到外行星的臂"
+  },
+  {
+   "name": "Earth",
+   "zh": "地球臂",
+   "step": "part",
+   "tech": "套管＋擠出的上下兩片臂",
+   "note": ""
+  },
+  {
+   "name": "Train",
+   "zh": "地軸與月亮的輪系",
+   "step": "part",
+   "tech": "齒數算出的齒形",
+   "note": "繞著不動的 94 齒與 40 齒滾：一組算出月亮的 235 個月／19 年，一組把地球的公轉抵銷掉，地軸就一直朝同一個方向"
+  },
+  {
+   "name": "Globe",
+   "zh": "地球",
+   "step": "form",
+   "tech": "真實海岸線的貼圖",
+   "note": "海岸線取自 Natural Earth（公有領域），縮成 876 點"
+  },
+  {
+   "name": "Moon",
+   "zh": "月亮",
+   "step": "part",
+   "tech": "齒形＋兩個半球",
+   "note": "一半象牙一半黑檀：白面永遠朝太陽，從地球看過去就是月相"
+  },
+  {
+   "name": "Post",
+   "zh": "中心柱",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Sun",
+   "zh": "太陽",
+   "step": "form",
+   "tech": "車削＋發光貼圖",
+   "note": ""
+  },
+  {
+   "name": "Plaque",
+   "zh": "名牌",
+   "step": "detail",
+   "tech": "貼著圓柱的曲面＋刻字貼圖",
+   "note": ""
+  },
+  {
+   "name": "Switch",
+   "zh": "燈的開關",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  }
+ ]
+}

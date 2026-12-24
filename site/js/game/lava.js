@@ -5,7 +5,7 @@ import { NO_OUTLINE } from '../viewer.js';
 
 // a tiling 256 px texture: R soft noise, G distance to the nearest crack between crust plates
 let tex = null;
-function noiseTexture() {
+export function noiseTexture() {
   if (tex) return tex;
   const N = 256, G = 9, data = new Uint8Array(N * N * 4);
   let s = 11;

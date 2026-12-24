@@ -17,6 +17,9 @@ but laid on from the drawing it smears wherever the folds are not at the same pl
 colour; "strands": {"long": px, "widths": [[px, L], ..]} = fine light hairs down the picture, evenly wide on the clump;
 "grow": [u, v] = more texels first; "most_fine" = most change in L; "soft" (whole spec) = px by which both pictures are evened
 before they are compared; "before": pieces that come back from the version before (--before), "much": 0 = nothing else.
+
+A78: "placed": true (whole spec) = the drawing where the parts were placed by (refviews.placed; needs REFVIEWS_FEET). Before that the
+side view was read 1.8 px beside, and so were the pictures made from it.
 """
 import argparse
 import io
@@ -49,7 +52,7 @@ spec = json.load(open(args.spec))
 g = Glb(args.src)
 names = [m['name'] for m in g.d['meshes']]
 _, views = refviews.load(args.ref)
-views = refviews.edges(views)
+views = refviews.placed(views) if spec.get('placed') else refviews.edges(views)
 ref = Image.open(args.ref).convert('RGB')
 folder = Path(args.ids)
 dumps = json.loads((folder / 'colour' / 'springcheck.json').read_text())['dumps']
@@ -152,6 +155,9 @@ def fine_detail(k, light, ids, own, have, P, F, uv):
             q = of == i
             at = np.clip((T.mean(1)[q, 0] - box[1].start).astype(int), 0, wide - 1)
             some = np.array([np.nanmedian(along[q, 0][at == x]) if (at == x).any() else np.nan for x in range(wide)])
+            if np.isnan(some).all():  # A78: a wisp too small in the picture to carry hairs
+                grid[box] += np.where(m, k.get('most_fine', 8) * np.tanh(add / k.get('most_fine', 8)), 0)
+                continue
             x = np.arange(wide)
             some = np.interp(x, x[~np.isnan(some)], some[~np.isnan(some)])
             place = np.r_[0, np.cumsum(some)][:-1]  # px around the clump: the picture is not evenly stretched

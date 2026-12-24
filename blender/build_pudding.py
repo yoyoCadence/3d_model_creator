@@ -533,10 +533,61 @@ def twirl_keys(arm):
         take(arm, f, GRIP.lerp(Vector((-0.270, -0.075, 0.470)), out), UP.lerp(Vector((-0.93, -0.30, 0.26)), out), pole=(-0.3, 0.8, -0.5))
 
 
+def _tap(arm, seq):
+    """frame, turn (+ to her left), lean, crouch, up, staff (hand and way, as her chest sees them), left arm out, right leg lifted behind, knees drawn up"""
+    P = arm.pose.bones
+    for f, tn, ln, low, up, point, way, out, kick, tuck in seq:
+        key_loc(P["hips"], f, (0, up - 0.030 * low, 0))
+        key_rot(P["hips"], f, y=0.3 * tn, x=0.2 * ln)
+        key_rot(P["spine"], f, y=0.3 * tn, x=0.4 * ln)
+        key_rot(P["chest"], f, y=0.4 * tn, x=0.4 * ln)
+        key_rot(P["head"], f, y=-0.8 * tn, x=-0.6 * ln)
+        key_rot(P["thigh.L"], f, x=-26 * low - 48 * tuck)
+        key_rot(P["shin.L"], f, x=46 * low + 66 * tuck)
+        key_rot(P["foot.L"], f, x=-20 * low + 20 * tuck + 34 * kick)
+        key_rot(P["thigh.R"], f, x=-26 * low - 10 * tuck + 34 * kick, z=5 * kick)
+        key_rot(P["shin.R"], f, x=46 * low + 62 * tuck + 30 * kick)
+        key_rot(P["foot.R"], f, x=-20 * low + 30 * tuck + 34 * kick)
+        key_rot(P["upper_arm.L"], f, z=-38 - 42 * out, x=0)
+        key_rot(P["forearm.L"], f, x=-10 * (1 - out), z=-6 - 10 * out)
+        key_rot(P["hand.L"], f, z=-22 * (1 - out))
+        take(arm, f, *((GRIP, UP) if point is None else (point, way)), pole=(-0.3, 0.8, -0.5))
+
+
+@bc.hit(13)  # the staff's head comes round to the front
+def pirouette_keys(arm):
+    """One turn back the other way on the left foot, the other leg out behind, the staff held level."""
+    _tap(arm, [(1, 0, 0, 0.0, 0.0, None, None, 0.0, 0.0, 0.0),
+               (5, -34, 5, 0.9, 0.0, (-0.262, -0.020, 0.455), (-0.70, 0.45, 0.50), 0.3, 0.0, 0.0),
+               (8, -20, 6, 0.5, 0.0, (-0.270, -0.050, 0.465), (-0.88, 0.10, 0.36), 0.8, 0.3, 0.0),
+               (11, 10, 8, 0.0, 0.016, (-0.268, -0.085, 0.470), (-0.92, -0.32, 0.20), 1.0, 1.0, 0.0),
+               (16, 16, 8, 0.0, 0.018, (-0.262, -0.100, 0.470), (-0.86, -0.48, 0.18), 1.0, 1.0, 0.0),
+               (19, 18, 5, 0.4, 0.0, (-0.255, -0.110, 0.455), (-0.70, -0.60, 0.40), 0.8, 0.4, 0.0),
+               (24, 8, 2, 0.5, 0.0, (-0.255, -0.105, 0.435), (-0.40, -0.40, 0.82), 0.3, 0.0, 0.0),
+               (31, 0, 0, 0.0, 0.0, None, None, 0.0, 0.0, 0.0)])
+    bc.spin(arm, 6, 19)
+
+
+@bc.hit(19)  # the strawberry meets the ground
+def bonk_keys(arm):
+    """Finisher: way up, once round with her knees tucked, and the staff brought down in front of her like a mallet."""
+    _tap(arm, [(1, 0, 0, 0.0, 0.0, None, None, 0.0, 0.0, 0.0),
+               (5, -24, 8, 1.1, 0.0, (-0.262, 0.000, 0.450), (-0.42, 0.66, 0.62), 0.3, 0.0, 0.0),
+               (9, -34, 4, 1.2, 0.0, (-0.258, 0.030, 0.500), (-0.34, 0.78, 0.52), 0.5, 0.0, 0.0),
+               (12, -20, -6, 0.0, 0.130, (-0.250, 0.000, 0.560), (-0.30, 0.50, 0.81), 1.0, 0.0, 0.6),
+               (15, -10, -8, 0.0, 0.230, (-0.246, -0.010, 0.580), (-0.24, 0.38, 0.89), 1.0, 0.0, 1.0),
+               (17, 8, 8, 0.0, 0.130, (-0.256, -0.120, 0.510), (-0.36, -0.40, 0.84), 0.9, 0.0, 0.7),
+               (19, 26, 22, 1.3, 0.0, (-0.180, -0.175, 0.380), (-0.12, -0.95, -0.28), 1.0, 0.0, 0.0),
+               (25, 25, 20, 1.2, 0.0, (-0.182, -0.173, 0.384), (-0.12, -0.96, -0.26), 0.9, 0.0, 0.0),
+               (31, 10, 7, 0.6, 0.0, (-0.258, -0.110, 0.415), (-0.50, -0.45, 0.74), 0.3, 0.0, 0.0),
+               (39, 0, 0, 0.0, 0.0, None, None, 0.0, 0.0, 0.0)])
+    bc.spin(arm, 10, 18, -1)
+
+
 def recipe_pudding():
     R = {"hips": (0.078, 0.066), "spine": (0.064, 0.054), "chest": (0.068, 0.056), "neck": 0.034, "shoulder": 0.030, "elbow": 0.026, "wrist": 0.020, "hip": 0.044, "knee": 0.037, "ankle": 0.031, "toe": 0.028}
     J, M, fig, parts = everything()
-    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Twirl": twirl_keys}
+    clips = {"Idle": idle_keys, "Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wave_keys, "Hit": hit_keys, "Twirl": twirl_keys, "Combo2": pirouette_keys, "Combo3": bonk_keys}
     return J, R, M, parts, H, clips
 
 

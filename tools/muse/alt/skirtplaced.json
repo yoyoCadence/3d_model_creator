@@ -1,0 +1,7 @@
+{"comment": "A78, for skirtfolds.py --spec with --ids (tonecheck.py --mesh \"A69 skirt tiers\" on the input): skirtlining.json, the side view read where the parts were placed by (placed: refviews.placed) and more of the drawing between two views (own 0.4 instead of 0.8)",
+ "from": "skirtlining.json", "placed": true,
+ "change": {
+  "peplum": {"drawn": {"blur": [0.5, 1.2], "fine": 0.3, "own": 0.4}},
+  "over": {"drawn": {"blur": [0.7, 3.5], "fine": 0.3, "sharp": 12, "turn": 57, "own": 0.4}},
+  "red": {"drawn": {"blur": [0.7, 3.5], "fine": 0.3, "sharp": 12, "turn": 50, "least": 13, "own": 0.4}},
+  "under": {"drawn": {"blur": [0.6, 2.5], "fine": 0.3, "sharp": 12, "turn": 50, "own": 0.4}}}}

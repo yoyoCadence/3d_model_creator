@@ -1,14 +1,14 @@
 {
   "character": "cuberanger",
-  "voxels": 27847,
-  "voxel_size_m": 0.02,
-  "greedy": true,
-  "vertices": 19388,
-  "triangles": 9694,
+  "voxels": 83663,
+  "voxel_size_m": 0.015,
+  "parts": 20,
+  "vertices": 16619,
+  "triangles": 9286,
   "bones": 19,
-  "spring_chains": 0,
-  "materials": 2,
-  "texture_size": 0,
+  "spring_chains": 4,
+  "materials": 1,
+  "texture_size": 2048,
   "animations": [
     "Idle",
     "Walk",
@@ -18,11 +18,12 @@
     "Hit",
     "Swing"
   ],
+  "height_m": 1.68,
   "hits": {
     "Swing": {
-      "hit": 0.625
+      "hit": 0.5833
     }
   },
-  "build_seconds": 1.8,
-  "glb_bytes": 1359744
+  "build_seconds": 23.0,
+  "glb_bytes": 3293700
 }

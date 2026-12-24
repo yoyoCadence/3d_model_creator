@@ -31,6 +31,7 @@ export const HEAVY = { start: 0.3, full: 0.65, max: 4, plungeVy: -16, dashWin: 0
 // `snap` (a quick swivel, done well before the blow lands)
 export const TURN = { ease: 14, rate: 13, air: 5, snap: 26 };
 
+const hitOf = (clip) => clip.userData?.hit ?? 0.45 * clip.duration;  // seconds into the clip its blow lands
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 // rotate a toward b by at most `rate` rad/s, easing (`ease` /s) over the last part
@@ -94,6 +95,16 @@ export class Player {
 
   get alive() { return this.state !== 'dead'; }
 
+  // another body for the same fighter (the hero changing character in mid-run): health, meters and everyone's hold on this fighter
+  // stay, what the old body was doing does not (a burst paid for but not yet landed is paid back)
+  wear(actor) {
+    this.a = actor;
+    if (this.bursting) this.burst = BURST.full;
+    this.atk = this.buf = this.faceTo = this.lunge = this.aimTarget = null;
+    this.lungeT = this.animSpeed = this.chain = 0;
+    this.chainT = 9;
+  }
+
   // drop = metres above the ground (opponents arrive by leaping in)
   spawn(x, y, z, yaw = 0, drop = 0) {
     this.pos.set(x, y, z);
@@ -103,8 +114,8 @@ export class Player {
     this.vy = 0;
     this.yaw = yaw;
     this.grounded = true;
-    this.leaping = this.hopping = false;
-    this.molten = false;
+    this.leaping = this.hopping = this.lofted = false;
+    this.molten = this.fallen = false;
     this.bursting = false;
     this.plunging = this.charged = false;
     this.holdT = 0;
@@ -221,7 +232,7 @@ export class Player {
     // ice (霜月古城's frozen puddles): little grip, so starting, stopping and turning all drift
     const ice = this.onIce = this.grounded && L.onIce(this.pos.x, this.pos.z, this.pos.y);
     let k;
-    if (!this.grounded) k = 2.2;                      // a little air control
+    if (!this.grounded) k = this.lofted === 'carried' ? 0 : this.lofted ? 3.6 : 2.2;  // a little air control
     else if (this.state === 'hurt' || this.state === 'dead') k = ice ? ICE.hurt : 5;  // slide out the knock-back
     else if (this.state === 'attack') k = ice ? ICE.attack : 16;  // plant the feet
     else if (target > this.vel.length()) k = ice ? ICE.accel : 9;  // accelerate
@@ -253,6 +264,12 @@ export class Player {
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
     if (!(this.hopping && this.through)) L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
+    // falling past a sheer edge: the rock is a wall (near the top a foot still finds the ledge)
+    if (L.brink !== null && !this.grounded && !this.hopping && L.terrain(this.pos.x, this.pos.z) > this.pos.y + 0.8) {
+      this.pos.x = x0;
+      this.pos.z = z0;
+      this.vel.x = this.vel.z = 0;
+    }
     // opponents simply walking stop at the brink of lava; a blow, a dodge or a lunge does carry them in
     // (so do they at a ledge they would drop off with lava just beyond: no steering in the air)
     if (this.team === 'foe' && this.grounded && this.state === 'move' && L.lavaY !== null) {
@@ -392,6 +409,17 @@ export class Player {
     this._set('air');
   }
 
+  // a gust from below (a wind vent): straight up, steering as in a jump but better
+  launch(vy, carried = false) {
+    this.skillVel = null;
+    this.skillMobile = this.lungeT = 0;
+    this.grounded = this.leaping = this.hopping = false;
+    this.lofted = carried ? 'carried' : true;
+    this.vy = vy;
+    this.a.anim.play('Jump', { from: JUMP.takeoff, speed: 0, fade: 0.08, hold: true });
+    this._set('air');
+  }
+
   // the hero's burst: spend the meter, crouch, leap straight up (main.js sends the shockwave on landing)
   _burst() {
     this.burst = 0;
@@ -420,14 +448,14 @@ export class Player {
     const impact = -this.vy, leap = this.leaping, hop = this.hopping;
     this.grounded = true;
     this.vy = 0;
-    this.leaping = this.hopping = false;
+    this.leaping = this.hopping = this.lofted = false;
     if (leap) this.vel.set(0, 0, 0);
     if (this.plunging) {  // the dive lands: main.js strikes round the spot, the move plays out from its blow
       this.plunging = false;
       this.vel.set(0, 0, 0);
       this.onLand?.(this, false, true);
       if (!this.alive || this.state === 'hurt') return;
-      const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+      const clip = this.a.strikes[2], hitT = hitOf(clip);
       this.atk = { clip, hitT, speed: 1.3, cancelAt: hitT + 0.35 * (clip.duration - hitT), kind: 'plunge' };
       this.a.anim.play(clip.name, { from: hitT, speed: 1.3, fade: 0.04 });
       this._set('attack');
@@ -447,7 +475,7 @@ export class Player {
     this._set('land');
   }
 
-  // signature move: face the stick direction (or the camera's aim), speed the clip up so the blow lands
+  // strike: face the stick direction (or the camera's aim), speed the clip up so the blow lands
   // ~0.4 s after the press, fire onHit at the annotated frame
   // E skill: face the aim, play the def's clip (the signature move or Wave), start the cooldown; main.js
   // (onSkill) times the effect itself
@@ -469,7 +497,7 @@ export class Player {
 
   // the charged attack's wind-up: the move's pose part-way to the blow, held while the button stays down
   _windup() {
-    const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+    const clip = this.a.strikes[2], hitT = hitOf(clip);
     this.charged = false;
     this.a.anim.play(clip.name, { from: hitT * 0.45, speed: 0, fade: 0.12, hold: true });
     this.vel.multiplyScalar(0.3);
@@ -489,7 +517,7 @@ export class Player {
 
   // plunge: dive from the air with the move's wind-up pose; _land() strikes
   _plunge() {
-    const clip = this.a.move, hitT = clip.userData?.hit ?? 0.45 * clip.duration;
+    const clip = this.a.strikes[2], hitT = hitOf(clip);
     this.plunging = true;
     this.vy = Math.min(this.vy, HEAVY.plungeVy);
     this.vel.multiplyScalar(0.25);
@@ -499,18 +527,20 @@ export class Player {
   }
 
   _attack(yaw, aimYaw, kind = null) {
-    const clip = this.a.move;
     // lock-on wins over the raw stick; turned to over the first few frames (update), not in one
     if (aimYaw !== undefined && aimYaw !== null) this.faceTo = aimYaw;
     else if (yaw !== null) this.faceTo = yaw;
-    const hitT = clip.userData?.hit ?? 0.45 * clip.duration;
     // hero combo: a press soon after the last swing could be cancelled continues the chain; the third is a
     // heavier, slightly quicker finisher (main.js: more damage and knock-back)
     // (a heavy attack - charged / dash - stands outside the chain and starts it over)
     this.chain = kind ? 0 : this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
     const finisher = this.chain === 3;
-    // the charged blow starts from the wind-up pose and comes out fast; the dash strike is quick too
-    const from = kind === 'charged' ? hitT * 0.45 : 0;
+    // each strike of the chain is a move of its own; opponents throw any of the three
+    const clip = this.a.strikes[kind === 'charged' ? 2 : kind === 'dash' ? 1 : this.team === 'hero' ? this.chain - 1 : Math.floor(Math.random() * 3)];
+    const hitT = hitOf(clip);
+    // the charged blow starts from the wind-up pose and comes out fast; the dash strike is quick too; a chained one
+    // skips the first frames out of the resting pose, so it flows from the last
+    const from = kind === 'charged' ? hitT * 0.45 : this.chain > 1 || kind === 'dash' ? 0.1 : 0;
     const lead = this.lead * (this.power > 0 ? 0.8 : 1) / (finisher ? 1.15 : 1) * (kind === 'charged' ? 0.5 : kind === 'dash' ? 0.7 : 1);
     const speed = THREE.MathUtils.clamp((hitT - from) / lead, 0.8, 2.6);
     this.atk = { clip, hitT, speed, cancelAt: hitT + 0.35 * (clip.duration - hitT), finisher, kind };
@@ -530,7 +560,7 @@ export class Player {
       this.lungeV.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(1.6 / 0.16);
     }
     this.lunge = null;
-    this.a.anim.play(clip.name, { from, fade: kind === 'charged' ? 0.04 : 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
+    this.a.anim.play(clip.name, { from, fade: kind === 'charged' ? 0.04 : this.chain > 1 ? 0.11 : 0.08, speed, events: [{ t: hitT, fn: () => this.onHit?.(this, clip) }] });
     if (kind) this.onAction?.(this, kind);
     this.vel.multiplyScalar(0.3);
     this._set('attack');

@@ -37,15 +37,17 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
 | 遊戲場景 | `blender/build_level.py`（工具箱 `scenery.py`） | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點／`flames`／`grass`）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換材質配色＋積雪＋雪松＋冰晶，`theme` 寫進 JSON）；`--fast` 跳過環境陰影。細節貼圖與旗幟圖案由 `tools/scene/*.py` 產生 → `blender/textures/` |
-| 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，三張場景共用；打包名稱 `props` |
+| 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，所有場景共用；打包名稱 `props` |
 | 第三張場景 | `blender/build_magma.py` | `--out assets/level/magma.glb`（＋ JSON）；「熔淵祭壇」，自己的地形、橋、熔岩（`theme.lava`），也用 `scenery.py`；碰撞位置寫死在檔頭常數表；熔岩映在岩石上的光在 `site/js/game/glow.js`；改完跑 `level_check.mjs` 三種模式 |
+| 第四張場景 | `blender/build_sky.py` | `--out assets/level/sky.glb`（＋ JSON，約 1 分鐘；`--fast` 30 秒、沒有環境陰影）；「雲海神苑」：浮在雲上的神社庭園，四座小島＋橋＋風石。`theme.lava.kind: "cloud"`＝掉進雲海（`brink` 以下算懸空）、`vents`＝風眼、`theme.open`＝島緣沒有牆。碰撞與形狀都由檔頭的 `bank_*`／`height()` 算出。櫻花松葉卡片貼圖 `tools/scene/foliage.py`。面片很多的一體零件要 `st.add(…, bury=False)`，否則「地面以下」會被刪掉 |
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
-| Muse 狂三遊戲版 | `blender/muse_game.py` | 目前用 v21 Pocket GLB（`art/muse/studies/kurumi-v21/`）加遊戲動作與燧發槍；也能吃 v13 的 `Kurumi-Editable.blend`（指令見 PROGRESS 第 56、59 項；新版同樣指令換路徑）；非官方粉絲創作，僅限非營利研究（見該目錄 README） |
+| Muse 狂三遊戲版 | `blender/muse_alt.py`（＋`muse_moves.py` 狂三與璃音的全部身體動作） | 目前用替代製程的 `art/muse/alt/kurumi-a81/Kurumi-A81-Game.glb`；新版：`blender -b --factory-startup --python-exit-code 1 -P blender/muse_alt.py -- <新的 -Game.glb> assets/models/muse/kurumi-game.glb` → 打包 → `robe_check.py`、`combo_check.mjs`、`game_check.mjs` → `make_cards.py kurumi`。GPT 的 v 系列改用 `blender/muse_game.py`（＋`flintlock.py`）。非官方粉絲創作，僅限非營利研究（見該目錄 NOTICE） |
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
 | 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
 | Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
 | 機甲（程序化） | `blender/build_mecha.py`（鐵鷹在 `build_ironhawk.py`、夜梟在 `build_nightowl.py`，硬表面工具 `mecha_parts.py`） | `--char ironhawk|nightowl`；LOD1 用 `--detail 0.45 --tex 1024`（**不要** `--tris`，會壓壞編號）、LOD2 用 `--detail 0.22 --tris 14000 --tex 512` |
-| 其他風格（程序化） | `build_voxel.py`／`build_ink.py` | `--char cuberanger|witch`、`mobai|qinglian` |
+| 體素（程序化） | `blender/build_voxel.py`（遊俠在 `build_cuberanger.py`、魔女在 `build_witch.py`，體素工具 `voxel_parts.py`） | `--char cuberanger|witch`；遠景版加 `--lod`；每個零件一個 `Part`（自己的體素格與方向），五官用 `sprite()` 像素圖；圖集滿了就把角色的 `texels` 調小 |
+| 水墨（程序化） | `blender/build_ink.py` | `--char mobai|qinglian` |
 
 使用者**拒絕提供** Tripo key 與 HF token → 雲端 HF Spaces（TRELLIS.2 等）不要再要，頁面上標為「未測試」。
 
@@ -68,19 +70,21 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/perf_check.mjs magma rin
 ```
 已發布為**另一個** artifact：https://claude.ai/artifact/N97KhyWFhbVv6y3ykHWzUm（更新時傳這個 `url`）；檔案路徑與 repo 相同
 （`js/…`、`assets/game/…`，GLB 用 `.glb.b64.txt`；玩家用原模型、對手用 `_lod1`）。對手 AI 在 `site/js/game/ai.js`（`Brain`／首領 `BossBrain`：跳躍重擊與飛彈齊射輪替、半血暴怒；第二首領 `WitchBrain` 巫后：星環、毒沼、瞬移，`WITCH` 在 main.js；新招掃射光束／推進衝撞／六芒星陣／追魂法球在 `boss.js`，改完跑 `tools/render/boss_check.mjs <mecha|witch> [場景]`），只產生輸入、和玩家共用控制器；場景 `LEVELS`（`game.setLevel(id)`，天空／燈光／霧／雪花／冰面 `ice` 來自 level JSON 的 `theme`，`_look()`；冰面打滑 `Level.onIce` ＋ player.js `ICE`），波次設定 `WAVES`（第 4 波首領）、無盡模式 `endlessWave(k)`（`game.runMode`，一律經 `game.waveAt(k)`）與難度 `DIFFS`（`game.diff`，開局時固定）在 `main.js`。
-熔岩場景：`lava.js`（著色器）、`glow.js`（熔岩照亮岩石、銘文明滅）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava> [ember|frost|magma] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
+熔岩場景：`lava.js`（著色器）、`glow.js`（熔岩照亮岩石、銘文明滅）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。雲海場景共用同一套（`Level.hazard` 是 `lava` 或 `cloud`，傷害 `CLOUD`），雲、水、葉、積雲的著色器與風眼 `Vents` 在 `clouds.js`，風眼與穿雲在 main.js `_wind`（`GUST`、`Player.launch`）。改操作、介面或戰鬥流程後跑 `tools/render/ui_check.mjs` 與 `tools/render/fuzz_check.mjs <場景> <種子>`（亂按機器人，可並行）。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava> [ember|frost|magma|sky] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
 形狀檢查：`render.html?...&debug=clay`（灰色標準材質，不看頂點色，凹凸一目了然）。
 物理檢查：彈簧骨**一定要在移動中量**：`tools/render/spring_probe.mjs probe.json`（遊戲比例＋世界位移，量擺角／截圖／輸出頂點）；角色進遊戲後跑 `tools/render/game_check.mjs <輸出夾> <id>…`（跑、轉、閃、跳、攻擊、技能，有錯回傳 1）。碰撞體名稱用 `col_soft…`／`cap_soft…` 就不會在靜止時推到布，可以做胖一點（布的鏈間距比手臂寬時必要）。長袍長裙裡的腿腳用 `cap_in_…`（只往外推、整條布鏈一起解；配方 `bc.COLLIDER.update(inside=True, …)`；範例見 `build_ink.py`；掛在裙外的飄帶用 `bc.COLLIDER["extra"]` 加只對它有效的碰撞體）；改完跑 `python3 tools/render/robe_check.py <glb> --clips Run:5.2,Walk:1.4,Idle:0,Jump:0`。名稱含 `_only<鏈名>`（可疊加，如 `cap_softArmL_onlycapelet_onlylock_40`）就只對那些鏈有效；比對的是鏈名**開頭**，`_onlycapeB` 就涵蓋所有 `capeB…`。骨頭名上限 63 字元，太長會被切掉尾端的半徑而失效（建置時會報錯）。
 無頭測試：`window.__game.step(1/60, {x, y, sprint, jump, attack, dodge, ult})` 固定步進後 `__game.render()` 再截圖（`__ready` 為 true 時選角畫面已出現；
 `__game.newRun()` 開局、`reset()` 回選角狀態）。玩家設定（鏡頭靈敏度／反轉／自動跟隨／震動、音量、畫質 `QUALITY`／`setQuality`）在 game.html 的 `prefs`（`ember.prefs`）。
-按鍵（`Input`，main.js）：WASD、滑鼠轉視角（pointer lock，artifact iframe 允許）、左鍵攻擊、右鍵／Shift 閃避（按住 Shift 衝刺）、空白跳、Q 爆發；J／K／L 給只用鍵盤的人。轉向參數 `TURN`（player.js）。玩家的重擊（蓄力 `windup`→`charged`、空中 `plunge`、閃避後 `dash`）在 `HEAVY`（player.js）與 `HEAVY_HIT`（main.js），AI 不會用。E 技能（12 種，每角色一個）在 `site/js/game/skills.js`（`SKILLS`；共用工具 `skillArea`／`later`／`zone` 等在 main.js）。精英對手（`ELITE`／`ELITE_TRAITS`，main.js；波次的 `elites`）也用同一套技能。音效 `site/js/game/sfx.js`（各音效音量 `TRIM`）與配樂 `site/js/game/music.js`（曲子 `SONGS`、情緒 `MOODS`，由 game.html 的 `score()` 每格決定）全部 WebAudio 合成，改完跑 `tools/render/music_check.mjs`；選角卡片圖 `python3 tools/render/make_cards.py` → `site/img/cards/`。
-HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。
+按鍵（`Input`，main.js）：WASD、滑鼠轉視角（pointer lock，artifact iframe 允許）、左鍵攻擊、右鍵／Shift 閃避（按住 Shift 衝刺）、空白跳、Q 爆發；J／K／L 給只用鍵盤的人。F／中鍵鎖定對手（`setLock`／`_lockStep`／`LOCK`，main.js；鏡頭 `cam.focus`，招式一律打向 `game.lock`；左右甩＝換目標；觸控點對手或按「鎖定」）。遊戲手把在 `site/js/game/gamepad.js`（`Pad` 讀取、`PadMenu` 走選單；按鍵名稱依廠牌），`Input.device` 決定畫面上寫哪一套按鍵；改完跑 `tools/render/pad_check.mjs`。轉向參數 `TURN`（player.js）。玩家的重擊（蓄力 `windup`→`charged`、空中 `plunge`、閃避後 `dash`）在 `HEAVY`（player.js）與 `HEAVY_HIT`（main.js），AI 不會用。E 技能（12 種，每角色一個）在 `site/js/game/skills.js`（`SKILLS`；共用工具 `skillArea`／`later`／`zone` 等在 main.js）。精英對手（`ELITE`／`ELITE_TRAITS`，main.js；波次的 `elites`）也用同一套技能。音效 `site/js/game/sfx.js`（各音效音量 `TRIM`）與配樂 `site/js/game/music.js`（曲子 `SONGS`、情緒 `MOODS`，由 game.html 的 `score()` 每格決定）全部 WebAudio 合成，改完跑 `tools/render/music_check.mjs`；選角卡片圖 `THREE_DIR=… python3 tools/render/make_cards.py [id …]` → `site/img/cards/`（每人取景寫在 `CARDS`）。
+HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。展示台用遊戲的遺跡（`assets/game/level/{level,props}.glb`、`level.json`，火焰與火盆在 `site/js/ruins.js`）；改頁面或 viewer 後跑 `tools/render/compare_check.mjs`（要先在 `/tmp/web` 裝 `gifenc@1.0.3 fflate@0.8.2`）。
 已發布：https://claude.ai/artifact/6mBLUeDnbfMsJm5KmeanMH（更新時傳這個 `url`，不要另開新的）。
 比較頁一個版本最多 256 MiB → 放**打包過**的模型：`PACK_DIR=/tmp/web node tools/pack/pack_game.mjs --page [名字 …]` → `assets/web/models/**`（不進 git），以 `assets/models/…` 的路徑上傳（下載時 `site/js/plain_glb.js` 會還原成標準 glTF；改了跑 `tools/render/plain_check.mjs`）。
 Artifact 不提供 `.glb` → 先產生 base64 文字檔，再把 `assets/.../x.glb.b64.txt` 以相同路徑放進 `files`：
 ```bash
 python3 -c "import base64,glob;[open(g+'.b64.txt','w').write(base64.b64encode(open(g,'rb').read()).decode()) for g in glob.glob('assets/arena/*.glb')+glob.glob('assets/web/models/*/*.glb')+glob.glob('assets/game/*/*.glb') if not g.endswith('_raw.glb')]"
 ```
+
+三視圖比對台（`tools/compare/`）：任何設定圖 × 任何 GLB，自動切圖、認方向、對位、量重疊與色差、指出最差的地方；用法與測試看 [README](tools/compare/README.md)。改完跑 `node tools/compare/check.mjs`。
 
 資產實驗室（`lab/`，和角色／遊戲無關，獨立的一套）：先畫三視圖（`sheet.js` 的 `D` 是唯一尺寸來源）→ 用 three.js 程式碼建模（`model.js`）→ 輪廓比對與稽核 → 至少三輪檢討。做新資產前先讀 `lab/README.md`，挑一件做法相近的當起點。
 ```bash
@@ -102,6 +106,9 @@ node lab/tools/lab.mjs publish <輸出夾>                      # 打包成少�
 ## 動作
 所有配方經 `bc.with_base_clips()` 自動帶 Idle/Walk/Run/Jump/Wave/Hit；手臂動作以「手臂自然下垂」撰寫，
 `key_rot()` 會依骨架靜止姿勢換成世界軸（A 字站姿也正確）。`render.html?clip=Walk&t=0.5` 的 t 單位是秒。
+每位角色有三擊：招式（自己的名字）、`Combo2`、`Combo3`（遊戲的連段；蓄力與下落用第三擊、閃避後用第二擊）。**只改動作不必重建**：配方腳本加 `--clips Combo2,Combo3 --out a.glb,b.glb`（可列任何動作名），
+新動作會接進現有 GLB（`blender/glb_clips.py`）。整圈旋身用 `bc.spin(arm, f0, f1, 圈數)`。一根骨頭只能有一種旋轉模式：匯入的四元數動作不要和 `key_rot` 混用（會無聲失效）。改完跑 `tools/render/combo_check.mjs <輸出夾> <id>…`。
+武器揮擊弧光在 `site/js/game/trail.js`（`WEAPON`：武器骨頭與刃的起訖點；依尖端速度自動出現）。
 招式函式加 `@bc.hit(影格)` 標註命中時間 → 建置時寫進 GLB `animations[].extras.hit`（`set_clip_extras()`），viewer 對打用它觸發受擊。
 
 ## 已知陷阱
