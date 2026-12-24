@@ -119,7 +119,7 @@ export function build({ detail = 1 } = {}) {
   const go = (x, set = 0) => { const q = pose(x, set); balance.rotation.z = q.balance; bones.forEach((o, i) => { o.rotation.z = i ? q.balance / (BONES - 1) : 0; }); leverG.rotation.z = LEAN + q.lever; wheels.escape.rotation.z = q.escape; wheels.fourth.rotation.z = q.fourth; wheels.third.rotation.z = q.third; wheels.centre.rotation.z = q.centre; wheels.barrel.rotation.z = q.barrel; cannon.rotation.z = q.cannon; minuteW.rotation.z = q.minute; hourW.rotation.z = q.hour; hour.rotation.z = -q.hours; minute.rotation.z = -q.minutes; second.rotation.z = -q.seconds; return q; };
   go(0); let now = 0;
   const tick = (T, f) => range(Math.round(T), (i) => ({ t: (i + 0.5) * f, kind: 'click', f: i & 1 ? 2300 : 2700, gain: 0.05 }));
-  m.motion('Slow', { zh: '慢動作（二十分之一）', period: 8, loop: false, trigger: ['Balance', 'Lever', 'Escape'], runs: 15, hint: '擺輪過中間時：解鎖、推一下、鎖住', sounds: tick(2, 4) }, (t, k) => { now = k + K.clamp(t / 8); go(now); });
+  m.motion('Slow', { zh: '慢動作（二十分之一）', period: 8, loop: false, trigger: ['Balance', 'Lever', 'Escape'], runs: 15, when: (q) => q.Lid > 0.5 || q.Bridges > 0.5, why: '先打開後蓋：擒縱在背面', hint: '擺輪過中間時：解鎖、推一下、鎖住', sounds: tick(2, 4) }, (t, k) => { now = k + K.clamp(t / 8); go(now); });
   m.motion('Run', { zh: '走時', period: 6, loop: false, trigger: ['Barrel', 'SecondHand', 'Dial'], runs: 10, hint: '每秒五響，秒針一分鐘一圈', sounds: tick(30, 0.2) }, (t, k) => { now = (k * 6 + K.clamp(t, 0, 6)) / SWING; go(now); });
   const swing = (q) => { lidIn.rotation.y = 1.95 * K.smooth(0, 1, q); };
   m.control('Lid', { zh: '後蓋', part: 'Lid', kind: 'toggle', time: 1.2, names: ['打開', '關上'], sound: 'click', sound2: 'snap', hint: '機芯在後面' }, (q) => swing(q));
