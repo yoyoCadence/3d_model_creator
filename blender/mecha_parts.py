@@ -194,6 +194,7 @@ def mirror(parts):
             if k in o:
                 q[k] = o[k]
         if bone == "skinned":
+            q.vertex_groups.clear()                          # (the copied mesh brings the names of its own side along)
             for g in o.vertex_groups:
                 q.vertex_groups.new(name=swap(g.name))
             for v in o.data.vertices:

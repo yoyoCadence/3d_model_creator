@@ -181,7 +181,7 @@ export class Actor {
     // (spec.stands: how tall the body is where something held up reaches higher - an umbrella is no head to hit)
     this.height = spec.stands ? spec.stands * scale : box.max.y - box.min.y;
     this.leg = legLength(this.model);
-    this.radius = THREE.MathUtils.clamp(this.height * 0.17, 0.24, 0.5 * scale);
+    this.radius = spec.radius ? spec.radius * scale : THREE.MathUtils.clamp(this.height * 0.17, 0.24, 0.5 * scale);
     this.faceRig = spec.shading === 'toon' ? makeFaceRig(this.model) : null;
     this._materials(spec.shading, spec.outline);
     this.anim = new Animator(this.model, gltf.animations);

@@ -73,6 +73,8 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
 .banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
 .banner span { font: 600 15px var(--f-ui); letter-spacing: 0.24em; color: var(--ash); }
+.banner em { margin-top: 6px; max-width: min(92vw, 640px); padding: 5px 14px; border-radius: 6px; background: rgba(20, 12, 8, 0.62); font: 500 14px/1.5 var(--f-ui); color: var(--gold); text-align: center; text-wrap: balance; }
+.banner.long { animation-duration: 4.2s; }
 @keyframes banner { 0% { opacity: 0; transform: scale(1.15); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 #bars { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
@@ -334,6 +336,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 
 <script type="module">
 import { Game, ROSTER, WAVES, DIFFS, LEVELS } from './js/game/main.js';
+import { MONSTERS } from './js/game/monsters.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
 import { PadMenu } from './js/game/gamepad.js';
@@ -462,6 +465,7 @@ async function choose(id) {
 
 // ---- HUD ----------------------------------------------------------------------------------------------
 let resultT = 0;
+const met = new Set();  // monsters already introduced (monsters.js: hint)
 const WAVE_NAME = ['第一波', '第二波', '第三波'];
 const bars = new Map();
 let lastHp = -1, lastWave = '', lastCombo = 0, lastBurst = -1, lastBrandH = -1, lastSkill = -1;
@@ -524,10 +528,11 @@ function floatNumber(game, at, text, kind = '') {
   setTimeout(() => el.remove(), 850);
 }
 
-function banner(title, sub) {
+function banner(title, sub, hint = '') {
   const el = document.createElement('div');
-  el.className = 'banner';
+  el.className = hint ? 'banner long' : 'banner';
   el.append(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: sub }));
+  if (hint) el.append(Object.assign(document.createElement('em'), { textContent: hint }));
   $('bannerSlot').replaceChildren(el);
 }
 
@@ -565,7 +570,10 @@ const hud = (game) => {
     if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
-      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${e.n} 名對手來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`);
+      const others = e.n - e.mobs, who = [e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
+      const fresh = e.mob && !met.has(e.mob.id);  // the first time this kind turns up: how to deal with it
+      if (e.mob) met.add(e.mob.id);
+      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${who} 來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`, fresh ? e.mob.hint : '');
       sfx.play('wave');
     }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
@@ -575,6 +583,8 @@ const hud = (game) => {
     else if (['laser', 'rush', 'rune', 'starburst'].includes(e.type)) hear(game, e.type, e.at);
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
+    else if (e.type === 'growl') hear(game, 'growl', e.at, e.kind);
+    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom'].includes(e.type)) hear(game, e.type, e.at);
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'skill' && e.team === 'foe') { floatNumber(game, e.at, `${e.name}！`, 'ouch'); hear(game, 'skill', e.at, '', 0.8); }
@@ -593,7 +603,7 @@ const hud = (game) => {
     else if (e.type === 'burst') { floatNumber(game, e.at, '爆發！', 'big'); sfx.play('burst'); }
     else if (e.type === 'topple') hear(game, 'topple', e.at);
     else if (e.type === 'scald') {
-      floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `${LEVEL_HURT[game.level.hazard] || ''} ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
+      if (e.dmg) floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `${LEVEL_HURT[game.level.hazard] || ''} ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
       hear(game, game.level.hazard === 'cloud' ? 'plummet' : 'scald', e.at);
     }
     else if (e.type === 'lock') {
@@ -749,7 +759,7 @@ function setChoice(group, k) {
 }
 for (const [group, opts] of [['level', LEVEL_SHORT], ['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
   for (const [k, name] of Object.entries(opts)) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? `${LEVELS[k].name}：${LEVELS[k].tip}` : '' });
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? `${LEVELS[k].name}：${LEVELS[k].tip}。這裡的怪物：${MONSTERS[k].name}（${MONSTERS[k].hint}）` : '' });
     b.setAttribute('role', 'radio');
     b.dataset.k = k;
     b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice(group, k); });

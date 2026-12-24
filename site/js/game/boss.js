@@ -238,45 +238,50 @@ export function hunt(g, f) {
     if (!busy(g, f)) return;
     const pos = f.a.bonePos('chest', 0.5).setY(f.pos.y + Math.min(f.a.height * 0.75, 2));
     const yaw = Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z) + (i - (n - 1) / 2) * 0.75;
-    const dir = new THREE.Vector3(Math.sin(yaw), 0.25, Math.cos(yaw)).normalize();
-    pos.addScaledVector(dir, f.a.radius + 0.3);
-    const obj = new THREE.Group();
-    obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), glow('#f4e6ff', 1)), new THREE.Mesh(new THREE.SphereGeometry(HUNT.r, 18, 14), glow('#a24bff', 0.55)));
-    g.scene.add(obj);
-    g.events.push({ type: 'shoot', kind: 'orb', team: 'foe', at: pos.clone() });
-    const orb = { pos, gone: false };
-    g.hunters.push(orb);
-    let t = 0, trail = 0;
-    const want = new THREE.Vector3(), axis = new THREE.Vector3();
-    g.zone({
-      update: (dt) => {
-        t += dt;
-        if (orb.gone || !f.alive || g.mode !== 'play' || t > HUNT.life) return false;
-        want.copy(P.a.bonePos('chest', 0.6)).sub(pos).normalize();  // bend toward the hero, no faster than `turn`
-        const off = dir.angleTo(want);
-        if (off > 1e-3) dir.applyAxisAngle(axis.crossVectors(dir, want).normalize(), Math.min(off, HUNT.turn * dt)).normalize();
-        pos.addScaledVector(dir, speed * dt);
-        obj.position.copy(pos);
-        obj.scale.setScalar(Math.min(1, t * 5, (HUNT.life - t) * 2 + 0.2) * (1 + 0.12 * Math.sin(g.time * 14 + i)));
-        if ((trail += dt) > 0.05) { trail = 0; g.fx.sparks(pos, VIOLET, 2, 0.2); }
-        if (g.level.solidAt(pos.x, pos.y, pos.z, 0)) return false;
-        if (P.alive && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < P.a.radius + HUNT.r && pos.y > P.pos.y - 0.2 && pos.y < P.pos.y + P.a.height + 0.2) {
-          if (P.state === 'dodge') g._evade(P);  // (a dodge through one bursts it)
-          else if (P.wardT > 0) g.events.push({ type: 'block', at: pos.clone() });
-          else g._damage(P, f, dir.clone().setY(0).normalize(), HUNT.dmg);
-          return false;
-        }
-        return true;
-      },
-      dispose: () => {
-        orb.gone = true;
-        g.hunters = g.hunters.filter((o) => o !== orb);
-        g.fx.sparks(pos, VIOLET, 22, 0.9);
-        dispose(g.scene, obj);
-      },
-    });
+    seeker(g, f, { pos, yaw, out: f.a.radius + 0.3, speed, turn: HUNT.turn, life: HUNT.life, r: HUNT.r, dmg: HUNT.dmg, phase: i });
   });
   return 0.55 + n * HUNT.gap;
+}
+
+// a glowing orb let go at `pos` toward `yaw` that bends after the hero, no faster than `turn` (rad/s): gone when it
+// meets them, a wall, a dodge, a blow or shot of theirs (popHunters), or its time is up
+export function seeker(g, f, { pos, yaw, out = 0, speed, turn, life, r, dmg, color = VIOLET, body = color === VIOLET ? '#a24bff' : color, core = '#f4e6ff', phase = 0 }) {
+  const P = g.player, dir = new THREE.Vector3(Math.sin(yaw), 0.25, Math.cos(yaw)).normalize(), obj = new THREE.Group();
+  pos.addScaledVector(dir, out);
+  obj.add(new THREE.Mesh(new THREE.SphereGeometry(r / 2, 16, 12), glow(core, 1)), new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), glow(body, 0.55)));
+  g.scene.add(obj);
+  g.events.push({ type: 'shoot', kind: 'orb', team: 'foe', at: pos.clone() });
+  const orb = { pos, gone: false };
+  g.hunters.push(orb);
+  let t = 0, trail = 0;
+  const want = new THREE.Vector3(), axis = new THREE.Vector3();
+  g.zone({
+    update: (dt) => {
+      t += dt;
+      if (orb.gone || !f.alive || g.mode !== 'play' || t > life) return false;
+      want.copy(P.a.bonePos('chest', 0.6)).sub(pos).normalize();
+      const off = dir.angleTo(want);
+      if (off > 1e-3) dir.applyAxisAngle(axis.crossVectors(dir, want).normalize(), Math.min(off, turn * dt)).normalize();
+      pos.addScaledVector(dir, speed * dt);
+      obj.position.copy(pos);
+      obj.scale.setScalar(Math.min(1, t * 5, (life - t) * 2 + 0.2) * (1 + 0.12 * Math.sin(g.time * 14 + phase)));
+      if ((trail += dt) > 0.05) { trail = 0; g.fx.sparks(pos, color, 2, 0.2); }
+      if (g.level.solidAt(pos.x, pos.y, pos.z, 0)) return false;
+      if (P.alive && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < P.a.radius + r && pos.y > P.pos.y - 0.2 && pos.y < P.pos.y + P.a.height + 0.2) {
+        if (P.state === 'dodge') g._evade(P);  // (a dodge through one bursts it)
+        else if (P.wardT > 0) g.events.push({ type: 'block', at: pos.clone() });
+        else g._damage(P, f, dir.clone().setY(0).normalize(), dmg);
+        return false;
+      }
+      return true;
+    },
+    dispose: () => {
+      orb.gone = true;
+      g.hunters = g.hunters.filter((o) => o !== orb);
+      g.fx.sparks(pos, color, 22, 0.9);
+      dispose(g.scene, obj);
+    },
+  });
 }
 
 // the hero's blow or shot bursts the hunting orbs `inside(pos)` picks out; true if any

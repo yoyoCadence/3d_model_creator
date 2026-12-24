@@ -341,6 +341,22 @@ def add_bump(nt, bsdf, kind, strength):
         t.inputs["Detail"].default_value = 6.0
         links.new(tc.outputs["Object"], t.inputs["Vector"])
         h = t.outputs["Fac"]
+    elif kind == "stone":  # weathered: broad dressing marks, pits and grit
+        def grit(scale, detail, k):
+            t = nodes.new("ShaderNodeTexNoise")
+            t.inputs["Scale"].default_value, t.inputs["Detail"].default_value, t.inputs["Roughness"].default_value = scale, detail, 0.62
+            links.new(tc.outputs["Object"], t.inputs["Vector"])
+            m = nodes.new("ShaderNodeMath")
+            m.operation = "MULTIPLY"
+            m.inputs[1].default_value = k
+            links.new(t.outputs["Fac"], m.inputs[0])
+            return m.outputs[0]
+        mul = nodes.new("ShaderNodeMath")
+        mul.operation = "ADD"
+        links.new(grit(9.0, 5.0, 2.6), mul.inputs[0])
+        links.new(grit(70.0, 3.0, 0.7), mul.inputs[1])
+        h = mul.outputs[0]
+        depth = 0.012
     elif kind == "wood":  # long grain along the handle
         h = wave("Z", 7.0, distortion=9.0, detail=4.0)
     elif kind == "hair":  # strands
@@ -1141,7 +1157,9 @@ def bake_textures(obj, size, out_dir, char_id):
             em.inputs["Strength"].default_value = 1.0
             for l in list(em.inputs["Color"].links):
                 nt.links.remove(l)
-            if channel == "albedo":
+            if ch.get(channel + "_socket"):                   # (monster_parts.Paint: worked out texel by texel)
+                nt.links.new(ch[channel + "_socket"], em.inputs["Color"])
+            elif channel == "albedo":
                 nt.links.new(ch["color"], em.inputs["Color"])
             elif channel == "rough":
                 em.inputs["Color"].default_value = (ch["rough"],) * 3 + (1,)

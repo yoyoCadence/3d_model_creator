@@ -1,0 +1,34 @@
+{
+  "character": "reaper",
+  "vertices": 29886,
+  "triangles": 58209,
+  "bones": 20,
+  "spring_chains": 15,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Reap",
+    "Combo2",
+    "Combo3"
+  ],
+  "height_m": 1.977,
+  "build_seconds": 88.8,
+  "hits": {
+    "Reap": {
+      "hit": 0.6667
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 0.875
+    }
+  },
+  "glb_bytes": 10638688
+}

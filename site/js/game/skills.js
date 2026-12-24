@@ -30,7 +30,7 @@ function aimAt(g, f, max, d) {
 }
 
 // a glowing ball thrown in an arc (about 2.4 m high at the top) from `from` to `to`; `done` on landing
-function lob(g, from, to, dur, color, done) {
+export function lob(g, from, to, dur, color, done) {
   const obj = new THREE.Group();
   obj.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glow('#ffffff', 0.9)), new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), glow(color, 0.6)));
   obj.position.copy(from);
