@@ -42,7 +42,7 @@ export class Model {
    *   leaves   { control: value } set when a non-looping motion has ended (the coin is used up: { Coin: 0 })
    *   hint     one short line shown next to the button
    */
-  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, when = null, why = '', leaves = null, hint = '' } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, when, why, leaves, hint, fn }); }
+  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, when = null, why = '', leaves = null, hint = '', fps = 20 } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, when, why, leaves, hint, fps, fn }); }
   /**
    * Something a visitor works by hand, and that stays the way it was left. All controls act together, on top of a motion.
    * fn(v, values) poses the nodes for the value v; fn(0) must be the rest pose. values holds the current value of every control.
