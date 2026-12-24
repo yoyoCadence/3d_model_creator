@@ -1,0 +1,282 @@
+{
+ "triangles": 49808,
+ "meshes": 133,
+ "materials": 17,
+ "parts": 31,
+ "buildMs": 3347,
+ "glbKB": 908,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "comb.js",
+  "score.js",
+  "train.js"
+ ],
+ "codeChars": 49628,
+ "iou": {
+  "front": 0.991,
+  "side": 0.983,
+  "top": 0.964
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Play",
+   "zh": "演奏",
+   "period": 46,
+   "loop": false,
+   "runs": 2
+  },
+  {
+   "name": "Slow",
+   "zh": "撥弦慢動作（十分之一）",
+   "period": 9,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Change",
+   "zh": "換曲慢動作",
+   "period": 7,
+   "loop": false,
+   "runs": 2
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lid",
+   "zh": "盒蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Front",
+   "zh": "前板",
+   "kind": "toggle"
+  },
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Case",
+   "zh": "盒身",
+   "step": "form",
+   "tech": "擠出三面牆＋倒角",
+   "note": ""
+  },
+  {
+   "name": "Inlay",
+   "zh": "楓木線",
+   "step": "detail",
+   "tech": "圓角框線掃掠",
+   "note": ""
+  },
+  {
+   "name": "Front",
+   "zh": "前板",
+   "step": "form",
+   "tech": "木板＋鑲線，下緣鉸鏈",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "四隻腳",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "盒蓋",
+   "step": "form",
+   "tech": "框＋鑲嵌圖案",
+   "note": ""
+  },
+  {
+   "name": "Card",
+   "zh": "曲目卡",
+   "step": "detail",
+   "tech": "畫布畫簡譜，和針同一份資料",
+   "note": ""
+  },
+  {
+   "name": "Bed",
+   "zh": "底板",
+   "step": "form",
+   "tech": "圓角板，邊緣倒角",
+   "note": ""
+  },
+  {
+   "name": "BracketA",
+   "zh": "左支架",
+   "step": "part",
+   "tech": "外形擠出，軸孔壓銅套",
+   "note": ""
+  },
+  {
+   "name": "BracketB",
+   "zh": "中支架",
+   "step": "part",
+   "tech": "外形擠出，軸孔壓銅套",
+   "note": ""
+  },
+  {
+   "name": "BracketC",
+   "zh": "右支架",
+   "step": "part",
+   "tech": "外形擠出，軸孔壓銅套",
+   "note": ""
+  },
+  {
+   "name": "GovernorCock",
+   "zh": "調速架",
+   "step": "part",
+   "tech": "外形擠出，軸孔壓銅套",
+   "note": ""
+  },
+  {
+   "name": "Jewels",
+   "zh": "紅寶石",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Barrel",
+   "zh": "發條盒",
+   "step": "part",
+   "tech": "車削＋六十四齒",
+   "note": ""
+  },
+  {
+   "name": "Winder",
+   "zh": "發條軸與棘輪",
+   "step": "part",
+   "tech": "車削＋斜齒",
+   "note": ""
+  },
+  {
+   "name": "Key",
+   "zh": "發條鑰匙",
+   "step": "form",
+   "tech": "車削筒＋翼片擠出",
+   "note": ""
+  },
+  {
+   "name": "Bush",
+   "zh": "鑰匙孔套",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Click",
+   "zh": "棘爪",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "ClickArm",
+   "zh": "棘爪座",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Cylinder",
+   "zh": "滾筒",
+   "step": "form",
+   "tech": "車削管，兩端封蓋",
+   "note": ""
+  },
+  {
+   "name": "Pins",
+   "zh": "針（315 根）",
+   "step": "detail",
+   "tech": "位置由樂譜計算",
+   "note": "兩首曲子的針交錯排列，相隔半個齒距"
+  },
+  {
+   "name": "Great",
+   "zh": "大齒輪與滾筒軸",
+   "step": "part",
+   "tech": "九十齒，由軸帶動",
+   "note": ""
+  },
+  {
+   "name": "Star",
+   "zh": "換曲十字與凸輪",
+   "step": "part",
+   "tech": "八槽輪＋高低凸輪",
+   "note": "滾筒每轉一圈，柱子撥它一格，滾筒就平移半個齒距"
+  },
+  {
+   "name": "Post",
+   "zh": "固定柱",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Slider",
+   "zh": "推回彈簧",
+   "step": "detail",
+   "tech": "螺旋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Heel",
+   "zh": "音梳底座",
+   "step": "form",
+   "tech": "擠出＋研磨面",
+   "note": ""
+  },
+  {
+   "name": "Teeth",
+   "zh": "三十六根鋼齒",
+   "step": "part",
+   "tech": "長度由振動公式求解",
+   "note": "越高音越短；低音齒下面加鉛塊"
+  },
+  {
+   "name": "CombBase",
+   "zh": "梳座",
+   "step": "form",
+   "tech": "擠出側面",
+   "note": ""
+  },
+  {
+   "name": "Clamp",
+   "zh": "壓條",
+   "step": "part",
+   "tech": "倒角長條＋螺絲",
+   "note": ""
+  },
+  {
+   "name": "Arbor",
+   "zh": "中間軸",
+   "step": "part",
+   "tech": "十二齒小輪＋蝸輪",
+   "note": ""
+  },
+  {
+   "name": "Fly",
+   "zh": "蝸桿與風葉",
+   "step": "part",
+   "tech": "雙線螺紋掃掠",
+   "note": "每秒約四圈；風葉打空氣，讓滾筒不會越轉越快"
+  },
+  {
+   "name": "Stop",
+   "zh": "停止桿",
+   "step": "part",
+   "tech": "擠出＋鋼絲",
+   "note": ""
+  }
+ ]
+}
