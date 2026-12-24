@@ -46,7 +46,8 @@ const out = await page.evaluate(async ([seed, seconds]) => {
     if (Math.abs(w - 1) > 0.02) bad('clip weights', `${id} ${w.toFixed(2)}`);
     if (f.hp < 0 || f.hp > f.maxHp) bad('health', `${id} ${f.hp}`);
   };
-  const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.length, geometries: m.geometries, textures: m.textures, bars: document.getElementById('bars').childElementCount }; };
+  // (the arc the hero's weapon draws is theirs: some heroes have one, some not)
+  const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.length - (g.player.a.trail ? 1 : 0), geometries: m.geometries, textures: m.textures, bars: document.getElementById('bars').childElementCount }; };
   g.stop(); g.setChoice?.('mode', 'endless'); g.runMode = 'endless';
   let base = null;
   while (performance.now() - start < seconds * 1000) {

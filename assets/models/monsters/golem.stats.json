@@ -1,0 +1,34 @@
+{
+  "character": "golem",
+  "vertices": 29576,
+  "triangles": 58068,
+  "bones": 19,
+  "spring_chains": 4,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Smash",
+    "Combo2",
+    "Combo3"
+  ],
+  "height_m": 2.227,
+  "build_seconds": 263.5,
+  "hits": {
+    "Smash": {
+      "hit": 0.8333
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 1.0833
+    }
+  },
+  "glb_bytes": 11848560
+}

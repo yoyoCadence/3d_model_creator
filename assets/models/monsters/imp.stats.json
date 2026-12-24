@@ -1,0 +1,34 @@
+{
+  "character": "imp",
+  "vertices": 18520,
+  "triangles": 36345,
+  "bones": 19,
+  "spring_chains": 1,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Rake",
+    "Combo2",
+    "Combo3"
+  ],
+  "height_m": 1.286,
+  "build_seconds": 224.5,
+  "hits": {
+    "Rake": {
+      "hit": 0.4583
+    },
+    "Combo2": {
+      "hit": 0.5
+    },
+    "Combo3": {
+      "hit": 0.75
+    }
+  },
+  "glb_bytes": 9613592
+}
