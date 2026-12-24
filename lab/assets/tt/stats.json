@@ -1,0 +1,321 @@
+{
+ "triangles": 195804,
+ "meshes": 77,
+ "materials": 53,
+ "parts": 35,
+ "buildMs": 2327,
+ "glbKB": 2144,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "parts.js"
+ ],
+ "codeChars": 71535,
+ "iou": {
+  "front": 0.983,
+  "side": 0.97,
+  "top": 0.995
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Open",
+   "zh": "開蓋接線",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Withdraw",
+   "zh": "抽換感測器",
+   "period": 10,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Temp",
+   "zh": "製程溫度",
+   "kind": "slide"
+  },
+  {
+   "name": "Break",
+   "zh": "RTD 斷線",
+   "kind": "toggle"
+  },
+  {
+   "name": "RearCover",
+   "zh": "端子艙蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "FrontCover",
+   "zh": "顯示器蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Module",
+   "zh": "電子模組",
+   "kind": "toggle"
+  },
+  {
+   "name": "Union",
+   "zh": "活接頭",
+   "kind": "toggle"
+  },
+  {
+   "name": "Draw",
+   "zh": "感測器",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Pipe",
+   "zh": "製程管 NPS 4",
+   "step": "form",
+   "tech": "曲面＋真的分支孔",
+   "note": "Sch 40；上方開孔 Ø27，測溫井穿過去"
+  },
+  {
+   "name": "FlowArrow",
+   "zh": "流向箭頭",
+   "step": "detail",
+   "tech": "貼著圓管的曲面",
+   "note": ""
+  },
+  {
+   "name": "Wool",
+   "zh": "岩棉保溫",
+   "step": "part",
+   "tech": "車削＋雜訊起伏",
+   "note": "厚 29 mm，示意；只包到管座前，露出管座與焊道"
+  },
+  {
+   "name": "Jacket",
+   "zh": "鋁皮外覆與鋼帶",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Shoe",
+   "zh": "焊接管鞋",
+   "step": "part",
+   "tech": "擠出",
+   "note": "管鞋把管子墊高，保溫層才包得過去"
+  },
+  {
+   "name": "Olet",
+   "zh": "螺紋管座 1″×4″",
+   "step": "form",
+   "tech": "車削，下緣貼合圓管",
+   "note": "Class 3000，內螺紋 1 NPT"
+  },
+  {
+   "name": "Weld",
+   "zh": "管座焊道",
+   "step": "detail",
+   "tech": "沿鞍形曲線放樣",
+   "note": ""
+  },
+  {
+   "name": "Thermowell",
+   "zh": "測溫井",
+   "step": "form",
+   "tech": "車削：錐形桿身、深孔",
+   "note": "外牙 1 NPT、內牙 1/2 NPT、孔 Ø6.6、尖端厚 6.4 mm（詳細外形見測溫井資產）"
+  },
+  {
+   "name": "Nipple",
+   "zh": "短管 1/2″",
+   "step": "part",
+   "tech": "車削＋螺紋",
+   "note": "決定延伸頸長度的零件：保溫越厚、製程越熱，就換越長的"
+  },
+  {
+   "name": "UnionLower",
+   "zh": "活接頭 下半（錐座）",
+   "step": "part",
+   "tech": "車削＋螺紋",
+   "note": "接合面是金屬錐座，不用墊片"
+  },
+  {
+   "name": "UnionNut",
+   "zh": "活接頭 螺帽",
+   "step": "part",
+   "tech": "六角＋內螺紋",
+   "note": "鬆開它，傳送器不用轉就能整台抽起；鎖緊前可把表面轉到好讀的方向"
+  },
+  {
+   "name": "UnionTail",
+   "zh": "活接頭 上半（肩部）",
+   "step": "part",
+   "tech": "車削＋八角",
+   "note": ""
+  },
+  {
+   "name": "HexNipple",
+   "zh": "六角短管（彈簧座）",
+   "step": "part",
+   "tech": "車削＋六角＋螺紋",
+   "note": "內孔上端留一道擋肩，彈簧頂在這裡，把感測器往下推"
+  },
+  {
+   "name": "Sensor",
+   "zh": "感測器 Ø6 鎧裝 Pt100",
+   "step": "form",
+   "tech": "車削：外管、氧化鎂、陶瓷芯",
+   "note": "尖端 15 mm 是鉑線繞組；四條引線埋在氧化鎂粉裡。下方擋圈承受彈簧，上方扣環防止感測器掉出"
+  },
+  {
+   "name": "PtElement",
+   "zh": "鉑電阻芯與引線",
+   "step": "detail",
+   "tech": "螺旋掃掠",
+   "note": "0 °C 時 100 Ω，每 °C 約增加 0.385 Ω（IEC 60751）"
+  },
+  {
+   "name": "Spring",
+   "zh": "壓接彈簧",
+   "step": "part",
+   "tech": "螺旋掃掠",
+   "note": "壓縮約 8 mm，讓尖端一直頂住井底：接觸好，反應才快，也耐振動"
+  },
+  {
+   "name": "Housing",
+   "zh": "雙艙殼體",
+   "step": "form",
+   "tech": "距離場鑄件＋車製螺紋口",
+   "note": "中間隔板把端子艙與電子艙分開：開後蓋接線時，濕氣進不到電路板"
+  },
+  {
+   "name": "ORings",
+   "zh": "O 環",
+   "step": "detail",
+   "tech": "圓環",
+   "note": ""
+  },
+  {
+   "name": "Feedthrough",
+   "zh": "隔板灌膠貫穿端子",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": "訊號只靠這幾根針腳穿過隔板，周圍灌環氧樹脂"
+  },
+  {
+   "name": "RearCover",
+   "zh": "端子艙蓋",
+   "step": "form",
+   "tech": "車削＋凸耳調變＋內螺紋",
+   "note": "螺距 1.5 mm，嚙合 6 牙多，旋 7 圈半脫離；蓋內貼接線圖"
+  },
+  {
+   "name": "FrontCover",
+   "zh": "顯示器蓋",
+   "step": "form",
+   "tech": "車削＋凸耳調變＋內螺紋",
+   "note": "玻璃由內側的壓環固定，厚 5 mm"
+  },
+  {
+   "name": "Module",
+   "zh": "灌膠電子模組",
+   "step": "part",
+   "tech": "車削疊層：外殼、灌封膠、兩片電路板",
+   "note": "電路板整塊灌膠，怕的是濕氣與振動；壞了整顆換，不修板子"
+  },
+  {
+   "name": "Chips",
+   "zh": "電路板元件",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Display",
+   "zh": "液晶顯示器",
+   "step": "part",
+   "tech": "畫布貼圖，隨溫度重畫",
+   "note": "插在電子模組上，可每 90° 轉一個方向"
+  },
+  {
+   "name": "TerminalBlock",
+   "zh": "端子座",
+   "step": "part",
+   "tech": "擠出＋陣列",
+   "note": "下排 1～5 接感測器，上排接 4–20 mA 迴路；TEST 可串電表量電流，不必斷線"
+  },
+  {
+   "name": "TerminalScrews",
+   "zh": "端子螺絲",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "RtdWires",
+   "zh": "RTD 四線（紅紅白白）",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "1、2 紅接元件一端，3、4 白接另一端：兩條送電流、兩條量電壓，線電阻不影響讀值"
+  },
+  {
+   "name": "LoopWires",
+   "zh": "迴路線（棕＋、藍－）",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Gland",
+   "zh": "電纜格蘭",
+   "step": "part",
+   "tech": "六角＋車削＋螺紋",
+   "note": "進線口沒用到的那一側要塞盲塞，格蘭要鎖緊，否則殼體等級失效"
+  },
+  {
+   "name": "Cable",
+   "zh": "訊號電纜",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "進線前先往下垂（滴水彎），雨水才不會沿電纜流進格蘭"
+  },
+  {
+   "name": "Plug",
+   "zh": "盲塞",
+   "step": "part",
+   "tech": "六角＋螺紋",
+   "note": ""
+  },
+  {
+   "name": "EarthScrew",
+   "zh": "外部接地螺絲",
+   "step": "detail",
+   "tech": "車削",
+   "note": "接到廠區接地網；電纜遮蔽層只在一端接地"
+  },
+  {
+   "name": "LockScrews",
+   "zh": "蓋鎖螺絲",
+   "step": "detail",
+   "tech": "陣列",
+   "note": "防爆場所的蓋子要用它鎖住，須用工具才能打開"
+  },
+  {
+   "name": "Nameplate",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "畫布貼圖＋彎板",
+   "note": ""
+  },
+  {
+   "name": "Tag",
+   "zh": "位號吊牌",
+   "step": "detail",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  }
+ ]
+}

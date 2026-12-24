@@ -47,6 +47,9 @@ export function bodyField() {
   const bosses = P.map((p) => cone(p.c, p.dir, T.boss, 0.07, -30, STATIONS.S1)), pad = sdf.box([0, B.pad - 30, 0], [B.padW / 2, 30, B.padD / 2], 5), tap = cone([0, 0, 0], TAP, D.tap.boss, 0.08, 70, D.tap.out);
   // each boss melts into the barrel, never into its neighbour: the fillets stay clean
   const outer = (p) => { const b = barrel(p); let m = b; for (const q of [...bosses, tap, pad]) { const d = q(p); if (d > 14 && b > 14) continue; const k = 13, h = clamp(0.5 + 0.5 * (b - d) / k); m = Math.min(m, K.lerp(b, d, h) - k * h * (1 - h)); } return m; };
-  const holes = [(p) => Math.hypot(p[1], p[2]) - D.R, ...P.flatMap((p) => [rod(p.c, p.dir, T.hole, -p.back, SEAT + 1), rod(p.c, p.dir, 17, SEAT, STATIONS.S1 + 5)]), rod([0, 0, 0], TAP, D.tap.bore, 60, D.tap.out), rod([0, 0, 0], TAP, 10.2, D.tap.out - 17, D.tap.out + 5)];
-  return (p) => { let h = Infinity; for (const f of holes) h = Math.min(h, f(p)); return Math.max(outer(p), Math.abs(p[0]) - B.half, p[1] - B.pad, -h); };
+  // the mouths of the outer pair graze the bore wall: a 3 mm blend there is the deburred edge, and it keeps the mesh free of slivers
+  const drills = P.map((p) => rod(p.c, p.dir, T.hole, -p.back, SEAT + 1)), mouth = (p) => { const a = Math.hypot(p[1], p[2]) - D.R; let b = Infinity; for (const f of drills) b = Math.min(b, f(p)); const h = clamp(0.5 + 0.5 * (b - a) / 3); return K.lerp(b, a, h) - 3 * h * (1 - h); };
+  const holes = [mouth, ...P.map((p) => rod(p.c, p.dir, 17, SEAT, STATIONS.S1 + 5)), rod([0, 0, 0], TAP, D.tap.bore, 60, D.tap.out), rod([0, 0, 0], TAP, 10.2, D.tap.out - 17, D.tap.out + 5)];
+  const trim = (p) => (Math.hypot(p[1], p[2]) - D.flange.neck / 2 - 1.7 * (B.half - Math.abs(p[0]))) * 0.5; // fillets must not swell past the weld end
+  return (p) => { let h = Infinity; for (const f of holes) h = Math.min(h, f(p)); return Math.max(outer(p), trim(p), Math.abs(p[0]) - B.half, p[1] - B.pad, -h); };
 }

@@ -13,10 +13,10 @@ export const D = {
   hexNipple: { y: [306, 356], hex: [324, 338], af: 22.2, bore: 6.6 },              // spring-loaded adapter: holds the sensor
   sensor: { r: 3, tip: 103.6, collar: 322, seat: 350, travel: 8, sleeve: [366, 384], element: 15 },
   head: { y: 408, barrel: 43, flange: 47.5, z: [-24, 28], neck: [15.5, 18.5], conduit: { x: 56, y: -12, r: 16 }, bore: 37, wall: [10, 14] },
-  cover: { r: 48, lug: 2.2, lugs: 10, rear: [-25, -51], front: [29, 79], window: 36.5, pitch: 2.5, turns: 4 },
+  cover: { r: 48, lug: 2.2, lugs: 10, rear: [-25, -51], front: [29, 79], window: 36.5, pitch: 1.5, turns: 7.5 },
   block: { r: 34, chord: 1, t: 13, sensor: { y: 10, x: [24, 12, 0, -12, -24] }, loop: { y: 24.5, x: [14, 0, -14] } }, // terminal block, seen from behind: 1 is on the viewer's left
   gland: { len: 31, cable: 4.5, end: 316, x: 121 }, plug: 11,
-  range: { lo: 0, hi: 250, pv: 183.6 },
+  range: { lo: 0, hi: 250, pv: 183.6, cold: 25, hot: 270 },
 };
 
 const { pipe: P, well: W, nipple: N, union: U, hexNipple: X, head: H, cover: C, sensor: S } = D;
@@ -52,7 +52,8 @@ function bosses(g, dir = 1) { // conduit entries: gland and cable on the object'
   q(0, 9, 14.8, 'nickel'); q(9, 12, 12.5, 'nickel'); q(12, 25, 14.2, 'nickel'); q(25, 30, 9.6, 'nickel');
   g.rect(-dir * c, y - 13.6, -dir * (c + 4), y + 13.6, { f: 'nickel' }, 1); g.rect(-dir * (c + 4), y - 9, -dir * (c + 11), y + 9, { f: 'nickel' }, 1);
 }
-function shoeFront(g) { const s = D.shoe; g.rect(s.x[0], 0, s.x[1], s.base[1], { f: 'shoe' }); g.rect(s.x[0], s.base[1], s.x[1], P.y - P.r + 1, { f: 'shoe' }); for (const x of [s.x[0] + 10, s.x[1] - 10]) g.rect(x - 4, s.base[1], x + 4, P.y - P.r + 14, { f: 'shoe' }); }
+function tag(g, dir = 1) { g.line([[-dir * 15, H.y - 58], [-dir * 35.6, H.y - 74]], { s: 'steel', t: 1.1 }); g.shape([[-54, -69.5], [-17, -72], [-18, -88.5], [-55, -86]].map(([a, b]) => [a * dir, H.y + b]), { f: 'steel' }); }
+function shoeFront(g) { const s = D.shoe; g.rect(s.x[0], 0, s.x[1], s.base[1], { f: 'shoe' }); g.rect(s.x[0] + 10, s.base[1], s.x[1] - 10, P.y - P.r + 1, { f: 'shoe' }); for (const x of [s.x[0] + 10, s.x[1] - 10]) g.rect(x - 4, s.base[1], x + 4, P.y - P.r + 14, { f: 'shoe' }); }
 
 export default defineSheet({
   id: 'tt', title: '溫度傳送器（直裝式，附彈簧壓接 RTD）', sub: '雙艙殼體＋六角短管—活接頭—短管延伸頸＋測溫井　·　NPS 4 管線，全高 458 mm　·　量程 0～250 °C', unit: 'mm', grid: 20, layout: 'tall',
@@ -70,7 +71,7 @@ export default defineSheet({
       g.rect(-P.half, P.y - D.wool.r, D.wool.x, P.y + D.wool.r, { f: 'wool' }); g.rect(-P.half, P.y - D.jacket.r, D.jacket.x, P.y + D.jacket.r, { f: 'jacket' });
       for (const x of [-118, -74]) g.rect(x - 6, P.y - D.jacket.r - 0.8, x + 6, P.y + D.jacket.r + 0.8, { f: 'steel', w: 1 });
       for (const x of [-64, -61]) g.line([[x, P.y - 87], [x, P.y + 87]], { w: 0.7 });
-      column(g, false); bosses(g); neck(g, 30, 'paint'); g.circle(0, H.y - 58, 5.6, { f: 'steel', sil: false }); g.circle(0, H.y - 58, 3.2, { f: 'nickel', sil: false }); // earth screw
+      column(g, false); tag(g); bosses(g); neck(g, 30, 'paint'); g.circle(0, H.y - 58, 5.6, { f: 'steel', sil: false }); g.circle(0, H.y - 58, 3.2, { f: 'nickel', sil: false }); // earth screw
       g.shape(lugs(C.r, C.lug), { f: 'cap', w: 1.8 }); g.circle(0, H.y, C.r - 1.5, { f: 'cap', w: 1, sil: false }); g.circle(0, H.y, 43, { f: 'paint', w: 1, sil: false });
       g.circle(0, H.y, C.window, { f: 'black', w: 1.6, sil: false }); g.rect(-26, H.y - 13, 26, H.y + 17, { f: 'lcd', w: 1, sil: false }, 2);
       g.line([[-18, H.y - 4], [-18, H.y + 11]], { s: '#1d251d', w: 2.6 }); // 183.6 in seven-segment strokes
@@ -82,7 +83,7 @@ export default defineSheet({
         .note([-20, 295], [-50, 306], '活接頭').note([11, 331], [34, 328], '六角短管（內藏彈簧）').note([-15, 218], [-50, 226], '測溫井').note([24, 186], [52, 206], '管座 1″×4″').note([-92, 194], [-104, 238], '保溫');
     },
     side(g) { // from -x: the insulated end of the pipe looks at us, the display is on the right
-      const s = D.shoe; g.rect(-s.base[0] / 2, 0, s.base[0] / 2, s.base[1], { f: 'shoe' }); g.shape([[-s.rib / 2, 8], [s.rib / 2, 8], [s.rib / 2, 60], [-s.rib / 2, 60]], { f: 'shoe' });
+      const s = D.shoe; g.rect(-s.base[0] / 2, 0, s.base[0] / 2, s.base[1], { f: 'shoe' }); g.shape([[-s.rib / 2, 8], [s.rib / 2, 8], [s.rib / 2, 49.8], [-s.rib / 2, 49.8]], { f: 'shoe' });
       column(g, true);
       g.path(ring(D.jacket.r + 0.8, P.r, 0, P.y), { f: 'jacket' }); g.path(ring(D.wool.r, P.r, 0, P.y), { f: 'wool', sil: false }); g.path(ring(P.r, P.ri, 0, P.y), { f: 'steel' });
       const R = W.stem; g.shape([[-R[0], P.y + P.ri], [-R[1], W.tip + 2], [-R[1] + 2, W.tip], [R[1] - 2, W.tip], [R[1], W.tip + 2], [R[0], P.y + P.ri]], { f: 'steel' }); // the well hangs in the open bore
@@ -111,7 +112,7 @@ export default defineSheet({
     },
     back(g) { // seen from behind with the terminal cover taken off: x runs to the left
       g.rect(-P.half, P.y - P.r, P.half, P.y + P.r, { f: 'pipe' }); g.rect(P.half, P.y - D.wool.r, -D.wool.x, P.y + D.wool.r, { f: 'wool' }); g.rect(P.half, P.y - D.jacket.r, -D.jacket.x, P.y + D.jacket.r, { f: 'jacket' });
-      g.at(0, 0, { flip: true }, (q) => shoeFront(q)); column(g, false); bosses(g, -1); neck(g, 30, 'paint');
+      g.at(0, 0, { flip: true }, (q) => shoeFront(q)); column(g, false); tag(g, -1); bosses(g, -1); neck(g, 30, 'paint');
       g.circle(0, H.y, H.flange, { f: 'paint' }); g.circle(0, H.y, 44, { f: 'steel' }); g.circle(0, H.y, H.bore, { f: '#3f7bb0' });
       const B = D.block, a0 = Math.asin(B.chord / B.r), arc = Array.from({ length: 40 }, (_, i) => { const a = a0 + (Math.PI - 2 * a0) * i / 39; return [B.r * Math.cos(a), H.y + B.r * Math.sin(a)]; }); g.shape(arc, { f: 'black' });
       g.circle(0, H.y - 28, 5, { f: 'steel' });

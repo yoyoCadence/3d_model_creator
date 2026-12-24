@@ -57,16 +57,17 @@ export function schedule(list, { seq, under, P }, { from, to, size, groups = {},
   const none = [0, 0, 0], free = {}; // when a set assembly is in place
   seq.forEach((i, k) => {
     const b = list[i], g = groups[b.part], d = g ?? none, A = from(i), Z = to(i).map((v, q) => v + d[q]), r = Math.min(20, size(i)); clock += pace(k, n);
-    let t1 = clock; for (const j of under[i]) { const w = groups[list[j].part] && list[j].part !== b.part ? free[list[j].part] : fly[j].t1; t1 = Math.max(t1, w + 0.24); }
-    const high = Math.max(0, Z[1] - A[1]), far = Math.hypot(Z[0] - A[0], Z[2] - A[2]), dur = 0.95 + Math.min(0.55, far / 900 + high / 700), t0 = Math.max(0.15, t1 - dur); t1 = Math.max(t1, t0 + 0.8); clock = Math.max(clock, t1 - 0.5);
-    const nx = -(Z[2] - A[2]) / (far || 1), nz = (Z[0] - A[0]) / (far || 1); let best = null;
-    for (const up of [1, 1.35, 1.9]) for (const side of [0, 45, -45, 100, -100, 160, -160]) {
-      const top = Math.max(Z[1], A[1]) * up + 64, c = [A, [A[0] + nx * side * 0.2, top, A[2] + nz * side * 0.2], /* straight up out of the heap first */ [Z[0] + nx * side, Z[1] + 26 + (up - 1) * 90, Z[2] + nz * side], [Z[0], Z[1] + hover, Z[2]]]; let cost = Math.abs(side) * 0.05 + (up - 1) * 12;
-      for (let q = 1; q < 16; q++) { const p = bezier(c, q / 16); if (Math.hypot(p[0] - Z[0], p[2] - Z[2]) < r + 4 && p[1] >= Z[1] + hover * 0.7) continue; let hi = 0; for (let x = cell(p[0] - r); x <= cell(p[0] + r); x++) for (let z = cell(p[2] - r); z <= cell(p[2] + r); z++) hi = Math.max(hi, H[z * W + x]); if (hi > p[1] - r) cost += (hi - p[1] + r) * 2; }
-      for (const o of air) { if (o.t1 < t0) continue; for (let t = Math.max(t0, o.t0); t < Math.min(t1, o.t1); t += 0.07) { const p = at(c, (t - t0) / (t1 - t0)), q = at(o.c, (t - o.t0) / (o.t1 - o.t0)), m = r + o.r - Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (m > 0) cost += m * 1.4; } }
-      if (!best || cost < best.cost) best = { cost, c }; if (best.cost < 0.01) break;
+    let ready = clock; for (const j of under[i]) { const w = groups[list[j].part] && list[j].part !== b.part ? free[list[j].part] : fly[j].t1; ready = Math.max(ready, w + 0.24); }
+    const high = Math.max(0, Z[1] - A[1]), far = Math.hypot(Z[0] - A[0], Z[2] - A[2]), dur = 0.95 + Math.min(0.55, far / 900 + high / 700), nx = -(Z[2] - A[2]) / (far || 1), nz = (Z[0] - A[0]) / (far || 1), base = Math.max(Z[1], A[1]); let best = null;
+    search: for (const wait of [0, 0.16, 0.34]) for (const lift of [64, 100, 160, 250]) for (const side of [0, 45, -45, 100, -100, 160, -160]) {
+      const t0 = Math.max(0.15, ready + wait - dur), t1 = Math.max(ready + wait, t0 + 0.8), c = [A, [A[0] + nx * side * 0.2, base + lift, A[2] + nz * side * 0.2], /* straight up out of the heap first */ [Z[0] + nx * side, Z[1] + 26 + (lift - 64) * 0.8, Z[2] + nz * side], [Z[0], Z[1] + hover, Z[2]]]; let cost = Math.abs(side) * 0.02 + (lift - 64) * 0.03 + wait * 14;
+      if (best && cost >= best.cost) continue;
+      for (let q = 1; q < 24; q++) { const p = bezier(c, q / 24); if (Math.hypot(p[0] - Z[0], p[2] - Z[2]) < r + 4 && p[1] >= Z[1] + hover * 0.7) continue; let hi = 0; for (let x = cell(p[0] - r); x <= cell(p[0] + r); x++) for (let z = cell(p[2] - r); z <= cell(p[2] + r); z++) hi = Math.max(hi, H[z * W + x]); if (hi > p[1] - r) cost += (hi - p[1] + r) * 2; }
+      for (const o of air) { if (o.t1 < t0 || o.t0 > t1) continue; for (let t = Math.max(t0, o.t0); t < Math.min(t1, o.t1); t += 0.06) { const u = along((t - t0) / (t1 - t0)), v = along((t - o.t0) / (o.t1 - o.t0)); if (u > 0.96 && v > 0.96) continue; /* neighbours settling side by side */ const p = bezier(c, u), q = bezier(o.c, v), m = r + o.r - Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (m > 0) cost += m; } }
+      if (!best || cost < best.cost) best = { cost, c, t0, t1 }; if (best.cost < 1.2 + wait * 14) break search;
     }
-    fly[i] = { t0, t1, c: best.c, cost: best.cost }; air.push({ t0, t1, c: best.c, r }); while (air.length > 40) air.shift(); raise(i, d); end = Math.max(end, t1);
+    const { t0, t1 } = best; clock = Math.max(clock, t1 - 0.5);
+    fly[i] = { t0, t1, c: best.c, cost: best.cost }; air.push({ t0, t1, c: best.c, r }); while (air.length > 60) air.shift(); raise(i, d); end = Math.max(end, t1);
     if (g && !--left[b.part]) { let s0 = t1 + 0.3; for (let j = 0; j < n; j++) if (list[j].part === b.part) for (const u of under[j]) if (list[u].part !== b.part) s0 = Math.max(s0, (fly[u]?.t1 ?? 0) + 0.2); sets[b.part] = { t0: s0, t1: s0 + 1.9 }; free[b.part] = s0 + 1.9; for (let j = 0; j < n; j++) if (list[j].part === b.part) raise(j, none); end = Math.max(end, s0 + 1.9); }
   });
   return { fly, sets, end };
@@ -75,6 +76,5 @@ export const bezier = (c, u) => { const v = 1 - u, a = v * v * v, b = 3 * v * v 
 /** Share of the way along the curve after a share u of the flight; the last fifth is spent above the studs and pressing down. */
 export const TRAVEL = 0.8;
 export const along = (u) => { const x = Math.min(1, u / TRAVEL); return x * x * x * (x * (x * 6 - 15) + 10); };
-const at = (c, u) => bezier(c, along(u));
 /** Height above the seat while pressing down: drop, touch the studs, a short resistance, snap. */
 export const press = (u, hover) => { const v = Math.max(0, (u - TRAVEL) / (1 - TRAVEL)); return v < 0.5 ? hover - (hover - 1.9) * 4 * v * v : v < 0.74 ? 1.9 - (v - 0.5) * 0.8 : v < 0.88 ? 1.7 * (1 - (v - 0.74) / 0.14) : 0; };

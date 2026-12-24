@@ -1,6 +1,6 @@
 // Turned parts that screw together: mating threads, polygon bodies, lugged covers, and the mesher for the housing casting.
 import * as K from '../../kit/index.js';
-const { TAU, RAD, THREE, clamp, lerp, range } = K;
+const { TAU, RAD, THREE, clamp, lerp, range, merge } = K;
 
 /**
  * One flank surface of a screw thread, axis y, right-handed. Rows of the grid follow the helix, so crest and root stay sharp with two rows per turn.
@@ -29,15 +29,17 @@ function thin(g) {
 /** Side skin of a chamfered hexagon or octagon, open at both ends, where it meets a turned face of radius ends(af). */
 export const ends = (af) => af / 2 * 0.97;
 export function prism(af, y0, y1, { sides = 6, seg = 8, chamfer = 'both' } = {}) {
-  const s = TAU / sides, N = sides * seg, h = y1 - y0, corner = af / 2 / Math.cos(s / 2), R0 = ends(af), dc = (corner - R0) * 0.62, top = chamfer !== 'bottom', bot = chamfer !== 'top';
-  const wall = (a) => af / 2 / Math.cos(((a % s) + s) % s - s / 2), cone = (y) => R0 + Math.min(bot ? y : 99, top ? h - y : 99) / dc * (corner - R0);
-  const ys = [0, 0.34, 0.67, 1].map((k) => k * dc).concat([1, 0.67, 0.34, 0].map((k) => h - k * dc));
-  return K.soften(K.grid(ys.map((y) => range(N, (j) => { const a = TAU * j / N, r = Math.max(R0, Math.min(wall(a), cone(y))); return [r * Math.cos(a), y0 + y, -r * Math.sin(a)]; })), { closeV: true, flip: true }), 22);
+  const s = TAU / sides, N = sides * seg, corner = af / 2 / Math.cos(s / 2), R0 = ends(af), dc = (corner - R0) * 0.62, top = chamfer !== 'bottom', bot = chamfer !== 'top';
+  // four rows are enough when the middle two lie exactly on the curve where the chamfer cone cuts the flats
+  const wall = (a) => af / 2 / Math.cos(((a % s) + s) % s - s / 2), cut = (r) => (r - R0) / (corner - R0) * dc;
+  const row = (f) => range(N, (j) => { const a = TAU * j / N, w = wall(a), [r, y] = f(w); return [r * Math.cos(a), y, -r * Math.sin(a)]; });
+  const rows = [row(() => [R0, y0]), row((w) => (bot ? [w, y0 + cut(w)] : [w, y0])), row((w) => (top ? [w, y1 - cut(w)] : [w, y1])), row(() => [R0, y1])];
+  return K.soften(K.grid(rows, { closeV: true, flip: true, uv: () => [0, 0] }), 20); // no turning marks on milled flats
 }
 
 /** Outside of a cover: a turned profile [[r, y, lug], …] whose lug column adds grip lugs round the rim. */
 export function lugged(profile, count, seg) {
-  const lug = (a) => clamp((Math.cos(a * count) + 0.15) / 0.5);
+  const lug = (a) => clamp((Math.cos((a - Math.PI / 2) * count) + 0.15) / 0.5); // one lug on top
   return K.soften(K.grid(profile.map(([r, y, k = 0]) => range(seg, (j) => { const a = TAU * j / seg, q = r + k * lug(a); return [q * Math.cos(a), y, -q * Math.sin(a)]; })), { closeV: true, flip: true }), 30);
 }
 
@@ -71,9 +73,11 @@ export function castMesh(f, bounds, cell, { crease = 32, tile = 70 } = {}) {
 export function drilledPipe({ ro, ri, half, h, seg = 96 }) {
   const Q = 40, N = 96; // Q: half size of the square patch round the hole, measured along the surface
   const skin = (R, flip) => {
-    const on = (x, s) => [x, R * Math.cos(s / R), R * Math.sin(s / R)], Qs = Q, patch = K.grid(range(9, (i) => range(N, (j) => { const a = TAU * j / N, c = Math.cos(a), s = Math.sin(a), q = Qs / Math.max(Math.abs(c), Math.abs(s)), t = i / 8, hs = R * Math.asin(h * s / R); return on(lerp(h * c, q * c, t), lerp(hs, q * s, t)); })), { closeV: true, flip });
+    const on = (x, s) => [x, R * Math.cos(s / R), R * Math.sin(s / R)], Qs = Q, patch = K.grid(range(17, (i) => range(N, (j) => { const a = TAU * j / N, c = Math.cos(a), s = Math.sin(a), q = Qs / Math.max(Math.abs(c), Math.abs(s)), t = i / 16, hs = R * Math.asin(h * s / R); return on(lerp(h * c, q * c, t), lerp(hs, q * s, t)); })), { closeV: true, flip: !flip });
     const strip = (x0, x1, a0, a1, n) => K.grid(range(5, (i) => range(n + 1, (j) => on(lerp(x0, x1, i / 4), R * lerp(a0, a1, j / n)))), { flip: !flip }), q = Qs / R;
-    return [patch, strip(-half, -Q, 0, TAU, seg), strip(Q, half, 0, TAU, seg), strip(-Q, Q, q, TAU - q, seg)];
+    const all = merge(patch, strip(-half, 0.4 - Q, 0, TAU, seg), strip(Q - 0.4, half, 0, TAU, seg), strip(-Q, Q, q - 0.01, TAU - q + 0.01, seg));
+    const p = all.attributes.position, m = all.attributes.normal, s = flip ? -1 : 1; for (let i = 0; i < p.count; i++) m.setXYZ(i, 0, s * p.getY(i) / R, s * p.getZ(i) / R); // the true normals: the pieces must not show
+    return [K.boxUV(all, 60)];
   };
   const wall = K.grid([ro, ri].map((R) => range(N, (j) => { const a = TAU * j / N; return [h * Math.cos(a), Math.sqrt(R * R - (h * Math.sin(a)) ** 2), h * Math.sin(a)]; })), { closeV: true, flip: true });
   const end = (s) => K.grid([ri, ro].map((R) => range(seg, (j) => { const a = TAU * j / seg; return [s * half, R * Math.cos(a), R * Math.sin(a)]; })), { closeV: true, flip: s < 0 });

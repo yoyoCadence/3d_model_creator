@@ -39,13 +39,13 @@ let sayTimer = 0; function say(text, ms = 0) { clearTimeout(sayTimer); $('note')
 // ------------------------------------------------------------------------------------------------ frame loop
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!model || document.hidden || !visible) return;
-  let act = false;
-  for (const c of model.controls) { const a = V[c.name], b = T[c.name]; if (a === b) continue; const sp = dt / Math.max(0.03, c.kind === 'press' ? 0.06 : c.time), d = b - a, n = Math.abs(d) <= sp || calm ? b : a + Math.sign(d) * sp * Math.max(1, Math.abs(d)); V[c.name] = n; act = true; if (n === b && c.sound2 && !(c.kind === 'press' && b === 0)) sound.play(c.sound2); }
+  let act = false, settled = false;
+  for (const c of model.controls) { const a = V[c.name], b = T[c.name]; if (a === b) continue; const sp = dt / Math.max(0.03, c.kind === 'press' ? 0.06 : c.time), d = b - a, n = Math.abs(d) <= sp || calm ? b : a + Math.sign(d) * sp * Math.max(1, Math.abs(d)); V[c.name] = n; act = true; settled ||= n === b; if (n === b && c.sound2 && !(c.kind === 'press' && b === 0)) sound.play(c.sound2); }
   const mo = model.motions.find((m) => m.name === S.motion);
   if (mo && S.playing) { const a = S.t; S.t += dt; beat(mo, a, S.t); if (!mo.loop && S.t >= mo.period) { S.t = mo.period; S.playing = false; if (mo.leaves) for (const [k, v] of Object.entries(mo.leaves)) V[k] = T[k] = v; buttons(); } $('time').value = (mo.loop ? S.t % mo.period : S.t) / mo.period * 1000; act = true; }
   if (spread) { const k = Math.min(1, (now - spread.t0) / 900), e = k * k * (3 - 2 * k); setSpread(spread.a + (spread.b - spread.a) * e); $('explode').value = S.explode * 100; if (k === 1) spread = null; act = true; }
   if (model.live) { Object.assign(model.values, V); const s = model.live.tick(dt, { keys, pressed, values: V }); if (Array.isArray(s)) for (const q of s) sound.play(q.kind, q); act = true; } pressed.clear();
-  if (act) { pose(); if (cutWhileMoving()) relook(); }
+  if (act) { pose(); if (settled) buttons(); if (cutWhileMoving()) relook(); }
   if (fly) { const k = Math.min(1, (now - fly.t0) / 800), e = 1 - (1 - k) ** 3; stage.persp.position.lerpVectors(fly.p0, fly.p1, e); stage.orbit.target.lerpVectors(fly.q0, fly.q1, e); if (k === 1) fly = null; dirty = true; }
   if (S.view === 'free' && stage.orbit.update()) dirty = true;
   if (dirty) { dirty = false; const t = performance.now(); stage.render(); weigh(performance.now() - t, dt); }

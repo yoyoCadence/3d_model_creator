@@ -12,12 +12,33 @@ export const cylY = (R, a, b, [x, z] = [0, 0], k = 0.1) => rod(R, a, b, k, (p) =
 export const cylZ = (R, a, b, [x, y] = [0, 0], k = 0.1) => rod(R, a, b, k, (p) => Math.hypot(p[0] - x, p[1] - y), (p) => p[2]);
 export const cone = (r0, r1, a, b) => (p) => { const t = clamp((p[1] - a) / (b - a)); return Math.max(Math.hypot(p[0], p[2]) - r0 - (r1 - r0) * t, a - p[1], p[1] - b); };
 
-/** Meshes a field and pulls every vertex exactly onto the surface, so machined faces come out flat and bores round. */
-export function casting(f, bounds, cell, uv = 60) {
-  const g = K.sdfMesh(f, bounds, cell), P = g.attributes.position, N = g.attributes.normal, e = cell * 0.22, p = [0, 0, 0];
-  const slope = (q) => { const d = [0, 1, 2].map((k) => { const a = [...q], b = [...q]; a[k] += e; b[k] -= e; return f(a) - f(b); }), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };
-  for (let i = 0; i < P.count; i++) { p[0] = P.getX(i); p[1] = P.getY(i); p[2] = P.getZ(i); let n; for (let k = 0; k < 3; k++) { n = slope(p); const d = clamp(f(p), -cell, cell); for (let j = 0; j < 3; j++) p[j] -= n[j] * d; } n = slope(p); P.setXYZ(i, ...p); N.setXYZ(i, ...n); }
-  return K.boxUV(g, uv);
+/** Field -> mesh by dual contouring (from assets/cv/cast.js): a vertex sits where the tangent planes of its cell meet, so bored and faced edges stay sharp while blends stay smooth. */
+export function casting(f, bounds, cell, uv = 60, crease = 32) {
+  const n = bounds.map(([a, b]) => Math.ceil((b - a) / cell) + 1), o = bounds.map(([a]) => a), [nx, ny, nz] = n, at = (i, j, k) => i + nx * (j + ny * k), F = new Float32Array(nx * ny * nz);
+  const pos = (i, j, k) => [o[0] + i * cell, o[1] + j * cell, o[2] + k * cell];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = f(pos(i, j, k));
+  const grad = (p, e = 0.06) => { const g = [f([p[0] + e, p[1], p[2]]) - f([p[0] - e, p[1], p[2]]), f([p[0], p[1] + e, p[2]]) - f([p[0], p[1] - e, p[2]]), f([p[0], p[1], p[2] + e]) - f([p[0], p[1], p[2] - e])], l = Math.hypot(...g) || 1; return [g[0] / l, g[1] / l, g[2] / l]; };
+  const cells = new Map(), quads = [], step = [1, nx, nx * ny];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const c = at(i, j, k), a = F[c]; for (let d = 0; d < 3; d++) {
+      const b = F[c + step[d]]; if (a < 0 === b < 0) continue; const u = (d + 1) % 3, v = (d + 2) % 3, ijk = [i, j, k]; if (!ijk[u] || !ijk[v]) continue;
+      // two regula falsi steps: the field is not an exact distance
+      const p = pos(i, j, k), base = p[d]; let lo = 0, hi = 1, fa = a, fb = b, t = 0; for (let s = 0; s < 3; s++) { t = lo + (hi - lo) * fa / (fa - fb); p[d] = base + t * cell; const q = f(p); if (q < 0 === fa < 0) { lo = t; fa = q || fa * 1e-6; } else { hi = t; fb = q; } }
+      const g = grad(p), ring = [c - step[u] - step[v], c - step[v], c, c - step[u]]; for (const r of ring) { let e = cells.get(r); if (!e) cells.set(r, e = { h: [], v: null }); e.h.push(p, g); }
+      quads.push(a < 0 ? ring : ring.reverse());
+    }
+  }
+  for (const [id, e] of cells) { // least squares: distance to every tangent plane, plus a weak pull to the mean point
+    const m = [0, 0, 0], N = e.h.length / 2; for (let i = 0; i < e.h.length; i += 2) for (let d = 0; d < 3; d++) m[d] += e.h[i][d] / N;
+    let [a, b, c, d, g, h] = [0.06, 0, 0, 0.06, 0, 0.06]; const r = [0, 0, 0]; for (let i = 0; i < e.h.length; i += 2) { const p = e.h[i], q = e.h[i + 1], w = q[0] * (p[0] - m[0]) + q[1] * (p[1] - m[1]) + q[2] * (p[2] - m[2]); a += q[0] * q[0]; b += q[0] * q[1]; c += q[0] * q[2]; d += q[1] * q[1]; g += q[1] * q[2]; h += q[2] * q[2]; for (let s = 0; s < 3; s++) r[s] += q[s] * w; }
+    const A = d * h - g * g, B = c * g - b * h, C = b * g - c * d, det = a * A + b * B + c * C, x = [(A * r[0] + B * r[1] + C * r[2]) / det, (B * r[0] + (a * h - c * c) * r[1] + (b * c - a * g) * r[2]) / det, (C * r[0] + (b * c - a * g) * r[1] + (a * d - b * b) * r[2]) / det];
+    const i = id % nx, j = Math.floor(id / nx) % ny, k = Math.floor(id / (nx * ny)), lo = pos(i, j, k); e.v = m.map((q, s) => clamp(q + x[s], lo[s] - cell * 0.1, lo[s] + cell * 1.1)); e.g = [];
+  }
+  // normals come from the field a little inside each triangle, so the two sides of a sharp edge keep their own
+  const P = [], Nn = [], idx = [], cos = Math.cos(crease * K.RAD);
+  const corner = (e, m) => { const g = grad([0, 1, 2].map((s) => e.v[s] * 0.7 + m[s] * 0.3)); for (const q of e.g) { const l = Math.hypot(...q.n); if ((q.n[0] * g[0] + q.n[1] * g[1] + q.n[2] * g[2]) / l > cos) { for (let s = 0; s < 3; s++) q.n[s] += g[s]; return q.i; } } const q = { n: g, i: P.length / 3 }; P.push(...e.v); Nn.push(q); e.g.push(q); return q.i; };
+  for (const q of quads) { const [a, b, c, d] = q.map((r) => cells.get(r)); if (!a || !b || !c || !d) continue; const L = (p, r) => Math.hypot(p.v[0] - r.v[0], p.v[1] - r.v[1], p.v[2] - r.v[2]); for (const t of L(a, c) <= L(b, d) ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) { const m = [0, 1, 2].map((s) => (t[0].v[s] + t[1].v[s] + t[2].v[s]) / 3); idx.push(...t.map((e) => corner(e, m))); } }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(Nn.flatMap((q) => { const l = Math.hypot(...q.n) || 1; return q.n.map((v) => v / l); }), 3)); G.setIndex(idx); return K.boxUV(G, uv);
 }
 
 /** Rounded rectangular plate from y0 to y1 with turned holes: holes = [{ x, z, prof: [[r, y], …] bottom to top }]. A profile that ends on r = 0 is a blind hole. */
@@ -42,16 +63,16 @@ export function tubeWall(path, ro, ri, { seg = 60, ring = 20, raw = false } = {}
   return merge(o, i, grid([row(o, false), row(i, false)]), grid([row(i, true), row(o, true)]));
 }
 
-/** Thin disc (axis y, rim at radius R) whose middle can be pushed along y: a skin on two bones, one held by the rim, one in the middle. keep: y above which nothing moves. */
-export function membrane(g, R, material, name, keep = Infinity) {
+/** Thin disc (axis y, rim at radius R) whose middle can be pushed along y: a skin on two bones, one held by the rim, one in the middle. moves(y): false for the face that stays put. */
+export function membrane(g, R, material, name, moves = () => true) {
   const P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const r = Math.min(1, Math.hypot(P.getX(i), P.getZ(i)) / R), w = P.getY(i) > keep ? 0 : (1 - r * r) ** 2; si.set([0, 1, 0, 0], i * 4); sw.set([1 - w, w, 0, 0], i * 4); }
+  for (let i = 0; i < n; i++) { const r = Math.min(1, Math.hypot(P.getX(i), P.getZ(i)) / R), w = !moves(P.getY(i)) ? 0 : (1 - r * r) ** 2; si.set([0, 1, 0, 0], i * 4); sw.set([1 - w, w, 0, 0], i * 4); }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   const rimBone = new THREE.Bone(), mid = new THREE.Bone(), m = new THREE.SkinnedMesh(g, material); rimBone.name = `${name}_rim`; mid.name = `${name}_mid`; rimBone.add(mid); m.name = name; m.add(rimBone); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton([rimBone, mid])); m.frustumCulled = false;
   return { mesh: m, mid };
 }
 /** Disc with rings of small waves, closed, radii shared by both faces so that a membrane bends evenly. */
-export const wavy = (R, t, amp = 0.22, waves = 3) => { const N = 24, y = (r) => (r > 0.25 * R && r < 0.9 * R ? amp * Math.sin((r / R - 0.25) / 0.65 * waves * TAU) : 0), q = range(N + 1, (i) => R * i / N); return merge(lathe([...q.map((r) => [r, y(r) - t / 2]), [R, t / 2]], { seg: 40 }), lathe(q.slice().reverse().map((r) => [r, y(r) + t / 2]), { seg: 40 })); };
+export const wavy = (R, t, amp = 0.22, waves = 3) => { const N = 18, y = (r) => (r > 0.25 * R && r < 0.9 * R ? amp * Math.sin((r / R - 0.25) / 0.65 * waves * TAU) : 0), q = range(N + 1, (i) => R * i / N); return merge(lathe([...q.map((r) => [r, y(r) - t / 2]), [R, t / 2]], { seg: 32 }), lathe(q.slice().reverse().map((r) => [r, y(r) + t / 2]), { seg: 32 })); };
 
 /** Seven-segment figure. */
 export function digits(g, text, x, y, w, h, gap) {

@@ -53,12 +53,12 @@ export function build({ detail = 1 } = {}) {
   const span = {}; for (const b of list) { const s = (span[b.part] ??= [1e9, -1e9]); s[0] = Math.min(s[0], b.y); s[1] = Math.max(s[1], b.y); }
   const rank = (b) => { const [a, z] = PARTS[b.part][4], [y0, y1] = span[b.part]; return a + (z - a) * ((b.y - y0) / (y1 - y0 + 3) + (b.x * 0.7 + b.z + 30) / 60 * 3 / (y1 - y0 + 3)); }; // course by course, each course in a sweep
   const line = order(list, rank), groups = Object.fromEntries(Object.entries(MATS).map(([k, v]) => [k, [v.dx, v.dy, v.dz]])); line.seq = line.seq.filter((i) => list[i].y >= 0); for (const u of line.under) for (let k = u.length - 1; k >= 0; k--) if (list[u[k]].y < 0) u.splice(k, 1);
-  const world = (b) => b.home.clone().add(new THREE.Vector3(...b.at)), plan = schedule(list, line, { groups, hover: HOVER, from: (i) => centre(bricks[i], bricks[i].lie, bricks[i].lieQ).toArray(), to: (i) => centre(bricks[i], world(bricks[i]), bricks[i].turned).toArray(), size: (i) => bricks[i].size, pace: (k, n) => 0.064 + 0.34 * Math.exp(-k / 3.5) + 0.12 * smooth(n - 14, n, k) });
+  const world = (b) => b.home.clone().add(new THREE.Vector3(...b.at)), plan = schedule(list, line, { groups, hover: HOVER, from: (i) => centre(bricks[i], bricks[i].lie, bricks[i].lieQ).toArray(), to: (i) => centre(bricks[i], world(bricks[i]), bricks[i].turned).toArray(), size: (i) => bricks[i].size, pace: (k, n) => 0.055 + 0.34 * Math.exp(-k / 3.5) + 0.12 * smooth(n - 14, n, k) });
   const LIGHT = plan.end + 0.35, period = Math.ceil((LIGHT + 4) * 10) / 10, v = new THREE.Vector3(), w = new THREE.Quaternion(), carried = (p) => MATS[p] && hub[p];
   let whole = true; // is the lighthouse standing? decides what a click on a brick does
 
   /** The way of an assembly from its mat (k = 0) to its place (k = 1): up, over, down. */
-  function carry(name, k, side = 1) { const M = MATS[name], up = smooth(0, 0.42, k), over = smooth(0.2, 0.78, k), down = clamp((k - 0.72) / 0.28), top = Math.max(0, -M.dy) + 46, y = k < 0.72 ? M.dy + (top - M.dy + 0) * up : press(TRAVEL + (1 - TRAVEL) * smooth(0, 1, down) ** 0.8, top); hub[name].position.set(bricksAt(name)[0] + M.dx * (1 - over), bricksAt(name)[1] + (k < 0.72 ? Math.min(y, top) : y), bricksAt(name)[2] + M.dz * (1 - over)); }
+  function carry(name, k, side = 1) { const M = MATS[name], up = smooth(0, 0.42, k), over = smooth(0.2, 0.78, k), down = clamp((k - 0.72) / 0.28), top = M.clear, y = k < 0.72 ? M.dy + (top - M.dy) * up : press(TRAVEL + (1 - TRAVEL) * smooth(0, 1, down) ** 0.8, top); hub[name].position.set(bricksAt(name)[0] + M.dx * (1 - over), bricksAt(name)[1] + y, bricksAt(name)[2] + M.dz * (1 - over)); }
   const bricksAt = (name) => pivots[name], sail = (t, k) => hub.Boat.rotation.set(0.034 * k * Math.sin(TAU * t / 4), 0, 0.02 * k * Math.sin(TAU * t / 2.6667 + 0.9 * Math.sin(TAU * t / 8)));
   function shine(turns, k) { hub.Lamp.rotation.y = turns * TAU; lamp.emissiveIntensity = GLOW + 1.6 * k; }
 
@@ -71,7 +71,7 @@ export function build({ detail = 1 } = {}) {
     bricks.forEach((b, i) => {
       const f = plan.fly[i]; if (!f || t >= f.t1) return; const M = MATS[list[i].part], dx = b.at[0] + (M?.dx ?? 0), dy = b.at[1] + (M?.dy ?? 0), dz = b.at[2] + (M?.dz ?? 0); // the group stands at its mat while bricks still arrive
       if (t <= f.t0) { b.o.position.set(b.lie.x - dx, b.lie.y - dy, b.lie.z - dz); b.o.quaternion.copy(b.lieQ); return; }
-      const u = (t - f.t0) / (f.t1 - f.t0), s = along(u), c = bezier(f.c, s); w.slerpQuaternions(b.lieQ, b.turned, smooth(0.2, 0.86, s)); v.copy(b.mid).applyQuaternion(w); b.o.quaternion.copy(w); b.o.position.set(c[0] - v.x - dx, c[1] - v.y - dy - HOVER * (u > TRAVEL ? 1 : 0) + (u > TRAVEL ? press(u, HOVER) : 0), c[2] - v.z - dz);
+      const u = (t - f.t0) / (f.t1 - f.t0), s = along(u), c = bezier(f.c, s); w.slerpQuaternions(b.lieQ, b.turned, smooth(0.24, 0.88, s)); v.copy(b.mid).applyQuaternion(w); b.o.quaternion.copy(w); b.o.position.set(c[0] - v.x - dx, c[1] - v.y - dy - HOVER * (u > TRAVEL ? 1 : 0) + (u > TRAVEL ? press(u, HOVER) : 0), c[2] - v.z - dz);
     });
     const k = clamp((t - LIGHT) / (period - LIGHT)); shine(k * k * 2, smooth(0, 0.12, k)); sail(k * 4, smooth(0, 0.3, k) * smooth(1, 0.8, k));
   });
@@ -80,10 +80,10 @@ export function build({ detail = 1 } = {}) {
   const JOLT = 0.32, sim = S.sim, T2 = (sim.frames - 1) * sim.dt, fall = JOLT + T2, A = new THREE.Quaternion(), noises = [{ t: 0.02, kind: 'thud', gain: 1 }, { t: JOLT, kind: 'clack', gain: 0.9 }, { t: JOLT + 0.05, kind: 'snap', gain: 0.8 }]; let prev = 0;
   for (const [t, g] of sim.events.sort((a, b) => a[0] - b[0])) if (t - prev > 0.035) { prev = t; noises.push({ t: JOLT + t, kind: r() < 0.6 ? 'clack' : 'click', gain: 0.1 + 0.32 * g * r() }); }
   m.motion('Break', { zh: '拆散', period: fall, loop: false, trigger: Object.keys(PARTS), sounds: noises, when: (x) => whole && !(x.Roof > 0.01), why: '先拼好（屋頂也要蓋回去），才有得拆' }, (t) => {
-    whole = t < fall - 1e-3; const s = Math.max(0, t - JOLT), f = Math.min(sim.frames - 2, Math.floor(s / sim.dt)), k = clamp(s / sim.dt - f), slide = smooth(0.5, 0.86, s / T2), settle = smooth(0.74, 0.98, s / T2), hop = Math.sin(clamp(t / JOLT) * Math.PI), sway = (t < JOLT ? Math.sin(t * 38) * t / JOLT : 0); shine(0, 0);
+    whole = t < fall - 1e-3; const s = Math.max(0, t - JOLT), f = Math.min(sim.frames - 2, Math.floor(s / sim.dt)), k = clamp(s / sim.dt - f), settle = smooth(0.8, 0.99, s / T2), hop = Math.sin(clamp(t / JOLT) * Math.PI), sway = (t < JOLT ? Math.sin(t * 38) * t / JOLT : 0); shine(0, 0);
     S.idx.forEach((i, n) => {
       const b = bricks[i], o = b.o, a = sim.table[n], j = f * 7; if (t <= JOLT) { const h = b.home.y + b.at[1]; o.position.y += hop * 1.6; o.position.x += sway * 3.2 * (h / 260) ** 1.4; return; }
-      if (t >= fall) { o.position.copy(b.lie); o.quaternion.copy(b.lieQ); } else { o.position.set(a[j] + (a[j + 7] - a[j]) * k, a[j + 1] + (a[j + 8] - a[j + 1]) * k, a[j + 2] + (a[j + 9] - a[j + 2]) * k); const px = o.position; px.x += (b.lie.x - px.x) * slide; px.z += (b.lie.z - px.z) * slide; px.y += (b.lie.y - px.y) * settle; o.quaternion.set(a[j + 3], a[j + 4], a[j + 5], a[j + 6]).slerp(A.set(a[j + 10], a[j + 11], a[j + 12], a[j + 13]), k).slerp(b.lieQ, settle); } o.position.x -= b.at[0]; o.position.y -= b.at[1]; o.position.z -= b.at[2];
+      if (t >= fall) { o.position.copy(b.lie); o.quaternion.copy(b.lieQ); } else { o.position.set(a[j] + (a[j + 7] - a[j]) * k, a[j + 1] + (a[j + 8] - a[j + 1]) * k, a[j + 2] + (a[j + 9] - a[j + 2]) * k); const px = o.position; px.x += (b.lie.x - px.x) * settle; px.z += (b.lie.z - px.z) * settle; px.y += (b.lie.y - px.y) * settle; o.quaternion.set(a[j + 3], a[j + 4], a[j + 5], a[j + 6]).slerp(A.set(a[j + 10], a[j + 11], a[j + 12], a[j + 13]), k).slerp(b.lieQ, settle); } o.position.x -= b.at[0]; o.position.y -= b.at[1]; o.position.z -= b.at[2];
     });
   });
 

@@ -1,5 +1,5 @@
 // Plays with one asset on the real page, headless: node lab/tools/play_check.mjs <id> <out.jpg> '<steps json>'
-// steps: {"at":[x,y]} clicks the model there (0..1 of the stage) · {"press":"文字"} presses the button whose words contain it · {"wait":seconds} · {"until":"expression in the page"}, e.g. "!document.querySelector('[data-m=Turn] small')" = Turn may be started · {"shot":"label"} · {"drag":[x0,y0,x1,y1]} · {"tab":"look"}
+// steps: {"at":[x,y]} clicks the model there (0..1 of the stage) · {"press":"文字"} presses the button whose words contain it · {"css":"selector"} clicks that button, e.g. "[data-c=Weights][aria-label$=加]" · {"wait":seconds} · {"until":"expression in the page"}, e.g. "!document.querySelector('[data-m=Turn] small')" = Turn may be started · {"shot":"label"} · {"drag":[x0,y0,x1,y1]} · {"tab":"look"}
 // Every shot also prints the message on the stage. LAB_DIR and THREE_DIR as in page_check.mjs. Time on the page runs as fast as this machine draws: wait generously.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const LAB = path.resolve(process.env.LAB_DIR ?? path.join(path.dirname(new URL(import.meta.url).pathname), '..')), THREE_DIR = process.env.THREE_DIR ?? '/tmp/web/node_modules/three', [id, out, steps] = process.argv.slice(2), errors = [], shots = [];
@@ -12,6 +12,7 @@ await p.goto(`http://127.0.0.1:${server.address().port}/#${id}`); await p.waitFo
 const box = await p.locator('#view').boundingBox(), xy = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
 for (const s of JSON.parse(steps)) {
   if (s.at) await p.mouse.click(...xy(s.at)); if (s.tab) await p.click(`#tab-${s.tab}`);
+  if (s.css) await p.locator(s.css).first().click({ force: true });
   if (s.press) { const b = p.locator('#controls button, #motions button', { hasText: s.press }).first(); if (await b.count()) await b.click({ force: true }); else errors.push(`no button "${s.press}"`); }
   if (s.drag) { await p.mouse.move(...xy(s.drag)); await p.mouse.down(); await p.mouse.move(...xy(s.drag.slice(2)), { steps: 8 }); await p.mouse.up(); }
   if (s.until) await p.waitForFunction((e) => (0, eval)(e), s.until, { timeout: 80000 }).catch(() => errors.push(`never: ${s.until}`));

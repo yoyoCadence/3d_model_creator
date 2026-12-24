@@ -7,8 +7,8 @@ import { tumble } from './fall.js';
 
 export const HALF = Math.SQRT1_2, QUARTER = [[0, 0, 0, 1], [0, HALF, 0, HALF], [0, 1, 0, 0], [0, HALF, 0, -HALF]];
 export const home = (b) => [b.x * MM.x, (b.y + 1) * MM.y, b.z * MM.x];
-/** Empty places on the table: the base plate, and one mat for each assembly that is built beside it. dx, dy, dz: from its home to the mat. */
-export const MATS = { Roof: { dx: 118, dy: -(D.cottage.roofY + 1) * MM.y, dz: -8, rect: [100, 197, -72, 8] }, Boat: { dx: -22, dy: -2 * MM.y, dz: 60, rect: [14, 90, 70, 138] }, Lantern: { dx: -26, dy: -(D.tower.glass.y + 1) * MM.y, dz: 142, rect: [-92, -40, 70, 144] } };
+/** Empty places on the table: the base plate, and one mat for each assembly that is built beside it. dx, dy, dz: from its home to the mat; clear: how high above its home it is carried (over the chimney, over the lamp). */
+export const MATS = { Roof: { dx: 118, dy: -(D.cottage.roofY + 1) * MM.y, dz: -8, clear: 72, rect: [100, 197, -72, 8] }, Boat: { dx: -22, dy: -2 * MM.y, dz: 60, clear: 40, rect: [14, 90, 70, 138] }, Lantern: { dx: -26, dy: -(D.tower.glass.y + 1) * MM.y, dz: 142, clear: 46, rect: [-92, -40, 70, 144] } };
 
 /** The part of the table the loose bricks may use: a little more at the back than at the front, so the camera sees them all. */
 export const FIELD = [-345, 345, -290, 272];
@@ -16,6 +16,10 @@ export const HUB = [-26, 4];
 
 const rotate = ([x, y, z, w], v) => { const a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; };
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const unit = (q) => { const e = Math.hypot(...q); return q.map((v) => v / e); };
+/** Tips a brick over until a side of its box lies on the table: the nearest one, but never one it would fall off again. dims = size of the box. */
+const wobbly = (k, dims) => Math.min(dims[(k + 1) % 3], dims[(k + 2) % 3]) < dims[k] * 0.5;
+function upright(q, dims) { let best = null, top = -9; [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((a, k) => { const v = rotate(q, a), s = v[1] < 0 ? -1 : 1, score = v[1] * s - (wobbly(k, dims) ? 1 : 0); if (score > top) { top = score; best = v.map((c) => c * s); } }); const [x, y, z] = best; return unit(mul([-z, 0, x, 1 + y], q)); } // the turn that takes best to up
 /** The few points of a brick that can touch a table: for each level, the furthest ones in eight directions. */
 function feet(k) { const levels = new Map(), out = new Set(); for (const p of [...k.points, ...k.tips]) { const y = Math.round(p[1] * 10); if (!levels.has(y)) levels.set(y, []); levels.get(y).push(p); } for (const l of levels.values()) for (const [a, b] of [[1, 0.41], [0.41, 1], [-0.41, 1], [-1, 0.41], [-1, -0.41], [-0.41, -1], [0.41, -1], [1, -0.41]]) out.add(l.reduce((m, p) => (p[0] * a + p[2] * b > m[0] * a + m[2] * b ? p : m))); return [...out]; }
 
@@ -27,23 +31,27 @@ export function setup(list) {
   const keep = [[-112, 112, -80, 80, true], ...Object.values(MATS).map((m) => m.rect)], hub = HUB;
   // the knock comes from below and spreads: everything jumps, what stands high leans out furthest
   const kick = (l, [x, y, z], q) => { const a = x - hub[0] + q.range(-38, 38), c = z - hub[1] + q.range(-34, 34), d = Math.sqrt(a * a + c * c) || 1, high = Math.min(1, y / 240), v = q.range(190, 430) + high * 130; return { v: [a / d * v * 1.2, q.range(420, 760) * (1 - 0.35 * high), c / d * v], w: [c / d * q.range(1, 6), q.range(-3, 3), -a / d * q.range(1, 6)] }; };
-  const sim = tumble(items, { plate: [112, 80, MM.y + D.sys.studH], keep, hub, kick, field: FIELD });
 
-  // ---- lay every brick exactly flat: turn it so that the points it stands on share one level, then put the lowest on the table
-  const rest = list.map(() => null), report = { chunks: names.size, awake: 0, leaning: 0, down: 0, side: 0 };
-  const flat = idx.map((i, n) => {
-    const s = sim.rest[n], pts = items[n].pts; let q = s.q;
+  // ---- while they are still sliding: where can every brick lie flat, one layer deep, touching nothing? Shortest way there for all.
+  const report = { chunks: names.size, down: 0, side: 0 }; let goal = null;
+  const level = (q, pts, dims) => { // turns it so that the points it stands on share one level
     for (let pass = 0; pass < 5; pass++) {
       const w = pts.map((p) => rotate(q, p)), low = Math.min(...w.map((p) => p[1])), base = w.filter((p) => p[1] < low + 1.6 - pass * 0.3), m = [0, 1, 2].map((k) => base.reduce((a, p) => a + p[k], 0) / base.length);
       let xx = 1e-6, zz = 1e-6, xz = 0, xy = 0, zy = 0; for (const p of base) { const a = p[0] - m[0], b = p[1] - m[1], c = p[2] - m[2]; xx += a * a; zz += c * c; xz += a * c; xy += a * b; zy += c * b; }
       const det = xx * zz - xz * xz, thin = det < 1e-3 * xx * zz + 1e-6, sx = thin ? xy / (xx + zz) : (xy * zz - zy * xz) / det, sz = thin ? zy / (xx + zz) : (zy * xx - xy * xz) / det, l = Math.sqrt(1 + (sx * sx + sz * sz) / 4); // slope of the plane through them
-      q = mul([sz / 2 / l, 0, -sx / 2 / l, 1 / l], q); const e = Math.hypot(...q); q = q.map((v) => v / e);
+      q = unit(mul([sz / 2 / l, 0, -sx / 2 / l, 1 / l], q)); if (pass === 0) { const ups = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((a) => Math.abs(rotate(q, a)[1])), k = ups.indexOf(Math.max(...ups)); if (thin || Math.hypot(sx, sz) > 0.12 || wobbly(k, dims)) q = upright(q, dims); }
     }
-    const all = T(list[i].t), w = [...all.points, ...all.tips].map((p) => rotate(q, p)), low = Math.min(...w.map((p) => p[1])), up = rotate(q, [0, 1, 0])[1], turnBy = 2 * Math.acos(Math.min(1, Math.abs(s.q[0] * q[0] + s.q[1] * q[1] + s.q[2] * q[2] + s.q[3] * q[3])));
-    if (s.awake) report.awake++; if (up < -0.7) report.down++; else if (up < 0.7) report.side++; if (s.p[1] + low > 1.5 || turnBy > 0.2) report.leaning++;
-    return { i, x: s.p[0], z: s.p[2], y: -low, q, up, hull: hull(w.map((p) => [p[0], p[2]])), flag: s.p[1] + low > 1.5 || turnBy > 0.2 };
-  });
-  report.moved = spread(flat, keep); for (const f of flat) rest[f.i] = { p: [f.x, f.y, f.z], q: f.q, flag: f.flag, up: f.up };
+    return q;
+  };
+  const lay = (poses) => {
+    const flat = poses.map(({ p, q: q0 }, n) => {
+      const i = idx[n], b = items[n], q = level(q0, b.pts, b.lo.map((v, k) => b.hi[k] - v)), all = T(list[i].t), w = [...all.points, ...all.tips].map((v) => rotate(q, v)), up = rotate(q, [0, 1, 0])[1], mid = b.lo.map((v, k) => (v + b.hi[k]) / 2), a = rotate(q0, mid), c = rotate(q, mid);
+      if (up < -0.7) report.down++; else if (up < 0.7) report.side++; return { i, x: p[0] + a[0] - c[0], z: p[2] + a[2] - c[2], y: -Math.min(...w.map((v) => v[1])), q, up, hull: hull([0, 1, 2, 3, 4, 5, 6, 7].map((m) => { const v = rotate(q, [0, 1, 2].map((k) => (m >> k & 1 ? b.hi : b.lo)[k])); return [v[0], v[2]]; })) }; // outline of the box: that is what the simulation bumps into
+    });
+    report.moved = spread(flat, keep); return (goal = flat.map((f) => ({ p: [f.x, f.y, f.z], q: f.q, up: f.up })));
+  };
+  const sim = tumble(items, { plate: [112, 80, MM.y + D.sys.studH], keep, hub, kick, field: FIELD, time: 3.5, aim: { t: 1.8, plan: lay } }), rest = list.map(() => null); idx.forEach((i, n) => { rest[i] = goal[n]; });
+  const off = sim.rest.map((s, n) => Math.hypot(...s.p.map((v, k) => v - goal[n].p[k]))).sort((a, b) => b - a); report.missed = off.filter((d) => d > 1.5).length; report.furthest = off.filter((_, i) => i % 40 === 0).map((d) => Math.round(d * 10) / 10); // how far the simulated end is from that place (mm)
   return { sim, idx, rest, keep, report };
 }
 

@@ -21,9 +21,9 @@ export const D = {
 export const rim = (r, n = 128) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, c = Math.cos(a * 8), k = Math.min(1, Math.max(0, (c + 0.25) / 0.5)), q = r + 2.2 * k * k * (3 - 2 * k); return [q * Math.cos(a), q * Math.sin(a)]; });
 /** Leg of impulse tubing in the plane z = 0: down from the fitting, round a bend, away to -x falling 1 in 12. i: 0 = H, 1 = L. */
 export function leg(i, start = D.man.y0 - 11, end = D.tube.end) {
-  const { R, drop, slope } = D.tube, x0 = i ? D.ports : -D.ports, a = Math.atan(slope), t = R * Math.tan((Math.PI / 2 - a) / 2), y = drop[i], c = [x0 - R, y + t], P = [[x0, start], [x0, y + t + 6]];
+  const { R, drop, slope } = D.tube, x0 = i ? D.ports : -D.ports, a = Math.atan(slope), t = R * Math.tan((Math.PI / 2 - a) / 2), y = drop[i], c = [x0 - R, y + t], P = [[x0, start], [x0, (start + y + t) / 2], [x0, y + t + 6], [x0, y + t + 2]];
   for (let k = 0; k <= 14; k++) { const q = -(Math.PI / 2 - a) * k / 14; P.push([c[0] + R * Math.cos(q), c[1] + R * Math.sin(q)]); }
-  P.push([end, y - (x0 - end) * slope]); return P;
+  const q = P.at(-1); for (const k of [2, 6, (q[0] - end) / 2, q[0] - end]) P.push([q[0] - k, q[1] - k * slope]); return P;
 }
 const H = D.head, M = D.man, F = D.fl, S = D.mod, V = D.valve, P = D.pipe, deg = Math.PI / 180;
 
