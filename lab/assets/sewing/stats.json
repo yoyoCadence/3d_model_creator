@@ -1,0 +1,306 @@
+{
+ "triangles": 138940,
+ "meshes": 139,
+ "materials": 25,
+ "parts": 36,
+ "buildMs": 2507,
+ "glbKB": 1383,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "stitch.js"
+ ],
+ "codeChars": 60855,
+ "iou": {
+  "front": 0.941,
+  "side": 0.915,
+  "top": 0.99
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Sew",
+   "zh": "縫六針",
+   "period": 6,
+   "loop": false,
+   "runs": 3
+  }
+ ],
+ "controls": [
+  {
+   "name": "Hand",
+   "zh": "慢慢轉一針",
+   "kind": "slide"
+  },
+  {
+   "name": "Foot",
+   "zh": "壓腳",
+   "kind": "toggle"
+  },
+  {
+   "name": "Tilt",
+   "zh": "機身",
+   "kind": "toggle"
+  },
+  {
+   "name": "SlidePlate",
+   "zh": "滑板",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Box",
+   "zh": "木箱",
+   "step": "form",
+   "tech": "線腳：沿輪廓車出的空心殼",
+   "note": ""
+  },
+  {
+   "name": "Inlay",
+   "zh": "楓木鑲嵌",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Bed",
+   "zh": "底板",
+   "step": "form",
+   "tech": "擠出：左邊開口裝滑板",
+   "note": ""
+  },
+  {
+   "name": "Hinge",
+   "zh": "鉸鏈",
+   "step": "detail",
+   "tech": "車削",
+   "note": "機身可以整台往後掀，露出底下的機構上油"
+  },
+  {
+   "name": "Casting",
+   "zh": "機身鑄件",
+   "step": "form",
+   "tech": "距離場：整件一體、壁厚 5 mm",
+   "note": "柱、臂、機頭融成一件，裡面是空的：主軸、立軸、連桿都藏在裡面"
+  },
+  {
+   "name": "Rim",
+   "zh": "挑線桿護框",
+   "step": "detail",
+   "tech": "沿曲面掃掠",
+   "note": ""
+  },
+  {
+   "name": "Transfers",
+   "zh": "金箔水貼",
+   "step": "detail",
+   "tech": "畫在紙上，再逐點投影到鑄件曲面",
+   "note": "織女星與天琴座；花紋沒有用到任何真實品牌的圖樣"
+  },
+  {
+   "name": "FacePlate",
+   "zh": "面板",
+   "step": "form",
+   "tech": "擠出＋刻花貼圖",
+   "note": ""
+  },
+  {
+   "name": "NeedlePlate",
+   "zh": "針板",
+   "step": "part",
+   "tech": "擠出：針孔與送布牙的長孔",
+   "note": ""
+  },
+  {
+   "name": "Slide",
+   "zh": "滑板",
+   "step": "part",
+   "tech": "擠出",
+   "note": "拉開換梭子"
+  },
+  {
+   "name": "Shaft",
+   "zh": "主軸",
+   "step": "part",
+   "tech": "車削＋擠出：階梯曲柄",
+   "note": "左端的曲柄有兩段銷：裡面一段帶挑線桿，外面一段帶針桿"
+  },
+  {
+   "name": "Wheel",
+   "zh": "手輪",
+   "step": "form",
+   "tech": "車削＋掃掠的彎輻",
+   "note": ""
+  },
+  {
+   "name": "Crank",
+   "zh": "搖柄",
+   "step": "part",
+   "tech": "齒形＋車削",
+   "note": "54 齒帶 18 齒：搖一圈縫三針，往外搖"
+  },
+  {
+   "name": "Upright",
+   "zh": "立軸",
+   "step": "part",
+   "tech": "傘齒：1.5 × 1.333 ＝ 2",
+   "note": ""
+  },
+  {
+   "name": "Bearings",
+   "zh": "軸套",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Post",
+   "zh": "搖柄座",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "NeedleBar",
+   "zh": "針桿與針",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Rod",
+   "zh": "連桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "TakeUp",
+   "zh": "挑線桿",
+   "step": "part",
+   "tech": "四連桿：尺寸由程式搜尋",
+   "note": "全世界最忙的零件：放線給針和旋梭，再一口氣把線抽緊"
+  },
+  {
+   "name": "Presser",
+   "zh": "壓腳",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Lifter",
+   "zh": "壓腳扳手",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Hook",
+   "zh": "旋梭",
+   "step": "part",
+   "tech": "擠出：尖嘴＋車削",
+   "note": "主軸轉一圈它轉兩圈：第一圈勾線繞過梭殼，第二圈空轉，讓挑線桿把線抽緊"
+  },
+  {
+   "name": "Case",
+   "zh": "梭殼",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": "不轉：線圈從它外面繞過去"
+  },
+  {
+   "name": "Bobbin",
+   "zh": "梭子（下線）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "FeedRock",
+   "zh": "送布搖軸",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "LiftRock",
+   "zh": "抬牙搖軸",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Dog",
+   "zh": "送布牙",
+   "step": "part",
+   "tech": "擠出：鋸齒",
+   "note": "走一個扁圓：升起、往後推、沉下、往前回"
+  },
+  {
+   "name": "Pitman",
+   "zh": "送布連桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Tension",
+   "zh": "夾線器",
+   "step": "part",
+   "tech": "車削＋掃掠彈簧",
+   "note": ""
+  },
+  {
+   "name": "CheckSpring",
+   "zh": "挑線簧",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "針往下走時吃掉多出來的線，免得被針戳到"
+  },
+  {
+   "name": "Spool",
+   "zh": "線軸",
+   "step": "form",
+   "tech": "車削＋繞線貼圖",
+   "note": ""
+  },
+  {
+   "name": "SpoolPin",
+   "zh": "線軸插銷",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Cloth",
+   "zh": "布（兩層）",
+   "step": "part",
+   "tech": "曲面殼",
+   "note": ""
+  },
+  {
+   "name": "Thread",
+   "zh": "上線",
+   "step": "part",
+   "tech": "22 段直線，端點每一格重算",
+   "note": "總長不變：挑線桿放多少、針和旋梭就用多少"
+  },
+  {
+   "name": "Guides",
+   "zh": "導線鉤與針桿襯套",
+   "step": "part",
+   "tech": "掃掠＋車削",
+   "note": ""
+  },
+  {
+   "name": "Lead",
+   "zh": "線軸到夾線器",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  }
+ ]
+}
