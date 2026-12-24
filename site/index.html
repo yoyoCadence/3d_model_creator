@@ -54,6 +54,7 @@ p { margin: 0; max-width: 68ch; }
 a { color: var(--ember); }
 .eyebrow { font-family: var(--f-display); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember); font-weight: 600; }
 .muted { color: var(--muted); }
+.view .busy { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-size: 13px; color: #fff; background: rgba(0,0,0,.55); padding: 4px 14px; border-radius: 999px; pointer-events: none; }
 .mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 section { display: grid; gap: 20px; }
 .sec-head { display: grid; gap: 8px; }
@@ -176,7 +177,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
   <header class="top">
     <span class="eyebrow">餘燼遺跡競技場 · 角色開發紀錄</span>
     <h1 id="pageTitle">遊戲角色，多種免費做法</h1>
-    <p class="lede">十二個原創角色、六種美術風格（每種兩個）：奇幻 PBR、日系動漫（卡通渲染）、Q版潮玩、科幻機甲、體素、水墨武俠。奇幻與動漫組另用免費 AI 工具各做一次，放在同一套燈光下比較：誰還原得像、誰能直接進遊戲、要花多少時間。所有角色共用一套動作庫（待機、走、跑、跳、揮手、受擊）再加各自的三段連擊，在競技場就能切換動作看綁定效果。</p>
+    <p class="lede">十三個原創角色：六種美術風格各兩個（奇幻 PBR、日系動漫、Q版潮玩、科幻機甲、體素、水墨武俠），再加一個分輪精修的女角。奇幻與動漫組另用免費 AI 工具各做一次，放在同一套燈光下比較：誰還原得像、誰能直接進遊戲、要花多少時間。所有角色共用一套動作庫（待機、走、跑、跳、揮手、受擊）再加各自的三段連擊，在競技場就能切換動作看綁定效果。</p>
     <div class="chips">
       <span class="chip crimson">鐵砧・布蘭 · 重裝先鋒</span>
       <span class="chip emerald">翠羽・萊拉 · 秘法遊俠</span>
@@ -186,6 +187,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
       <span class="chip ember">鐵鷹 MK-II・夜梟 RX-9 · 機甲</span>
       <span class="chip emerald">方塊遊俠・方塊魔女 · 體素</span>
       <span class="chip">墨白・青蓮 · 水墨武俠</span>
+      <span class="chip sky">霜月璃音 · 原創女角（精修）</span>
       <span class="chip">全部 $0 · 本機 CPU（4 核）</span>
       <span class="chip">Tripo API 需付費，未使用</span>
     </div>
@@ -314,6 +316,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); 
 
 <script type="module">
 import { Viewer, PRESETS, fetchGLB, meshoptDecoder } from './js/viewer.js';
+import { RUINS, lightRuins } from './js/ruins.js';
 
 const SCORE_LABELS = { shape: '造型還原', texture: '貼圖品質', topology: '拓撲／面數', game_ready: '進遊戲可用度' };
 const PRESET_NOTES = {
@@ -390,18 +393,28 @@ for (const u of data.untested) {
 
 /* ---------- viewers ---------- */
 function makeSeg(container, items, current, onPick) {
+  const had = container.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   container.replaceChildren();
   for (const [key, label] of items) {
-    const b = h('button', { type: 'button', 'aria-pressed': String(key === current) }, label);
-    b.addEventListener('click', () => { container.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); onPick(key); });
+    const b = h('button', { type: 'button', 'aria-pressed': String(key === current), 'data-key': key }, label);
+    b.addEventListener('click', () => { press(container, key); onPick(key); });
     container.append(b);
   }
+  if (had !== null) container.querySelector(`[data-key="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });  // (made anew: whoever steers by keyboard stays there)
 }
+const press = (container, key) => container.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.key === String(key))));
+// over a 3D view: that something is on its way, or that it did not arrive
+function say(el, text = '', bad = false) {
+  el.querySelector('.err, .busy')?.remove();
+  if (text) el.append(h('div', { class: bad ? 'err' : 'busy', role: 'status' }, text));
+}
+const why = (e) => `無法載入（${e?.message || e}）。再點一次試試，或先看其他的。`;
 function runWhenVisible(viewer, el) {
-  new IntersectionObserver(([e]) => (e.isIntersecting ? viewer.start() : viewer.stop())).observe(el);
+  new IntersectionObserver(([e]) => { viewer.seen = e.isIntersecting; if (e.isIntersecting) viewer.start(); else viewer.stop(); }).observe(el);
   new ResizeObserver(() => viewer.resize()).observe(el);
 }
 function failView(el, err) {
+  say(el);
   el.append(h('div', { class: 'err' }, `3D 預覽無法載入（${err.message || err}）。上方縮圖仍可參考。`));
 }
 const presetItems = Object.entries(PRESETS).map(([k, p]) => [k, p.label]);
@@ -441,6 +454,7 @@ try {
     ink: { label: '水墨：墨白・青蓮', shading: 'pbr', cam: [0.95, 7.5], chars: [
       { url: 'assets/models/ink/mobai.glb', pos: [-0.75, 0.07, 0.3], yaw: 14 },
       { url: 'assets/models/ink/qinglian.glb', pos: [0.75, 0.07, 0.3], yaw: -14 }] },
+    rinne: { label: '原創女角：璃音', shading: 'line', cam: [0.95, 6], chars: [{ url: 'assets/models/rinne/rinne.glb', pos: [0, 0.07, 0.3], yaw: 0, scale: 1.66 }] },
     styles: { label: '四種新風格 全員', shading: 'pbr', cam: [1.0, 9.8], chars: [  // pyramid: mechs at the back centre
       { url: 'assets/models/chibi/pudding.glb', pos: [-2.6, 0.07, 0.55], yaw: 30 },
       { url: 'assets/models/voxel/cuberanger.glb', pos: [-1.95, 0.07, 0.2], yaw: 24 },
@@ -452,12 +466,20 @@ try {
       { url: 'assets/models/chibi/cocoa.glb', pos: [2.6, 0.07, 0.55], yaw: -30 }] },
   };
   const DEFAULT_CAM = [1.0, 8.5];
-  await stage.loadScene({ arena: 'assets/arena/arena.glb', characters: CASTS.fantasy.chars,
+  say($('#stageView'), '載入遺跡…');
+  await stage.loadScene({ arena: RUINS, characters: CASTS.fantasy.chars,
     target: [0, 1.0, 0], distance: 8.5, height: 0.25 });
+  say($('#stageView'));
+  lightRuins(stage).catch(() => {});  // (without fire it is still a stage)
   let castKey = 'fantasy', clipKey = 'Idle';
   makeSeg($('#stageCast'), Object.entries(CASTS).map(([k, c]) => [k, c.label]), 'fantasy', async (k) => {
     castKey = k;
-    await stage.loadCast(CASTS[k].chars);
+    const view = $('#stageView');
+    say(view, '載入角色…');
+    try {
+      if (!(await stage.loadCast(CASTS[k].chars))) return;  // (another group was picked meanwhile)
+      say(view);
+    } catch (e) { if (castKey === k) say(view, why(e), true); return; }
     stage.setShading(CASTS[k].shading);
     const [ty, dist] = CASTS[k].cam || DEFAULT_CAM;
     stage.target.set(0, ty, 0);
@@ -492,6 +514,8 @@ function setupRecorder(viewer, filename) {
   if (inClaude) downloads.then((d) => { if (!d) box.hidden = true; });
   const buttons = box.querySelectorAll('button');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // kept moving while it is recorded, also when scrolled out of sight
+  const hold = (on) => { viewer.pinned = on; if (on) viewer.start(); else if (!viewer.seen) viewer.stop(); };
 
   async function deliver(blob, name) {
     try {
@@ -511,6 +535,7 @@ function setupRecorder(viewer, filename) {
   }
 
   async function recordWebm() {
+    const name = filename('webm');  // (what is on stage now, not what is picked while it records)
     const stream = canvas.captureStream(30);
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 });
     const chunks = [];
@@ -521,12 +546,13 @@ function setupRecorder(viewer, filename) {
     rec.stop();
     await stopped;
     stream.getTracks().forEach((t) => t.stop());
-    await deliver(new Blob(chunks, { type: 'video/webm' }), filename('webm'));
+    await deliver(new Blob(chunks, { type: 'video/webm' }), name);
   }
 
   // small = 360 px, 10 fps and one palette for the whole clip (built from a few sampled frames): about a
   // third of the size, at the cost of some colour banding
   async function recordGif(seconds = 4, fps = 12, width = 480, shared = false) {
+    const name = filename('gif');
     note.textContent = ' 載入 GIF 編碼器…';
     const { GIFEncoder, quantize, applyPalette } = await import(GIFENC);
     const stream = canvas.captureStream(30);
@@ -567,12 +593,14 @@ function setupRecorder(viewer, filename) {
       if (k % 6 === 0) { note.textContent = ` 編碼 GIF… ${Math.round((100 * k) / frames.length)}%`; await wait(0); }
     }
     gif.finish();
-    await deliver(new Blob([gif.bytes()], { type: 'image/gif' }), filename('gif'));
+    await deliver(new Blob([gif.bytes()], { type: 'image/gif' }), name);
   }
 
   const run = (fn) => async () => {
     buttons.forEach((b) => (b.disabled = true));
+    hold(true);
     try { await fn(); } catch (e) { note.textContent = ` 錄影失敗（${e?.message || e}）`; }
+    hold(false);
     buttons.forEach((b) => (b.disabled = false));
   };
   $('#stageRecWebm').addEventListener('click', run(recordWebm));
@@ -582,6 +610,12 @@ function setupRecorder(viewer, filename) {
 
 // Inspector download: the selected model's GLB plus its LODs and a short README, zipped in the page with
 // fflate (MIT, loaded on demand). Inside claude.ai the zip goes through the `downloads` capability.
+// the clips named in a GLB's own JSON: [{ name, seconds, hit }]
+function clipList(glb) {
+  const n = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true), json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + n)));
+  return (json.animations || []).map((a) => ({ name: a.name, hit: a.extras?.hit,
+    seconds: Math.max(0, ...a.samplers.map((s) => json.accessors[s.input].max?.[0] || 0)) }));
+}
 const FFLATE = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 function setupModelDownload() {
   const btn = $('#insDl'), note = $('#insDlNote');
@@ -589,8 +623,8 @@ function setupModelDownload() {
   const downloads = inClaude ? window.claude.use('downloads') : Promise.resolve(null);
   if (inClaude) downloads.then((d) => { if (!d) $('#insDlBox').hidden = true; });
   btn.addEventListener('click', async () => {
-    const t = data.tools.find((x) => x.id === state.tool), m = t.models[state.char];
-    const base = `${state.char}-${state.tool}`;
+    const t = data.tools.find((x) => x.id === state.tool), char = state.char, m = t.models[char];  // (as picked now)
+    const base = `${char}-${t.id}`;
     btn.disabled = true;
     try {
       note.textContent = ' 打包中…';
@@ -598,11 +632,11 @@ function setupModelDownload() {
       const { plainGLB } = await import('./js/plain_glb.js');     // (online the models are packed; what one takes away is ordinary glTF)
       const files = {}, list = [[m.glb, `${base}.glb`, m.triangles], ...(m.lods || []).map((l, i) => [l.glb, `${base}_lod${i + 1}.glb`, l.triangles])];
       for (const [src, name] of list) files[name] = [await plainGLB(await fetchGLB(src), meshoptDecoder), { level: 3 }];
-      const readme = [`${chars[state.char].name}（${state.char}）— ${t.name}`, '',
+      const readme = [`${chars[char].name}（${char}）— ${t.name}`, '',
         ...list.map(([, name, tris]) => `${name}: ${Number(tris).toLocaleString('en-US')} triangles`), '',
         `Rig: ${m.rig || '—'}`, `Texture: ${m.texture || '—'}`, `Licence: ${t.licence || '—'}`, '',
         'Animation clips (24 fps; hit = seconds into the clip where the move lands - use it as an animation event):',
-        ...(ins?.clips || []).map((c) => `  ${c.name.padEnd(8)} ${c.duration.toFixed(2)} s${c.userData?.hit != null ? `   hit ${c.userData.hit.toFixed(3)} s` : ''}`), '',
+        ...clipList(files[`${base}.glb`][0]).map((c) => `  ${c.name.padEnd(8)} ${c.seconds.toFixed(2)} s${c.hit != null ? `   hit ${c.hit.toFixed(3)} s` : ''}`), '',
         'Format: glTF 2.0 binary (Y-up, metres); animations are separate clips; spring_* / col_* / cap_* bones drive',
         'secondary motion in the viewer and can be ignored or mapped to your engine\'s cloth / dynamic-bone system.',
         'Godot 4.4+: add godot/spring_bones_from_names.gd as a child node of the imported character; it builds a',
@@ -634,8 +668,10 @@ function setupModelDownload() {
   });
 }
 
-let ins, state = { tool: data.tools[0].id, char: 'anvil', preset: 'studio', mode: 'lit', lod: 0 };
+let ins, state = { tool: data.tools[0].id, char: 'anvil', preset: 'studio', mode: 'lit', lod: 0, clip: null };
+let picked = 0;
 async function select(tool, char, lod = 0) {
+  const turn = ++picked;
   const t = data.tools.find((x) => x.id === tool);
   if (!t.models[char]) char = Object.keys(t.models)[0];
   state.tool = tool; state.char = char;
@@ -646,20 +682,29 @@ async function select(tool, char, lod = 0) {
   makeSeg($('#insTools'), data.tools.map((x) => [x.id, x.name]), tool, (k) => select(k, state.char));
   makeSeg($('#insChars'), Object.keys(t.models).map((c) => [c, chars[c].name]), char, (k) => select(state.tool, k));
   const shading = t.models[char].shading || t.shading || 'pbr';
-  makeSeg($('#insShading'), [['pbr', 'PBR'], ['toon', '卡通渲染'], ['ink', '水墨']], shading, (k) => ins && ins.setShading(k));
+  makeSeg($('#insShading'), [shading === 'line' ? ['line', '原色＋描線'] : ['pbr', 'PBR'], ['toon', '卡通渲染'], ['ink', '水墨']], shading, (k) => ins && ins.setShading(k));
   if (!ins) return;
-  const m = t.models[char];
-  ins.setShading(shading);
-  if (shading === 'ink') {
-    ins.setPreset('ink');
-    $('#insPresets').querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', String(Object.keys(PRESETS)[i] === 'ink')));
-  }
+  const m = t.models[char], view = $('#insView');
   const src = state.lod ? m.lods[state.lod - 1].glb : m.glb;
-  const stats = await ins.load(src, { targetHeight: t.native_scale ? null : chars[char].height });
+  let stats;
+  say(view, '載入模型…');
+  try {
+    stats = await ins.load(src, { targetHeight: t.native_scale ? null : chars[char].height });
+    if (!stats) return;                       // another model was picked meanwhile: that call does the rest
+    say(view);
+  } catch (e) {
+    if (turn === picked) { ins.unload(); $('#insClips').replaceChildren(); $('#insStats').replaceChildren(); say(view, why(e), true); }
+    return;
+  }
+  ins.setShading($('#insShading [aria-pressed="true"]')?.dataset.key || shading);
+  const light = shading === 'ink' ? 'ink' : state.preset;  // (ink figures want paper; the others get back the light last chosen)
+  if (ins.presetName !== light) ins.setPreset(light);
+  press($('#insPresets'), light);
   ins.setDebug(state.mode);
-  const clips = ins.clips.map((c) => [c.name, `動畫：${c.name}`]);
-  makeSeg($('#insClips'), clips, null, (k) => ins.playClip(k));
-  if (clips.length) { ins.playClip(clips[0][0]); $('#insClips').querySelector('button').setAttribute('aria-pressed', 'true'); }
+  // the same move goes on when the next model knows it too
+  const clips = ins.clips.filter((c) => c.name !== 'Blink').map((c) => [c.name, `動畫：${c.name}`]), clip = (clips.find(([k]) => k === state.clip) || clips.find(([k]) => k === 'Idle') || clips[0])?.[0];
+  makeSeg($('#insClips'), clips, clip, (k) => { state.clip = k; ins.playClip(k); });
+  if (clip) ins.playClip(clip);
   $('#insStats').replaceChildren(
     h('dt', {}, '三角面'), h('dd', { class: 'num' }, fmt(stats.triangles)),
     h('dt', {}, '頂點'), h('dd', { class: 'num' }, fmt(stats.vertices)),
@@ -681,9 +726,13 @@ try {
   ins = new Viewer($('#insCanvas'));
   ins.setPreset('studio');
   runWhenVisible(ins, $('#insView'));
-  makeSeg($('#insPresets'), Object.keys(PRESETS).map((k) => [k, PRESETS[k].label.split(' ')[0]]), 'studio', (k) => ins.setPreset(k));
+  makeSeg($('#insPresets'), Object.keys(PRESETS).map((k) => [k, PRESETS[k].label.split(' ')[0]]), 'studio', (k) => {
+    ins.setPreset(k);
+    if (ins.shading !== 'ink') state.preset = k;
+  });
   makeSeg($('#insModes'), [['lit', '打光'], ['albedo', '貼圖'], ['wire', '線框']], 'lit', (k) => { state.mode = k; ins.setDebug(k); });
   setupModelDownload();
+  window.__page = { data, state, ins, stage };  // (headless checks)
   await select(state.tool, state.char);
 } catch (e) { failView($('#insView'), e); }
 </script>

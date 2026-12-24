@@ -95,6 +95,14 @@
       "team": "ink",
       "height": 1.72,
       "group": "ink"
+    },
+    {
+      "id": "rinne",
+      "name": "霜月璃音",
+      "role": "霜月法師",
+      "team": "sky",
+      "height": 1.66,
+      "group": "original"
     }
   ],
   "tools": [
@@ -907,6 +915,82 @@
       }
     },
     {
+      "id": "rinne",
+      "name": "共用母模 + Blender（原創女角精修）",
+      "kind": "程序化建模 · 分輪精修",
+      "input": "角色設計規格＋概念圖（只定方向）",
+      "where": "本機 CPU",
+      "cost": "免費（GPL）",
+      "licence": "輸出歸你所有",
+      "shading": "line",
+      "pipeline": [
+        "設計規格與三張概念圖",
+        "共用母模：頭骨、眼球、眼皮、耳、手、腿、19 骨骨架",
+        "程式重塑臉型，重做眼睛、眉、唇與皮膚貼圖",
+        "髮量外殼＋懸垂髮片、側辮；襯衫、斗篷、腰封、三層裙、靴子",
+        "光影畫進頂點色（主光、交界、遮蔽、投影），無光照材質",
+        "依固定鏡頭檢討 27 輪",
+        "裙襬、斗篷、長髮的物理骨鏈＋雙骨 IK 持杖",
+        "GLB → 原色＋細描線"
+      ],
+      "scores": {
+        "shape": 4,
+        "texture": 5,
+        "topology": 3,
+        "game_ready": 4
+      },
+      "pros": [
+        "目前最精細的角色：臉、眼、髮、服裝都一輪一輪對著固定鏡頭修",
+        "光影畫進模型，任何引擎、任何燈光下看起來都一樣",
+        "149 根物理骨：長髮、側辮、斗篷、三層裙各自擺動"
+      ],
+      "cons": [
+        "最花時間：27 輪檢討",
+        "光影不隨場景燈光改變，暗處要靠引擎另外壓暗",
+        "面數與材質多（遊戲打包後併成少數幾個網格）"
+      ],
+      "models": {
+        "rinne": {
+          "glb": "assets/models/rinne/rinne.glb",
+          "seconds": 71,
+          "triangles": 169362,
+          "texture": "8 張（髮、皮膚、眼、刺繡、蕾絲）＋頂點色",
+          "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Frost/Combo2/Combo3 + Blink",
+          "renders": {
+            "studio_three_quarter": "assets/renders/rinne/rinne_studio_three_quarter.png",
+            "studio_front": "assets/renders/rinne/rinne_studio_front.png",
+            "studio_back": "assets/renders/rinne/rinne_studio_back.png",
+            "flat_front": "assets/renders/rinne/rinne_flat_front.png",
+            "sunset_three_quarter": "assets/renders/rinne/rinne_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/rinne/rinne_lod1.glb",
+              "triangles": 106889,
+              "texture": 1024,
+              "bytes": 8289164,
+              "dropped_parts": 0,
+              "validation": {
+                "errors": 0,
+                "warnings": 32,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 32
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 32,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 32
+            }
+          }
+        }
+      },
+      "pose": "Idle"
+    },
+    {
       "id": "hunyuan3d-blender",
       "name": "Hunyuan3D-2mini + Blender 後處理",
       "kind": "AI + 自動後處理",
@@ -1680,6 +1764,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 60
+    "checked": 62
   }
 }
