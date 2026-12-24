@@ -21,10 +21,20 @@ export function makeSole(D) {
   return { pts, floor, wall, reach };
 }
 
+/** The maker's mark: a flame with one inner tongue, about 18 wide and 22 high, standing on 0. */
+export const MARK = [[0, 0], [5, 0.6], [8.4, 4], [9, 8.4], [6.6, 13.4], [6.4, 17.6], [3.6, 15.4], [2.2, 12.6], [0.6, 17], [-0.6, 22], [-4.8, 17], [-8, 11], [-9, 6.4], [-6.6, 2], [-3, 0.2]];
+
 export function makeLast(D) {
   const sole = makeSole(D), NU = 200, NV = 60, R = 90;
   // where the upper meets the sole, in plan: the sole edge moved in by the thickness of the side wall
   const foot = (z, s) => { const k = D.wallThick, a = sole.reach(clamp(z * (1 + k / 150), -149.5, 149.5), s); return a === null ? 1 : a - s * k; };
+  // Just above the sole the upper is drawn in, so that it goes down INSIDE the lip whatever the table says. Moves a point back towards the middle of the plan
+  function drawIn(p) {
+    const h = p[1] - sole.wall(p[2]) + 1; if (h > 7) return p; const O = sole.pts; let best = Infinity, q = null, m = null, inside = false;
+    for (let i = 0, j = O.length - 1; i < O.length; j = i++) { const a = O[j], b = O[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[2] - a[1]) * dz) / (dx * dx + dz * dz)), e = Math.hypot(p[0] - a[0] - dx * t, p[2] - a[1] - dz * t); if (e < best) { best = e; q = [a[0] + dx * t, a[1] + dz * t]; const l = Math.hypot(dx, dz); m = [-dz / l, dx / l]; } if ((a[1] > p[2]) !== (b[1] > p[2]) && p[0] < (b[0] - a[0]) * (p[2] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }
+    const over = (inside ? -best : best) + D.wallThick + 1.1 - 0.95 * Math.max(0, h), push = over < -1.5 ? 0 : over > 1.5 ? over : (over + 1.5) ** 2 / 6; if (!push) return p;
+    const c = [0, clamp(p[2], -100, 100)], k = (c[0] - q[0]) * m[0] + (c[1] - q[1]) * m[1] > 0 ? 1 : -1; return [p[0] + m[0] * k * push, p[1], p[2] + m[1] * k * push];
+  }
   const row = spline(D.last.map((r) => [r.t[0], r.t[1], r.b[0], r.b[1] ?? sole.wall(r.b[0]) - D.tuck, r.w[0], r.w[1], r.m, r.p, r.x, r.b[1] === null ? 1 : 0]));
   /** One girth half: points from T to B, evenly spaced by length. */
   function half(t, s) {
@@ -32,7 +42,7 @@ export function makeLast(D) {
     for (let i = 0; i <= R; i++) {
       const top = i <= R * 0.62, a = top ? i / (R * 0.62) * Math.PI / 2 : (i - R * 0.62) / (R * 0.38) * Math.PI / 2;
       const w = top ? m * (1 - Math.cos(a) ** (2 / p)) : m + (1 - m) * Math.sin(a) ** (2 / 2.3), x = top ? rx + (W - rx) * Math.sin(a) ** (2 / p) : xb + (W - xb) * Math.cos(a) ** (2 / 2.3);
-      raw.push([x, lerp(ty, by, w), lerp(tz, bz, w)]);
+      raw.push(drawIn([x, lerp(ty, by, w), lerp(tz, bz, w)]));
     }
     const L = [0]; for (let i = 1; i <= R; i++) L.push(L[i - 1] + dist(raw[i], raw[i - 1])); let k = 0;
     return { L: L[R], pts: Array.from({ length: NV + 1 }, (_, j) => { const q = L[R] * j / NV; while (k < R - 1 && L[k + 1] < q) k++; const f = (q - L[k]) / (L[k + 1] - L[k] || 1); return raw[k].map((v, c) => lerp(v, raw[k + 1][c], clamp(f))); }) };
@@ -110,20 +120,22 @@ export function cutPatterns(L, D) {
   const top = { pts: clip(topAt(1), 1, gapTop), stitch: 0 };
   // stop the throat edge where it meets the collar edge
   const endU = top.pts[top.pts.length - 1][0], inTo = (e) => ({ ...e, pts: [...e.pts.filter(([u]) => u < endU - 0.004)] }), thr = inTo(inner);
-  const toe = { pts: Array.from({ length: 60 }, (_, i) => [0, -1 + 2 * i / 59]), stitch: 0 };
-  out.base = [toe, foot(0, heelU, 1, 150), top, rev(thr), other(thr), rev(other(top)), foot(heelU, 0, -1, 150)];
+  // In the chart the toe has two square corners at [0, ±1], but on the shoe the sole line runs straight through them. Cut them off: nothing is lost, and the inset never has to work where both tangents point the same way
+  const TOE = [0.055, 0.8], bevel = (s) => [[TOE[0], s], [TOE[0] * 0.5, s * (1 + TOE[1]) / 2], [0, s * TOE[1]]], toe = { pts: [...bevel(-1), ...Array.from({ length: 58 }, (_, i) => [0, TOE[1] * (-1 + 2 * (i + 1) / 59)]), ...bevel(1).reverse()], stitch: 0 };
+  out.base = [toe, foot(TOE[0], heelU, 1, 150), top, rev(thr), other(thr), rev(other(top)), foot(heelU, TOE[0], -1, 150)];
 
   const tg = P.toeGuard, tgEdge = (s) => ({ pts: side(tg, s), stitch: 2 }), a = tgEdge(1), b = tgEdge(-1), ua = a.pts[a.pts.length - 1][0], ub = b.pts[b.pts.length - 1][0];
-  out.toeGuard = [a, foot(ua, 0, 1), rev(toe), foot(0, ub, -1), rev(b)];
+  out.toeGuard = [a, foot(ua, TOE[0], 1), rev(toe), foot(TOE[0], ub, -1), rev(b)];
 
   // round the heel: v runs through 1 onto the other side. A slit along the underside keeps the two feather edges apart
-  const wrap = (e) => ({ ...e, pts: e.pts.map(([u, v]) => [u, 2 + v]) }), slit = 0.035, uc = L.onHeel(L.sole.wall(-146) - 3);
+  const wrap = (e) => ({ ...e, pts: e.pts.map(([u, v]) => [u, 2 + v]) }), slit = 0.035, uc = L.onHeel(L.sole.wall(-146) - 8);
   const heel = (pts, n) => { const l = { pts: side(pts, 1, n), stitch: n }, m = wrap({ pts: side(pts, -1, n), stitch: n }); return [l, m]; };
   { const [l, m] = heel(P.heelCounter, 60), u0 = l.pts[0][0], u1 = m.pts[0][0]; l.stitch = m.stitch = 2; out.heelCounter = [l, rev(m), foot(u1, uc, 1 + slit), foot(uc, u0, 1 - slit)]; }
-  { const [l, m] = heel(P.ankleLow, 60), [c, d] = heel(P.ankleHigh, 60); l.stitch = m.stitch = 0; c.stitch = d.stitch = 2; const end = (x, y) => ({ pts: curve([x, y], 12), stitch: 0 }); out.ankle = [l, rev(m), end(m.pts[0], d.pts[0]), d, rev(c), end(c.pts[0], l.pts[0])]; }
+  { const [l, m] = heel(P.ankleLow, 60), [c, d] = heel(P.ankleHigh, 60); l.stitch = m.stitch = 1; c.stitch = d.stitch = 2; const end = (x, y) => ({ pts: curve([x, y], 12), stitch: 0 }); out.ankle = [l, rev(m), end(m.pts[0], d.pts[0]), d, rev(c), end(c.pts[0], l.pts[0])]; }
   { const y0 = P.backStrip.y[0], y1 = P.backStrip.y[1], w = P.backStrip.w, at = (y, k) => { const u = L.onHeel(y); return [u, 1 + k * lerp(w[0], w[1], (y - y0) / (y1 - y0)) / 2 / L.girth(u, 1)]; }, ys = Array.from({ length: 30 }, (_, i) => lerp(y0, y1, i / 29)); out.backStrip = [{ pts: ys.map((y) => at(y, -1)), stitch: 1 }, { pts: [at(y1, -1), at(y1, 0), at(y1, 1)], stitch: 0 }, { pts: ys.map((y) => at(y, 1)).reverse(), stitch: 1 }, { pts: [at(y0, 1), at(y0, 0), at(y0, -1)], stitch: 1 }]; }
 
   { const t = { pts: clip(topAt(1), 1, gapTop).filter(([u, v]) => v * L.girth(u, 1) <= outerTop), stitch: 1 }, uo = t.pts[0][0] - 0.004, o = { pts: throat(P.eyestay, 1).filter(([u]) => u < uo), stitch: 2 }; out.eyestay = [o, t, rev(thr), other(thr), rev(other(t)), rev(other(o))]; out.eyestay[2].stitch = out.eyestay[3].stitch = 1; }
+  { const M = D.heelMark, k = M.h / 22; out.heelMark = [{ pts: spline(MARK, true).points(80).map(([a, b]) => { const u = L.onHeel(M.y + b * k); return [u, 1 - a * k / L.girth(u, 1)]; }), stitch: 0 }]; }
   for (const s of [1, -1]) {
     const f = P.flame.map((g, i) => ({ pts: side(g, s, 34), stitch: 1 })), z0 = P.flame[0][0][0], last = P.flame[P.flame.length - 1], z1 = last[last.length - 1][0];
     out[s > 0 ? 'flameL' : 'flameM'] = [...f, { pts: Array.from({ length: 24 }, (_, i) => [L.onFeather(lerp(z1, z0, i / 23)), s * 0.985]), stitch: 0 }];

@@ -1,1 +1,62 @@
-{ "name": "打字機", "en": "Portable manual typewriter", "category": "機械", "kind": "文具機械", "order": 12, "backdrop": "slate" }
+{
+ "name": "打字機",
+ "en": "Portable manual typewriter",
+ "category": "機械",
+ "kind": "文具機械",
+ "order": 12,
+ "backdrop": "slate",
+ "shots": {
+  "hero": {
+   "az": -30,
+   "el": 27,
+   "zoom": 1.3,
+   "at": [
+    6,
+    84,
+    0
+   ]
+  },
+  "close": [
+   {
+    "az": -14,
+    "el": 34,
+    "zoom": 3.4,
+    "at": [
+     0,
+     88,
+     0
+    ]
+   },
+   {
+    "az": -52,
+    "el": 24,
+    "zoom": 3.2,
+    "at": [
+     -116,
+     108,
+     -50
+    ]
+   },
+   {
+    "az": 20,
+    "el": 40,
+    "zoom": 3.6,
+    "at": [
+     34,
+     66,
+     66
+    ]
+   },
+   {
+    "az": 158,
+    "el": 20,
+    "zoom": 2.1,
+    "at": [
+     10,
+     96,
+     -120
+    ]
+   }
+  ]
+ }
+}

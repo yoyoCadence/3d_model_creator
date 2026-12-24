@@ -31,7 +31,7 @@ export class Model {
     const p = { name, zh, step, tech, note, whole, explode: explode && new THREE.Vector3(...explode), outer, inner }; outer.userData.part = p.name; this.parts.push(p); return inner;
   }
   /** Rough masses for the 粗形 step: plain geometries in clay, straight from the sheet's numbers. */
-  block(...geos) { return this.part('Blockout', { zh: '粗形', step: 'block', tech: '基本形' }, geos.flat().map((g) => mesh(g, CLAY))); }
+  block(...geos) { return this.part('Blockout', { zh: '粗形', step: 'block', tech: '基本形' }, geos.flat(9).map((g) => mesh(g, CLAY))); }
   /**
    * A motion. fn(t) sets absolute positions / rotations / scales of groups or bones, t in seconds from 0 to period; fn(0) must equal
    * fn(period) when loop is true. Only node transforms: that is what can be baked into a GLB clip. At rest nothing has been called.
@@ -72,11 +72,11 @@ export class Model {
     const mid = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3()).length();
     for (const p of this.parts) if (!p.explode) { box.setFromObject(p.outer, true); p.explode = p.step === 'block' ? new THREE.Vector3() : box.getCenter(c).clone().sub(mid).multiplyScalar(0.9); if (p.explode.length() > size * 0.5) p.explode.setLength(size * 0.5); }
     this.bounds = all; this.rest = [];
-    this.rig.traverse((o) => { this.rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+    this.rig.traverse((o) => { this.rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.rotation.clone()]); });
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.userData.shadow ?? !(o.material.transparent || o.material.transmission > 0 || o.userData.noShadow); o.receiveShadow = true; Object.defineProperty(o.userData, 'mat', { value: o.material, writable: true, configurable: true, enumerable: false }); /* hidden, or the GLB exporter writes every texture into the node's extras */ } });
     return this;
   }
-  reset() { for (const [o, p, q, s] of this.rest) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); } }
+  reset() { for (const [o, p, q, s, e] of this.rest) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); o.rotation.copy(e); } /* the angles as they were written: from the quaternion alone, a rest of y > 90° would come back as (π, π−y, π) */ }
   pose(name, t = 0, run = 0) { this.reset(); const m = this.motions.find((x) => x.name === name); if (m) m.fn(m.loop ? t % m.period : Math.min(t, m.period), run % m.runs); for (const c of this.controls) if (this.values[c.name] !== 0 || c.used) { c.used = true; c.fn(this.values[c.name], this.values); } }
   /** Puts controls at given values, e.g. set({ Lid: 1 }); call pose() afterwards. */
   set(values) { for (const k of Object.keys(this.values)) this.values[k] = values?.[k] ?? 0; return this; }

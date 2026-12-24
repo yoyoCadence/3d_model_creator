@@ -188,7 +188,7 @@ export default defineSheet({
       for (const [d, t] of D.trees.at) if (left(d)) tree(g, spot(D.trees, d)[1], Y, t); for (const d of D.lamps.at) if (left(d)) lamp(g, spot(D.lamps, d)[1], Y);
       for (const y of [0.55, 1]) g.line([[7.2, Y + y], [11.8, Y + y]], { s: 'gold', t: 0.05 }); for (const z of [7.2, 8.7, 10.5, 11.8]) g.line([[z, Y], [z, Y + 1.05]], { s: 'gold', t: 0.08 });
       const wide = 1.34; g.rect(B.z - wide, Y, B.z + wide, Y + B.h, { f: 'cream' }); g.rect(B.z - wide, Y, B.z + wide, Y + 0.95, { f: 'red' }); tent(g, B.z, Y + B.h, 1.86, B.roof, 8);
-      g.dim([-D.wheel.z, 32.2], [D.wheel.z, 32.2], '輪圈間距 4.0 m', 0.9).dim([-D.tower.foot[2], 0], [D.tower.foot[2], 0], '塔腳 11.4 m', -1.3).note([D.hub.bearing, 19.1], [8.6, 21.6], '軸承座').note([5.1, 5.6], [10.2, 13], '塔架向內傾 9°').note([-0.9, 9.4], [-9.2, 14], '橫桿在吊艙掃掠圈外');
+      g.dim([-D.wheel.z, 32.2], [D.wheel.z, 32.2], '輪圈間距 4.0 m', 0.9).dim([-D.tower.foot[2], 0], [D.tower.foot[2], 0], '塔腳 11.4 m', -1.3).note([D.hub.bearing, 19.1], [8.6, 21.6], '軸承座').note([5.1, 5.6], [10.2, 13], '塔架向內傾 8°').note([-0.9, 9.4], [-9.2, 14], '橫桿在吊艙掃掠圈外');
     },
     top(g) {
       const K = D.deck, B = D.booth, R = D.base.r;

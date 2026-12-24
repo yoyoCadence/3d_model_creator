@@ -3,8 +3,8 @@
  "meshes": 84,
  "materials": 21,
  "parts": 26,
- "buildMs": 3673,
- "glbKB": 1982,
+ "buildMs": 2731,
+ "glbKB": 1917,
  "files": [
   "sheet.js",
   "model.js",

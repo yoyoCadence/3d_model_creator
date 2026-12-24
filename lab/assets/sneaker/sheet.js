@@ -1,11 +1,12 @@
 // 高筒球鞋 — three-view sheet, drawn before the model. A LEFT shoe, EU 42: toe towards +z, outer (lateral) side +x, inner (medial) side -x.
 // D holds every number. last.js turns the girth table into the surface of the last, and the panel edges below (drawn in the side view) are laid on it.
 import { defineSheet } from '../../kit/sheet.js';
-import { makeLast, cutPatterns, fittings, ringOf, handOf } from './last.js';
+import { makeLast, cutPatterns, fittings, ringOf, handOf, MARK } from './last.js';
+export { MARK };
 
 export const D = {
   // sole edge seen from above [x, z], anticlockwise from the heel. The inner side (negative x) is straighter; the toe points inward
-  outline: [[1, -150], [16, -147.5], [28, -139], [35.5, -124], [38.5, -102], [38.8, -76], [38.6, -48], [40.5, -20], [45, 10], [51, 38], [55.2, 62], [55.3, 84], [50.8, 106], [40.5, 126], [25, 141.5], [6, 149.2], [-13, 150], [-30, 145.5], [-43, 133], [-50.2, 113], [-52.6, 92], [-51, 70], [-45.5, 45], [-38.5, 20], [-34.2, -8], [-33.6, -36], [-36, -66], [-37.5, -94], [-36, -120], [-28.5, -138.5], [-14, -147.5]],
+  outline: [[1, -150], [16, -147.5], [28, -139], [35.5, -124], [38.5, -102], [39.4, -76], [40.4, -48], [42.4, -20], [46.4, 10], [51.4, 38], [55.2, 62], [55.3, 84], [51.6, 107], [42, 127], [26.5, 142.5], [6, 149.2], [-13, 150], [-30, 145.5], [-43, 133], [-50.2, 113], [-52.6, 92], [-51, 70], [-46.4, 45], [-41, 20], [-37.8, -8], [-37, -36], [-37.6, -66], [-38, -94], [-36, -120], [-28.5, -138.5], [-14, -147.5]],
   floor: [[-150, 3.8], [-138, 0.9], [-124, 0], [42, 0], [80, 1.5], [115, 5.4], [150, 12]],              // underside [z, y]: toe spring in front, a small bevel at the heel
   wall: [[-150, 36.5], [-105, 34], [-45, 29.5], [25, 26.5], [80, 26.5], [118, 29.5], [150, 35.5]],       // top of the midsole side wall [z, y]
   gumTop: 6.5, tread: 2.6, wallThick: 5.5, tuck: 8,                                                      // outsole thickness, tread depth, side wall thickness, how far the upper sinks behind it
@@ -15,11 +16,11 @@ export const D = {
   pivot: { x: -4, z: 66, r: 28 }, chevron: { pitch: 6.4, wave: 13, amp: 4.4, w: 3 },                     // outsole: concentric turning circle under the ball, herringbone elsewhere
   // girth sections of the last: t = ridge point [z, y], b = underside [z, y] (null = on the sole), w = widest x [outer, inner], m = how far down the widest point is, p = roundness at the ridge, x = ridge offset
   last: [
-    { t: [143.6, 28], b: [101, null], w: [45.5, -46.2], m: 0.96, p: 2.2, x: -11.5 }, { t: [143.2, 37], b: [98, null], w: [46.2, -46.8], m: 0.92, p: 2.25, x: -11.5 }, { t: [139.6, 47], b: [94, null], w: [47, -47.3], m: 0.86, p: 2.3, x: -11.5 },
+    { t: [142.2, 28], b: [101, null], w: [45.5, -46.2], m: 0.96, p: 2.2, x: -11.5 }, { t: [141.9, 37], b: [98, null], w: [46.2, -46.8], m: 0.92, p: 2.25, x: -11.5 }, { t: [138.8, 47], b: [94, null], w: [47, -47.3], m: 0.86, p: 2.3, x: -11.5 },
     { t: [131, 55.5], b: [89, null], w: [47.9, -47.6], m: 0.8, p: 2.4, x: -11.2 }, { t: [118, 61.5], b: [83, null], w: [48.8, -47.5], m: 0.75, p: 2.45, x: -10.6 }, { t: [102, 66], b: [75, null], w: [49.6, -47], m: 0.71, p: 2.4, x: -9.8 },
     { t: [85, 71], b: [65, null], w: [49.8, -45.8], m: 0.7, p: 2.25, x: -8.5 }, { t: [67, 77.5], b: [52, null], w: [49, -43.6], m: 0.71, p: 2.1, x: -7 }, { t: [47, 87.2], b: [35, null], w: [47, -40.6], m: 0.74, p: 1.98, x: -5.5 },
-    { t: [26, 100], b: [12, null], w: [44, -37.4], m: 0.77, p: 1.88, x: -4 }, { t: [7, 113.5], b: [-17, null], w: [41, -35.4], m: 0.78, p: 1.88, x: -2.5 }, { t: [-9, 126.8], b: [-52, null], w: [38.6, -34.9], m: 0.75, p: 1.92, x: -1.5 },
-    { t: [-20.5, 138.5], b: [-90, null], w: [37, -35.2], m: 0.69, p: 2, x: -1 }, { t: [-28, 148], b: [-120, null], w: [36.2, -35.2], m: 0.62, p: 2.05, x: -0.5 }, { t: [-32, 154.5], b: [-138, null], w: [35.8, -35], m: 0.56, p: 2.1, x: 0 },
+    { t: [26, 100], b: [12, null], w: [43, -36.6], m: 0.77, p: 1.88, x: -4 }, { t: [7, 113.5], b: [-17, null], w: [39.6, -34.4], m: 0.78, p: 1.88, x: -2.5 }, { t: [-9, 126.8], b: [-52, null], w: [37.4, -33.8], m: 0.75, p: 1.92, x: -1.5 },
+    { t: [-20.5, 138.5], b: [-90, null], w: [36.2, -34], m: 0.69, p: 2, x: -1 }, { t: [-28, 148], b: [-120, null], w: [35.6, -34.2], m: 0.62, p: 2.05, x: -0.5 }, { t: [-32, 154.5], b: [-138, null], w: [35.4, -34.4], m: 0.56, p: 2.1, x: 0 },
     { t: [-34.8, 159.8], b: [-145.6, 45], w: [35.2, -34.4], m: 0.52, p: 2.15, x: 0 }, { t: [-36.6, 164.2], b: [-147, 62], w: [34.8, -34], m: 0.51, p: 2.15, x: 0 }, { t: [-37.8, 168.6], b: [-143.8, 82], w: [34.4, -33.6], m: 0.5, p: 2.15, x: 0 },
     { t: [-38.8, 173.2], b: [-137.4, 104], w: [34, -33.3], m: 0.5, p: 2.15, x: 0 }, { t: [-39.6, 178.2], b: [-133, 126], w: [34, -33.3], m: 0.5, p: 2.15, x: 0 }, { t: [-40.4, 184], b: [-132.4, 148], w: [34.4, -33.7], m: 0.5, p: 2.15, x: 0 },
     { t: [-41, 191], b: [-135, 170], w: [35, -34.3], m: 0.5, p: 2.15, x: 0 }, { t: [-41.4, 199], b: [-138.5, 192], w: [35.6, -35], m: 0.5, p: 2.15, x: 0 },
@@ -29,7 +30,7 @@ export const D = {
     collarTop: [[-134.6, 168], [-126, 166.5], [-108, 162], [-86, 159], [-66, 160.5], [-52, 165], [-41, 171]],
     throat: [[80.5, 0], [81.2, 5], [84, 9.5], [91, 12], [108, 14.5], [130, 17], [150, 19.5], [176, 22]],
     eyestay: [[72.5, 0], [73.4, 10], [76.5, 19.5], [83, 27], [94, 31.5], [112, 34.5], [130, 36.5], [148, 38.5], [176, 41]],
-    toeGuard: [[138.4, 48.5], [128, 50], [110, 48.5], [90, 44.5], [68, 39.5], [46, 33], [24, 23]],
+    toeGuard: [[137.6, 48.5], [128, 50], [110, 48.5], [90, 44.5], [68, 39.5], [46, 33], [24, 23]],
     heelCounter: [[-34, 23], [-45, 40], [-61, 58], [-82, 74], [-108, 84.5], [-130, 88], [-142.8, 88]],
     ankleLow: [[-4, 97], [-26, 99], [-54, 96], [-84, 97], [-112, 101], [-137.4, 104]],
     ankleHigh: [[-22, 134], [-42, 128], [-74, 122.5], [-106, 124], [-133, 127.5]],
@@ -38,19 +39,22 @@ export const D = {
     flame: [[[46, 22], [45.5, 33], [40, 44], [29, 53], [18, 61.5], [11, 76]], [[11, 76], [9.5, 66], [5.5, 58.5], [-1.5, 57], [-11, 62.5], [-22, 75], [-31, 90], [-36, 108]], [[-36, 108], [-35.5, 93], [-37, 80], [-42, 73.5], [-50, 74.5], [-59, 81], [-68, 94]], [[-68, 94], [-65, 80], [-57, 64], [-46, 48], [-37, 34], [-31, 22]]],
   },
   perf: { rows: 7, from: 8, pitch: 5, half: [25, 21], r: 0.95 },                                         // toe box holes: rows counted forward from the eyestay
+  heelMark: { y: 50, h: 24 },                                                                             // the flame again, raised on the heel counter
   // tongue along the ridge: [distance up from the end of the throat, half width, thickness, lean forward]
   tongue: [[-14, 22, 3.5, 0], [10, 25, 5, 0], [50, 28, 7, 0], [92, 31, 8.5, 0], [124, 35, 10, 1], [142, 38, 11, 5], [154, 36.5, 9.5, 10], [160, 31, 5, 12.5]],
-  label: { up: 137, w: 38, h: 25 },
+  label: { up: 142, w: 38, h: 25 },
   eyelets: { n: 7, y: [88, 164], in: 8, r: 3 },         // pairs, range of ridge height, distance in from the throat edge, hole radius
   lace: { w: 8, t: 1.5 },
   // the bow, from the knot: [mm up the ridge, mm sideways (+ outer side), mm lifted off the last]
   bow: {
     at: 121,
-    loopL: [[1, 2, 5], [5, 14, 11], [6, 30, 15], [1, 45, 15], [-8, 56, 11], [-17, 57, 7.5], [-17, 46, 7], [-11, 30, 8], [-4, 13, 6.5], [0, 2, 4]], loopM: [[1, -2, 5], [6, -14, 11], [8, -29, 15.5], [4, -43, 15], [-5, -53, 11.5], [-14, -54, 8], [-15, -44, 7.5], [-10, -29, 8.5], [-4, -13, 6.5], [0, -2, 4]],
+    loopL: [[1, 2, 5], [6, 13, 11], [9, 27, 15.5], [7, 41, 17], [0, 52, 16], [-9, 57, 14], [-17, 54, 12], [-20, 45, 10.5], [-17, 32, 9.5], [-10, 16, 7.5], [0, 2, 4]],
+    loopM: [[1, -2, 5], [7, -13, 11], [11, -27, 16], [10, -40, 17.5], [3, -51, 16.5], [-6, -56, 14.5], [-14, -53, 12.5], [-17, -43, 11], [-14, -30, 9.5], [-8, -15, 7.5], [0, -2, 4]],
     endL: [[-1, 1, 5], [-7, 9, 9], [-17, 20, 9.5], [-29, 31, 8], [-41, 40, 5], [-53, 47, 3.6], [-64, 53, 3.2]], endM: [[-1, -1, 5], [-8, -8, 9], [-20, -17, 9.5], [-34, -26, 8.4], [-47, -34, 5.4], [-59, -41, 3.8], [-69, -47, 3.4]],
   },
   aglet: 15, pad: 6.5,                                  // hard lace tip length; how far the collar pad stands proud
   tab: { w: 17, y: [137, 188] },                        // heel pull tab
+  flex: { from: 96, to: 26, y: 8, joints: 5, angle: 34 }, // where the shoe bends in walking: z range under the ball, height of the hinge line, degrees
 };
 
 const L = makeLast(D), C = cutPatterns(L, D), F = fittings(L, D), sole = L.sole, range = (n, f) => Array.from({ length: n }, (_, i) => f(i, n)), clip = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -104,8 +108,8 @@ export default defineSheet({
   id: 'sneaker', title: '高筒球鞋「餘燼 85」', sub: '1980 年代籃球鞋風格的原創設計　·　左腳 EU 42　·　長 300 mm　·　最寬 108 mm　·　鞋領高 168 mm', unit: 'mm', grid: 20, layout: 'long', topAlong: 'z',
   bounds: { x: [-53, 56], y: [0, 194], z: [-150, 150] },
   palette: [
-    { key: 'white', name: '鞋面 米白荔枝紋皮', hex: '#e9e1d0' }, { key: 'teal', name: '補強片 深青皮', hex: '#17555a' }, { key: 'orange', name: '火焰片、拉環、內裡 餘燼橘', hex: '#d8672b' },
-    { key: 'mid', name: '中底 奶白', hex: '#efe7d3' }, { key: 'gum', name: '大底 生膠', hex: '#b27a45' }, { key: 'nylon', name: '鞋舌 尼龍布', hex: '#d3cab5' }, { key: 'thread', name: '縫線、鞋帶', hex: '#f8f2e2' }, { key: 'brass', name: '鞋眼 黃銅', hex: '#c9a25a' },
+    { key: 'white', name: '鞋面 米白荔枝紋皮', hex: '#cbc3b1' }, { key: 'teal', name: '補強片 深青皮', hex: '#17555a' }, { key: 'orange', name: '火焰片、拉環、內裡 餘燼橘', hex: '#d5612a' },
+    { key: 'mid', name: '中底 奶白', hex: '#dccfb0' }, { key: 'gum', name: '大底 生膠', hex: '#b9814a' }, { key: 'nylon', name: '鞋舌 沙色尼龍布', hex: '#b3a486' }, { key: 'thread', name: '縫線、鞋帶', hex: '#f8f2e2' }, { key: 'brass', name: '鞋眼 黃銅', hex: '#c9a25a' },
   ],
   notes: ['三個辨識點：厚墊高領、立起的鞋舌、厚邊牆包頭', '內側較直、鞋尖偏內：分得出左右腳', '裁片畫在側視圖上，再貼到同一個鞋楦曲面', '前掌翹起 12 mm，後跟倒角 3.8 mm', '花紋集中在火焰片與鞋帶，其餘留白'],
   views: {
@@ -155,7 +159,7 @@ export default defineSheet({
     back(g) {
       g.shape(hull(0.42, L.onHeel(168), 'back', 20).filter(([, y]) => y < 150), { f: 'white', w: 1.6 });
       g.shape(hull(0.62, L.onHeel(168), 'back', 126, puff(0.8)).filter(([, y]) => y < 170), { f: 'teal', w: 1.6 }); for (const y of [142, 153]) g.curve([[-37, y - 7], [-22, y - 2], [0, y], [22, y - 2], [37, y - 7]], { s: '#0b3538', w: 1.4, sil: false });
-      piece(g, 'back', 'ankle', 'white'); piece(g, 'back', 'heelCounter', 'teal'); piece(g, 'back', 'backStrip', 'teal'); g.rect(-D.tab.w / 2, D.tab.y[0], D.tab.w / 2, D.tab.y[1], { f: 'orange' }, 2); g.line([[-6, D.tab.y[0] + 3], [6, D.tab.y[0] + 3]], { s: 'thread', w: 1, dash: '3 2' });
+      piece(g, 'back', 'ankle', 'white'); piece(g, 'back', 'heelCounter', 'teal'); piece(g, 'back', 'backStrip', 'teal'); flameMark(g, 0, D.heelMark.y, D.heelMark.h, 'orange'); g.rect(-D.tab.w / 2, D.tab.y[0], D.tab.w / 2, D.tab.y[1], { f: 'orange' }, 2); g.line([[-6, D.tab.y[0] + 3], [6, D.tab.y[0] + 3]], { s: 'thread', w: 1, dash: '3 2' });
       const e = T.slice(5); g.shape([...e.map((t) => [t.h * 0.94, t.s[1] + 0.5]), ...e.slice().reverse().map((t) => [-t.h * 0.94, t.s[1] + 0.5]), [-31, 170], [31, 170]], { f: 'nylon', s: 'teal', w: 3 }); g.rect(-D.tab.w / 2, 168, D.tab.w / 2, D.tab.y[1], { f: 'orange' }, 2);
       endOn(g, 'back'); outsole(g); g.dim([-39, 0], [37.6, 0], '後跟 77', -17).dim([39, 0], [39, 168], '鞋領 168', -12);
     },
@@ -172,5 +176,3 @@ function outsole(g) {
   });
   if (g.mode === 'color') g.note([-10, -118], [-30, -134], '大底：轉向圓＋人字紋（1:2）');
 }
-/** The maker's mark: a flame with one inner tongue, about 18 wide and 22 high, standing on 0. */
-export const MARK = [[0, 0], [5, 0.6], [8.4, 4], [9, 8.4], [6.6, 13.4], [6.4, 17.6], [3.6, 15.4], [2.2, 12.6], [0.6, 17], [-0.6, 22], [-4.8, 17], [-8, 11], [-9, 6.4], [-6.6, 2], [-3, 0.2]];

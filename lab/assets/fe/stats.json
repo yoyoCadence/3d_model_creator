@@ -1,0 +1,407 @@
+{
+ "triangles": 249858,
+ "meshes": 186,
+ "materials": 86,
+ "parts": 47,
+ "buildMs": 1457,
+ "glbKB": 2379,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "flow.js",
+  "machine.js",
+  "valve.js"
+ ],
+ "codeChars": 87133,
+ "iou": {
+  "front": 0.971,
+  "side": 0.932,
+  "top": 0.971
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Flow",
+   "zh": "流動與壓降",
+   "period": 6,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Change",
+   "zh": "換孔板全程",
+   "period": 21,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Flow",
+   "zh": "流量",
+   "kind": "slide"
+  },
+  {
+   "name": "RootValve",
+   "zh": "根部閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Equalise",
+   "zh": "平衡閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Nuts",
+   "zh": "螺帽與螺柱",
+   "kind": "toggle"
+  },
+  {
+   "name": "Jack",
+   "zh": "頂絲",
+   "kind": "toggle"
+  },
+  {
+   "name": "Plate",
+   "zh": "孔板",
+   "kind": "toggle"
+  },
+  {
+   "name": "Bore",
+   "zh": "換另一片",
+   "kind": "step"
+  }
+ ],
+ "live": "流量開著時質點會一直流",
+ "partList": [
+  {
+   "name": "FlangeU",
+   "zh": "上游孔板法蘭",
+   "step": "form",
+   "tech": "車削＋徑向鑽孔接合",
+   "note": "ASME B16.36 Class 300 焊頸：厚 38.1 mm，比 B16.5 的 31.8 mm 厚，才有肉鑽 1/2 NPT 取壓孔。取壓孔中心距孔板面 25.4 mm"
+  },
+  {
+   "name": "FlangeD",
+   "zh": "下游孔板法蘭",
+   "step": "form",
+   "tech": "車削＋徑向鑽孔接合",
+   "note": "ASME B16.36 Class 300 焊頸：厚 38.1 mm，比 B16.5 的 31.8 mm 厚，才有肉鑽 1/2 NPT 取壓孔。取壓孔中心距孔板面 25.4 mm"
+  },
+  {
+   "name": "PipeU",
+   "zh": "上游短管",
+   "step": "form",
+   "tech": "車削",
+   "note": "NPS 4 Sch 40，展示用只留短段；實際直管段要長得多"
+  },
+  {
+   "name": "WeldU",
+   "zh": "上游對接銲道",
+   "step": "detail",
+   "tech": "車削＋魚鱗紋起伏",
+   "note": "單邊 37.5° V 形坡口；內壁銲道要磨平，不能凸進流道"
+  },
+  {
+   "name": "PipeD",
+   "zh": "下游短管",
+   "step": "form",
+   "tech": "車削",
+   "note": "NPS 4 Sch 40，展示用只留短段；實際直管段要長得多"
+  },
+  {
+   "name": "WeldD",
+   "zh": "下游對接銲道",
+   "step": "detail",
+   "tech": "車削＋魚鱗紋起伏",
+   "note": "單邊 37.5° V 形坡口；內壁銲道要磨平，不能凸進流道"
+  },
+  {
+   "name": "Plate0",
+   "zh": "同心孔板 β 0.6",
+   "step": "form",
+   "tech": "輪廓填面＋斜邊放樣",
+   "note": "上游緣直角銳利、下游 45° 斜邊，刃厚 1.6 mm。底部小孔讓冷凝液流走"
+  },
+  {
+   "name": "Plate1",
+   "zh": "同心孔板 β 0.4",
+   "step": "part",
+   "tech": "輪廓填面＋斜邊放樣",
+   "note": "開孔較小：同樣流量，差壓約 5.7 倍"
+  },
+  {
+   "name": "Plate2",
+   "zh": "偏心孔板 β 0.6",
+   "step": "part",
+   "tech": "輪廓填面＋斜邊放樣",
+   "note": "開孔貼近管底：氣中帶液、液中帶渣時不積在板前"
+  },
+  {
+   "name": "Plate3",
+   "zh": "弓形孔板 m 0.36",
+   "step": "part",
+   "tech": "輪廓填面＋斜邊放樣",
+   "note": "弓形開口在管底：漿料、髒流體用；精度較差"
+  },
+  {
+   "name": "GasketU",
+   "zh": "上游纏繞墊片",
+   "step": "part",
+   "tech": "車削（V 形繞帶）",
+   "note": "316 鋼帶＋石墨，外環定位、內環護住管徑。綠色是 316 的色碼。墊片拆過一定換新"
+  },
+  {
+   "name": "GasketD",
+   "zh": "下游纏繞墊片",
+   "step": "part",
+   "tech": "車削（V 形繞帶）",
+   "note": "316 鋼帶＋石墨，外環定位、內環護住管徑。綠色是 316 的色碼。墊片拆過一定換新"
+  },
+  {
+   "name": "StudsFront",
+   "zh": "手柄側螺柱（要抽掉）",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "A193 B7 螺柱、A194 2H 重型六角螺帽，3/4 in × 135 mm；抽孔板只要拿掉手柄這一側的 4 支"
+  },
+  {
+   "name": "StudsRear",
+   "zh": "另一側螺柱（留著托住孔板）",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "A193 B7 螺柱、A194 2H 重型六角螺帽，3/4 in × 135 mm；抽孔板只要拿掉手柄這一側的 4 支"
+  },
+  {
+   "name": "JackU",
+   "zh": "上游頂絲",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "旋進去就頂住對面法蘭，把接頭撐開。每轉一圈前進 2.54 mm"
+  },
+  {
+   "name": "JackD",
+   "zh": "下游頂絲",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "旋進去就頂住對面法蘭，把接頭撐開。每轉一圈前進 2.54 mm"
+  },
+  {
+   "name": "TapU",
+   "zh": "上游取壓短管 H（高壓側）",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": ""
+  },
+  {
+   "name": "PlugU",
+   "zh": "上游備用孔絲堵",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "每片法蘭兩個取壓孔，不用的一個用 1/2 NPT 絲堵封住"
+  },
+  {
+   "name": "RootU",
+   "zh": "上游根部閥體",
+   "step": "part",
+   "tech": "距離場（內部流道是真的）",
+   "note": "1/2 in Class 800 鍛鋼閘閥；閥桿朝外，兩個手輪不會互卡"
+  },
+  {
+   "name": "BonnetU",
+   "zh": "上游閥帽與軛",
+   "step": "detail",
+   "tech": "距離場",
+   "note": ""
+  },
+  {
+   "name": "BonnetBoltsU",
+   "zh": "上游閥帽螺栓",
+   "step": "detail",
+   "tech": "螺旋掃面",
+   "note": ""
+  },
+  {
+   "name": "TrimU",
+   "zh": "上游閥桿與閘板",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": "明桿：手輪轉，閥桿只上下不轉。圖中是全開"
+  },
+  {
+   "name": "HandwheelU",
+   "zh": "上游根部閥手輪",
+   "step": "part",
+   "tech": "掃掠＋環面",
+   "note": ""
+  },
+  {
+   "name": "TapD",
+   "zh": "下游取壓短管 L（低壓側）",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": ""
+  },
+  {
+   "name": "PlugD",
+   "zh": "下游備用孔絲堵",
+   "step": "part",
+   "tech": "螺旋掃面",
+   "note": "每片法蘭兩個取壓孔，不用的一個用 1/2 NPT 絲堵封住"
+  },
+  {
+   "name": "RootD",
+   "zh": "下游根部閥體",
+   "step": "part",
+   "tech": "距離場（內部流道是真的）",
+   "note": "1/2 in Class 800 鍛鋼閘閥；閥桿朝外，兩個手輪不會互卡"
+  },
+  {
+   "name": "BonnetD",
+   "zh": "下游閥帽與軛",
+   "step": "detail",
+   "tech": "距離場",
+   "note": ""
+  },
+  {
+   "name": "BonnetBoltsD",
+   "zh": "下游閥帽螺栓",
+   "step": "detail",
+   "tech": "螺旋掃面",
+   "note": ""
+  },
+  {
+   "name": "TrimD",
+   "zh": "下游閥桿與閘板",
+   "step": "detail",
+   "tech": "車削＋擠出",
+   "note": "明桿：手輪轉，閥桿只上下不轉。圖中是全開"
+  },
+  {
+   "name": "HandwheelD",
+   "zh": "下游根部閥手輪",
+   "step": "part",
+   "tech": "掃掠＋環面",
+   "note": ""
+  },
+  {
+   "name": "ConnectorU",
+   "zh": "上游卡套接頭本體",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "ConnectorD",
+   "zh": "下游卡套接頭本體",
+   "step": "detail",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "Tubes",
+   "zh": "導壓管 1/2 in",
+   "step": "part",
+   "tech": "車削",
+   "note": "氣體：由取壓孔一路向上到差壓表，凝結液會自己流回管內"
+  },
+  {
+   "name": "GaugeBlock",
+   "zh": "表座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "左邊接高壓側 H，右邊接低壓側 L，中間一條橫孔由平衡閥隔開"
+  },
+  {
+   "name": "PortMarks",
+   "zh": "H／L 標記",
+   "step": "detail",
+   "tech": "貼圖",
+   "note": ""
+  },
+  {
+   "name": "Equaliser",
+   "zh": "平衡閥把手",
+   "step": "part",
+   "tech": "車削",
+   "note": "打開後兩側壓力相等，指針歸零；校零與拆表前一定要開"
+  },
+  {
+   "name": "Gauge",
+   "zh": "差壓表 0–25 kPa",
+   "step": "form",
+   "tech": "車削＋貼圖",
+   "note": "黑字是差壓，線性；紅字是流量，開平方刻度，愈靠近零愈擠"
+  },
+  {
+   "name": "Needle",
+   "zh": "指針",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Rails",
+   "zh": "方管滑軌",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "SaddleU",
+   "zh": "上游管鞍",
+   "step": "part",
+   "tech": "擠出＋弧板",
+   "note": ""
+  },
+  {
+   "name": "UBoltU",
+   "zh": "上游U 形螺栓",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "不要鎖死，管子要能在鞍上滑動，頂絲才撐得開"
+  },
+  {
+   "name": "SaddleD",
+   "zh": "下游管鞍",
+   "step": "part",
+   "tech": "擠出＋弧板",
+   "note": ""
+  },
+  {
+   "name": "UBoltD",
+   "zh": "下游U 形螺栓",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "不要鎖死，管子要能在鞍上滑動，頂絲才撐得開"
+  },
+  {
+   "name": "Rack",
+   "zh": "備用孔板架",
+   "step": "part",
+   "tech": "擠出",
+   "note": "四個槽：線上那片的槽是空的"
+  },
+  {
+   "name": "Nameplate",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "貼圖",
+   "note": ""
+  },
+  {
+   "name": "Streamlines",
+   "zh": "流線（教學示意）",
+   "step": "detail",
+   "tech": "掃掠：沿連續方程式算出的流線",
+   "note": "實物看不到。最窄的地方在板後約 0.55 D，就是縮流斷面"
+  },
+  {
+   "name": "Drops",
+   "zh": "流動質點（教學示意）",
+   "step": "detail",
+   "tech": "節點沿流線走",
+   "note": "間距拉開＝流速變快；橘色是板後迴流"
+  }
+ ]
+}
