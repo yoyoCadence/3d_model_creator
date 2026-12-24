@@ -75,7 +75,7 @@ export function build({ detail = 1 } = {}) {
   const treads = merge(...lugs), pivotRings = []; { const c = D.pivot; for (let r = c.r; r > 5; r -= 5.2) pivotRings.push(K.warp(K.lathe([[r - 1.7, 0], [r - 1.1, 1], [r + 1.1, 1], [r + 1.7, 0]], { seg: n(72, 24) }), ([x, y, z]) => { const Z = z + c.z; return [x + c.x, recess(Z) - y * D.tread, Z]; }, 40)); }
   // strips hang downwards: make sure they face down
   const faceDown = (g) => { const p = g.attributes.position, q = g.index.array, N = g.attributes.normal; for (let k = 0; k < q.length; k += 3) { const [a, b, c] = [q[k], q[k + 1], q[k + 2]], y = (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) - (p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a)); if (y > 0) { q[k + 1] = c; q[k + 2] = b; } } for (let i = 0; i < N.count; i++) if (N.getY(i) > 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g; };
-  lay('Outsole', { zh: '生膠大底', step: 'form', tech: '剖面掃掠；花紋是真的凸條', explode: [0, 0, 0], note: '人字紋一條一條沿鞋形裁斷，前掌是同心圓轉向區' }, mesh(shade(rim, ([, y, z]) => 0.93 + 0.1 * smooth(0, 6, y - sole.floor(z))), gum), mesh(shade(faceDown(merge(treads, ...pivotRings)), ([, y, z]) => 0.72 + 0.34 * smooth(D.tread, 0, y - sole.floor(z))), gum));
+  lay('Outsole', { zh: '生膠大底', step: 'form', tech: '剖面掃掠；花紋是真的凸條', explode: [0, 0, 0], note: '人字紋一條一條沿鞋形裁斷，前掌是同心圓轉向區' }, mesh(shade(rim, ([, y, z]) => 0.93 + 0.1 * smooth(0, 6, y - sole.floor(z))), gum), mesh(shade(faceDown(merge(treads, ...pivotRings)), ([, y, z]) => 0.6 + 0.58 * smooth(D.tread, 0, y - sole.floor(z))), gum));
   { const c = D.pivot, dot = K.xf(K.lathe([[0, 0], [2.6, 0], [3.4, 0.5], [3.6, 2.8]], { seg: 28 }), { p: [c.x, sole.floor(c.z) + 0.1, c.z] }); lay('PivotDot', { zh: '轉向圓心', step: 'detail', tech: '車削', explode: [0, 0, 0] }, mesh(dot, stripe)); }
 
   // insole: a thin cushion with a raised rim and a printed mark at the heel
@@ -120,10 +120,11 @@ export function build({ detail = 1 } = {}) {
   const crown = (d, V) => { const free = smooth(112, 134, d), gap = F.gap(L.S([uAt(d), 0])[1]) + 2.5, x = clamp(1 - (V / gap) ** 2), held = -4.4 + 3.4 * x * smooth(4, 24, d); return lerp(held, 0.8, free); }; // how high the tongue's face stands: pressed down under the eyestay, full in the gap, free above
   const onTongue = (d, V, o) => { const u = uAt(d), p = L.S(F.at(u, V)), c = L.S([u, 0]), f = L.frame([u, 0]), k = 0.5 * smooth(108, 146, d), e = sub(p, c), sag = e[1] * f.n[1] + e[2] * f.n[2], q = add(p, f.n, -sag * k), nn = unit(mix3(L.frame(F.at(u, V)).n, f.n, k)); return add(q, nn, o + tg(d)[2]); };
   const TOP = D.tongue[D.tongue.length - 1][0], ringT = (d, grow = 1) => { const [hw, th] = tg(d); return range(n(48, 20), (i, N) => { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a), V = hw * grow * Math.sign(c) * Math.abs(c) ** 0.62, y = Math.sign(s) * Math.abs(s) ** 0.75, top = crown(d, V); return onTongue(d, V, top - th * grow / 2 + th * grow / 2 * y); }); };
-  const ds = [...range(n(34, 14), (i, N) => lerp(D.tongue[0][0], TOP, i / (N - 1))), TOP + 1.2, TOP + 1.8], tongueRows = ds.map((d, i) => ringT(Math.min(d, TOP + (d - TOP) * 1), d > TOP ? (d > TOP + 1.5 ? 0.45 : 0.86) : 1)), tongueG = K.boxUV(K.orient(merge(K.grid(tongueRows, { closeV: true }), K.fan(tongueRows[0]), K.fan(tongueRows[tongueRows.length - 1], true))), 34);
+  const ds = [...range(n(34, 14), (i, N) => lerp(D.tongue[0][0], TOP, i / (N - 1))), TOP + 0.6, TOP + 1], tongueRows = ds.map((d, i) => ringT(Math.min(d, TOP + (d - TOP) * 1), d > TOP ? (d > TOP + 0.8 ? 0.45 : 0.86) : 1)), tongueG = K.orient(merge(K.grid(tongueRows, { closeV: true, uv: (u, v, p) => [p[0] / 34, ds[Math.round(u * (ds.length - 1))] / 34] }), K.fan(tongueRows[0]), K.fan(tongueRows[tongueRows.length - 1], true)));
   const hang = [0, 196, 78]; lay('Tongue', { zh: '鞋舌', step: 'form', tech: '沿楦脊放樣的軟墊', explode: hang }, mesh(tongueG, nylon));
   { const e = (s) => range(30, (i) => { const d = lerp(2, TOP - 3, i / 29), [hw, th] = tg(d); return onTongue(d, s * (hw + 0.2), crown(d, s * hw) - th / 2); }), over = range(15, (i) => { const x = lerp(1, -1, i / 14), [hw, th] = tg(TOP); return onTongue(TOP + 1.6 - 2 * Math.abs(x) ** 5, x * hw * 0.98, 0.8 - th / 2); });
-    lay('TongueBinding', { zh: '鞋舌包邊', step: 'detail', tech: '掃掠：扁管包住邊緣', explode: hang }, mesh(K.sweep([...e(1), ...over, ...e(-1).reverse()], { shape: () => K.superellipse(2, 3.3, 2.6, 12), r: 1, seg: n(150, 50), up: [1, 0, 0] }), tape)); }
+    const wrapT = K.table([[0, 3.4], [0.25, 4.7], [0.37, 6], [0.405, 5.3], [0.425, 4.3], [0.5, 3.9]]); // always a little more than half the tongue's thickness, or the nylon shows through
+    lay('TongueBinding', { zh: '鞋舌包邊', step: 'detail', tech: '掃掠：扁管包住邊緣', explode: hang }, mesh(K.sweep([...e(1), ...over, ...e(-1).reverse()], { shape: (t) => K.superellipse(2.4, wrapT(0.5 - Math.abs(t - 0.5)), 2.6, 12), r: 1, seg: n(150, 50), up: [1, 0, 0] }), tape)); }
   { const { up, w, h } = D.label, x0 = 0.92, art = K.texture(K.canvas(608, 400, (g) => { g.fillStyle = COL.orange; g.fillRect(0, 0, 608, 400); g.fillStyle = 'rgba(80,25,5,.16)'; for (let y = 0; y < 400; y += 6) g.fillRect(0, y, 608, 2.4); g.strokeStyle = '#f7ecd3'; g.lineWidth = 7; g.strokeRect(24, 24, 560, 352); flame(g, 304, 262, 9.4, '#f7ecd3'); g.fillStyle = '#17555a'; g.beginPath(); g.ellipse(306, 244, 17, 26, 0.1, 0, 7); g.fill(); g.fillStyle = '#f7ecd3'; g.font = '800 58px "Noto Sans TC","Noto Sans CJK TC",sans-serif'; g.textAlign = 'center'; g.fillText('EMBER 85', 304, 342); }), { color: true, wrap: false });
     const xs = [-1, -0.985, -0.95, ...range(9, (i) => lerp(-x0, x0, i / 8)), 0.95, 0.985, 1], rows = xs.map((a) => xs.map((b) => { const r = Math.max(Math.abs(a), Math.abs(b)), V = b * w / 2, d = up + a * h / 2; return onTongue(d, V, crown(d, V) + (r > 0.99 ? -0.4 : r > 0.97 ? 0.7 : 1)); })), g = K.grid(rows, { uv: (u, v) => [(xs[Math.round(v * (xs.length - 1))] + 1) / 2, (xs[Math.round(u * (xs.length - 1))] + 1) / 2] }); if (g.attributes.normal.getZ(112) < 0) { const q = g.index.array; for (let i = 0; i < q.length; i += 3) [q[i + 1], q[i + 2]] = [q[i + 2], q[i + 1]]; const N = g.attributes.normal; for (let i = 0; i < N.count * 3; i++) N.array[i] *= -1; }
     const lap = [], q = 0.93; for (const [a, b, c, d] of [[-q, -q, -q, q], [-q, q, q, q], [q, q, q, -q], [q, -q, -q, -q]]) for (let i = 0; i < 12; i++) { const s = lerp(a, c, i / 12), t = lerp(b, d, i / 12), D2 = up + s * h / 2, V = t * w / 2; lap.push([onTongue(D2, V, crown(D2, V) + 1.05), L.frame(F.at(uAt(D2), V)).n]); } lap.push(lap[0]);
@@ -135,19 +136,21 @@ export function build({ detail = 1 } = {}) {
   if (K.orient(eyeG).attributes.normal.getY(0) === undefined) throw new Error('eyelet'); for (const g of [pit]) if (g.attributes.normal.getY(0) < 0) K.xf(g, { r: [180, 0, 0] });
   lay('Eyelets', { zh: '黃銅鞋眼', tech: '車削＋陣列', explode: [0, 178, 64] }, mesh(strew(eyeG, eyes, { slant: 0 }), brass), mesh(strew(pit, eyes.map((e) => ({ ...e, q: add(e.q, e.n, 0.15) })), { slant: 0 }), dark));
   const W = D.lace.w, T = D.lace.t, laceG = [];
-  /** One run of lace from eyelet a, over the tongue, to b; `end` says how it arrives there. */
-  function strand(a, b, { rise = 0, dive = 'under', to = null } = {}) {
+  /** One run of lace from eyelet a, over the tongue, to b. `over`: this is the upper band of the crossing. `dive` says how it arrives: under the eyestay, or into the knot; 'bar' = the first run, under the eyestay at both ends. */
+  function strand(a, b, { over = false, dive = 'under', to = null } = {}) {
     const A = L.S(a), N = n(31, 14), ga = Math.abs(a[1]) * L.girth(a[0], a[1]), gb = Math.abs(b[1]) * L.girth(b[0], b[1]), sa = Math.sign(a[1]), sb = dive === 'knot' ? 0 : Math.sign(b[1]), path = [], wide = [], ws = [];
     for (let i = 0; i < N; i++) {
-      const t = i / (N - 1), u = lerp(a[0], b[0], t), V = lerp(sa * ga, sb * gb, t), p = F.at(u, V), d = dOf(u), edgeMm = F.gap(L.S([u, 0])[1]), out = Math.abs(V) - edgeMm, fromA = Math.abs(V - sa * ga), toB = Math.abs(V - sb * gb), low = crown(d, V) + tg(d)[2] + T * 0.62, high = seat(a) + 1.05 + T / 2;
-      const near = V * sa > 0; let o; if (near || dive === 'hole') o = lerp(low, high, smooth(-4, 0.5, out)); else o = low - 0.7 * smooth(-4, 1, out); // on its own side the lace lies on the eyestay, on the other it slips below
+      const t = i / (N - 1), u = lerp(a[0], b[0], t), V = lerp(sa * ga, sb * gb, t), p = F.at(u, V), d = dOf(u), edgeMm = F.gap(L.S([u, 0])[1]), out = Math.abs(V) - edgeMm, fromA = Math.abs(V - sa * ga), low = crown(d, V) + tg(d)[2] + T * 0.62, high = seat(a) + 1.05 + T / 2;
+      const near = V * sa > 0 && dive !== 'bar', climb = (high - low) * smooth(-0.75 * edgeMm, 0.5, out), centre = 1 - smooth(6.5, 11, Math.abs(V)); // a taut lace starts to climb well before the edge of the eyestay
+      let o = near ? low + climb : low - 0.7 * smooth(-4, 1, out); // on its own side the lace lies on the eyestay, on the other it slips below
+      if (over) o += (T * 1.12 + (near ? 0 : climb)) * centre; // two crossing bands overlap about 9 mm to each side of the ridge: the upper one stays clear of the lower one that far
       if (dive === 'knot') o = Math.max(o, lerp(o, to, smooth(0.35, 1, t)));
-      o += rise * (1 - smooth(8, 13, Math.abs(V))); /* two crossing bands overlap about 9 mm to each side of the ridge: the upper one stays up that long */ const hole = Math.min(fromA, dive === 'hole' ? toB : 99); o -= 2.9 * smooth(3.4, 0.4, hole); path.push(L.lift(p, o)); wide.push(L.frame(p).n); ws.push(lerp(D.eyelets.r * 1.3, W, smooth(1.5, 9, hole)));
+      const hole = dive === 'bar' ? 99 : fromA; o -= 2.9 * smooth(3.4, 0.4, hole); path.push(L.lift(p, o)); wide.push(L.frame(p).n); ws.push(lerp(D.eyelets.r * 1.3, W, smooth(1.5, 9, hole)));
     }
     const w2 = wide.map((nn, i) => cross(nn, unit(sub(path[Math.min(N - 1, i + 1)], path[Math.max(0, i - 1)])))); laceG.push(band(path, w2, { w: (k) => ws[Math.round(k * (N - 1))], t: T, uvLen: W * 1.6 }));
   }
-  strand(F.eye[0][0], F.eye[0][1], { dive: 'hole', rise: 1 });
-  for (let i = 0; i < F.eye.length - 1; i++) for (const s of [0, 1]) strand(F.eye[i][s], F.eye[i + 1][1 - s], { rise: (i + s) % 2 ? T * 1.15 : 0 });
+  strand(F.eye[0][0], F.eye[0][1], { dive: 'bar' });
+  for (let i = 0; i < F.eye.length - 1; i++) for (const s of [0, 1]) strand(F.eye[i][s], F.eye[i + 1][1 - s], { over: (i + s) % 2 === 1 });
   for (const s of [0, 1]) strand(F.eye[F.eye.length - 1][s], [F.knot, 0.0001], { dive: 'knot', to: 4.6 });
   lay('Laces', { zh: '交叉鞋帶', tech: '扁帶掃掠：從鞋眼穿出、壓過鞋舌、鑽進對側', explode: tie, note: '每一段一端在鞋眼片上面、另一端在下面，跟真的穿法一樣' }, mesh(merge(...laceG), lace));
   // the bow: the loops turn on edge at their tips, because a flat band cannot bend sideways
@@ -156,7 +159,7 @@ export function build({ detail = 1 } = {}) {
     const loop = key.startsWith('loop'), raw = F.bow[key], N = n(loop ? 76 : 46, 24), S = K.spline(raw.map(({ p, o }) => [...L.lift(p, o), ...L.frame(p).n])), pts = K.even(S.points(N * 3).map((q) => q), N), path = pts.map((q) => q.slice(0, 3)), nn = pts.map((q) => unit(q.slice(3))), s = key.endsWith('L') ? 1 : -1;
     const wide = path.map((p, i) => { const t = unit(sub(path[Math.min(N - 1, i + 1)], path[Math.max(0, i - 1)])), side = unit(cross(nn[i], t)), q = i / (N - 1), a = loop ? -s * 1.2 * smooth(0, 0.5, q) * (1 - 0.8 * smooth(0.6, 0.9, q)) : 0.25 * Math.sin(i / N * 5) * s; return side.map((v, c) => v * Math.cos(a) + nn[i][c] * Math.sin(a)); });
     const cutAt = loop ? N : N - Math.round(N * D.aglet * 0.8 / K.pathLength(path)); bowG.push(band(path.slice(0, cutAt + (loop ? 0 : 1)), wide, { w: (k) => W * (loop ? lerp(0.72, 1, smooth(0, 0.12, Math.min(k, 1 - k))) : lerp(1, 0.4, smooth(0.84, 0.99, k))), t: (k) => (loop ? T : lerp(T, 0.9, smooth(0.9, 0.99, k))), uvLen: W * 1.6 }));
-    if (!loop) tips.push(K.sweep(K.even(path.slice(cutAt - 2), 8), { r: 1, shape: (t) => K.superellipse(2.5 - 0.5 * t, (1.35 - 0.1 * t) * (t > 0.97 ? 0.8 : 1), 2.2, 14), seg: n(14, 6), up: unit(cross(unit(sub(path[N - 1], path[cutAt - 2])), wide[cutAt])) }));
+    if (!loop) tips.push(K.sweep(K.even(path.slice(cutAt - 2), 8), { r: 1, shape: (t) => K.superellipse(2.5 - 0.5 * t, (1.35 - 0.1 * t) * (t > 0.97 ? 0.8 : 1), 2.2, 14), seg: n(14, 6), up: wide[cutAt] })); // K.sweep lays the section's first axis along `up`
   }
   const wrapN = n(30, 14), side3 = unit(cross(up3, nK)), loopRing = range(wrapN, (i) => { const a = i / wrapN * TAU; return add(add(KNOT, up3, Math.cos(a) * 5.6), nK, Math.sin(a) * 3.9 - 0.6); }); bowG.push(band(loopRing, loopRing.map((_, i) => add(side3, up3, 0.16 * Math.sin(i / wrapN * TAU))), { w: W * 1.08, t: 2, closed: true, uvLen: W * 1.6 }));
   const bowAway = [0, 236, 136]; lay('Bow', { zh: '蝴蝶結', tech: '扁帶掃掠，環尖側立', explode: bowAway }, mesh(merge(...bowG), lace)); lay('Aglets', { zh: '鞋帶頭', step: 'detail', tech: '掃掠', explode: bowAway }, mesh(merge(...tips), hard));
@@ -168,11 +171,12 @@ export function build({ detail = 1 } = {}) {
 
   // ---------------------------------------------------------------- 9. movement
   m.motion('Step', { zh: '踏步彎折', period: 3, hint: '後跟抬起，整隻鞋在蹠骨處彎' }, (t) => bend(smooth(0.3, 1.25, t) * (1 - smooth(1.6, 2.7, t))));
-  m.control('Bend', { zh: '用手彎鞋', part: ['Upper', 'Midsole', 'Outsole', 'ToeGuard'], kind: 'slide' }, (v) => { if (v) bend(v); });
+  m.control('Bend', { zh: '抬起鞋跟', part: ['HeelCounter', 'BackStrip', 'HeelMark'], kind: 'slide', hint: '按住後跟往上拖' }, (v) => { if (v) bend(v); });
   // assembly: every part travels along its own exploded-view line, a few at a time
   const ORDER = [['Outsole', 'PivotDot'], ['Midsole', 'Foxing', 'SoleSeam', 'ToeRibs'], ['Insole'], ['Upper', 'Lining'], ['Ankle', 'AnkleSeam'], ['Collar'], ['ToeGuard', 'ToeGuardSeam', 'HeelCounter', 'HeelCounterSeam', 'HeelMark'], ['FlameOuter', 'FlameOuterSeam', 'FlameInner', 'FlameInnerSeam', 'BackStrip', 'BackStripSeam'], ['PullTab', 'Tongue', 'TongueBinding', 'Label'], ['Eyestay', 'EyestaySeam', 'Eyelets'], ['Laces'], ['Bow', 'Aglets']], beat = 0.55, take = 1.1;
   const when = new Map(ORDER.flatMap((names, i) => names.map((q) => [q, i * beat]))), movers = m.parts.filter((p) => when.has(p.name));
-  m.motion('Assemble', { zh: '一層一層組裝', period: beat * (ORDER.length - 1) + take + 0.6, loop: false }, (t) => { for (const p of movers) { const k = 1 - smooth(0, 1, (t - 0.2 - when.get(p.name)) / take); p.inner.position.set(p.explode.x * k, p.explode.y * k, p.explode.z * k); } });
+  const lift = 1.0, near = 0.5; // it starts as a whole shoe, comes apart in one second to half the exploded distance (so it stays in the picture), then goes together in order
+  m.motion('Assemble', { zh: '拆開再一層層組裝', period: lift + 0.4 + beat * (ORDER.length - 1) + take + 0.4, loop: false }, (t) => { for (const p of movers) { const k = near * smooth(0, lift, t) * (1 - smooth(0, 1, (t - lift - 0.4 - when.get(p.name)) / take)); p.inner.position.set(p.explode.x * k, p.explode.y * k, p.explode.z * k); } });
   return m;
 }
 /** The maker's mark on a canvas: k px per mm, standing on (x, y). */

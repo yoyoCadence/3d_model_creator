@@ -1,0 +1,278 @@
+{
+ "triangles": 246618,
+ "meshes": 37,
+ "materials": 18,
+ "parts": 33,
+ "buildMs": 2734,
+ "glbKB": 2792,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "cut.js",
+  "last.js"
+ ],
+ "codeChars": 91201,
+ "iou": {
+  "front": 0.928,
+  "side": 0.966,
+  "top": 0.979
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Step",
+   "zh": "踏步彎折",
+   "period": 3,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Assemble",
+   "zh": "拆開再一層層組裝",
+   "period": 8.950000000000001,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Bend",
+   "zh": "抬起鞋跟",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Midsole",
+   "zh": "中底邊牆",
+   "step": "form",
+   "tech": "沿鞋底外形掃一條剖面線",
+   "note": "剖面線與高度表都在三視圖的 D 裡；上緣縫線溝是剖面上真的凹槽"
+  },
+  {
+   "name": "Foxing",
+   "zh": "橘色圍條",
+   "step": "detail",
+   "tech": "同一條剖面線往外推 0.7 mm",
+   "note": ""
+  },
+  {
+   "name": "SoleSeam",
+   "zh": "邊牆縫線",
+   "step": "detail",
+   "tech": "縫線陣列，嵌在溝裡",
+   "note": ""
+  },
+  {
+   "name": "ToeRibs",
+   "zh": "鞋頭防撞肋",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Outsole",
+   "zh": "生膠大底",
+   "step": "form",
+   "tech": "剖面掃掠；花紋是真的凸條",
+   "note": "人字紋一條一條沿鞋形裁斷，前掌是同心圓轉向區"
+  },
+  {
+   "name": "PivotDot",
+   "zh": "轉向圓心",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Insole",
+   "zh": "鞋墊",
+   "step": "part",
+   "tech": "外形往內偏移＋印花",
+   "note": ""
+  },
+  {
+   "name": "Upper",
+   "zh": "鞋面底片",
+   "step": "form",
+   "tech": "鞋楦曲面上的一整張裁片，鞋頭真的打孔",
+   "note": "鞋楦由 23 個圍度截面放樣；裁片在曲面座標裡三角化，再依法線推出厚度"
+  },
+  {
+   "name": "Lining",
+   "zh": "橘色內裡",
+   "step": "part",
+   "tech": "同一張裁片往內偏移 3.6 mm",
+   "note": ""
+  },
+  {
+   "name": "Ankle",
+   "zh": "腳踝片",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "AnkleSeam",
+   "zh": "腳踝片縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "ToeGuard",
+   "zh": "包頭片",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "ToeGuardSeam",
+   "zh": "包頭片縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "HeelCounter",
+   "zh": "後跟杯",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "HeelCounterSeam",
+   "zh": "後跟杯縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "FlameOuter",
+   "zh": "外側火焰片",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "FlameOuterSeam",
+   "zh": "外側火焰片縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "FlameInner",
+   "zh": "內側火焰片",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "FlameInnerSeam",
+   "zh": "內側火焰片縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "Eyestay",
+   "zh": "鞋眼片",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "EyestaySeam",
+   "zh": "鞋眼片縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "BackStrip",
+   "zh": "後縫條",
+   "step": "part",
+   "tech": "沿鞋楦偏移的裁片，邊緣內捲",
+   "note": ""
+  },
+  {
+   "name": "BackStripSeam",
+   "zh": "後縫條縫線",
+   "step": "detail",
+   "tech": "沿邊緣內 2.2 mm 排縫線",
+   "note": ""
+  },
+  {
+   "name": "HeelMark",
+   "zh": "後跟火焰標",
+   "step": "detail",
+   "tech": "沿鞋楦偏移的凸標",
+   "note": ""
+  },
+  {
+   "name": "Collar",
+   "zh": "厚墊鞋領",
+   "step": "form",
+   "tech": "沿領口掃一個封閉的墊子剖面",
+   "note": "後方兩道橫溝讓腳踝能彎"
+  },
+  {
+   "name": "Tongue",
+   "zh": "鞋舌",
+   "step": "form",
+   "tech": "沿楦脊放樣的軟墊",
+   "note": ""
+  },
+  {
+   "name": "TongueBinding",
+   "zh": "鞋舌包邊",
+   "step": "detail",
+   "tech": "掃掠：扁管包住邊緣",
+   "note": ""
+  },
+  {
+   "name": "Label",
+   "zh": "鞋舌布標",
+   "step": "detail",
+   "tech": "貼在鞋舌上的薄片＋程式畫的圖案",
+   "note": ""
+  },
+  {
+   "name": "Eyelets",
+   "zh": "黃銅鞋眼",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Laces",
+   "zh": "交叉鞋帶",
+   "step": "part",
+   "tech": "扁帶掃掠：從鞋眼穿出、壓過鞋舌、鑽進對側",
+   "note": "每一段一端在鞋眼片上面、另一端在下面，跟真的穿法一樣"
+  },
+  {
+   "name": "Bow",
+   "zh": "蝴蝶結",
+   "step": "part",
+   "tech": "扁帶掃掠，環尖側立",
+   "note": ""
+  },
+  {
+   "name": "Aglets",
+   "zh": "鞋帶頭",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "PullTab",
+   "zh": "後拉環",
+   "step": "part",
+   "tech": "織帶掃掠",
+   "note": ""
+  }
+ ]
+}
