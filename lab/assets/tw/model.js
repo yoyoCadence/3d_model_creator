@@ -18,7 +18,7 @@ export function build({ detail = 1 } = {}) {
   const steel = mat.steel({ color: '#c6cace', roughness: 0.3, normalMap: K.bump('brushed', { size: 512, strength: 0.5 }, 7), normalScale: V2(0.55) });
   const forged = mat.steel({ color: '#a9aeb3', roughness: 0.44, ...rough(31, 0.4, 0.3) }), bright = mat.steel({ color: '#cfd3d7', roughness: 0.24 }), tig = mat.steel({ color: '#ffffff', roughness: 0.34, vertexColors: true });
   const paint = mat.lacquer('#3d5d6b', { roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, ...rough(17, 0.35, 0.28) }), inside = mat.metal('#7b8284', { metalness: 0.75, roughness: 0.6, ...rough(23, 0.6, 0.35) }), red = mat.paint('#c93c2a', { roughness: 0.42, clearcoat: 0.4 });
-  const cast = mat.lacquer('#8f9aa2', { metalness: 0.35, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35, ...rough(41, 0.5, 0.35) }), black = mat.metal('#6a6e74', { roughness: 0.42, metalness: 1, ...rough(53, 0.4, 0.25) }), bolt = mat.metal('#8b8f95', { roughness: 0.36 }), brass = mat.brass({ roughness: 0.27 });
+  const cast = mat.lacquer('#8f9aa2', { metalness: 0.35, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35, ...rough(41, 0.5, 0.35) }), black = mat.metal('#8a9097', { roughness: 0.5, metalness: 0.45, ...rough(53, 0.4, 0.25) }), bolt = mat.metal('#8b8f95', { roughness: 0.36 }), brass = mat.brass({ roughness: 0.27 });
   const rack = mat.paint('#2b2f35', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }), rubber = mat.rubber('#1d1e20'), ceramic = mat.paint('#ece7db', { roughness: 0.7 });
 
   // ---------------------------------------------------------------- 1. rough masses
@@ -35,8 +35,8 @@ export function build({ detail = 1 } = {}) {
   // ---------------------------------------------------------------- 3. nozzle: set-on stub, branch weld, butt weld, welding neck flange
   const neckEnd = N.face - F.neckLen, ro = N.od / 2, ri = N.hole / 2, seg = n(72, 24);
   const stub = K.soften(K.orient(K.grid(range(seg, (i) => { const a = i / seg * TAU; return [[ri, 1.7, 1], [ro, 1.7 + ro - ri, 1], [ro, neckEnd - 6], [ri + 2, neckEnd - 2], [ri, neckEnd - 2]].map(([r, y, rel]) => [r * Math.cos(a), rel ? onHeader(r * Math.cos(a)) + y : y, r * Math.sin(a)]); }), { closeU: true, closeV: true })), 35);
-  const branch = bead((a) => { const y = (r) => onHeader(r * Math.cos(a)); return [[ri, y(ri) + GAP], ...cap([ro + 7.5, y(ro + 7.5) + 0.05], [ro + 0.03, y(ro) + 10], 2), [ro + 0.03, y(ro) + 1.6 + ro - ri], [ri, y(ri) + 1.6]]; }, { ripples: 90, amp: 0.2, per: n(5, 3) });
-  const butt = bead(() => [[ri, neckEnd - 1.9], [ri + 2, neckEnd - 1.9], [ro + 0.03, neckEnd - 5.9], ...cap([ro + 0.03, neckEnd - 7], [ro + 0.03, neckEnd + 5], 2, 1.5), [ro + 0.03, neckEnd + 3.9], [ri + 2, neckEnd - 0.1], [ri, neckEnd - 0.1]], { ripples: 80, amp: 0.2, per: n(5, 3) });
+  const branch = bead((a) => { const y = (r) => onHeader(r * Math.cos(a)); return [[ri, y(ri) + GAP], ...cap([ro + 7.5, y(ro + 7.5) + 0.05], [ro + 0.03, y(ro) + 10], 2), [ro + 0.03, y(ro) + 1.6 + ro - ri], [ri, y(ri) + 1.6]]; }, { ripples: 80, amp: 0.2, per: n(4, 3) });
+  const butt = bead(() => [[ri, neckEnd - 1.9], [ri + 2, neckEnd - 1.9], [ro + 0.03, neckEnd - 5.9], ...cap([ro + 0.03, neckEnd - 7], [ro + 0.03, neckEnd + 5], 2, 1.5), [ro + 0.03, neckEnd + 3.9], [ri + 2, neckEnd - 0.1], [ri, neckEnd - 0.1]], { ripples: 72, amp: 0.2, per: n(4, 3) });
   const [rf, body] = split(xf(eng.flange({ nps: '1-1/2', cls: 300, type: 'wn', bore: N.hole, seg: n(96, 32) }), { r: [180, 0, 0], p: [0, N.face, 0] }), ([x, y, z]) => y > N.face - F.rfh - 0.05 && Math.hypot(x, z) < F.rf / 2 + 0.2);
   const Y0 = [0, 40, 0];
   m.part('Nozzle', { zh: '管嘴短管', step: 'form', tech: '迴轉面，底緣貼合主管', explode: Y0, note: '坐式開孔（set-on）：底緣依主管弧面切成馬鞍形並開 45° 坡口' }, cut(mesh(stub, paint), CUT.nozzle));
@@ -69,13 +69,13 @@ export function build({ detail = 1 } = {}) {
   const marked = mat.steel({ color: '#ffffff', roughness: 0.42, ...stamps(['TW-101 SA-182 F316/316L 1-1/2-300 RF', 'U=270 BORE 6.6 HT 7K2154 B16.5'], half * 2 * od, rh, '#a9aeb3'), normalScale: V2(1) });
   m.part('WellFlange', { zh: '井用法蘭 F316', step: 'form', tech: '車削＋真實螺孔、雙面坡口', explode: up, note: '凸面有同心細紋；周緣打鋼印' }, cut(mesh(turned(disc, 40), forged), CUT.flange), cut(mesh(rim(mid + half, TAU - 2 * half), forged), CUT.flange), cut(mesh(turned(lathe(serr, { seg: fs, crease: 20 }), 40), bright, 'SerratedFace'), CUT.flange));
   m.part('RimStamp', { zh: '周緣鋼印', step: 'detail', tech: '貼圖＋法線：字母逐個微偏', explode: up, note: '位號、材質、等級、U 長、內孔、爐號（示意）' }, cut(mesh(rim(mid - half, 2 * half), marked), CUT.flange));
-  const c = FACE + F.t / 2, weld = bead(() => [[br + GAP, FACE + 0.02], [open - GAP, FACE + 0.02], [land - GAP, c - 1], [land - GAP, c + 1], [open - GAP, BACK], ...cap([open + 2, BACK + 0.05], [br + GAP, BACK + 8.6], 3, 0.8)], { ripples: 70, amp: 0.17, per: n(6, 3) });
+  const c = FACE + F.t / 2, weld = bead(() => [[br + GAP, FACE + 0.02], [open - GAP, FACE + 0.02], [land - GAP, c - 1], [land - GAP, c + 1], [open - GAP, BACK], ...cap([open + 2, BACK + 0.05], [br + GAP, BACK + 8.6], 3, 0.8)], { ripples: 70, amp: 0.17, per: n(5, 3) });
   const [straw, blue, silver, col] = ['#a98a55', '#66769a', '#a4a8ac', '#000000'].map((x) => new K.THREE.Color(x));
   K.tint(weld, ([x, y, z]) => { const e = K.clamp((Math.hypot(x, z) - br) / (open + 2 - br)); return y < BACK ? silver : col.copy(silver).lerp(straw, 0.5 * Math.abs(Math.sin(e * 3 * Math.PI)) ** 3 * (0.6 + 0.4 * e)).lerp(blue, 0.4 * K.smooth(0.7, 1, e)).clone(); });
   m.part('FullPenetrationWeld', { zh: '全滲透銲道', step: 'detail', tech: '迴轉面＋魚鱗起伏＋回火色', explode: up, note: '雙面坡口焊透，密封面一側車平；剖面檢視看得到橘色的銲道金屬' }, cut(mesh(weld, tig), CUT.weld));
 
   // ---------------------------------------------------------------- 6. studs and nuts
-  const jm = N.face + G.t / 2, nut = eng.hexNut(B.af, B.d, B.d + 0.2, { seg: n(48, 24) }), stud = eng.thread({ d: B.d, L: B.len, pitch: 2.54, depth: 1.4, seg: n(24, 12) }), rest = (i) => (12 + i * 23) * RAD;
+  const jm = N.face + G.t / 2, nut = eng.hexNut(B.af, B.d, B.d + 0.2, { seg: n(48, 24) }), stud = eng.thread({ d: B.d, L: B.len, pitch: 2.54, depth: 1.4, seg: n(18, 12) }), rest = (i) => (12 + i * 23) * RAD;
   m.part('Studs', { zh: '雙頭螺栓 3/4″ B7', tech: '螺旋面＋陣列', explode: [0, 132, 0] }, K.instances(stud, bolt, hs.map(([x, z]) => K.mat4({ p: [x, jm - B.len / 2, z] })), 'Studs'));
   m.part('NutsBottom', { zh: '下側螺帽 2H', tech: '六角面切圓錐', explode: [0, -30, 0] }, K.instances(nut, black, hs.map(([x, z], i) => K.mat4({ p: [x, N.face - F.t - B.d - 0.15, z], r: [0, 20 + i * 37, 0] })), 'NutsBottom'));
   const top = m.part('NutsTop', { zh: '上側螺帽 2H', tech: '六角面切圓錐', explode: [0, 272, 0] }), nuts = hs.map(([x, z], i) => { const o = mesh(nut, black, `Nut_${i}`); o.position.set(x, BACK + 0.15, z); o.rotation.y = rest(i); top.add(o); return o; });
@@ -126,24 +126,24 @@ export function build({ detail = 1 } = {}) {
   // ---------------------------------------------------------------- 10. pipe stand with the wake frequency readout
   const Q = D.saddle, a0 = -90 - Q.reach, a1 = -90 + Q.reach, yoke = (r) => range(25, (i) => { const a = K.lerp(a1, a0, i / 24) * RAD; return [r * Math.cos(a), P.cy + r * Math.sin(a)]; }), web = K.extrude([[-70, Q.foot[2]], [70, Q.foot[2]], ...yoke(Ro + 3.2)], Q.t, { bevel: 0.8 });
   const pad = K.extrude([...yoke(Ro + 3.1).reverse(), ...yoke(Ro + 0.1)], Q.t + 8, { bevel: 0.5 }), foot = K.box(Q.foot[0], Q.foot[2], Q.foot[1], 1.6), rib = K.extrude([[-19, 0], [2, 0], [2, 24], [-3, 24]], 7, { bevel: 0.6 }), pw = D.panel;
-  const stand = merge(...Q.z.flatMap((z) => [xf(web.clone(), { p: [0, 0, z] }), xf(foot.clone(), { p: [0, Q.foot[2] / 2, z] }), ...[-46, 46].map((x) => xf(rib.clone(), { r: [0, -90, 0], p: [x, Q.foot[2] - 0.2, z - 4] }))]), ...[-60, 60].map((x) => xf(K.cyl(4.5, Q.z[1] - Q.z[0]), { r: [90, 0, 0], p: [x, 20, Q.z[0]] })));
+  const stand = merge(...Q.z.flatMap((z) => [xf(web.clone(), { p: [0, 0, z] }), xf(foot.clone(), { p: [0, Q.foot[2] / 2, z] }), ...[-46, 46].map((x) => xf(rib.clone(), { r: [0, -90, 0], p: [x, Q.foot[2] - 0.2, z - 4] }))]), ...[-60, 60].map((x) => xf(K.cyl(4.5, Q.z[1] - Q.z[0]), { r: [90, 0, 0], p: [x, 20, Q.z[0]] })), ...[-44, 44].map((d) => xf(K.box(16, 14, 12, 1.2), { p: [-68, 20, pw.zc + d] })));
   m.part('Stand', { zh: '管架', tech: '擠出', explode: [0, -70, 0] }, mesh(K.boxUV(stand, 60), rack), mesh(merge(...Q.z.map((z) => xf(pad.clone(), { p: [0, 0, z] }))), rubber), K.instances(eng.capScrew(6, 5), steel, Q.z.flatMap((z) => [-72, 72].flatMap((x) => [-12, 12].map((d) => K.mat4({ p: [x, Q.foot[2] + 0.1, z + d] })))), 'FootScrews'));
   const od1 = (s) => K.lerp(T.root, T.tip, s), fn = Math.round(firstMode(od1)), vMax = Math.round(1.3 * fn * T.tip / 1000 / ST), gauge = readout({ w: pw.w - 8, h: pw.h - 8, fn, vMax });
   const glass = K.extrude(K.rrect(pw.w - 8, pw.h - 8, 1), 0.6), gp = glass.attributes.position, gt = glass.attributes.uv; for (let i = 0; i < gp.count; i++) gt.setXY(i, gp.getX(i) / (pw.w - 8) + 0.5, gp.getY(i) / (pw.h - 8) + 0.5);
-  m.part('WakePanel', { zh: '渦頻核算顯示板', step: 'detail', tech: '畫布貼圖，隨流速重畫', explode: [0, -70, 60], note: `由本模型的外形算出：第一固有頻率約 ${fn} Hz（理想固定端），渦頻取 St = 0.22` }, mesh(xf(K.extrude(K.rrect(pw.w, pw.h, 3), 6, { bevel: 0.8 }), { p: [0, pw.y, pw.z + 1.2] }), mat.plastic('#c9cdcf', { roughness: 0.45 })), mesh(xf(glass, { p: [0, pw.y, pw.z + 4.4] }), mat.plastic('#ffffff', { map: gauge.map, emissive: '#ffffff', emissiveMap: gauge.map, emissiveIntensity: 0.55, roughness: 0.3 }), 'Screen'));
+  m.part('WakePanel', { zh: '渦頻核算顯示板', step: 'detail', tech: '畫布貼圖，隨流速重畫', explode: [-60, -70, 0], note: `由本模型的外形算出：第一固有頻率約 ${fn} Hz（理想固定端），渦頻取 St = 0.22` }, mesh(xf(K.extrude(K.rrect(pw.w, pw.h, 3), 6, { bevel: 0.8 }), { r: [0, -90, 0], p: [pw.x + 3, pw.y, pw.zc] }), mat.plastic('#c9cdcf', { roughness: 0.45 })), mesh(xf(glass, { r: [0, -90, 0], p: [pw.x - 0.2, pw.y, pw.zc] }), mat.plastic('#ffffff', { map: gauge.map, emissive: '#ffffff', emissiveMap: gauge.map, emissiveIntensity: 0.55, roughness: 0.3 }), 'Screen'));
 
   // ---------------------------------------------------------------- 11. the family rack
   const wells = family({ m, n, steel, rack, rubber, cutColor: CUT.well });
 
   // ---------------------------------------------------------------- 12. flow: velocity arrows upstream, vortices downstream
   const blueGlass = mat.pane('#7fd0ef', { opacity: 0.6, roughness: 0.25, emissive: '#2a8fb8', emissiveIntensity: 0.4 }), flow = m.part('FlowMarks', { zh: '流速箭頭與渦流（示意）', step: 'detail', tech: '捲曲面＋節點動畫', explode: [0, 0, 0], note: '通流或播放「渦流振動」時才出現；渦流在桿身兩側交替脫落' });
-  const profile = [-72, -38, 0, 38, 72].map((h) => { const s = mesh(xf(K.cyl(1.7, 1, { seg: 12 }), { r: [90, 0, 0] }), blueGlass), t = mesh(xf(lathe([[0, 0], [4.6, 0], [0, 12]], { seg: 16 }), { r: [90, 0, 0] }), blueGlass), g = group(s, t); g.name = `Velocity_${h}`; g.position.set(0, P.cy + h, P.z0 + 12); g.scale.setScalar(0.001); flow.add(g); return { g, s, t, k: (1 - (Math.abs(h) / 101) ** 2) ** (1 / 5) }; });
-  const roll = surface((u, w) => { const a = u * TAU * 1.6, r = 2.2 + 7.5 * u; return [r * Math.cos(a), (w - 0.5) * 34, r * Math.sin(a)]; }, n(48, 20), 2), rolls = range(8, (i) => { const g = mesh(i % 2 ? K.mirrorX(roll) : roll, blueGlass, `Vortex_${i}`); g.scale.setScalar(0.001); g.position.set(0, TIP + 30, 0); flow.add(g); return g; });
+  const profile = [-72, -38, 0, 38, 72].map((h) => { const s = mesh(xf(K.cyl(1.7, 1, { seg: 12 }), { r: [90, 0, 0] }), blueGlass), t = mesh(xf(lathe([[0, 0], [4.6, 0], [0, 12]], { seg: 16 }), { r: [90, 0, 0] }), blueGlass), g = group(s, t); g.name = `Velocity_${h}`; g.position.set(0, P.cy + h, -112); g.scale.setScalar(0.001); flow.add(g); return { g, s, t, k: (1 - (Math.abs(h) / 101) ** 2) ** (1 / 5) }; });
+  const spiral = K.sweep(range(n(34, 16), (i, k) => { const t = i / (k - 1), a = t * TAU * 1.75, r = 1.5 + 11 * t; return [r * Math.cos(a), 0, r * Math.sin(a)]; }), { r: 1.05, seg: n(34, 14), ring: 5 }), roll = merge(...[-30, -10, 10, 30].map((y) => xf(spiral.clone(), { p: [0, y, 0] })), xf(K.cyl(0.8, 72, { seg: 8 }), { p: [0, -36, 0] })), rolls = range(8, (i) => { const g = mesh(i % 2 ? K.mirrorX(roll) : roll, blueGlass, `Vortex_${i}`); g.scale.setScalar(0.001); g.position.set(0, TIP + 46, 0); flow.add(g); return g; });
   for (const g of [...rolls, ...profile.flatMap((p) => [p.s, p.t])]) g.userData.noShadow = true;
   /** Vortex street after cyc shedding cycles: one roll from each side per cycle, gone after 2.2 cycles. */
-  const street = (cyc, strength = 1) => rolls.forEach((g, i) => { const age = (((cyc - i / 2) % 4) + 4) % 4 / 2.2, side = i % 2 ? -1 : 1; if (age >= 1 || strength < 0.02) { g.scale.setScalar(0.001); g.position.set(side * 12, TIP + 30, 10); g.rotation.y = 0; return; } const k = Math.max(0.001, Math.sin(Math.PI * Math.min(1, age * 1.02)) ** 0.6 * strength); g.scale.set(k * (0.7 + 0.5 * age), k, k * (0.7 + 0.5 * age)); g.position.set(side * (12 + 9 * age), TIP + 30, 10 + 112 * age); g.rotation.y = side * age * TAU * 1.2; });
+  const street = (cyc, strength = 1) => rolls.forEach((g, i) => { const age = (((cyc - i / 2) % 4) + 4) % 4 / 2.2, side = i % 2 ? -1 : 1; if (age >= 1 || strength < 0.02) { g.scale.setScalar(0.001); g.position.set(side * 12, TIP + 46, 10); g.rotation.y = 0; return; } const k = Math.max(0.001, Math.sin(Math.PI * Math.min(1, age * 1.02)) ** 0.6 * strength); g.scale.set(k * (0.7 + 0.5 * age), k, k * (0.7 + 0.5 * age)); g.position.set(side * (12 + 9 * age), TIP + 46, 10 + 112 * age); g.rotation.y = side * age * TAU * 1.2; });
   street(0, 0);
-  const arrows = (speed) => profile.forEach(({ g, s, t, k }) => { const L = 95 * speed * k; g.scale.setScalar(speed > 0.02 ? 1 : 0.001); s.scale.z = Math.max(0.1, L); t.position.z = L; });
+  const arrows = (speed) => profile.forEach(({ g, s, t, k }) => { const L = 84 * speed * k; g.scale.setScalar(speed > 0.02 ? 1 : 0.001); s.scale.z = Math.max(0.1, L); t.position.z = L; });
   arrows(0);
   // first bending mode of a cantilever, shared out over the joints: dx across the flow, dz along it (mm at the tip)
   const beta = 1.8751, sig = 0.7341, slope = (s) => { const x = beta * s; return beta * (Math.sinh(x) + Math.sin(x) - sig * (Math.cosh(x) - Math.cos(x))) / 2; }, mids = joints.map((_, i) => (i ? slope(Math.min(1, (i - 0.5) / 8)) : 0)), turn = mids.map((s, i) => (i ? s - mids[i - 1] : 0));
@@ -163,8 +163,9 @@ export function build({ detail = 1 } = {}) {
     lidPart.rotation.z = -118 * RAD * K.smooth(0.3, 1, s.Lid); captiveG.position.y = 12.2 + 5 * K.smooth(0, 0.28, s.Lid); captiveG.rotation.y = K.smooth(0, 0.28, s.Lid) * TAU * 3;
     nuts.forEach((o, i) => { const u = K.clamp(s.Nuts * 1.45 - i * 0.15), off = K.smooth(0, 0.42, u); if (u <= 0.42) { o.position.set(hs[i][0], BACK + 0.15 + 24.05 * off, hs[i][1]); o.rotation.y = rest(i) + 24.05 * off / 2.54 * TAU; } else { const e = K.smooth(0.42, 1, u); o.position.set(...tracks[i](e)); o.rotation.y = rest(i) + 24.05 / 2.54 * TAU + e * 2; } }); // 2.54 mm rise per turn: 10 threads per inch
   };
+  let shown = -1; const show = (k) => { if (Math.abs(k - shown) > 0.002) { shown = k; gauge.draw(k * vMax); } };
   const works = (name, opts, extra = null) => m.control(name, opts, (k, s) => { const now = { Flow: 0, Lid: 0, Insert: 0, Nuts: 0, Well: 0, ...s, [name]: k }; place(now); extra?.(k); });
-  works('Flow', { zh: '流速', part: ['FlowArrow', 'WakePanel'], kind: 'slide', time: 2, when: (s) => s.Nuts < 0.02 && s.Well < 0.02, why: '法蘭還開著，先把測溫井裝回去並鎖緊螺帽', hint: '看顯示板：渦頻接近固有頻率時桿身會共振', sound: 'slide' }, (k) => arrows(k));
+  works('Flow', { zh: '流速', part: ['FlowArrow', 'WakePanel'], kind: 'slide', time: 2, when: (s) => s.Nuts < 0.02 && s.Well < 0.02, why: '法蘭還開著，先把測溫井裝回去並鎖緊螺帽', hint: '看顯示板：渦頻接近固有頻率時桿身會共振', sound: 'slide' }, (k) => { arrows(k); street(1.3, K.smooth(0.01, 0.12, k)); show(k); }); // the wake stands still here, the live loop makes it run
   works('Lid', { zh: '接線盒蓋', part: 'HeadLid', kind: 'toggle', time: 1.6, when: (s) => s.Insert < 0.02, why: '內插件還在外面，先插回去', names: ['打開', '蓋上'], sound: 'ratchet', sound2: 'clack' });
   works('Insert', { zh: '抽出內插件（不必停車）', part: ['Insert', 'TerminalBlock', 'SpringScrews'], kind: 'slide', time: 2, when: (s) => s.Lid > 0.98, why: '先打開接線盒蓋', hint: '管內有流體也能換感測元件，這就是裝測溫井的理由', sound: 'slide' });
   works('Nuts', { zh: '上側四個螺帽', part: 'NutsTop', kind: 'toggle', time: 4.5, when: (s) => s.Flow < 0.02 && s.Well < 0.02, why: '要先停流洩壓，而且測溫井要在位', names: ['鬆開取下', '裝回鎖緊'], sound: 'ratchet', sound2: 'clack' });
@@ -172,9 +173,9 @@ export function build({ detail = 1 } = {}) {
   m.control('Pick', { zh: '從架上取一支看', part: ['Threaded', 'SocketWeld', 'VanStone', 'Straked'], kind: 'step', steps: 5, time: 1.4, hint: '螺紋 → 承插焊 → 凡斯通 → 螺旋翼 → 全部放回', sound: 'click' }, (k) => { const p = ((k % 5) + 5) % 5; wells.forEach((o, i) => { const e = K.smooth(0, 1, Math.max(0, 1 - Math.abs(p - i - 1))); o.position.y = 236 * e; o.rotation.y = e * TAU * 0.5; }); });
 
   // live: shedding frequency follows the slider; in-line resonance near half the natural frequency, transverse resonance near one
-  let cyc = 0, along = 0, on = false, shown = -1;
+  let cyc = 0, along = 0, on = false;
   m.play({ zh: '拉動「流速」：f_s = 0.22·V／尖徑。約 0.5 倍固有頻率時沿流向振動，接近 1 倍時橫向共振' }, (dt, { values }) => {
-    const V = values.Flow * vMax, r = ST * V / (T.tip / 1000) / fn; if (Math.abs(values.Flow - shown) > 0.002) { shown = values.Flow; gauge.draw(V); }
+    const V = values.Flow * vMax, r = ST * V / (T.tip / 1000) / fn; show(values.Flow);
     if (values.Flow < 0.01) { if (on) { bend(0); street(0, 0); on = false; } return; } on = true;
     const near = (x, c0, w) => 1 / Math.sqrt(1 + ((x - c0) / w) ** 2), lock = r > 0.85 && r < 1.12 ? 1 : r; // within the lock-in band the wake follows the shank
     cyc = (cyc + dt * (0.3 + 1.3 * r)) % 4; along = (along + 2 * dt * (0.3 + 1.3 * r)) % 1; bend(13.5 * near(lock, 1, 0.05) * Math.sin(TAU * cyc), 5 * near(r, 0.5, 0.025) * Math.sin(TAU * along)); street(cyc, K.smooth(0.01, 0.12, values.Flow));
@@ -184,9 +185,9 @@ export function build({ detail = 1 } = {}) {
 
 /** The panel's picture: numbers and a bar with the zones of the frequency check. */
 function readout({ w, h, fn, vMax }) {
-  const px = 12, X = w * px, Y = h * px, cv = K.canvas(X, Y, () => {}), g = cv.getContext('2d'), map = K.texture(cv, { color: true, wrap: false }), sans = '"Noto Sans CJK TC", "Noto Sans TC", sans-serif', zones = [[0, 0.4, '#2f9e63'], [0.4, 0.6, '#d9902f'], [0.6, 0.8, '#b9b13a'], [0.8, 1.3, '#c8402e']];
+  const px = 12, k = h * px / 264, X = w * px / k, Y = 264, cv = K.canvas(w * px, h * px, () => {}), g = cv.getContext('2d'), map = K.texture(cv, { color: true, wrap: false }), sans = '"Noto Sans CJK TC", "Noto Sans TC", sans-serif', zones = [[0, 0.4, '#2f9e63'], [0.4, 0.6, '#d9902f'], [0.6, 0.8, '#b9b13a'], [0.8, 1.3, '#c8402e']];
   const draw = (V) => {
-    const fs = ST * V / (T.tip / 1000), r = fs / fn, bar = (x) => 40 + (X - 80) * Math.min(1.3, x) / 1.3; g.fillStyle = '#16222b'; g.fillRect(0, 0, X, Y); g.textBaseline = 'middle';
+    g.setTransform(k, 0, 0, k, 0, 0); const fs = ST * V / (T.tip / 1000), r = fs / fn, bar = (x) => 40 + (X - 80) * Math.min(1.3, x) / 1.3; g.fillStyle = '#16222b'; g.fillRect(0, 0, X, Y); g.textBaseline = 'middle';
     g.fillStyle = '#e9f1f3'; g.textAlign = 'left'; g.font = `700 56px ${sans}`; g.fillText(`流速 ${V.toFixed(1)} m/s`, 40, 46); g.textAlign = 'right'; g.fillText(`渦頻／固有頻率 ${r.toFixed(2)}`, X - 40, 46);
     for (const [a, b, color] of zones) { g.fillStyle = color; g.fillRect(bar(a), 100, bar(b) - bar(a) - 4, 40); } g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(bar(r), 104); g.lineTo(bar(r) - 18, 78); g.lineTo(bar(r) + 18, 78); g.fill(); g.fillRect(bar(r) - 3, 96, 6, 48);
     g.font = `500 30px ${sans}`; g.fillStyle = '#9fb3bd'; g.textAlign = 'center'; for (const x of [0.4, 0.6, 0.8]) g.fillText(x.toFixed(1), bar(x), 164);

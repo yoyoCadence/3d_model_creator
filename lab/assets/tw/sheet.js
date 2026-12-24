@@ -15,7 +15,7 @@ export const D = {
   rtd: { sheath: 6, hex: 27, neck: 21.3, neckH: 42, plate: 42, screws: 33 },                                   // measuring insert: sheath, neck nipple, terminal plate, screw spacing (DIN 43735)
   // connection head on the neck; heights from its underside. The gland points to -z, the hinge is on +x
   head: { r: 37, rim: 44, lidR: 39.5, top: 66, hinge: 43, boss: 17, gland: 26, glandR: 14, glandZ: 47, glandLen: 31, cable: [[0, 26, -70], [0, 24, -92], [0, 6, -106], [0, -26, -109]] },
-  panel: { w: 112, h: 30, y: 24, z: 104 },                                                                      // wake frequency readout on the front stand
+  panel: { w: 156, h: 40, y: 28, x: -80, zc: -12 },                                                             // wake frequency readout, on the stand right under the window
   // plug on its chain: [distance from the axis, height] from the ring round the hub, over the flange edge, down
   chain: { az: 14, path: [[17.6, 450], [27, 438], [42, 431.8], [62, 431.4], [76, 431], [81, 425], [82, 412], [82, 380]], plugTop: 376, plugLen: 30 },
   saddle: { z: [-122, 98], t: 8, foot: [160, 42, 8], reach: 42 },
@@ -76,7 +76,7 @@ export default defineSheet({
   palette: [
     { key: 'steel', name: '井體 316L 車削面', hex: '#c3c8cd' }, { key: 'forged', name: '法蘭 F316 鍛件', hex: '#a7adb3' }, { key: 'weld', name: '不鏽鋼銲道（回火色）', hex: '#b7a88a' },
     { key: 'pipe', name: '管段與管嘴 灰藍漆', hex: '#46626e' }, { key: 'inside', name: '管內壁', hex: '#6c7376' }, { key: 'cut', name: '開窗剖切面 紅', hex: '#c8402e' },
-    { key: 'head', name: '接線盒 鋁鑄件銀灰漆', hex: '#a3adb4' }, { key: 'gasket', name: '纏繞墊片外環 綠（316L 色碼）', hex: '#2f8452' }, { key: 'bolt', name: 'B7 螺栓／2H 螺帽', hex: '#3b3e43' }, { key: 'brass', name: '螺塞與鏈條 黃銅', hex: '#c89c48' }, { key: 'rack', name: '展示架', hex: '#2c3036' },
+    { key: 'head', name: '接線盒 鋁鑄件銀灰漆', hex: '#a3adb4' }, { key: 'gasket', name: '纏繞墊片外環 綠（316L 色碼）', hex: '#2f8452' }, { key: 'bolt', name: 'B7 螺栓／2H 螺帽', hex: '#767c82' }, { key: 'brass', name: '螺塞與鏈條 黃銅', hex: '#c89c48' }, { key: 'rack', name: '展示架', hex: '#2c3036' },
   ],
   notes: ['拆元件不必停車；拆井身要先停車洩壓、鬆四個螺帽', 'U 從法蘭密封面量到尖端；尖端落在管內徑中間三分之一', '根部 Ø 27 → 尖端 Ø 15.9 直線推拔，根部留 R3 圓角', '桿身穿過法蘭全滲透焊，不是只在外側補一圈', '管嘴內徑 38.1 mm 要讓得過根部 27 mm', '開窗在管側，剖切面塗紅，讓浸入段看得見', '架上四支同比例：螺紋、承插焊、凡斯通、螺旋翼'],
   views: {
@@ -91,7 +91,7 @@ export default defineSheet({
       stack(g, { front: true });
       g.line(arc(Ri, 180 - W.a0, 180 - W.a1).slice(1), { s: 'cut', w: 3 }); // where the window is
       // readout on the stand, chain and plug
-      g.rect(-L.w / 2, L.y - L.h / 2, L.w / 2, L.y + L.h / 2, { f: '#d9dcdd' }, 2); g.rect(-L.w / 2 + 4, L.y - L.h / 2 + 4, L.w / 2 - 4, L.y + L.h / 2 - 4, { f: '#23303a', ...thin }, 1);
+      g.rect(L.x - 4, L.y - L.h / 2, L.x + 4, L.y + L.h / 2, { f: '#d9dcdd', ...thin }, 1);
       const cx = (r) => r * Math.sin(C.az * rad); g.curve(C.path.map(([r, y]) => [cx(r), y]), { s: 'brass', t: 3.6 });
       const px = cx(C.path.at(-1)[0]); g.rect(px - 12, C.plugTop - 11, px + 12, C.plugTop - 1, { f: 'brass' }, 1.5); g.rect(px - 10, C.plugTop - C.plugLen, px + 10, C.plugTop - 11, { f: 'brass' }, 1);
       // rack
@@ -103,13 +103,14 @@ export default defineSheet({
       { const a = Y.strake; heads(g, a.x, a.head / 2, y, y + a.headL, { f: 'steel' }); tapered(a.x, a.root / 2, a.tip / 2, under, y - a.U); const L = y - a.from - (y - a.U), r = (t) => a.root / 2 + (a.tip - a.root) / 2 * (a.from + L * t) / a.U + a.rib * 0.7; for (let j = 0; j < 3; j++) for (let k = 0; k < 6; k++) { const q = (t) => { const p = Math.PI * 2 * (t * L / a.pitch + j / 3); return [a.x + r(t) * Math.sin(p), y - a.from - L * t, Math.cos(p)]; }, run = Array.from({ length: 60 }, (_, i) => q(i / 59)); let seg = []; for (const p of [...run, [0, 0, -1]]) { if (p[2] > -0.15) seg.push([p[0], p[1]]); else { if (seg.length > 2 && k === 0) g.curve(seg, { s: 'forged', t: 3 }); seg = []; } } } }
       g.rect(K.x0 + 6, K.base, K.x1 - 6, K.base + K.label, { f: '#d9dcdd', ...thin }, 1.5); for (const k of [Y.threaded.x + 27, 279, 345]) g.line([[k, K.base + 3], [k, K.base + K.label - 3]], thin);
       g.dim([-24, FACE], [-24, TIP], 'U = 270', -106).dim([-Ro, 0], [-Ro, 582], '582', 48).dim([-F.od / 2, BACK], [F.od / 2, BACK], '法蘭 Ø 155.4', 172).dim([Ro - 4, P.cy + Ro], [Ro - 4, N.face], '150', -26).dim([K.x0, 0], [K.x1, 0], '252', -26).dim([-Ro, 0], [Ro, 0], 'NPS 8　Ø 219.1', -26)
-        .note([Y.threaded.x, y + 26], [178, 340], '螺紋 1 NPT').note([Y.socket.x, y + 40], [226, 366], '承插焊 1″').note([Y.vanstone.x + 30, y + 6], [340, 392], '凡斯通（搭接）').note([Y.strake.x, y + 40], [384, 340], '螺旋翼').note([13, HUB - 8], [112, 478], '1/2 NPT 內螺紋').note([30, HB + 56], [112, 566], '掀蓋接線盒').note([24, P.cy - 33.8], [2, 76], '管徑中間 1/3');
+        .note([Y.threaded.x, y + 26], [176, 420], '螺紋 1 NPT').note([Y.socket.x, y + 40], [254, 368], '承插焊 1″').note([Y.vanstone.x + 30, y + 6], [340, 392], '凡斯通（搭接）').note([Y.strake.x, y + 40], [384, 340], '螺旋翼').note([13, HUB - 8], [112, 478], '1/2 NPT 內螺紋').note([30, HB + 56], [112, 566], '掀蓋接線盒').note([24, P.cy - 33.8], [2, 76], '管徑中間 1/3');
     },
     side(g) {
       // rack beyond the pipe
       const F2 = { f: 'rack', s: '#6d757d' }; g.rect(-K.depth / 2, 0, K.depth / 2, K.base, F2, 2); g.rect(-9, K.base, 9, 40, { f: 'steel', ...thin }); g.shape([[42, K.base], [34, K.base + K.label], [21, K.base + K.label], [21, K.base]], { f: '#d9dcdd', ...thin }); g.rect(-31, K.shelf - K.shelfT, 31, K.shelf, F2, 1.5); g.rect(-Y.vanstone.lip / 2, K.shelf, Y.vanstone.lip / 2, K.shelf + Y.vanstone.lipT, { f: 'steel', ...thin });
-      g.rect(S.z[0], 15.5, S.z[1], 24.5, { f: 'rack' }); g.rect(L.z - 2, L.y - L.h / 2, L.z + 5, L.y + L.h / 2, { f: '#c9cdcf', ...thin }, 1);
+      g.rect(S.z[0], 15.5, S.z[1], 24.5, { f: 'rack' }); 
       for (const z of S.z) { g.shape([[z - 23, 8], [z - 2, 8], [z - 2, 32], [z - 7, 32]], { f: 'rack' }); g.rect(z - S.foot[1] / 2, 0, z + S.foot[1] / 2, S.foot[2], { f: 'rack' }, 2); g.rect(z - S.t / 2, 8, z + S.t / 2, 80, { f: 'rack' }); }
+      g.rect(L.zc - L.w / 2, L.y - L.h / 2, L.zc + L.w / 2, L.y + L.h / 2, { f: '#d9dcdd' }, 2); g.rect(L.zc - L.w / 2 + 4, L.y - L.h / 2 + 4, L.zc + L.w / 2 - 4, L.y + L.h / 2 - 4, { f: '#23303a', ...thin }, 1);
       g.rect(P.z0, P.cy - Ro, P.z1, P.cy + Ro, { f: 'pipe' });
       // the window: red cut edge, far wall behind, the shank hanging in it
       const y = (a, r) => P.cy + r * Math.sin(a * rad), [w0, w1] = [y(W.a0, Ro), y(W.a1, Ro)];
@@ -120,7 +121,7 @@ export default defineSheet({
       stack(g, { front: false });
       const cz = (r) => r * Math.cos(C.az * rad); g.curve(C.path.map(([r, h]) => [cz(r), h]), { s: 'brass', t: 3.6 });
       const pz = cz(C.path.at(-1)[0]); g.rect(pz - 12, C.plugTop - 11, pz + 12, C.plugTop - 1, { f: 'brass' }, 1.5); g.rect(pz - 10, C.plugTop - C.plugLen, pz + 10, C.plugTop - 11, { f: 'brass' }, 1);
-      g.dim([P.z0, 0], [P.z1, 0], '管段 300', -26).dim([W.z0, w0], [W.z1, w0], '開窗 166', -14).note([-F.od / 2, BACK - 9], [-118, 466], '法蘭周緣打鋼印').note([-20, BACK + 4], [-108, 500], '全滲透焊').note([G.od / 2, FACE - 1.5], [118, 440], '纏繞墊片').note([-24, P.cy + Ro + 5], [-96, 300], '管嘴開孔補焊').note([T.tip / 2, TIP + 6], [92, 118], '尖端厚 6.4').note([pz, 350], [112, 330], '螺塞與鏈條');
+      g.dim([P.z0, 0], [P.z1, 0], '管段 300', -26).dim([W.z0, w0], [W.z1, w0], '開窗 166', -14).note([-F.od / 2, BACK - 9], [-118, 466], '法蘭周緣打鋼印').note([20, BACK + 4], [112, 486], '全滲透焊').note([G.od / 2, FACE - 1.5], [118, 440], '纏繞墊片').note([-24, P.cy + Ro + 5], [-96, 300], '管嘴開孔銲道').note([T.tip / 2, TIP + 6], [92, 118], '尖端厚 6.4').note([pz, 350], [112, 330], '螺塞與鏈條');
     },
     top(g) {
       const see = -Math.cos(W.a0 * rad) * Ro; g.shape([[-Ro, -P.z1], [Ro, -P.z1], [Ro, -P.z0], [-Ro, -P.z0], [-Ro, -W.z0], [see - 9, -W.z0], [see, -W.z0 - 12], [see, -W.z1 + 12], [see - 9, -W.z1], [-Ro, -W.z1]], { f: 'pipe' }); g.line([[0, -P.z1 - 8], [0, -P.z0 + 8]], axis);

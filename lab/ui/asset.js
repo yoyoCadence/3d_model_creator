@@ -8,7 +8,7 @@ const STEPS = [['sheet', '三視圖'], ['block', '粗形'], ['form', '主體'], 
 const VIEWS = [['free', '自由'], ['front', '前'], ['side', '側'], ['top', '上']], CUTS = [['', '不剖'], ['x', '左右'], ['z', '前後'], ['y', '上下']], BACKS = [['paper', '亮'], ['slate', '灰'], ['night', '暗']];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, sound = createSound(), stageBox = $('stage'), canvas = $('view');
 const fresh = () => ({ step: 'final', clay: false, view: 'free', explode: 0, cut: '', cutAt: 0, flip: false, part: null, solo: false, motion: null, t: 0, run: 0, playing: false });
-let S = fresh(), T = {}, V = {}, held = null, stage = null, model = null, meta = null, token = 0, dirty = false, moving = false, fly = null, spread = null, last = 0, glow = [], urls = [], runs = {}, K = null, slow = 0, seen = 0;
+let S = fresh(), T = {}, V = {}, held = null, stage = null, model = null, meta = null, token = 0, dirty = false, moving = false, fly = null, spread = null, last = 0, glow = [], urls = [], runs = {}, own = false, near1 = null, K = null, slow = 0, seen = 0;
 const keys = new Set(), pressed = new Set();
 
 export function closeAsset() { token++; S.playing = false; if (model) { stage.show(null); model = null; } }
@@ -26,7 +26,7 @@ export async function openAsset(item, list) {
   await new Promise((r) => setTimeout(r, 60)); // let the poster and the text paint before the long build
   try {
     const [{ createStage }, modelMod] = await Promise.all([import('../kit/stage.js'), import(`../assets/${item.id}/model.js`)]); if (my !== token) return;
-    if (!stage) { stage = createStage(canvas, { ao: !touch, pixelRatio: Math.min(2, devicePixelRatio || 1) }); stage.orbit.addEventListener('change', () => { dirty = true; }); observe(); requestAnimationFrame(loop); }
+    if (!stage) { stage = createStage(canvas, { ao: !touch, pixelRatio: Math.min(2, devicePixelRatio || 1) }); stage.orbit.addEventListener('change', () => { dirty = true; }); stage.orbit.addEventListener('start', () => { own = true; near1 = null; fly = null; }); observe(); requestAnimationFrame(loop); }
     const t0 = performance.now(), built = (await modelMod.build({ detail: 1 })).finish(), ms = performance.now() - t0; if (my !== token) return;
     model = built; stage.backdrop(meta.backdrop ?? 'slate'); stage.show(model); for (const c of model.controls) { V[c.name] = T[c.name] = 0; } size();
     panel(); look0(); if (meta.open) { const mo = model.motions.find((q) => q.name === meta.open.motion); if (mo) { S.motion = mo.name; S.t = meta.open.t ?? 0; } }
@@ -54,7 +54,7 @@ function loop(now) {
 function weigh(ms, dt) { if (!stage.ao || dt <= 0) return; seen++; if (dt > 0.038 || ms > 30) slow++; if (seen >= 40) { if (slow > 24) stage.ao = false; seen = slow = 0; } }
 function pose() { Object.assign(model.values, V); model.pose(S.motion, S.t, S.run); model.explode(S.explode); dirty = true; }
 const cutWhileMoving = () => false; // the caps are children of their pieces and follow by themselves
-function beat(mo, a, b) { const list = typeof mo.sounds === 'function' ? mo.sounds(S.run) : mo.sounds; if (!list) return; const P = mo.period, x = mo.loop ? a % P : a, y = x + (b - a); for (const s of list) if ((s.t >= x && s.t < y) || (mo.loop && s.t + P >= x && s.t + P < y)) sound.play(s.kind, s); }
+function beat(mo, a, b) { if (!own) for (const c of meta.cues?.[mo.name] ?? []) if (c.t >= a && c.t < b) { const { t, ...cam } = c; flyTo(cam); } const list = typeof mo.sounds === 'function' ? mo.sounds(S.run) : mo.sounds; if (!list) return; const P = mo.period, x = mo.loop ? a % P : a, y = x + (b - a); for (const s of list) if ((s.t >= x && s.t < y) || (mo.loop && s.t + P >= x && s.t + P < y)) sound.play(s.kind, s); }
 
 function relook() {
   stage.section(null); model.step(S.step === 'sheet' ? 'final' : S.step, S.clay || null); for (const m of glow) m.dispose(); glow = [];
@@ -113,7 +113,7 @@ function start(m, byButton) {
   sound.wake(); if (S.motion === m.name && S.playing) { S.playing = false; buttons(); return; }
   if (m.when && !m.when(V)) { say(m.why || '現在還不能動', 2600); return; }
   const again = S.motion === m.name && !m.loop && S.t >= m.period - 1e-3, resume = S.motion === m.name && !again && (m.loop || S.t > 0);
-  if (!resume) { S.run = runs[m.name] = ((runs[m.name] ?? -1) + 1) % m.runs; S.t = 0; } S.motion = m.name; S.playing = true; if (S.step === 'sheet') setStep('final'); if (byButton && !resume && meta.shots?.motion) { const { t, motion, set, ...cam } = meta.shots.motion; flyTo(cam); } if (m.hint) say(m.hint, 3600); buttons();
+  if (!resume) { S.run = runs[m.name] = ((runs[m.name] ?? -1) + 1) % m.runs; S.t = 0; } S.motion = m.name; S.playing = true; own = resume && own; near1 = null; if (S.step === 'sheet') setStep('final'); if (byButton && !resume && meta.shots?.motion && !meta.cues?.[m.name]) { const { t, motion, set, ...cam } = meta.shots.motion; flyTo(cam); } if (m.hint) say(m.hint, 3600); buttons();
 }
 function buttons() {
   if (!model) return;
@@ -123,10 +123,12 @@ function buttons() {
 }
 function controlRow(c) {
   if (c.kind === 'slide') return el('label.row', {}, el('span', {}, c.zh), el('input', { type: 'range', min: 0, max: 100, value: 0, 'data-c': c.name, oninput: (e) => { if (allowed(c)) { T[c.name] = V[c.name] = e.target.value / 100; pose(); buttons(); } else e.target.value = T[c.name] * 100; } }));
-  if (c.kind === 'step') return el('div.steprow', {}, el('span', {}, c.zh), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}減`, onclick: () => work(c, -1) }, '−'), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}加`, onclick: () => work(c, 1) }, '＋'));
+  if (c.kind === 'step') return el('div.steprow', {}, el('span', {}, c.zh), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}減`, onclick: () => step1(c, -1) }, '−'), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}加`, onclick: () => step1(c, 1) }, '＋'));
   if (c.kind === 'press') return el('button.act', { type: 'button', 'data-c': c.name, onpointerdown: (e) => { e.target.setPointerCapture?.(e.pointerId); press(c, 1); }, onpointerup: () => press(c, 0), onpointercancel: () => press(c, 0), onkeydown: (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(c, 1); }, onkeyup: () => press(c, 0) }, c.zh);
   return el('button.act', { type: 'button', 'data-c': c.name, onclick: () => { const cam = meta.shots?.control?.[c.name]; if (work(c, 1) && cam) { const { set, ...o } = cam; if (Object.keys(o).length) flyTo(o); } } });
 }
+/** The first press on a stepper brings the part into view; further presses leave the camera alone. */
+function step1(c, dir) { const cam = meta.shots?.control?.[c.name]; if (work(c, dir) && cam && near1 !== c.name) { const { set, ...o } = cam; if (Object.keys(o).length) flyTo(o); near1 = c.name; } }
 const allowed = (c) => { sound.wake(); if (c.when && !c.when(T)) { say(c.why || '現在還不能動', 2600); sound.play('clack', { gain: 0.5 }); return false; } return true; };
 function press(c, v) { if (v && !allowed(c)) return; if (T[c.name] === v) return; T[c.name] = v; if (v && c.sound) sound.play(c.sound); }
 /** A click (dir +1) or a wheel notch on a control. */

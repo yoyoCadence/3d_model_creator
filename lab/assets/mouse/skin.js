@@ -102,7 +102,10 @@ export function ringPanel(loop, mid, { level = 0, r = 0.55, wall = D.wall, rowsN
   const rim = at(gap / 2 + r), row = (t, lv) => rim.map((p, j) => { return lift(p.map((v, k) => lerp(v, M[j][k], t)), lv); }), ts = range(rowsN, (i) => ((i + 1) / rowsN) ** 0.9);
   const outer = gridN([...fil, ...ts.map((t) => row(t, level))]), edge = at(gap / 2), en = edge.map((p) => normal(p)), wallRow = (d) => edge.map((p, j) => [add(p, en[j], level - d), B[j].map((v) => -v)]);
   const back = [edge.map((p, j) => [add(p, en[j], level - wall), en[j].map((v) => -v)]), ...range(Math.max(3, rowsN >> 1), (i) => row((i + 1) / Math.max(3, rowsN >> 1), level - wall).map(([p, m]) => [p, m.map((v) => -v)]))];
-  return { outer, inner: K.merge(gridN([wallRow(r), wallRow(wall)]), gridN(back)) };
+  // rows from the two sides meet on the middle line without sharing points: a ribbon just below closes the pinholes
+  const u = unit(ax), n0 = Math.ceil(Math.sqrt(LL) / 1.5), rib = [-0.9, 0, 0.9].map((w) => range(n0 + 1, (i) => { const q = add(mid[0], u, lerp(-0.9, Math.sqrt(LL) + 0.9, i / n0)), c = onSkin(q); return lift(add(c, unit(cross(normal(c), u)), w), level - 0.05); }));
+  const face = cross(sub(rib[0][1][0], rib[0][0][0]), sub(rib[1][0][0], rib[0][0][0])), ribbon = gridN(dot(face, rib[0][0][1]) > 0 ? rib.reverse() : rib, false);
+  return { outer: K.merge(outer, ribbon), inner: K.merge(gridN([wallRow(r), wallRow(wall)]), gridN(back)) };
 }
 const area = (L) => L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
 /** Moves a closed 2D outline to its left by d (inwards for a counter-clockwise loop). */

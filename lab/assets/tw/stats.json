@@ -1,0 +1,282 @@
+{
+ "triangles": 279392,
+ "meshes": 90,
+ "materials": 46,
+ "parts": 31,
+ "buildMs": 2271,
+ "glbKB": 2486,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "family.js",
+  "parts.js"
+ ],
+ "codeChars": 71881,
+ "iou": {
+  "front": 0.954,
+  "side": 0.982,
+  "top": 0.989
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Wake",
+   "zh": "渦流振動（誇大顯示）",
+   "period": 4,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Flow",
+   "zh": "流速",
+   "kind": "slide"
+  },
+  {
+   "name": "Lid",
+   "zh": "接線盒蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Insert",
+   "zh": "抽出內插件（不必停車）",
+   "kind": "slide"
+  },
+  {
+   "name": "Nuts",
+   "zh": "上側四個螺帽",
+   "kind": "toggle"
+  },
+  {
+   "name": "Well",
+   "zh": "抽出整支測溫井",
+   "kind": "slide"
+  },
+  {
+   "name": "Pick",
+   "zh": "從架上取一支看",
+   "kind": "step"
+  }
+ ],
+ "live": "拉動「流速」：f_s = 0.22·V／尖徑。約 0.5 倍固有頻率時沿流向振動，接近 1 倍時橫向共振",
+ "partList": [
+  {
+   "name": "Header",
+   "zh": "主管段 NPS 8",
+   "step": "form",
+   "tech": "展開圖上挖窗，再捲回圓管",
+   "note": "外皮、內皮、窗緣、端面拼成一個封閉實體；窗緣塗紅是解剖模型的慣例"
+  },
+  {
+   "name": "FlowArrow",
+   "zh": "流向箭頭",
+   "step": "detail",
+   "tech": "貼著圓管的曲面",
+   "note": ""
+  },
+  {
+   "name": "Nozzle",
+   "zh": "管嘴短管",
+   "step": "form",
+   "tech": "迴轉面，底緣貼合主管",
+   "note": "坐式開孔（set-on）：底緣依主管弧面切成馬鞍形並開 45° 坡口"
+  },
+  {
+   "name": "NozzleWelds",
+   "zh": "開孔銲道與對接銲道",
+   "step": "detail",
+   "tech": "迴轉面＋魚鱗起伏",
+   "note": ""
+  },
+  {
+   "name": "NozzleFlange",
+   "zh": "長頸對焊法蘭 1-1/2″ 300# RF",
+   "step": "form",
+   "tech": "車削＋真實螺孔（eng.flange）",
+   "note": ""
+  },
+  {
+   "name": "Gasket",
+   "zh": "纏繞墊片",
+   "step": "part",
+   "tech": "車削：V 形層層相間",
+   "note": "金屬帶與石墨帶相間纏繞；外環綠色是 316L 金屬帶的色碼（ASME B16.20）"
+  },
+  {
+   "name": "WellShank",
+   "zh": "井身：棒材鑽孔、推拔",
+   "step": "form",
+   "tech": "實體車削：外形與內孔一條輪廓走完",
+   "note": "316L 棒材；內孔 Ø 6.6，118° 鑽尖，尖端厚 6.4 mm，根部 R3 圓角"
+  },
+  {
+   "name": "WellFlange",
+   "zh": "井用法蘭 F316",
+   "step": "form",
+   "tech": "車削＋真實螺孔、雙面坡口",
+   "note": "凸面有同心細紋；周緣打鋼印"
+  },
+  {
+   "name": "RimStamp",
+   "zh": "周緣鋼印",
+   "step": "detail",
+   "tech": "貼圖＋法線：字母逐個微偏",
+   "note": "位號、材質、等級、U 長、內孔、爐號（示意）"
+  },
+  {
+   "name": "FullPenetrationWeld",
+   "zh": "全滲透銲道",
+   "step": "detail",
+   "tech": "迴轉面＋魚鱗起伏＋回火色",
+   "note": "雙面坡口焊透，密封面一側車平；剖面檢視看得到橘色的銲道金屬"
+  },
+  {
+   "name": "Studs",
+   "zh": "雙頭螺栓 3/4″ B7",
+   "step": "part",
+   "tech": "螺旋面＋陣列",
+   "note": ""
+  },
+  {
+   "name": "NutsBottom",
+   "zh": "下側螺帽 2H",
+   "step": "part",
+   "tech": "六角面切圓錐",
+   "note": ""
+  },
+  {
+   "name": "NutsTop",
+   "zh": "上側螺帽 2H",
+   "step": "part",
+   "tech": "六角面切圓錐",
+   "note": ""
+  },
+  {
+   "name": "Insert",
+   "zh": "量測內插件 Pt100",
+   "step": "part",
+   "tech": "車削：套管、氧化鎂、鉑元件同心",
+   "note": "套管 Ø 6.0 配內孔 Ø 6.6；尖端頂到鑽尖，縮短熱阻。剖面看得到鉑電阻、導線與氧化鎂"
+  },
+  {
+   "name": "TerminalBlock",
+   "zh": "端子座與彈簧螺絲",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": "兩支螺絲間距 33 mm（DIN 43735）；彈簧把整支內插件往下壓，讓尖端貼住井底"
+  },
+  {
+   "name": "SpringScrews",
+   "zh": "彈簧螺絲 M4",
+   "step": "detail",
+   "tech": "車削＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Neck",
+   "zh": "延長頸 1/2 NPT",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": "讓接線盒離開保溫層與高溫法蘭"
+  },
+  {
+   "name": "HeadBody",
+   "zh": "接線盒本體",
+   "step": "form",
+   "tech": "距離場：碗、頸座、格蘭座融成一體",
+   "note": "鋁鑄件噴漆；腔底兩個凸台鎖內插件"
+  },
+  {
+   "name": "HeadLid",
+   "zh": "掀蓋",
+   "step": "form",
+   "tech": "車削＋絞鏈耳",
+   "note": "一支不脫落螺絲；蓋內有 O 環"
+  },
+  {
+   "name": "FieldWires",
+   "zh": "現場電纜芯線",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "GlandAndCable",
+   "zh": "電纜格蘭 M20 與電纜",
+   "step": "part",
+   "tech": "六角＋車削（真的穿孔）＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "PlugAndChain",
+   "zh": "保護螺塞與鏈條",
+   "step": "detail",
+   "tech": "環節陣列＋螺旋面",
+   "note": "內插件抽出不用時旋上螺塞，防止雜物與水進入內孔"
+  },
+  {
+   "name": "Stand",
+   "zh": "管架",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "WakePanel",
+   "zh": "渦頻核算顯示板",
+   "step": "detail",
+   "tech": "畫布貼圖，隨流速重畫",
+   "note": "由本模型的外形算出：第一固有頻率約 320 Hz（理想固定端），渦頻取 St = 0.22"
+  },
+  {
+   "name": "Threaded",
+   "zh": "螺紋式 1 NPT（階梯桿）",
+   "step": "part",
+   "tech": "六角棒車削＋螺旋面",
+   "note": "尖端 63.5 mm 縮成 Ø 12.7：反應快、受力面積小；不需要法蘭，低壓公用管線常見"
+  },
+  {
+   "name": "SocketWeld",
+   "zh": "承插焊式 1″（直桿）",
+   "step": "part",
+   "tech": "車削",
+   "note": "頭部外徑同 1″ 管，插進承插座後填角焊；高壓小口徑用，拆不下來"
+  },
+  {
+   "name": "VanStone",
+   "zh": "凡斯通式（搭接法蘭用）",
+   "step": "part",
+   "tech": "車削",
+   "note": "唇板夾在活套法蘭與管嘴法蘭之間，法蘭不接液，可用碳鋼；和本體同一種管嘴可互換"
+  },
+  {
+   "name": "Straked",
+   "zh": "螺旋翼式",
+   "step": "part",
+   "tech": "螺旋翼直接長在迴轉面上",
+   "note": "三條螺旋翼讓渦流沿長度不同步脫落，用在算不過的流速；翼高與節距為估計值"
+  },
+  {
+   "name": "Rack",
+   "zh": "展示架",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "RackLabel",
+   "zh": "名稱條",
+   "step": "detail",
+   "tech": "貼圖",
+   "note": ""
+  },
+  {
+   "name": "FlowMarks",
+   "zh": "流速箭頭與渦流（示意）",
+   "step": "detail",
+   "tech": "捲曲面＋節點動畫",
+   "note": "通流或播放「渦流振動」時才出現；渦流在桿身兩側交替脫落"
+  }
+ ]
+}
