@@ -63,6 +63,8 @@ export class Player {
     this.tilt = 0;        // knock-down: fall backwards about the body's x axis
     this.lean = 0;        // forwards into a charge (the mecha boss, boss.js)
     this.gone = false;    // fully faded after a knock-down
+    this.turnRate = null; // a lord comes about no faster than this (rad/s; lords.js)
+    this.fly = new THREE.Vector3();  // ...and on the wing (state 'fly') this carries it (m/s), set by its move
     this.dodgeCd = 0;     // seconds until the next dodge
     this.buf = null;      // a press made a little too early: { k, t }
     this.aim = null;      // (input) => yaw | null: the hero's auto-aim, asked when the attack starts
@@ -96,6 +98,36 @@ export class Player {
 
   get alive() { return this.state !== 'dead'; }
 
+  // the part of the body nearest (x, z) on the ground plan: a long beast is several circles along its spine (actor.js body)
+  nearest(x, z) {
+    let best = { x: this.pos.x, z: this.pos.z, r: this.a.radius }, edge = Infinity;
+    for (const [at, r] of this.a.body || []) {
+      const px = this.pos.x + Math.sin(this.yaw) * at, pz = this.pos.z + Math.cos(this.yaw) * at, e = Math.hypot(x - px, z - pz) - r;
+      if (e < edge) { edge = e; best = { x: px, z: pz, r }; }
+    }
+    return best;
+  }
+
+  // how far (x, z) is from its skin (< 0: inside)
+  edge(x, z) { const q = this.nearest(x, z); return Math.hypot(x - q.x, z - q.z) - q.r; }
+
+  // off the ground on its own wings: nothing pulls it down and nothing is in its way until touchDown
+  takeWing() {
+    this.vel.set(0, 0, 0);
+    this.fly.set(0, 0, 0);
+    this.vy = 0;
+    this.grounded = false;
+    this._set('fly');
+  }
+
+  touchDown() {
+    this.pos.y = this.level.groundAt(this.pos.x, this.pos.z, this.pos.y + 1, PHYS.step, this.a.radius * 0.5);
+    this.visY = this.pos.y;
+    this.grounded = true;
+    this.vel.set(0, 0, 0);
+    this._set('channel');
+  }
+
   // another body for the same fighter (the hero changing character in mid-run): health, meters and everyone's hold on this fighter
   // stay, what the old body was doing does not (a burst paid for but not yet landed is paid back)
   wear(actor) {
@@ -120,6 +152,7 @@ export class Player {
     this.bursting = false;
     this.plunging = this.charged = false;
     this.holdT = 0;
+    this.buf = null;          // (a press just before a restart is not carried over)
     this.sinceDodge = 9;
     this.skillVel = null;
     this.skillMobile = 0;
@@ -159,6 +192,14 @@ export class Player {
     this.skillCd = Math.max(0, this.skillCd - dt);
     this.power = Math.max(0, this.power - dt);
     if (this.state === 'dead') inp = { x: 0, y: 0 };
+    if (this.state === 'fly') {
+      this.pos.addScaledVector(this.fly, dt);
+      this.vel.set(this.fly.x, 0, this.fly.z);
+      this.visY = this.pos.y;
+      this.animSpeed = 0;
+      return this._apply();
+    }
+    const yaw0 = this.yaw;
     // camera-relative intent: forward = away from the camera on the ground plane
     const mag = Math.min(1, Math.hypot(inp.x, inp.y));
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
@@ -220,7 +261,7 @@ export class Player {
       this._set('move');
     }
     if (this.state === 'move' && !wantsMove && inp.face !== undefined && inp.face !== null) {  // AI: square up to the target
-      this.yaw = turnTo(this.yaw, inp.face, 1 - Math.exp(-8 * dt));
+      this.yaw = this.turnRate ? turnCapped(this.yaw, inp.face, 5, this.turnRate, dt) : turnTo(this.yaw, inp.face, 1 - Math.exp(-8 * dt));
     }
 
     // --- horizontal motion ---------------------------------------------------------------------------
@@ -256,7 +297,7 @@ export class Player {
       this.vel.z += (dz * target - this.vel.z) * f;
     }
     if (wantsMove && (this.state === 'move' || this.state === 'air' || (this.state === 'skill' && this.skillMobile > 0))) {
-      this.yaw = this.grounded ? turnCapped(this.yaw, Math.atan2(dx, dz), TURN.ease, TURN.rate, dt)
+      this.yaw = this.grounded ? turnCapped(this.yaw, Math.atan2(dx, dz), TURN.ease, this.turnRate ?? TURN.rate, dt)
         : turnTo(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-TURN.air * dt));
     }
     if (this.faceTo !== null && (this.state === 'attack' || this.state === 'skill')) {  // the attack's aim: swivel round quickly
@@ -309,7 +350,8 @@ export class Player {
     }
 
     // --- animation speed + apply -------------------------------------------------------------------------
-    const ground = this.grounded && this.state === 'move' ? moved : 0;
+    // (a great beast coming about on the spot walks round: its feet do not swivel)
+    const ground = this.grounded && this.state === 'move' ? moved + (this.turnRate ? Math.abs(angleTo(yaw0, this.yaw)) / Math.max(dt, 1e-4) * 0.55 : 0) : 0;
     this.animSpeed += (ground - this.animSpeed) * (1 - Math.exp(-14 * dt));
     if (this.grounded) {  // smooth step-ups (snap down at once so feet never float)
       this.visY = this.pos.y > this.visY ? this.visY + (this.pos.y - this.visY) * (1 - Math.exp(-22 * dt)) : this.pos.y;
@@ -318,7 +360,10 @@ export class Player {
   }
 
   _apply() {
-    if (this.state === 'dead') {  // topple backwards, lie still, sink away
+    if (this.state === 'dead' && this.a.spec.lies) {  // a lord goes down by itself (its own clip), and stays longer
+      this.sink = this.molten ? 0 : Math.max(0, this.stateT - this.a.spec.lies) * 0.6;
+      this.gone = this.stateT > this.a.spec.lies + 3.2;
+    } else if (this.state === 'dead') {  // topple backwards, lie still, sink away
       const t = this.stateT;
       this.tilt = (Math.PI / 2) * Math.min(1, Math.max(0, (t - 0.15) / 0.45)) ** 2;
       this.sink = this.molten ? Math.max(0, t - 0.35) * 0.8 : Math.max(0, t - 1.8) * 0.5;  // (the lava takes them quickly)
@@ -330,6 +375,7 @@ export class Player {
     }
     this.a.root.position.set(this.pos.x, this.visY - (this.sink || 0), this.pos.z);
     this.a.root.rotation.set(-this.tilt, this.yaw, 0);
+    if (this.a.ring) this.a.ring.visible = this.state !== 'fly';
     if (this.a.ring) this.a.ring.rotation.x = -Math.PI / 2 + this.tilt;  // the ground ring stays flat while the body leans
   }
 

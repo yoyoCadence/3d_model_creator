@@ -1,6 +1,7 @@
 // The bosses' specials, one at a time, headless: each must hit a hero who just stands there and miss one who
 // does the right thing, calm and enraged (exit 1 otherwise, or on a page error). One boss per process:
-//   THREE_DIR=/tmp/web/node_modules/three node tools/render/boss_check.mjs <mecha|witch> [level] [outdir | ""] [hero] [move]
+//   THREE_DIR=/tmp/web/node_modules/three node tools/render/boss_check.mjs <mecha|witch|lord> [level] [outdir | ""] [hero] [move]
+// `lord`: the scene's own boss (lords.js), every move in its table.
 // With an outdir it saves pictures of every move instead of running the trials.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,11 +29,13 @@ await page.evaluate(async ([boss, hero]) => {
   const g = window.__game, { Actor } = await import(new URL('js/game/actor.js', location.href)), main = await import(new URL('js/game/main.js', location.href));
   g.stop(); await g.setCharacter(hero, () => {}); g.reset();
   const { ROSTER } = await import(new URL('js/viewer.js', location.href)).catch(() => ({}));
-  const spec = (main.ROSTER || ROSTER).find((c) => c.id === (boss === 'witch' ? 'witch' : 'ironhawk'));
+  const lord = boss === 'lord' ? (await import(new URL('js/game/lords.js', location.href))).LORDS[g.levelId] : null;
+  const spec = lord || (main.ROSTER || ROSTER).find((c) => c.id === (boss === 'witch' ? 'witch' : 'ironhawk'));
+  window.LORD_MOVES = lord ? Object.keys(lord.moves).filter((m) => lord.moves[m].w) : [];
   const T = (window.T = {
-    async set(rage, dist) {
+    async set(rage, dist, away = false) {
       g.reset(); g.RD = main.DIFFS.normal; g.mode = 'play'; g.wave = 3; g.pending = {}; g.run = (g.run || 0) + 1;
-      const a = await Actor.load(spec, null, spec.lod || spec.url, boss === 'witch' ? main.WITCH.scale : 1.75);
+      const a = await Actor.load(spec, null, spec.lod || spec.url, lord ? 1 : boss === 'witch' ? main.WITCH.scale : 1.75);
       g._spawnWave({ actors: [a], hp: 1e6, speed: 0.8, boss: true, kind: boss });
       g.pending = {};
       const f = (T.f = g.enemies[0]), P = g.player, L = g.level;
@@ -48,6 +51,8 @@ await page.evaluate(async ([boss, hero]) => {
       }
       P.hp = P.maxHp = 1e5; g.cam.snap(P);
       f.rage = rage;
+      if (away) f.yaw += Math.PI;
+      f.came = true;
       for (let i = 0; i < 20; i++) g.step(1 / 60, { x: 0, y: 0 });
       g.cam.yaw = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z);
       g.events.length = 0;
@@ -61,16 +66,19 @@ await page.evaluate(async ([boss, hero]) => {
   });
 }, [boss, hero]);
 
-const MOVES = (boss === 'witch' ? ['star', 'hunt'] : ['sweep', 'rush']).filter((m) => !only || m === only);
+const MOVES = (boss === 'lord' ? await page.evaluate(() => window.LORD_MOVES) : boss === 'witch' ? ['star', 'hunt'] : ['sweep', 'rush']).filter((m) => !only || only.split(',').includes(m));
+// a lord's moves: how far off the hero stands (behind it: true), how long to watch, when to take pictures
+const LORD = { bite: [3.6, 2.4, [0.5, 0.85, 1.2]], tail: [3.4, 2.6, [0.5, 0.9, 1.15], true], slam: [3.2, 3.2, [0.7, 1.15, 1.4]], breath: [6, 4.6, [0.9, 1.7, 2.3]],
+  swoop: [7, 11, [0.6, 1.6, 2.3, 4.0, 4.5, 4.8, 6]], pounce: [11, 5, [0.8, 1.8, 2.3, 2.7]], rain: [7, 4.5, [0.7, 1.8, 2.3]] };
 let bad = 0;
 if (out) {
   fs.mkdirSync(out, { recursive: true });
-  const at = { sweep: [0.6, 1.3, 1.7], rush: [0.6, 0.95, 1.2], star: [0.7, 1.15, 1.35], hunt: [1.2, 2, 2.8] };
+  const at = { ...Object.fromEntries(Object.entries(LORD).map(([k, v]) => [k, v[2]])), sweep: [0.6, 1.3, 1.7], rush: [0.6, 0.95, 1.2], star: [0.7, 1.15, 1.35], hunt: [1.2, 2, 2.8] };
   for (const name of MOVES) for (const rage of [false, true]) {
-    await page.evaluate(([rage, d]) => window.T.set(rage, d), [rage, 7]);
+    await page.evaluate(([rage, d, away]) => window.T.set(rage, d, away), [rage, LORD[name]?.[0] ?? 7, !!LORD[name]?.[3]]);
     let t = 0;
     await page.evaluate((n) => window.T.cast(n), name);
-    for (const to of [...at[name], ...(rage ? [at[name][2] + 0.6, at[name][2] + 1.2] : [])]) {
+    for (const to of [...at[name], ...(rage && !LORD[name] ? [at[name][2] + 0.6, at[name][2] + 1.2] : [])]) {
       await page.evaluate((n) => { const g = window.__game; g.player.invuln = 9; for (let i = 0; i < n; i++) g.step(1 / 60, { x: 0, y: 0 }); g.cam.shake = 0; g.render(); }, Math.round((to - t) * 60));
       t = to;
       await page.screenshot({ path: `${out}/${boss}_${name}${rage ? '_rage' : ''}_${to}.png` });
@@ -78,18 +86,45 @@ if (out) {
   }
 } else {
   for (const name of MOVES) for (const rage of [false, true]) {
-    const r = await page.evaluate(async ([name, rage]) => {
+    const r = await page.evaluate(async ([name, rage, L]) => {
       const g = window.__game, T = window.T, D = 1 / 60, N = 6, res = { still: 0, smart: 0, taken: 0, evades: 0, popped: 0 };
       for (const mode of ['still', 'smart']) for (let k = 0; k < N; k++) {
-        await T.set(rage, 6 + (k % 3));
+        await T.set(rage, L ? L[0] + (k % 3) * 0.3 : 6 + (k % 3), !!L?.[3]);
         const P = g.player, f = T.f, c = P.pos.clone(), F = f.pos.clone(), hp = P.hp;
         if (!T.cast(name)) { res.none = (res.none || 0) + 1; continue; }
         let hurt = 0; const seen = new Map();  // star: every lane marked so far -> when it stops burning
-        for (let i = 0; i < 60 * (name === 'hunt' ? 7.5 : 5); i++) {
+        for (let i = 0; i < 60 * (L ? L[1] : name === 'hunt' ? 7.5 : 5); i++) {
           let inp = { x: 0, y: 0 };
           const t = i * D, dx = P.pos.x - f.pos.x, dz = P.pos.z - f.pos.z, d = Math.hypot(dx, dz), marks = g.fx.items.filter((m) => m.kind === 'area' && m.life > 0);
           if (mode === 'smart' && t > 0.3) {     // (a third of a second to see it)
-            if (name === 'sweep') {              // run in close, under the beam
+            if (L) {                             // out of whatever is marked, by the shortest way; over the rings
+              const danger = [], clear = (x, z, pad) => danger.every((h) => h(x, z, pad));
+              for (const m of g.fx.items) {
+                if (m.life <= 0) continue;
+                if (m.kind === 'mark') { const o = m.obj.position, R = m.obj.children[0].geometry.parameters.outerRadius; danger.push((x, z, pad) => Math.hypot(x - o.x, z - o.z) > R + pad); }
+                if (m.kind === 'area') {
+                  const q = m.obj.children[0].geometry.attributes.position, o = m.obj.position, pts = [];
+                  for (let j = 0; j < q.count; j++) pts.push([q.getX(j) + o.x, q.getZ(j) + o.z]);
+                  danger.push((x, z, pad) => pts.every(([a, b]) => Math.hypot(x - a, z - b) > 0.55 + pad));
+                }
+              }
+              const ring = g.shocks.find((w) => !w.done && (() => { const u = w.t / w.T, R = w.R * (1 - (1 - Math.min(1, u)) ** 2), D = Math.hypot(P.pos.x - w.x, P.pos.z - w.z); return R < D && D - R < 2.4; })());
+              const going = f.state === 'fly' && f.vel.length() > 12 && d < 5;
+              if (ring && P.grounded) inp = { x: 0, y: 0, jump: true };
+              else if (name === 'breath' && !danger.length && f.state === 'channel') {   // caught in it: roll out by the nearer side; else keep ahead of it
+                const q = Math.atan2(dx, dz) - f.yaw, w = Math.atan2(Math.sin(q), Math.cos(q)), side = Math.sign(w) || 1, a = Math.atan2(dx, dz) + side * 1.75;
+                if (Math.abs(w) < 0.42 && P.dodgeCd <= 0) inp = { ...T.stick(Math.sin(a), Math.cos(a)), dodge: true };
+                else if (Math.abs(w) < 0.75) inp = { ...T.stick(Math.sin(a), Math.cos(a)), sprint: true };
+              }
+              else if (danger.length && !clear(P.pos.x, P.pos.z, 0.45)) {
+                let best = null;
+                for (let r = 0.4; r < 9 && !best; r += 0.3) for (let a = 0; a < 6.28; a += 0.26) {
+                  const x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r;
+                  if (clear(x, z, 0.55) && g.level.isDry(x, z, 0.5)) { best = [Math.cos(a), Math.sin(a)]; break; }
+                }
+                if (best) inp = { ...T.stick(...best), sprint: true };
+              } else if (going && P.dodgeCd <= 0) inp = { ...T.stick(dz, -dx), dodge: true };
+            } else if (name === 'sweep') {       // run in close, under the beam
               if (d > f.a.radius + P.a.radius + 0.5) inp = { ...T.stick(-dx, -dz), sprint: true };
             } else if (name === 'rush') {        // out of the lane, sideways; dodge if it is on the way already
               if (marks.length || f.state === 'skill') {
@@ -123,8 +158,8 @@ if (out) {
         res[mode] += hurt;
       }
       return res;
-    }, [name, rage]);
-    const ok = r.still >= 5 && r.smart <= (name === 'hunt' ? r.orbs / 2 * 0.25 : 1);
+    }, [name, rage, LORD[name]]);
+    const ok = r.still >= 5 && r.smart <= (name === 'hunt' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath'].includes(name) ? (rage ? 5 : 3) : 1);
     if (!ok) bad++;
     console.log(boss, level, name + (rage ? ' enraged' : ''), ok ? 'ok' : 'BAD', JSON.stringify(r));
   }

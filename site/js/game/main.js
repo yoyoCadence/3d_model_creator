@@ -9,6 +9,7 @@ import { Actor, loadModel, keepModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
 import { SKILLS } from './skills.js';
 import { MONSTERS } from './monsters.js';
+import { LORDS, LordBrain } from './lords.js';
 import { Brain, BossBrain, WitchBrain, MonsterBrain } from './ai.js';
 import { FollowCam } from './camera.js';
 import { Fx, shockR } from './fx.js';
@@ -783,7 +784,7 @@ export class Game {
   opponents(f) { return (f.team === 'hero' ? this.enemies : [this.player]).filter((o) => o && o.alive); }
 
   static inBody(t, p, pad) {
-    return Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.a.radius + pad && p.y > t.pos.y - pad && p.y < t.pos.y + t.a.height + pad;
+    return t.edge(p.x, p.z) < pad && p.y > t.pos.y - pad && p.y < t.pos.y + t.a.height + pad;
   }
 
   // the signature move's hit frame: melee checks reach + arc in front, ranged launches a projectile
@@ -859,12 +860,12 @@ export class Game {
       if (this.braziers.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this.events.push({ type: 'topple', at: att.pos.clone() }); }
     }
     for (const t of this.opponents(att)) {
-      const dx = t.pos.x - att.pos.x, dz = t.pos.z - att.pos.z, d = Math.hypot(dx, dz);
-      if (d - t.a.radius > reach) continue;
+      const q = t.nearest(att.pos.x, att.pos.z), dx = q.x - att.pos.x, dz = q.z - att.pos.z, d = Math.hypot(dx, dz);
+      if (d - q.r > reach) continue;
       const dy = t.pos.y - att.pos.y;
       // jumped over it / standing far below (a swing reaches at least 0.8 m up: a chibi can hit a foe on the low wall)
       if (dy > Math.max(A.height * 0.6, 0.8) || dy < -t.a.height) continue;
-      if (!wide && d > 1e-3 && (dx * fwd.x + dz * fwd.z) / d < arc) continue;
+      if (!wide && d > Math.max(1e-3, t.a.body ? q.r : 0) && (dx * fwd.x + dz * fwd.z) / d < arc) continue;   // (up against a great beast, anywhere will do)
       if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, att, new THREE.Vector3(dx, 0, dz).normalize(), blow.amount, blow.big);
       landed = true;
@@ -923,7 +924,7 @@ export class Game {
     for (const t of this.opponents(f)) {
       if (opts.hitSet?.has(t)) continue;
       const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
-      if (d - t.a.radius > R || Math.abs(t.pos.y - at.y) > 1.8) continue;
+      if (t.edge(at.x, at.z) > R || Math.abs(t.pos.y - at.y) > 1.8) continue;
       if (t.state === 'dodge') { this._evade(t); continue; }
       opts.hitSet?.add(t);
       this.skillHit(f, t, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), dmg, opts);
@@ -1025,7 +1026,7 @@ export class Game {
     const blow = this._blow(p, 'plunge');
     for (const t of this.opponents(p)) {
       const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
-      if (d - t.a.radius > R || Math.abs(t.pos.y - at.y) > 1.4) continue;
+      if (t.edge(at.x, at.z) > R || Math.abs(t.pos.y - at.y) > 1.4) continue;
       if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, p, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), blow.amount, true);
     }
@@ -1134,7 +1135,7 @@ export class Game {
     const amount = Math.round(ULT.dmg * (p.power > 0 ? 1.5 : 1));
     for (const t of this.opponents(p)) {
       const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz);
-      if (d - t.a.radius > ULT.R || Math.abs(t.pos.y - at.y) > 1.6) continue;
+      if (t.edge(at.x, at.z) > ULT.R || Math.abs(t.pos.y - at.y) > 1.6) continue;
       if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, p, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), amount, true);
     }
@@ -1305,10 +1306,13 @@ export class Game {
   waveAt(k) { return this.endless ? endlessWave(k) : WAVES[k]; }
   get waveTotal() { return this.endless ? Infinity : WAVES.length; }
 
-  // which boss a boss wave brings: story - picked at random when the run starts; endless - mecha, witch
-  // queen, the other mecha, witch queen... (a witch hero always meets a mecha)
+  // which boss a boss wave brings: the scene's own lord where it has one (lords.js); elsewhere, story - picked at random when
+  // the run starts; endless - lord, witch queen, mecha, lord... or mecha, witch queen, the other mecha... (a witch hero always
+  // meets a mecha)
   _bossKind(k) {
-    const kind = this.endless ? (((k + 1) / 5 - 1) % 2 === 1 ? 'witch' : 'mecha') : this.bossKind;
+    const lord = !!LORDS[this.levelId], m = (k + 1) / 5 - 1;
+    if (lord && (!this.endless || m % 3 === 0)) return 'lord';
+    const kind = this.endless ? (m % (lord ? 3 : 2) === 1 ? 'witch' : 'mecha') : this.bossKind;
     return kind === 'witch' && this.spec.id !== 'witch' ? 'witch' : 'mecha';
   }
 
@@ -1317,7 +1321,9 @@ export class Game {
     // witch queen
     const W = this.waveAt(k);
     if (W.boss) {
-      if (this._bossKind(k) === 'witch') return [ROSTER.find((c) => c.id === 'witch')];
+      const kind = this._bossKind(k);
+      if (kind === 'lord') return [LORDS[this.levelId]];
+      if (kind === 'witch') return [ROSTER.find((c) => c.id === 'witch')];
       const [a, b] = W.alt || (this.endless && (k + 1) % 20 === 15) ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
       return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
     }
@@ -1358,13 +1364,14 @@ export class Game {
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...this.waveAt(k), specs, actors: null, readyAt: this.time + 1.8 };
     W.n = specs.length;
-    if (W.boss && specs[0].id === 'witch') Object.assign(W, { kind: 'witch', hp: W.hp * WITCH.hpMul, scale: WITCH.scale });
+    if (W.boss && specs[0].lord) Object.assign(W, { kind: 'lord', scale: 1 });   // (its own size)
+    else if (W.boss && specs[0].id === 'witch') Object.assign(W, { kind: 'witch', hp: W.hp * WITCH.hpMul, scale: WITCH.scale });
     // the first few of the wave are elites (easy: none; hard: one more), each with a random trait
     const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite) : 0, traits = Object.keys(ELITE_TRAITS);
     W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
     const mob = specs.find((c) => c.monster);
-    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, mob, mobs: specs.filter((c) => c.monster).length, boss: W.boss ? (W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
+    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, mob, mobs: specs.filter((c) => c.monster).length, hint: W.kind === 'lord' ? specs[0].hint : '', boss: W.boss ? (W.kind === 'lord' ? specs[0].title : W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
     // (a download that fails is tried again: without its opponents the run could not go on)
     const fetchThem = (n) => Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
@@ -1399,7 +1406,7 @@ export class Game {
       const trait = W.elite?.[i];
       actor.marker(trait ? '#b06bff' : M?.ring || '#ff5a36');
       this.scene.add(actor.root);
-      f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), 3.5);
+      f.spawn(x, 0, z, Math.atan2(p.pos.x - x, p.pos.z - z), M?.lord ? 0 : 3.5);   // (a lord flies in by itself)
       if (trait) {
         f.elite = trait;
         f.eliteName = ELITE_TRAITS[trait];
@@ -1420,8 +1427,13 @@ export class Game {
           st.start?.(this, a);
         };
       }
-      f.brain = new (M ? MonsterBrain : Brain)(f, this);
-      if (W.boss && W.kind === 'witch') {
+      f.brain = new (M?.lord ? LordBrain : M ? MonsterBrain : Brain)(f, this);
+      if (M?.lord) {
+        f.boss = f.armor = true;
+        f.lordDmg = W.lordDmg ?? 1;
+        f.turnRate = M.turn;
+        f.dodgeCd = Infinity;
+      } else if (W.boss && W.kind === 'witch') {
         f.boss = f.armor = true;
         f.witch = true;
         f.bossName = WITCH.name;
@@ -1438,7 +1450,7 @@ export class Game {
         f.onLand = (b, leap) => { if (leap) { this._shock(b); b.brain.landed(); } };
       }
       this.enemies.push(f);
-      this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
+      if (!M?.lord) this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
     });
     if (!W.summon) this.pending = null;
   }
@@ -1457,7 +1469,7 @@ export class Game {
 
   // a boss special by name (ai.js): seconds it takes, or 0 when it cannot be done from here
   bossMove(f, name) {
-    return { sweep, rush, star, hunt }[name](this, f);
+    return (f.a.spec.moves?.[name]?.run || { sweep, rush, star, hunt }[name])(this, f);
   }
 
   // the special's name floats up off the boss
@@ -1738,9 +1750,9 @@ export class Game {
         const a = all[i], b = all[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
         const R = a.a.radius + b.a.radius;
         if (d >= R || d < 1e-4 || Math.abs(a.pos.y - b.pos.y) > 1) continue;
-        const k = (R - d) / d / 2;
-        a.pos.x -= dx * k; a.pos.z -= dz * k;
-        b.pos.x += dx * k; b.pos.z += dz * k;
+        const k = (R - d) / d, w = a.a.body ? 0 : b.a.body ? 1 : 0.5;   // (a great beast does not budge)
+        a.pos.x -= dx * k * w; a.pos.z -= dz * k * w;
+        b.pos.x += dx * k * (1 - w); b.pos.z += dz * k * (1 - w);
       }
     }
   }
@@ -1806,7 +1818,8 @@ export class Game {
     // glows: the enraged boss pulses red, a burning hero orange (Actor.tint, mixed in after lighting)
     for (const e of this.enemies) if (e.witch && !e.rage) e.a.tint.value.set(0.75, 0.45, 1, e.alive ? 0.09 + 0.04 * Math.sin(this.time * 3) : 0);
     for (const e of this.enemies) if (e.rage) {
-      e.a.tint.value.set(1, 0.1, 0.03, e.alive ? 0.22 + 0.1 * Math.sin(this.time * 7) : 0);
+      if (e.a.spec.lord) e.a.tint.value.set(1, 0.1, 0.03, e.alive ? 0.055 + 0.025 * Math.sin(this.time * 7) : 0);   // (a dark hide: little is a lot)
+      else e.a.tint.value.set(1, 0.1, 0.03, e.alive ? 0.22 + 0.1 * Math.sin(this.time * 7) : 0);
       if (e.alive && (e.rageT = (e.rageT || 0) + dt) > 0.07) {
         e.rageT = 0;
         const at = e.a.bonePos('chest', 0.6);
@@ -1870,6 +1883,8 @@ export class Game {
     // otherwise spiral) and never while the mouse is steering it (pointer lock)
     const mag = Math.hypot(inp.x, inp.y);
     this.cam.mouseLook = !!this.input?.locked;
+    const lord = this.enemies.find((e) => e.a.spec.lord && e.alive);
+    this.cam.beast = lord ? lord.a.bonePos('chest', 0.6) : null;
     this.cam.update(dt, p, mag > 0.1 && inp.y / mag > 0.5);
     this.sky.position.copy(this.camera.position);
     this._airStep(dt);
