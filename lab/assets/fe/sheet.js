@@ -16,7 +16,7 @@ export const D = {
   nipple: { od: 21.3, id: 13.9, from: 113.6, to: 189.8 },                                    // 1/2 Sch 80, 3 in long (radius from the pipe axis)
   valve: { y: 215.8, half: 39.5, stem: 157, wheel: 128, wheelR: 50, port: 10.5, lift: 17 },  // 1/2 class 800 gate valve, OS&Y; y from the pipe axis
   tube: { od: 12.7, from: 288, to: 320 },                                                    // 1/2 in tubing, root valve to gauge
-  gauge: { y0: 320, y1: 352, w: 92, d: 40, y: 406, r: 52, z0: -6, z1: 30, max: 60 },         // differential gauge with an equalising valve in its block; max in kPa
+  gauge: { y0: 320, y1: 352, w: 92, d: 40, y: 406, r: 52, z0: -6, z1: 30, max: 25 },         // differential gauge with an equalising valve in its block; max in kPa
   saddle: { x: 198, w: 56, foot: 150, liner: 3, cradle: 6, arc: 62 },
   rail: { z: 60, s: 30, y: 8, x: 238 },
   rack: { x: 190, y: 134.5, z: -94, step: -11, fan: [-33, -11, 11, 33], comb: 40 },          // spare plates stand behind the pipe, handles fanned out
@@ -60,7 +60,7 @@ function sideUpper(g) {
   for (const y of [11, 26, 41, 54]) g.line([[backX + 6, A + y * F.hub / D.pipe.od], [hubEnd - 6, A + y]], { s: '#7d868d', w: 0.6 });
   g.shape([[faceX, A - F.rf / 2], [faceX, A + F.rf / 2], [faceX + 2, A + F.rf / 2], [faceX + 2, A + F.od / 2 - 1.2], [faceX + 3.2, A + F.od / 2], [backX - 1.2, A + F.od / 2], [backX, A + F.od / 2 - 1.2], [backX, A - F.od / 2 + 1.2], [backX - 1.2, A - F.od / 2], [faceX + 3.2, A - F.od / 2], [faceX + 2, A - F.od / 2 + 1.2], [faceX + 2, A - F.rf / 2]], { f: 'steel' });
   g.line([[faceX + 4, A + F.od / 2 - 7], [backX - 1, A + F.od / 2 - 7]], { s: '#8d979f', w: 0.6 });
-  for (const deg of [22.5, 67.5, 112.5, 157.5]) { const y = A + F.bc / 2 * Math.cos(deg * RAD); g.rect(0, y - D.stud.d / 2, faceX + 2, y + D.stud.d / 2, { f: 'bolt', ...NO }); g.rect(backX + 19, y - D.stud.d / 2, D.stud.len / 2, y + D.stud.d / 2, { f: 'bolt', ...NO }, 1.5); g.rect(backX, y - n, backX + 19, y + n, { f: 'bolt', ...NO }, 2.5); for (const k of [-0.5, 0.5]) g.line([[backX + 1, y + k * n], [backX + 18, y + k * n]], { s: '#7b8085', w: 0.8 }); }
+  for (const deg of [22.5, 67.5, 112.5, 157.5]) { const y = A + F.bc / 2 * Math.cos(deg * RAD); g.rect(0, y - D.stud.d / 2, faceX + 2, y + D.stud.d / 2, { f: 'bolt' }); g.rect(backX + 19, y - D.stud.d / 2, D.stud.len / 2, y + D.stud.d / 2, { f: 'bolt' }, 1.5); g.rect(backX, y - n, backX + 19, y + n, { f: 'bolt' }, 2.5); for (const k of [-0.5, 0.5]) g.line([[backX + 1, y + k * n], [backX + 18, y + k * n]], { s: '#7b8085', w: 0.8 }); }
   g.rect(hubEnd - bevel - 1.5, A - o - 1.6, hubEnd + WELD.gap + bevel + 1.5, A + o + 1.6, { f: 'steel' }, 2.5);
   for (let i = -9; i <= 9; i++) g.curve([[hubEnd - 4, A + i * 6 - 1.5], [hubEnd + 1.2, A + i * 6 + 1.5], [hubEnd + 6, A + i * 6 - 1.5]], { s: '#7d868d', w: 0.7 });
 }
@@ -101,7 +101,7 @@ function saddleFront(g) {
 
 export default defineSheet({
   id: 'fe', title: '孔板流量計組（法蘭取壓）', sub: 'NPS 4　Class 300　Sch 40　·　同心直角孔板 d 61.36　β 0.600　·　取壓孔距板面 25.4 mm　·　流向由左至右', unit: 'mm', grid: 50, layout: 'tall',
-  bounds: { x: [-250, 281], y: [0, 643], z: [-137, 145] },
+  bounds: { x: [-250, 304], y: [0, 643], z: [-137, 145] },
   palette: [
     { key: 'steel', name: '法蘭加工面 A105', hex: '#c3cad0' }, { key: 'forged', name: '鍛造面、根部閥', hex: '#8a939b' }, { key: 'tube', name: '孔板、導壓管 316', hex: '#dde3e6' }, { key: 'yellow', name: '氣體管線 黃漆', hex: '#dba823' },
     { key: 'bolt', name: '螺柱與螺帽 B7／2H', hex: '#565b60' }, { key: 'wheel', name: '手輪、表殼', hex: '#30363c' }, { key: 'stand', name: '管鞍與滑軌', hex: '#454d55' }, { key: 'green', name: '墊片定位環（316 色碼）', hex: '#2f8f5b' }, { key: 'graphite', name: '石墨填料、襯墊', hex: '#26282b' },
@@ -173,7 +173,7 @@ export default defineSheet({
     top(g) {
       const S = D.saddle, o = D.pipe.od / 2;
       for (const k of [-1, 1]) g.rect(-D.rail.x, k * D.rail.z - 15, D.rail.x, k * D.rail.z + 15, { f: 'stand' }, 2);
-      for (const k of [-1, 1]) g.rect(R.x + k * R.comb - 4, 74, R.x + k * R.comb + 4, 137, { f: 'stand' }); for (const k of [1, 2, 3]) { const v = -(R.z + R.step * k); g.rect(R.x - P.od / 2, v - 1.6, R.x + P.od / 2, v + 1.6, { f: 'tube', w: 1 }); }
+      for (const k of [-1, 1]) g.rect(R.x + k * R.comb - 4, 74, R.x + k * R.comb + 4, 137, { f: 'stand' }); for (const k of [1, 2, 3]) { const v = -(R.z + R.step * k); g.rect(R.x - P.od / 2, v - 1.6, R.x + Math.max(P.od / 2, P.tip * Math.sin(R.fan[k] * RAD) + P.width / 2 * Math.cos(R.fan[k] * RAD)), v + 1.6, { f: 'tube', w: 1 }); }
       g.mirror(() => { g.rect(S.x - S.w / 2, -S.foot / 2, S.x + S.w / 2, S.foot / 2, { f: 'stand' }, 1); g.rect(S.x - S.w / 2, -83, S.x + S.w / 2, 83, { f: '#59636b' }, 1);
         g.rect(hubEnd, -o, D.pipe.end, o, { f: 'forged' }); g.rect(D.pipe.paint, -o, D.pipe.end, o, { f: 'yellow' }); for (const r of [44, -44]) g.line([[D.pipe.paint + 2, r], [D.pipe.end - 2, r]], { s: '#c4931a', w: 0.8 });
         g.rect(S.x - 5, -o - 10, S.x + 5, o + 10, { f: 'bolt' }, 4.5); for (const k of [-1, 1]) g.rect(S.x - 9.5, k * 62.5 - 8, S.x + 9.5, k * 62.5 + 8, { f: 'bolt', w: 1, ...NO }, 2);
