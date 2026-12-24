@@ -80,7 +80,7 @@ export function createPlay({ show, clock, rand, runs }) {
     S.live = true; const ask = [];
     for (const f of FACES) { const v = values[f] ?? 0; while (v - S.seen[f] > 0.08) { ask.push([f, 1]); S.seen[f]++; } while (S.seen[f] - v > 0.08) { ask.push([f, 3]); S.seen[f]--; } }
     const shift = keys.has('ShiftLeft') || keys.has('ShiftRight'); for (const f of FACES) if (pressed.has(`Key${f}`)) ask.push([f, shift ? 3 : 1]);
-    if (ask.length) { interrupt(); S.queue.push(...ask); }
+    if (ask.length) { if (S.act && !S.act.over && !S.act.done) S.noise.push({ kind: 'stop' }); interrupt(); S.queue.push(...ask); }
     const a = S.act; if (a?.own && !a.over && !a.done && (!paused() || S.pageT >= a.period)) advance(a, a.t + dt);
     timer(dt, (values.Timer ?? 0) > 0.5 || keys.has('Space'), (values.Reset ?? 0) > 0.5 || pressed.has('Escape')); free(dt); draw(); return S.noise.splice(0);
   }

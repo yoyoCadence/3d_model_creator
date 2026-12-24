@@ -60,7 +60,7 @@ export class Model {
   control(name, { zh = name, part = name, kind = 'toggle', time = 0.6, steps = 0, when = null, why = '', sound = null, sound2 = null, names = null, hint = '' } = {}, fn) { this.controls.push({ name, zh, part: [part].flat(), kind, time, steps, when, why, sound, sound2, names, hint, fn }); this.values[name] = 0; }
   /**
    * For things that must run on their own in the page (a game on a screen, a simulation): tick(dt, input) is called every frame while the
-   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. Return [{ kind, f, gain }] to make a sound. zh: how to play. Page only, never in the GLB.
+   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. Return [{ kind, f, gain }] to make a sound; { kind: 'stop' } ends the running motion (a hand took over). zh: how to play. Page only, never in the GLB.
    */
   play(opts, tick) { this.live = { zh: '', keys: [], ...opts, tick }; }
 
