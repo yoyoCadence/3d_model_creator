@@ -1,0 +1,441 @@
+{
+ "triangles": 187610,
+ "meshes": 132,
+ "materials": 18,
+ "parts": 50,
+ "buildMs": 1843,
+ "glbKB": 913,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "nets.js",
+  "play.js",
+  "shapes.js",
+  "twist.js"
+ ],
+ "codeChars": 69350,
+ "iou": {
+  "front": 0.975,
+  "side": 0.966,
+  "top": 0.983
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Scramble",
+   "zh": "打亂",
+   "period": 4.2,
+   "loop": false,
+   "runs": 5
+  },
+  {
+   "name": "Solve",
+   "zh": "一鍵還原",
+   "period": 6.8,
+   "loop": false,
+   "runs": 5
+  },
+  {
+   "name": "Apart",
+   "zh": "拆開再裝回",
+   "period": 10.4,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "U",
+   "zh": "白面 U",
+   "kind": "step"
+  },
+  {
+   "name": "F",
+   "zh": "綠面 F",
+   "kind": "step"
+  },
+  {
+   "name": "R",
+   "zh": "紅面 R",
+   "kind": "step"
+  },
+  {
+   "name": "L",
+   "zh": "橙面 L",
+   "kind": "step"
+  },
+  {
+   "name": "D",
+   "zh": "黃面 D",
+   "kind": "step"
+  },
+  {
+   "name": "B",
+   "zh": "藍面 B",
+   "kind": "step"
+  },
+  {
+   "name": "Timer",
+   "zh": "計時器觸控墊（按住再放開）",
+   "kind": "press"
+  },
+  {
+   "name": "Reset",
+   "zh": "計時器歸零",
+   "kind": "press"
+  }
+ ],
+ "live": "鍵盤 U D L R F B 轉面，加 Shift 反轉；空白鍵是計時器",
+ "partList": [
+  {
+   "name": "CornerURF",
+   "zh": "角塊 白紅綠",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerUFL",
+   "zh": "角塊 白綠橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerULB",
+   "zh": "角塊 白橙藍",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerUBR",
+   "zh": "角塊 白藍紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerDFR",
+   "zh": "角塊 黃綠紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerDLF",
+   "zh": "角塊 黃橙綠",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerDBL",
+   "zh": "角塊 黃藍橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "CornerDRB",
+   "zh": "角塊 黃紅藍",
+   "step": "form",
+   "tech": "距離場",
+   "note": "石墨色本體空心，三片彩殼在稜線中央相接；勾腳伸到三個邊塊底下"
+  },
+  {
+   "name": "EdgeUR",
+   "zh": "邊塊 白紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeUF",
+   "zh": "邊塊 白綠",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeUL",
+   "zh": "邊塊 白橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeUB",
+   "zh": "邊塊 白藍",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeDR",
+   "zh": "邊塊 黃紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeDF",
+   "zh": "邊塊 黃綠",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeDL",
+   "zh": "邊塊 黃橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeDB",
+   "zh": "邊塊 黃藍",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeFR",
+   "zh": "邊塊 綠紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeFL",
+   "zh": "邊塊 綠橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeBL",
+   "zh": "邊塊 藍橙",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "EdgeBR",
+   "zh": "邊塊 藍紅",
+   "step": "form",
+   "tech": "距離場",
+   "note": "勾腳伸到兩個中心座底下；兩端有對位磁鐵"
+  },
+  {
+   "name": "SeatU",
+   "zh": "白面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapU",
+   "zh": "白面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "SeatD",
+   "zh": "黃面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapD",
+   "zh": "黃面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "SeatL",
+   "zh": "橙面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapL",
+   "zh": "橙面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "SeatR",
+   "zh": "紅面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapR",
+   "zh": "紅面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "SeatF",
+   "zh": "綠面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapF",
+   "zh": "綠面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "SeatB",
+   "zh": "藍面中心座",
+   "step": "part",
+   "tech": "距離場",
+   "note": "六邊都壓在邊塊的勾腳上；圓柄裡放彈簧，底板讓螺絲穿過"
+  },
+  {
+   "name": "CapB",
+   "zh": "藍面中心蓋",
+   "step": "form",
+   "tech": "距離場",
+   "note": "點這一面的任何地方都會轉這一層"
+  },
+  {
+   "name": "Core",
+   "zh": "核心",
+   "step": "part",
+   "tech": "車削",
+   "note": "一顆球、六支臂，臂端是螺孔；六個中心都鎖在它上面，自己從不轉動"
+  },
+  {
+   "name": "ScrewU",
+   "zh": "白面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "ScrewD",
+   "zh": "黃面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "ScrewL",
+   "zh": "橙面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "ScrewR",
+   "zh": "紅面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "ScrewF",
+   "zh": "綠面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "ScrewB",
+   "zh": "藍面螺絲與彈簧",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "螺絲鎖進核心，彈簧把中心座往裡壓：轉緊手感變重，轉鬆容許更多切角"
+  },
+  {
+   "name": "Base",
+   "zh": "底座",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Claws",
+   "zh": "三爪托座",
+   "step": "part",
+   "tech": "放樣",
+   "note": "車出來的杯，杯口的高度是角度的函式：三個高點托住三條稜，三個低點露出方塊的角"
+  },
+  {
+   "name": "Lining",
+   "zh": "矽膠條",
+   "step": "detail",
+   "tech": "擠出",
+   "note": "三條 V 形軟條墊在爪與稜之間，不刮塑膠"
+  },
+  {
+   "name": "TimerBody",
+   "zh": "計時器外殼",
+   "step": "form",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "TimerBoard",
+   "zh": "電路板與電池",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "TimerPlate",
+   "zh": "面板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "PadLeft",
+   "zh": "左觸控墊",
+   "step": "part",
+   "tech": "車削",
+   "note": "按住到綠燈亮，放開就開始計時；再拍一下停"
+  },
+  {
+   "name": "PadRight",
+   "zh": "右觸控墊",
+   "step": "part",
+   "tech": "車削",
+   "note": "按住到綠燈亮，放開就開始計時；再拍一下停"
+  },
+  {
+   "name": "Display",
+   "zh": "液晶與框",
+   "step": "detail",
+   "tech": "擠出＋貼圖",
+   "note": "七段數字每次改變才重畫；畫面只在頁面裡動，匯出的檔案停在一個時間"
+  },
+  {
+   "name": "Lamps",
+   "zh": "紅綠燈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ResetKey",
+   "zh": "歸零鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  }
+ ]
+}

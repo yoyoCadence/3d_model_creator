@@ -42,7 +42,7 @@ export class Model {
    *   leaves   { control: value } set when a non-looping motion has ended (the coin is used up: { Coin: 0 })
    *   hint     one short line shown next to the button
    */
-  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, when = null, why = '', leaves = null, hint = '' } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, when, why, leaves, hint, fn }); }
+  motion(name, { zh = name, period = 4, loop = true, trigger = null, runs = 1, sounds = null, when = null, why = '', leaves = null, hint = '', fps = 20 } = {}, fn) { this.motions.push({ name, zh, period, loop, trigger: [trigger].flat().filter(Boolean), runs, sounds, when, why, leaves, hint, fps, fn }); }
   /**
    * Something a visitor works by hand, and that stays the way it was left. All controls act together, on top of a motion.
    * fn(v, values) poses the nodes for the value v; fn(0) must be the rest pose. values holds the current value of every control.
@@ -60,7 +60,7 @@ export class Model {
   control(name, { zh = name, part = name, kind = 'toggle', time = 0.6, steps = 0, when = null, why = '', sound = null, sound2 = null, names = null, hint = '' } = {}, fn) { this.controls.push({ name, zh, part: [part].flat(), kind, time, steps, when, why, sound, sound2, names, hint, fn }); this.values[name] = 0; }
   /**
    * For things that must run on their own in the page (a game on a screen, a simulation): tick(dt, input) is called every frame while the
-   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. Return [{ kind, f, gain }] to make a sound. zh: how to play. Page only, never in the GLB.
+   * asset is open. input: { keys: Set of KeyboardEvent.code, pressed: Set (this frame only), values }. Return [{ kind, f, gain }] to make a sound; { kind: 'stop' } ends the running motion (a hand took over). zh: how to play. Page only, never in the GLB.
    */
   play(opts, tick) { this.live = { zh: '', keys: [], ...opts, tick }; }
 

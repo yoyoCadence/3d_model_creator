@@ -1,0 +1,276 @@
+{
+ "triangles": 192888,
+ "meshes": 83,
+ "materials": 11,
+ "parts": 32,
+ "buildMs": 2243,
+ "glbKB": 1884,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "frame.js",
+  "machine.js",
+  "run.js",
+  "track.js"
+ ],
+ "codeChars": 84111,
+ "iou": {
+  "front": 0.914,
+  "side": 0.917,
+  "top": 0.994
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Run",
+   "zh": "轉動曲柄",
+   "period": 24,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Hand",
+   "zh": "用手搖一圈",
+   "kind": "step"
+  },
+  {
+   "name": "Gate",
+   "zh": "擋珠銷",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lever",
+   "zh": "岔口撥桿：自動、全左、全右",
+   "kind": "step"
+  }
+ ],
+ "live": "→ 鍵按住：用手搖曲柄",
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "胡桃木底座",
+   "step": "form",
+   "tech": "輪廓放樣",
+   "note": ""
+  },
+  {
+   "name": "Inlay",
+   "zh": "嵌線與銅腳",
+   "step": "detail",
+   "tech": "掃掠＋車削",
+   "note": ""
+  },
+  {
+   "name": "Plate",
+   "zh": "刻字銅牌「周而復始」",
+   "step": "detail",
+   "tech": "擠出＋畫布刻字",
+   "note": ""
+  },
+  {
+   "name": "Screw",
+   "zh": "螺旋與中軸",
+   "step": "form",
+   "tech": "螺旋掃掠",
+   "note": "每轉一圈，鋼珠升高 56.5 mm"
+  },
+  {
+   "name": "Bearing",
+   "zh": "下軸承座",
+   "step": "part",
+   "tech": "車削",
+   "note": "頂緣剛好托住等在軌道盡頭的那一顆"
+  },
+  {
+   "name": "LiftFrame",
+   "zh": "升降機立柱與箍圈",
+   "step": "part",
+   "tech": "掃掠＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Ratchet",
+   "zh": "棘輪",
+   "step": "detail",
+   "tech": "擠出",
+   "note": "16 齒，只能往上送"
+  },
+  {
+   "name": "Crank",
+   "zh": "曲柄",
+   "step": "part",
+   "tech": "扁掃掠＋車削",
+   "note": ""
+  },
+  {
+   "name": "CrankKnob",
+   "zh": "曲柄木把手",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Pawl",
+   "zh": "棘爪與彈簧片",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "TopRail",
+   "zh": "導桿與頂軌（同一對線）",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "FunnelRail",
+   "zh": "進漏斗的短軌",
+   "step": "part",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "LoopRail",
+   "zh": "俯衝、環圈與盤升",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": "環圈是水滴形，頂端半徑小，球才壓得住軌"
+  },
+  {
+   "name": "ZigRails",
+   "zh": "三段折返坡",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "SlowRail",
+   "zh": "慢彎",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "ReturnRail",
+   "zh": "回程與排隊軌",
+   "step": "form",
+   "tech": "沿路徑掃掠",
+   "note": ""
+  },
+  {
+   "name": "Masts",
+   "zh": "兩支主桿",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Uprights",
+   "zh": "鵝頸支桿",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "ReturnPosts",
+   "zh": "回程短柱",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Rocker",
+   "zh": "翻板岔口",
+   "step": "part",
+   "tech": "掃掠＋擠出",
+   "note": "每一顆把它壓向自己這邊，下一顆就走另一邊"
+  },
+  {
+   "name": "SwitchStop",
+   "zh": "擋圈與軸",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Lever",
+   "zh": "方向撥桿",
+   "step": "part",
+   "tech": "掃掠＋車削",
+   "note": "往左或往右撥，彈簧就把翻板壓在那一邊"
+  },
+  {
+   "name": "Funnel",
+   "zh": "漩渦漏斗",
+   "step": "form",
+   "tech": "圓環堆疊",
+   "note": "口緩底陡，越往中間轉得越快"
+  },
+  {
+   "name": "FunnelStand",
+   "zh": "漏斗支架",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Bars",
+   "zh": "八根音條",
+   "step": "form",
+   "tech": "圓角方塊",
+   "note": "越下面越長，音越低；墊在離端 22% 的節點上"
+  },
+  {
+   "name": "BarPins",
+   "zh": "毛氈墊與銷釘",
+   "step": "detail",
+   "tech": "車削陣列",
+   "note": ""
+  },
+  {
+   "name": "BarFrame",
+   "zh": "音條架與護線",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Beam",
+   "zh": "數到三的斜樑",
+   "step": "part",
+   "tech": "掃掠＋車削",
+   "note": "兩顆壓不動配重，第三顆一到就翻"
+  },
+  {
+   "name": "BeamStand",
+   "zh": "斜樑軸架與擋弓",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "GatePin",
+   "zh": "擋珠銷",
+   "step": "part",
+   "tech": "車削",
+   "note": "壓下去，後面的鋼珠就過不來"
+  },
+  {
+   "name": "GateGuide",
+   "zh": "銷子導套",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Balls",
+   "zh": "十二顆鋼珠（一顆是銅的）",
+   "step": "form",
+   "tech": "球體＋轉動圖",
+   "note": "盯著銅色那顆看，24 秒繞完一圈"
+  }
+ ]
+}

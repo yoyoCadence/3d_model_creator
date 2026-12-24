@@ -110,7 +110,7 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - `asset.json` 寫 `"open": { "motion": "Build", "t": 0 }`，頁面會停在那個動作的開頭等人按（例：散落一桌的積木）。
 - 聲音在 `kit/sound.js`，全部合成：`click clack snap ratchet coin pop thud slide whirr beep note`。
 - 截圖：`"motion":"Get","t":3,"run":2`、`"set":{"Lid":1}`、`"live":2,"keys":["ArrowRight"]`；`motion` 指令會把每個控制與動作都拍一輪；個別鏡頭寫在 `shots.motion`、`shots.control.<名稱>`。
-- 長動作讓鏡頭跟著走：`asset.json` 頂層寫 `"cues":{"Turn":[{"t":0,…鏡頭},{"t":3,…}]}`，到那一秒就滑過去；使用者一拖動畫面就停止跟拍（範例：`gacha`）。
+- 長動作讓鏡頭跟著走：`asset.json` 頂層寫 `"cues":{"Turn":[{"t":0,…鏡頭},{"t":3,…}]}`，到那一秒就滑過去；使用者一拖動畫面就停止跟拍（範例：`gacha`）。用鍵盤玩的東西寫 `shots.live`，第一次按鍵鏡頭就靠過去（範例：`typewriter`）。
 - **做完一定要在真的頁面上玩一遍**：`node lab/tools/play_check.mjs <id> out.jpg '[{"press":"投進去"},{"until":"…"},{"shot":"…"}]'`，步驟寫法在檔頭。只在 Node 裡跑規則，看不出鏡頭、按鈕字樣和點不點得到的問題。
 
 ## 分類
@@ -181,6 +181,9 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - `lathe` 的輪廓要由下往上寫，反過來整件會內外顛倒而且沒有警告
 - `sdfMesh` 的貼圖座標全是 0，要先套 `K.boxUV`；凹凸很大的面用 `boxUV` 加法線貼圖會出現指紋狀的線
 - 看到奇怪的線：先用 `only` 單獨畫那個零件，再決定怎麼修；不要直接猜
+- GLB 的動作每秒取樣 20 格；東西跑得快（一格走超過自己的大小）就寫 `m.motion(…, { fps: 60 })`，不然會切角（滾珠的環圈）
+- 會撞、會滾、會飛的東西先算好路徑，再放支架，每根支架用程式量離路徑多遠
+- 自己寫的網格先算有號體積：負的就是內外翻了，看起來會像髒污或穿模（球鞋的鞋帶底面全黑就是這樣）
 - `K.sweep` 沒給 `seg` 會重新取樣成約 6 倍的點，面數會突然暴增
 - 開窗、剖面之前先確認主視角看得到裡面的主角；讀數牌放在它說明的東西旁邊
 - 俯視的重疊率常被底座撐高，不代表主體對了，要看正面和側面
