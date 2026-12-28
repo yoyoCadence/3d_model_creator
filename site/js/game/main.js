@@ -1954,6 +1954,7 @@ export class Game {
     this.sky.material.uniforms.time.value = this.time;
     for (const m of this.level.lavaMats) m.uniforms.time.value = this.time;
     this.fx.update(dt);
+    this.flames.u.hero.value.set(this.player.pos.x, this.player.pos.y, this.player.pos.z, this.mode === 'play' ? 1 : 0);
     this.flames.update(dt);
     this.ice.update(dt);
     this.grass?.update(dt, [p, ...this.enemies].filter((f) => f.alive), this.camera.position);
