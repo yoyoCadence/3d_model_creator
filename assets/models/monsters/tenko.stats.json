@@ -1,0 +1,46 @@
+{
+  "character": "tenko",
+  "vertices": 72360,
+  "triangles": 139776,
+  "bones": 45,
+  "spring_chains": 17,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Swipe",
+    "Combo2",
+    "Combo3",
+    "Cast",
+    "Leap",
+    "Fall"
+  ],
+  "height_m": 3.769,
+  "build_seconds": 403.4,
+  "hits": {
+    "Wave": {
+      "hit": 0.5833
+    },
+    "Swipe": {
+      "hit": 0.5417
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 0.625
+    },
+    "Cast": {
+      "hit": 0.5833
+    },
+    "Fall": {
+      "hit": 0.5
+    }
+  },
+  "glb_bytes": 22024100
+}

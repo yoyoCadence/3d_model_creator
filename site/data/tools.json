@@ -143,6 +143,14 @@
       "team": "crimson",
       "height": 2.76,
       "group": "monsters"
+    },
+    {
+      "id": "tenko",
+      "name": "九尾天狐",
+      "role": "雲海神苑首領",
+      "team": "violet",
+      "height": 3.77,
+      "group": "monsters"
     }
   ],
   "tools": [
@@ -1211,7 +1219,7 @@
       "id": "lords",
       "name": "場景首領（Blender 巨獸）",
       "kind": "程序化建模 · 巨獸",
-      "input": "熔淵祭壇的主題＋巨龍的骨架比例",
+      "input": "場景的主題＋真實動物的骨架比例",
       "where": "本機 CPU",
       "cost": "免費（GPL）",
       "licence": "輸出歸你所有",
@@ -1223,8 +1231,9 @@
         "鱗片分三層：程式紋理的玄武岩鱗（每塊有高低，烘進法線）、一排排真的突起的稜鱗、背上的黑曜石刃",
         "腹甲沿著實際表面的弧長排列，縫裡透出火光；翼膜分五片，膜上有發亮的血管",
         "動作不是一根根骨頭調，而是只寫「身體在哪、腳踩哪、翼尖指哪」，再用反向運動學解出每一格：腳不會滑",
-        "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；13 個動作：走、跑、咬、甩尾、震翼、吐息、飛行、俯衝、怒吼、倒下",
-        "遊戲版 4 萬面；七種招式與腦袋在 site/js/game/dragon.js、lords.js"
+        "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；各 12–13 個動作：走、跑、咬或抓、甩尾、跳躍、怒吼、倒下",
+        "九尾天狐：全身毛髮是一束束有方向的毛片（貼著身體、毛尖微翹）＋毛流紋理；九條尾巴各有自己的彈簧骨，甩尾時像扇子打開",
+        "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,lords}.js"
       ],
       "scores": {
         "shape": 5,
@@ -1238,8 +1247,9 @@
         "打包後 2.5 MB，招式全部有地面標記可以閃"
       ],
       "cons": [
-        "烘焙要 7 分鐘（2048、10 萬面）",
-        "翼膜收起來時是折疊的平面，近看不是真的皺褶"
+        "烘焙要 7 分鐘（2048、10–14 萬面）",
+        "翼膜收起來時是折疊的平面，近看不是真的皺褶",
+        "天狐的毛束是實體毛片，近看輪廓比真毛粗"
       ],
       "models": {
         "dragon": {
@@ -1260,6 +1270,41 @@
               "glb": "assets/models/monsters/dragon_lod1.glb",
               "triangles": 39825,
               "bytes": 12819840,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "tenko": {
+          "glb": "assets/models/monsters/tenko.glb",
+          "seconds": 403.4,
+          "triangles": 139776,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "45 骨＋ 17 條彈簧鏈（九尾、毛領、紙垂）＋ Idle/Walk/Run/Jump/Wave/Hit/Swipe/Combo2/Combo3/Cast/Leap/Fall",
+          "renders": {
+            "studio_three_quarter": "assets/renders/lords/tenko_studio_three_quarter.png",
+            "studio_front": "assets/renders/lords/tenko_studio_front.png",
+            "studio_back": "assets/renders/lords/tenko_studio_back.png",
+            "flat_front": "assets/renders/lords/tenko_flat_front.png",
+            "sunset_three_quarter": "assets/renders/lords/tenko_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/tenko_lod1.glb",
+              "triangles": 42159,
+              "bytes": 16526504,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -2053,6 +2098,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 72
+    "checked": 74
   }
 }

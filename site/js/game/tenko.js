@@ -9,11 +9,11 @@
 //   gale    (enraged) a wind off its tails drives the hero to the brink: run against it, or stand behind a stone
 //   stars   (enraged) nine stars fall about the hero
 import * as THREE from 'three';
-import { perform, wait, windUp, face, fwd, turn, strike, wreck, over, landing, burning, bombard } from './lordkit.js';
+import { perform, wait, windUp, face, fwd, turn, strike, wreck, over, landing, burning, bombard, blaze } from './lordkit.js';
 import { seeker } from './boss.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const BLUE = '#6fb8ff', PALE = '#cfeaff', DEEP = '#3b5cff', MARK = '#5a9cff', WARN = '#ff3b24';
+const BLUE = '#6fb8ff', PALE = '#cfeaff', WARN = '#ff3b24';
 const size = (f) => f.a.model.scale.x;
 const ahead = (f, d, side = 0) => V(f.pos.x + Math.sin(f.yaw) * d + Math.cos(f.yaw) * side, f.pos.y, f.pos.z + Math.cos(f.yaw) * d - Math.sin(f.yaw) * side);
 const flat = (g, at, up = 0.05) => at.setY(over(g, at.x, at.z, at.y) + up);
@@ -22,10 +22,7 @@ const onLand = (g, at) => !g.level.isLava(at.x, at.z, at.y);
 
 // the tip of a tail, where its fire burns
 function tip(f, k) {
-  const m = f.a.model;
-  let b = null;
-  for (let j = 9; j >= 0 && !b; j--) b = m.getObjectByName(`tail${k}_${j}`) || null;
-  b ||= m.getObjectByName(`tail${k}b`);
+  const b = f.a.model.getObjectByName(`spring_tail${k}_end`) || f.a.model.getObjectByName(`tail${k}b`);
   return b ? b.getWorldPosition(V(0, 0, 0)) : f.a.bonePos('hips', 1);
 }
 
@@ -33,13 +30,13 @@ function tip(f, k) {
 function veil(g, f, on, k = 1) {
   const at = f.a.bonePos('chest', 0.5);
   f.a.root.visible = !on;
-  g.fx.pillar(flat(g, f.pos.clone(), 0), 1.0 * k, 3.4 * k, 0.5, BLUE);
+  blaze(g, flat(g, f.pos.clone(), 0), 3.6 * k, 0.6, { w: 1.7 * k });
   g.fx.sparks(at, PALE, Math.round(46 * k), 1.7);
   g.events.push({ type: 'blink', at });
 }
 
 function* claw(g, f) {
-  const s = size(f), R = 2.75 * s, arc = 0.98;
+  const s = size(f), R = 2.95 * s, arc = 0.98;
   g.events.push({ type: 'growl', kind: 'fox', at: f.pos.clone() });
   for (let n = 0; n < (f.rage ? 2 : 1); n++) {
     const lead = (n ? 0.55 : 0.78) * g.RD.lead * (f.rage ? 0.9 : 1);
@@ -85,8 +82,8 @@ function* lash(g, f) {
         if (Math.round(r) % 3 === 0) wreck(g, at, 0.8);
       }
       const end = flat(g, V(o.x + Math.sin(a) * FAN.R * 0.93, o.y, o.z + Math.cos(a) * FAN.R * 0.93), 0);
-      g.fx.pillar(end, 0.42, 1.9, 0.45, BLUE);
-      g.fx.streak?.(V(o.x + Math.sin(a) * FAN.r0, o.y, o.z + Math.cos(a) * FAN.r0), a, FAN.R - FAN.r0, FAN.w, 0.35, BLUE, (x, z) => over(g, x, z, o.y) + 0.07);
+      blaze(g, end, 1.7, 0.5);
+      g.fx.streak(V(o.x + Math.sin(a) * FAN.r0, o.y, o.z + Math.cos(a) * FAN.r0), a, FAN.R - FAN.r0, FAN.w, 0.35, BLUE, (x, z) => over(g, x, z, o.y) + 0.07);
     }
     g.events.push({ type: 'lash', at: o.clone() });
     g.shake(o, 0.24);
@@ -155,7 +152,7 @@ function* dash(g, f) {
         f.fly.set((nx - f.pos.x) / dt, (ny - f.pos.y) / dt, (nz - f.pos.z) / dt);
         const c = V(f.pos.x, f.pos.y + 0.9 * s, f.pos.z);
         g.fx.sparks(c, BLUE, 10, 0.8);
-        if ((drop += dt) > 0.045) { drop = 0; const p = flat(g, f.pos.clone(), 0); if (onLand(g, p)) g.fx.pillar(p, 0.35, 1.3, 0.4, BLUE); }
+        if ((drop += dt) > 0.045) { drop = 0; const p = flat(g, f.pos.clone(), 0); if (onLand(g, p)) blaze(g, p, 1.5, 0.7); }
         if (f.pos.y - base < 2) wreck(g, f.pos, W);
         if (!hit) {
           hit = strike(g, f, 14, (H) => {
@@ -203,7 +200,7 @@ function* fires(g, f) {
     if (k < n && t > next) {
       next += gap;
       const pos = tip(f, order[k]), yaw = Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z) + (order[k] - 4) * 0.28;
-      seeker(g, f, { pos, yaw, speed: f.rage ? 5.0 : 4.5, turn: 1.45, life: 5.2, r: 0.24, dmg: Math.round(9 * (f.lordDmg ?? 1)), color: BLUE, core: '#eaf6ff', phase: k });
+      seeker(g, f, { pos, yaw, speed: f.rage ? 5.0 : 4.5, turn: 1.45, life: 5.2, r: 0.24, dmg: Math.round(9 * (f.lordDmg ?? 1)), color: BLUE, fox: true, phase: k });
       k++;
     }
   });
@@ -223,7 +220,7 @@ function* lotus(g, f) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + k * 0.4, at = flat(g, V(o.x + Math.sin(a) * rm, o.y, o.z + Math.cos(a) * rm), 0);
       if (!onLand(g, at)) continue;
-      g.fx.pillar(at, 0.62, 2.0 + 0.4 * (i % 2), 0.5, i % 3 ? BLUE : DEEP);
+      blaze(g, at, 2.5 + 0.6 * (i % 2), 0.62, { w: 1.15 });
       if (i % 2) g.fx.sparks(at.clone().setY(at.y + 0.4), PALE, 8, 1.1);
       wreck(g, at, 1.0);
     }
@@ -251,7 +248,7 @@ function* lotus(g, f) {
 function* leap(g, f) {
   let mark = null;
   try {
-    const s = size(f), R = 1.7 * s, to = landing(g, f, 0, 3.0, 1.1 * s);
+    const s = size(f), R = 1.7 * s, to = landing(g, f, 0, 2.2, 1.1 * s);
     f.a.anim.play('Jump', { to: 13 / 24, speed: 1.0, fade: 0.15, hold: true });
     g._cast(f, '天狐躍');
     yield* wait(0.5, (dt) => face(g, f, 7, dt, Math.atan2(to.x - f.pos.x, to.z - f.pos.z)));
@@ -276,7 +273,7 @@ function* leap(g, f) {
     wreck(g, f.pos, R);
     g.events.push({ type: 'stomp', at });
     g.fx.sparks(at, '#ffffff', 40, 1.7, { dust: true });
-    for (let k = 0; k < 7; k++) { const p = flat(g, V(at.x + Math.sin(k * 0.898) * R * 0.8, at.y, at.z + Math.cos(k * 0.898) * R * 0.8), 0); if (onLand(g, p)) g.fx.pillar(p, 0.4, 1.7, 0.45, BLUE); }
+    for (let k = 0; k < 7; k++) { const p = flat(g, V(at.x + Math.sin(k * 0.898) * R * 0.8, at.y, at.z + Math.cos(k * 0.898) * R * 0.8), 0); if (onLand(g, p)) blaze(g, p, 2.0, 0.6); }
     g.quake(f, f.pos.clone(), { R: 6.5, time: 0.7, dmg: 12, color: BLUE });
     g.shake(f.pos, 0.3);
     strike(g, f, 20, (P) => Math.hypot(P.pos.x - f.pos.x, P.pos.z - f.pos.z) < R + P.a.radius * 0.5 && P.pos.y - f.pos.y < 1.2);
@@ -311,7 +308,7 @@ function* gale(g, f) {
   shot.t = hit;
   cry(g, f, 1.1);
   g.events.push({ type: 'gale', at: f.pos.clone() });
-  let puff = 0, cut = 0;
+  let puff = 0, cut = 0, cuts = 0;
   yield* wait(GALE.T, (dt, u) => {
     shot.t = hit + 0.12 * Math.sin(u * 34) * (1 - u);
     f.yaw += turn(Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z) - f.yaw) * Math.min(1, dt * 1.2);
@@ -321,13 +318,13 @@ function* gale(g, f) {
     if (open) P.blown.set((x / d) * GALE.push * ramp, 0, (z / d) * GALE.push * ramp);
     g.cam.shake = Math.max(g.cam.shake, 0.05 * ramp);
     if ((puff -= dt) < 0) {                                  // the wind made visible: streaks racing past
-      puff = 0.03;
+      puff = 0.02;
       const a = f.yaw + (Math.random() - 0.5) * 1.5, r = 1.5 + Math.random() * 6, y = f.pos.y + 0.3 + Math.random() * 1.8;
-      g.fx.gust(V(f.pos.x + Math.sin(a) * r, y, f.pos.z + Math.cos(a) * r), a, 2.0 + Math.random() * 1.6, 0.36, '#e6f4ff');
+      g.fx.gust(V(f.pos.x + Math.sin(a) * r, y, f.pos.z + Math.cos(a) * r), a, 2.0 + Math.random() * 1.6, 0.36, Math.random() < 0.3 ? '#ffc4da' : '#ffffff');
     }
     if ((cut -= dt) < 0) {                                   // and blades of it, one at a time, down marked lanes
       cut = 0.62;
-      if (u < 0.75) blade(g, f, Math.atan2(x, z) + (Math.random() - 0.5) * 0.3);
+      if (u < 0.75) blade(g, f, Math.atan2(x, z) + (cuts++ % 2 ? (Math.random() - 0.5) * 0.5 : 0));
     }
   });
   shot.speed = 1;
@@ -354,7 +351,7 @@ function* stars(g, f) {
   g._cast(f, '九星墜');
   yield* seated(g, f, 0.7, null);
   cry(g, f, 0.8);
-  bombard(g, f, { n: 9, R: 1.45, T: 1.2, dmg: 13, color: BLUE, burn: false, after: (at) => { if (onLand(g, at)) g.fx.pillar(at, 0.55, 2.4, 0.5, BLUE); } });
+  bombard(g, f, { n: 9, R: 1.45, T: 1.2, dmg: 13, color: BLUE, burn: false, after: (at) => { if (onLand(g, at)) blaze(g, at, 3.0, 0.65, { w: 1.3 }); } });
   yield* wait(1.1);
 }
 
@@ -377,7 +374,7 @@ function* enter(g, f) {
     yield* wait(0.55);
     f.a.root.visible = true;
     f.a.anim.play('Cast', { from: 0.5, speed: 0.0, fade: 0, hold: true });
-    g.fx.pillar(flat(g, to.clone(), 0), 1.9, 6.5, 0.9, BLUE);
+    blaze(g, flat(g, to.clone(), 0), 6.5, 1.0, { w: 3.2 });
     g.fx.shockwave(flat(g, to.clone(), 0.08), 7, 0.7, PALE);
     g.fx.sparks(f.a.bonePos('chest', 0.5), PALE, 90, 2.2);
     g.events.push({ type: 'blast', at: to });

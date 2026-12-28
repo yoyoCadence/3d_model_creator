@@ -3,6 +3,7 @@
 // shader draws the tongues from scrolling noise. With them, in two more calls: sparks that rise off the fires
 // and the light they throw on the ground.
 //   const h = flames.add({ x, y, z, h: height, w: width })       a fixed flame at its foot
+//   ... { fox: true }: blue fox-fire (told to the shaders by a seed of 1 or more)
 //   const h = flames.add({ on: object3D, h, w })                 one that follows an object (its position, scale, visibility)
 //   h.k = 0.5  dims it; flames.remove(h)
 import * as THREE from 'three';
@@ -76,9 +77,11 @@ export class Flames {
         float core = smoothstep(0.30, 0.95, d + (n - 0.55) * 0.8 - 0.60 * y);
         vec3 c = mix(vec3(0.80, 0.10, 0.01), vec3(1.0, 0.40, 0.05), body);
         c = mix(c, vec3(1.0, 0.82, 0.36), core);
+        float fox = step(1.0, vS.y);
+        c = mix(c, mix(mix(vec3(0.02, 0.05, 0.62), vec3(0.03, 0.28, 0.95), body), vec3(0.50, 0.86, 1.0), core), fox);
         float glow = 0.17 * exp(-3.2 * dot(vP - vec2(0.0, 0.25), vP - vec2(0.0, 0.25))) * smoothstep(1.45, 0.7, length(vP - vec2(0.0, 0.3)));
         float k = vS.x;
-        gl_FragColor = vec4((c * body * (0.9 + 0.5 * core) + vec3(1.0, 0.42, 0.12) * glow) * k, body * 0.75 * k);
+        gl_FragColor = vec4((c * body * (0.9 + 0.5 * core) + mix(vec3(1.0, 0.42, 0.12), vec3(0.06, 0.22, 0.7), fox) * glow) * k, body * mix(0.75, 0.96, fox) * k);
         #include <colorspace_fragment>
       }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide });
     this.flameMesh.renderOrder = 3;
@@ -95,19 +98,20 @@ export class Flames {
     g.setDrawRange(0, 0);
     const m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
       vertexShader: `
-        uniform float time; attribute vec4 iPos; attribute vec3 iSize; varying float vK;` + NOISE + `
+        uniform float time; attribute vec4 iPos; attribute vec3 iSize; varying float vK; varying float vF;` + NOISE + `
         void main() {
-          float s = iSize.z, life = fract(time * (0.28 + 0.22 * h21(vec2(s, 1.0))) + h21(vec2(s, 2.0)));
+          float s = fract(iSize.z), life = fract(time * (0.28 + 0.22 * h21(vec2(s, 1.0))) + h21(vec2(s, 2.0)));
           vec3 p = iPos.xyz;
           float a = s * 40.0, r = iSize.x * (0.35 + 1.1 * life);
           p += vec3(cos(a + 2.2 * life) * r + 0.12 * sin(time * 2.0 + s * 9.0) * life, iSize.y * (0.45 + 2.3 * life), sin(a + 1.7 * life) * r);
+          vF = step(1.0, iSize.z);
           vK = iPos.w * smoothstep(0.0, 0.12, life) * (1.0 - life) * step(0.35, h21(vec2(s, floor(time * 0.3 + s)))) ;
           vec4 q = viewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * q;
           gl_PointSize = clamp(projectionMatrix[1][1] * 9.0 * sqrt(iSize.y) / -q.z, 0.0, 9.0) * (1.0 - 0.6 * life);
         }`,
-      fragmentShader: `varying float vK; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
-          gl_FragColor = vec4(vec3(1.0, 0.55, 0.18) * (1.0 - d * d) * vK * 1.6, 1.0); }` });
+      fragmentShader: `varying float vK; varying float vF; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
+          gl_FragColor = vec4(mix(vec3(1.0, 0.55, 0.18), vec3(0.35, 0.70, 1.0), vF) * (1.0 - d * d) * vK * 1.6, 1.0); }` });
     m.userData.outlineParameters = NO_OUTLINE;
     this.sparkMesh = new THREE.Points(g, m);
     this.sparkMesh.frustumCulled = false;
@@ -120,15 +124,15 @@ export class Flames {
     this.ground = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1).setUsage(THREE.DynamicDrawUsage);  // height of the ground under each
     g.setAttribute('iGround', this.ground);
     this.poolMesh = this._mesh(g, `
-      uniform float time; attribute vec4 iPos; attribute vec3 iSize; attribute float iGround; varying vec2 vP; varying float vK;
+      uniform float time; attribute vec4 iPos; attribute vec3 iSize; attribute float iGround; varying vec2 vP; varying float vK; varying float vF;
       void main() {
-        vP = position.xz;
+        vP = position.xz; vF = step(1.0, iSize.z);
         float lift = max(iPos.y - iGround, 0.2), r = 1.1 + 1.15 * lift;
         vK = iPos.w * (0.86 + 0.10 * sin(time * 9.0 + iSize.z * 50.0) + 0.06 * sin(time * 23.0 + iSize.z * 9.0)) * step(lift, 4.0) / (0.6 + 0.4 * lift);
         gl_Position = projectionMatrix * viewMatrix * vec4(iPos.x + vP.x * r, iGround + 0.07, iPos.z + vP.y * r, 1.0);
       }`, `
-      uniform float spill; varying vec2 vP; varying float vK;
-      void main() { float d = 1.0 - min(1.0, length(vP)); gl_FragColor = vec4(vec3(1.0, 0.42, 0.13) * d * d * vK * spill, 1.0); }`,
+      uniform float spill; varying vec2 vP; varying float vK; varying float vF;
+      void main() { float d = 1.0 - min(1.0, length(vP)); gl_FragColor = vec4(mix(vec3(1.0, 0.42, 0.13), vec3(0.05, 0.20, 0.60), vF) * d * d * vK * spill, 1.0); }`,
     { blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 });
     this.poolMesh.renderOrder = 2;
     return this.poolMesh;
@@ -168,11 +172,12 @@ export class Flames {
       }
       if (k * s < 0.02 || n >= MAX) continue;
       P.set([x, y, z, Math.min(1, k)], n * 4);
-      S.set([it.w * s, it.h * s, it.seed], n * 3);
+      const fox = it.fox ? 1 : 0;
+      S.set([it.w * s, it.h * s, it.seed + fox], n * 3);
       G[n] = g;
       for (let j = 0; j < SPARKS; j++) {
         SP.set([x, y, z, Math.min(1, k)], (n * SPARKS + j) * 4);
-        SS.set([it.w * s, it.h * s, (it.seed + j * 0.618) % 1], (n * SPARKS + j) * 3);
+        SS.set([it.w * s, it.h * s, ((it.seed + j * 0.618) % 1) + fox], (n * SPARKS + j) * 3);
       }
       n++;
     }
