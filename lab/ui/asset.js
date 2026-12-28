@@ -14,7 +14,7 @@ const keys = new Set(), pressed = new Set();
 export function closeAsset() { token++; S.playing = false; if (model) { stage.show(null); model = null; } }
 
 export async function openAsset(item, list) {
-  closeAsset(); const my = token; S = fresh(); T = {}; V = {}; held = null; fly = spread = null; runs = {}; keys.clear(); for (const u of urls) URL.revokeObjectURL(u); urls = [];
+  closeAsset(); const my = token; S = fresh(); T = {}; V = {}; held = null; fly = spread = null; runs = {}; keys.clear(); letGo.clear(); able = ''; for (const u of urls) URL.revokeObjectURL(u); urls = [];
   stageBox.dataset.state = 'loading'; stageBox.dataset.step = 'final'; stageBox.dataset.view = 'free'; $('poster').hidden = true; $('poster').alt = item.name; say('正在用程式碼生成模型…');
   $('name').textContent = item.name; $('tagline').textContent = item.tagline; const cat = CATEGORIES.find((c) => c[0] === item.category); $('back').href = `#${cat?.[1] ?? ''}`; $('back').textContent = `← ${cat?.[0] ?? '全部資產'}`;
   const iou = Object.values(item.iou); $('facts').replaceChildren(...[['三角形', wan(item.triangles)], ['最核心的做法', item.technique], ['輪廓重疊', `${Math.round(iou.reduce((a, b) => a + b, 0) / iou.length * 100)}%`]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
@@ -37,14 +37,15 @@ const keep = (u) => { urls.push(u); return u; };
 let sayTimer = 0; function say(text, ms = 0) { clearTimeout(sayTimer); $('note').textContent = text; if (ms) sayTimer = setTimeout(() => { $('note').textContent = ''; }, ms); }
 
 // ------------------------------------------------------------------------------------------------ frame loop
+const letGo = new Set(); let able = ''; // presses waiting to be released; which buttons were allowed at the last look
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!model || document.hidden || !visible) return;
   let act = false, settled = false;
-  for (const c of model.controls) { const a = V[c.name], b = T[c.name]; if (a === b) continue; const sp = dt / Math.max(0.03, c.kind === 'press' ? 0.06 : c.time), d = b - a, n = Math.abs(d) <= sp || calm ? b : a + Math.sign(d) * sp * Math.max(1, Math.abs(d)); V[c.name] = n; act = true; settled ||= n === b; if (n === b && c.sound2 && !(c.kind === 'press' && b === 0)) sound.play(c.sound2); }
+  for (const c of model.controls) { const a = V[c.name], b = T[c.name]; if (a === b) continue; const sp = dt / Math.max(0.03, c.kind === 'press' ? 0.06 : c.time), d = b - a, n = Math.abs(d) <= sp || calm ? b : a + Math.sign(d) * sp * Math.max(1, Math.abs(d)); V[c.name] = n; act = true; settled ||= n === b; if (n === 1 && letGo.delete(c.name)) T[c.name] = 0; if (n === b && c.sound2 && !(c.kind === 'press' && b === 0)) sound.play(c.sound2); }
   const mo = model.motions.find((m) => m.name === S.motion);
   if (mo && S.playing) { const a = S.t; S.t += dt; beat(mo, a, S.t); if (!mo.loop && S.t >= mo.period) { S.t = mo.period; S.playing = false; if (mo.leaves) for (const [k, v] of Object.entries(mo.leaves)) V[k] = T[k] = v; buttons(); } $('time').value = (mo.loop ? S.t % mo.period : S.t) / mo.period * 1000; act = true; }
   if (spread) { const k = Math.min(1, (now - spread.t0) / 900), e = k * k * (3 - 2 * k); setSpread(spread.a + (spread.b - spread.a) * e); $('explode').value = S.explode * 100; if (k === 1) spread = null; act = true; }
-  if (model.live) { Object.assign(model.values, V); const s = model.live.tick(dt, { keys, pressed, values: V }); if (Array.isArray(s)) for (const q of s) sound.play(q.kind, q); act = true; } pressed.clear();
+  if (model.live) { Object.assign(model.values, V); const s = model.live.tick(dt, { keys, pressed, values: V }); if (Array.isArray(s)) for (const q of s) if (q.kind !== 'stop') sound.play(q.kind, q); else if (S.motion) { S.motion = null; S.playing = false; S.t = 0; settled = true; } act = true; const may = [...model.controls, ...model.motions].map((c) => (c.when ? +!!c.when(T) : '')).join(); if (may !== able) { able = may; settled = true; } } pressed.clear();
   if (act) { pose(); if (settled) buttons(); if (cutWhileMoving()) relook(); }
   if (fly) { const k = Math.min(1, (now - fly.t0) / 800), e = 1 - (1 - k) ** 3; stage.persp.position.lerpVectors(fly.p0, fly.p1, e); stage.orbit.target.lerpVectors(fly.q0, fly.q1, e); if (k === 1) fly = null; dirty = true; }
   if (S.view === 'free' && stage.orbit.update()) dirty = true;
@@ -124,13 +125,14 @@ function buttons() {
 function controlRow(c) {
   if (c.kind === 'slide') return el('label.row', {}, el('span', {}, c.zh), el('input', { type: 'range', min: 0, max: 100, value: 0, 'data-c': c.name, oninput: (e) => { if (allowed(c)) { T[c.name] = V[c.name] = e.target.value / 100; pose(); buttons(); } else e.target.value = T[c.name] * 100; } }));
   if (c.kind === 'step') return el('div.steprow', {}, el('span', {}, c.zh), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}減`, onclick: () => step1(c, -1) }, '−'), el('button', { type: 'button', 'data-c': c.name, 'aria-label': `${c.zh}加`, onclick: () => step1(c, 1) }, '＋'));
-  if (c.kind === 'press') return el('button.act', { type: 'button', 'data-c': c.name, onpointerdown: (e) => { e.target.setPointerCapture?.(e.pointerId); press(c, 1); }, onpointerup: () => press(c, 0), onpointercancel: () => press(c, 0), onkeydown: (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(c, 1); }, onkeyup: () => press(c, 0) }, c.zh);
+  if (c.kind === 'press') return el('button.act', { type: 'button', 'data-c': c.name, 'data-k': 'press', oncontextmenu: (e) => e.preventDefault(), onpointerdown: (e) => { e.target.setPointerCapture?.(e.pointerId); press(c, 1); }, onpointerup: () => { sound.wake(); press(c, 0); }, onpointercancel: () => press(c, 0), onkeydown: (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(c, 1); }, onkeyup: () => press(c, 0) }, c.zh);
   return el('button.act', { type: 'button', 'data-c': c.name, onclick: () => { const cam = meta.shots?.control?.[c.name]; if (work(c, 1) && cam) { const { set, ...o } = cam; if (Object.keys(o).length) flyTo(o); } } });
 }
 /** The first press on a stepper brings the part into view; further presses leave the camera alone. */
 function step1(c, dir) { const cam = meta.shots?.control?.[c.name]; if (work(c, dir) && cam && near1 !== c.name) { const { set, ...o } = cam; if (Object.keys(o).length) flyTo(o); near1 = c.name; } }
 const allowed = (c) => { sound.wake(); if (c.when && !c.when(T)) { say(c.why || '現在還不能動', 2600); sound.play('clack', { gain: 0.5 }); return false; } return true; };
-function press(c, v) { if (v && !allowed(c)) return; if (T[c.name] === v) return; T[c.name] = v; if (v && c.sound) sound.play(c.sound); }
+/** A tap shorter than a frame still goes all the way down: the release waits until the button has reached the bottom. */
+function press(c, v) { if (v && !allowed(c)) return; if (v) letGo.delete(c.name); if (T[c.name] === v) return; if (!v && V[c.name] < 1) { letGo.add(c.name); return; } T[c.name] = v; if (v && c.sound) sound.play(c.sound); }
 /** A click (dir +1) or a wheel notch on a control. */
 function work(c, dir) {
   if (c.kind === 'press') { press(c, 1); setTimeout(() => press(c, 0), 130); return true; } if (!allowed(c)) return false;
@@ -151,10 +153,10 @@ canvas.addEventListener('pointermove', (e) => {
   if (down) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true; if (down.control?.kind === 'slide' && down.moved && (down.ok ??= allowed(down.control))) { const c = down.control; T[c.name] = V[c.name] = Math.max(0, Math.min(1, down.v + (down.y - e.clientY) / (canvas.clientHeight * 0.45))); pose(); buttons(); } return; }
   if (e.pointerType !== 'mouse' || performance.now() - hover < 110 || !(model.controls.length || model.motions.some((m) => m.trigger.length))) return; hover = performance.now(); const h = handleOf(spot(e)); canvas.classList.toggle('hand', !!(h.control || h.motion));
 });
-const up = (e) => { if (held) { press(held, 0); held = null; } if (stage) stage.orbit.enabled = S.view === 'free'; const d = down; down = null; if (!d || !model || d.moved || e.type === 'pointercancel') return; if (d.control && d.control.kind !== 'press' && d.control.kind !== 'slide') work(d.control, 1); else if (!d.control && d.motion) start(d.motion, false); else if (!d.control) { if (d.name && choose(d.name)) tab('parts'); else if (!d.name && S.part) choose(null); } };
+const up = (e) => { if (model && e.type === 'pointerup') sound.wake(); if (held) { press(held, 0); held = null; } if (stage) stage.orbit.enabled = S.view === 'free'; const d = down; down = null; if (!d || !model || d.moved || e.type === 'pointercancel') return; if (d.control && d.control.kind !== 'press' && d.control.kind !== 'slide') work(d.control, 1); else if (!d.control && d.motion) start(d.motion, false); else if (!d.control) { if (d.name && choose(d.name)) tab('parts'); else if (!d.name && S.part) choose(null); } };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', (e) => { if (!model) return; const c = handleOf(spot(e)).control; if (c?.kind === 'step') { e.preventDefault(); e.stopImmediatePropagation(); const n = performance.now(); if (n - (c.at ?? 0) > 45) { c.at = n; work(c, e.deltaY > 0 ? 1 : -1); } } else if (c?.kind === 'slide') { e.preventDefault(); e.stopImmediatePropagation(); if (allowed(c)) { T[c.name] = V[c.name] = Math.max(0, Math.min(1, T[c.name] - Math.sign(e.deltaY) * 0.04)); pose(); buttons(); } } }, { capture: true, passive: false });
-addEventListener('keydown', (e) => { if (!model?.live || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const want = !model.live.keys?.length || model.live.keys.includes(e.code); if (!want) return; if (e.target.tagName === 'BUTTON' && /^(Space|Enter|Tab)$/.test(e.code)) return; e.preventDefault(); sound.wake(); if (!e.repeat) pressed.add(e.code); keys.add(e.code); });
+addEventListener('keydown', (e) => { if (!model?.live || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const want = !model.live.keys?.length || model.live.keys.includes(e.code); if (!want) return; if (e.target.tagName === 'BUTTON' && /^(Space|Enter|Tab)$/.test(e.code)) return; e.preventDefault(); sound.wake(); if (!e.repeat) pressed.add(e.code); keys.add(e.code); if (!own && meta.shots?.live && near1 !== 'live') { near1 = 'live'; flyTo(meta.shots.live); } });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 
 // ------------------------------------------------------------------------------------------------ fixed controls
@@ -166,5 +168,8 @@ $('cut-at').addEventListener('input', (e) => { if (!S.cut) return; const s = spa
 $('cut-flip').addEventListener('click', () => { S.flip = !S.flip; relook(); });
 $('clay').addEventListener('change', (e) => { S.clay = e.target.checked; relook(); }); $('wipe').addEventListener('input', wipe); $('line').addEventListener('change', wipe);
 $('sheet-view').addEventListener('click', (e) => { const b = $('sheet-view'), r = $('sheet-img').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; b.classList.toggle('near'); if (b.classList.contains('near')) { b.scrollLeft = b.scrollWidth * x - b.clientWidth / 2; b.scrollTop = b.scrollHeight * y - b.clientHeight / 2; } });
-$('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stageBox.requestFullscreen?.().catch(() => say('這裡不能全螢幕', 2000)); });
+/** iPhone Safari has no fullscreen for anything but video, so the button is hidden there instead of doing nothing; older iPad Safari has only the webkit names. */
+const goFull = stageBox.requestFullscreen ? () => stageBox.requestFullscreen() : stageBox.webkitRequestFullscreen ? () => stageBox.webkitRequestFullscreen() : null, isFull = () => document.fullscreenElement ?? document.webkitFullscreenElement;
+$('full').hidden = !goFull;
+$('full').addEventListener('click', () => { if (isFull()) (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document); else Promise.resolve().then(goFull).catch(() => say('這裡不能全螢幕', 2000)); });
 $('mute').addEventListener('click', (e) => { sound.muted = !sound.muted; e.currentTarget.setAttribute('aria-pressed', String(!sound.muted)); });

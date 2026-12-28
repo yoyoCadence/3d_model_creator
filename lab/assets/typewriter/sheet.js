@@ -27,7 +27,7 @@ export const D = {
   carriage: { x: 16, platen: { y: 118, z: -85, r: 17, half: 122 }, plate: 127, knob: [136, 166], knobR: 15, bed: [92, 98], rail: 88, railZ: [-66, -112], bail: { y: 137, z: -66.5 }, margins: [-26, 38], bell: 7 }, // x: where the carriage rests; margins: first and last column, counted from there; bell: columns before the end
   table: { half: 117, y: 157, lean: 33 },
   paper: { w: 216, l: 279, up: 122, wrap: 18 },                                                    // up: free height of the front leaf; wrap: where it leaves the platen, degrees above the print line
-  lever: [[-131, 139, -84], [-142, 142, -78], [-155, 147, -60], [-165, 153, -36], [-170, 157, -14]], // carriage return lever, carriage coordinates
+  lever: [[-131, 139, -84], [-143, 142, -79], [-158, 148, -58], [-169, 156, -26], [-176, 163, 8]], // carriage return lever, carriage coordinates
   name: { width: 68, y: 15.6 },
 };
 
@@ -62,7 +62,7 @@ export function paperPath(up = D.paper.up) {
   const round = (d) => { const a = A.wrap * RAD - wrap * clamp(d / W); return [P.z + r * Math.cos(a), P.y + r * Math.sin(a)]; }, leaf = [round(0)], tail = [round(W)];
   for (let d = 0; d < up; d++) { const a = (A.wrap + (curl(up - d) - A.wrap) * smooth(0, 52, d) + 5 * smooth(90, 220, d)) * RAD, [z, y] = leaf[leaf.length - 1]; leaf.push([z - Math.sin(a), y + Math.cos(a)]); }
   for (let d = 0; d < A.l; d++) { const a = (D.table.lean + 7 * smooth(40, 200, d)) * RAD, [z, y] = tail[tail.length - 1]; tail.push([z - Math.sin(a), y + Math.cos(a)]); }
-  const pick = (l, d) => { const i = Math.min(l.length - 2, Math.floor(d)), t = d - i; return l[i].map((v, k) => lerp(v, l[i + 1][k], t)); };
+  const pick = (l, d) => { const i = Math.max(0, Math.min(l.length - 2, Math.floor(d))), t = d - i; return l[i].map((v, k) => lerp(v, l[i + 1][k], t)); };
   return { at: (q) => (q < up ? pick(leaf, up - q) : q < up + W ? round(q - up) : pick(tail, q - up - W)), print: up + A.wrap * RAD * r, W };
 }
 /** What is typed. The last line is the one the motion types. Pica: 2.54 mm a letter, 6.35 mm a line. */
@@ -79,7 +79,7 @@ const knob = (g, x0, x1, y, r) => { g.rect(x0, y - r, x1, y + r, { f: 'rubber' }
 
 export default defineSheet({
   id: 'typewriter', title: '可攜式打字機', sub: '1930 年代手動打字機　·　機身 300 × 298 mm　·　滑架 332 mm　·　43 支字桿　·　鍵距 19 mm', unit: 'mm', grid: 50, layout: 'tall',
-  bounds: { x: [-154, 182], y: [0, 228], z: [-160, 156] },
+  bounds: { x: [-160, 182], y: [0, 228], z: [-160, 156] },
   palette: [
     { key: 'enamel', name: '機身 墨綠烤漆', hex: '#1f5f4c' }, { key: 'crinkle', name: '色帶蓋 皺紋漆', hex: '#29493f' }, { key: 'nickel', name: '鍍鎳', hex: '#c9ced1' }, { key: 'steel', name: '字桿 鋼', hex: '#8f979d' }, { key: 'dark', name: '機芯 發黑鋼', hex: '#1a1d1f' },
     { key: 'rubber', name: '滾筒 橡膠', hex: '#2b2c2f' }, { key: 'ivory', name: '鍵面 象牙白', hex: '#efe5cb' }, { key: 'gold', name: '描金', hex: '#d9a840' }, { key: 'paper', name: '信紙', hex: '#f8f3e6' }, { key: 'red', name: '跳格鍵、色帶', hex: '#a8352d' },
@@ -118,7 +118,7 @@ export default defineSheet({
       g.line([[-138, 30.5], [138, 30.5]], { s: '#6fae97', w: 1 }); g.rect(-S.half, S.y0, S.half, S.y0 + 2.4, { f: 'nickel', w: 0.8 });
       name(g, D.name.y, D.name.width); g.mirror(() => g.line([[48, 20], [134, 20]], { s: 'gold', w: 1.2 }));
       g.mirror(() => g.rect(D.feet.x - D.feet.r, 0, D.feet.x + D.feet.r, D.feet.h, { f: 'rubber' }, 2.5));
-      g.dim([-S.half, 0], [S.half, 0], '300', -20).dim([X - 166, PL.y], [X + 166, PL.y], '滑架 332', 128).dim([-154, 0], [-154, 157], '157', 20).note([X + pw - 6, 200], [160, 212], '信紙').note([48, 88], [196, 74], '字桿籃').note([111, 112], [196, 96], '色帶盒').note([X - 165, 154], [-162, 182], '回車桿');
+      g.dim([-S.half, 0], [S.half, 0], '300', -20).dim([X - 166, PL.y], [X + 166, PL.y], '滑架 332', 128).dim([-160, 0], [-160, 163], '163', 20).note([X + pw - 6, 200], [160, 212], '信紙').note([48, 88], [196, 74], '字桿籃').note([111, 112], [196, 96], '色帶盒').note([X - 165, 154], [-162, 182], '回車桿');
     },
     side(g) {
       // far things first
@@ -128,7 +128,7 @@ export default defineSheet({
       g.circle(PL.z, PL.y, PL.r, { f: 'rubber' }); g.rect(C.bail.z - 5, C.bail.y - 5, C.bail.z + 5, C.bail.y + 5, { f: 'nickel' }, 4);
       g.path([['M', -116, 92], ['L', -68, 92], ['Q', -63, 104, -66, 116], ['Q', -70, 132, -78, 137], ['Q', -88, 140, -96, 135], ['Q', -108, 124, -116, 104], ['Z']], { f: 'crinkle', w: 1.6 });
       g.circle(PL.z, PL.y, 13.5, { f: 'steel' }); g.circle(PL.z, PL.y, C.knobR, { f: 'rubber' }); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; g.line([[PL.z + 13 * Math.cos(a), PL.y + 13 * Math.sin(a)], [PL.z + 15 * Math.cos(a), PL.y + 15 * Math.sin(a)]], { s: '#6a6e73', w: 1 }); } g.circle(PL.z, PL.y, 8, { f: 'nickel' }); g.circle(PL.z, PL.y, 3, { s: '#5e666c', w: 1 });
-      g.curve(D.lever.map(([, y, z]) => [z, y]), { s: 'nickel', t: 6 }); g.circle(D.lever[0][2], D.lever[0][1], 5, { f: 'nickel' }); g.rect(-20, 153, -4, 160, { f: 'nickel', w: 1 }, 3);
+      g.curve(D.lever.map(([, y, z]) => [z, y]), { s: 'nickel', t: 6 }); g.circle(D.lever[0][2], D.lever[0][1], 5, { f: 'nickel' }); g.path([['M', -10, 154], ['L', 8, 158.5], ['L', 9, 165.5], ['L', -8, 162], ['Z']], { f: 'nickel', w: 1 });
       g.rect(-66, 104, -28, 115, { f: 'dark' }); g.rect(D.post[1] - 2.5, 101, D.post[1] + 2.5, 118, { f: 'nickel' }, 1.5); g.rect(R.z - R.r, 98, R.z + R.r, R.y1, { f: 'nickel' }, 3); g.line([[R.z - R.r, R.y1 - 4], [R.z + R.r, R.y1 - 4]], { s: '#7c858b', w: 1 });
       for (const r of D.keys.rows) { g.at(r.z, r.y, { rot: -D.keys.tilt }, () => { g.rect(-7.6, -4.6, 7.6, 0, { f: 'nickel' }, 2); g.ellipse(0, -0.2, 6, 0.9, { f: 'ivory', w: 0.7, sil: false }); }); g.rect(r.z - 1.4, r.y - 16, r.z + 1.4, r.y - 4, { f: 'steel', w: 0.8 }); }
       const sp = D.keys.space; g.rect(sp.z - sp.d / 2, sp.y - sp.h, sp.z + sp.d / 2, sp.y, { f: 'rubber' }, 3.5);
