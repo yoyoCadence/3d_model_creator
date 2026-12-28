@@ -305,8 +305,8 @@ def legs(p, v, hock, ball, wrist, paw, hang=0.11, tall=0.80, slide=(-0.10, 0.08)
 def gait(arm, solve, start, frames, stand, reach, lift, phases, body_at, lead=0.0, n=16, x=0.135, hind=0.62, fore=-0.56, z=0.070, heel=(46, 30), swing=(40, 70), toes=(28, 34)):
     """A round of steps on four feet. stand: the share of it a foot is on the ground; reach, lift: how far ahead / behind it goes, and how high;
     phases {HL, HR, FL, FR: where in the round each is}; body_at(t): the rest of the pose; hind, fore, x, z: where the feet stand;
-    heel: how the long foot (hind, fore) leans as it leaves the ground, swing: in the air, toes: how they bend there."""
-    keys = []
+    (x, z: one number, or one for the hind feet and one for the fore); heel: how the long foot (hind, fore) leans as it leaves the ground, swing: in the air, toes: how they bend there."""
+    keys, x, z = [], np.broadcast_to(x, 2), np.broadcast_to(z, 2)
     for i in range(n + 1):
         t = i / n
         k = {}
@@ -315,7 +315,7 @@ def gait(arm, solve, start, frames, stand, reach, lift, phases, body_at, lead=0.
             y, up = step(t + off, stand)
             y0 = fore if i0 else hind
             behind = max(0.0, -y - 0.35)
-            k[foot] = (x * q, y0 - reach * y - lead * i0, z + lift * up, heel[i0] * behind * (up == 0) + swing[i0] * up, toes[i0] * up)
+            k[foot] = (x[i0] * q, y0 - reach * y - lead * i0, z[i0] + lift * up, heel[i0] * behind * (up == 0) + swing[i0] * up, toes[i0] * up)
         k.update(body_at(t))
         keys.append((1 + round(i * (frames - 1) / n), k))
     film(arm, start, keys, solve, 2, loop=True)

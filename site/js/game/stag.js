@@ -68,9 +68,41 @@ function* kick(g, f) {
   yield* wait(0.5);
 }
 
+// a bound backwards, for room: only if there is a clear, level place behind it
+function* away(g, f, near = 4.2) {
+  const P = g.player, x = f.pos.x - P.pos.x, z = f.pos.z - P.pos.z, d = Math.hypot(x, z) || 1, s = size(f);
+  if (d > near) return;
+  let to = null;
+  for (const turnBy of [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]) {
+    for (const far of [6.5, 5.2, 4]) {
+      const a = Math.atan2(x, z) + turnBy, at = V(f.pos.x + Math.sin(a) * far, f.pos.y, f.pos.z + Math.cos(a) * far);
+      at.y = g.ground(at.x, at.z, f.pos.y + 0.6);
+      if (!to && Math.abs(at.y - f.pos.y) < 0.7 && Math.hypot(at.x, at.z) < g.level.boundsR - 3 && landing.clear(g, at.x, at.y, at.z, 1.1 * s)) to = at;
+    }
+    if (to) break;
+  }
+  if (!to) return;
+  const o = f.pos.clone(), T = 0.5, clip = f.a.anim.clip('Jump'), shot = f.a.anim.play('Jump', { from: 6 / 24, speed: 1.4, fade: 0.1, hold: true });
+  yield* wait(0.2);
+  f.takeWing();
+  g.fx.sparks(flat(g, o.clone(), 0.2), PALE, 22, 1.3, { dust: true });
+  try {
+    yield* wait(T, (dt, u) => {
+      const y = o.y + (to.y - o.y) * u + 4 * 0.8 * u * (1 - u);
+      f.fly.set((o.x + (to.x - o.x) * u - f.pos.x) / dt, (y - f.pos.y) / dt, (o.z + (to.z - o.z) * u - f.pos.z) / dt);
+      shot.t = Math.min(clip.duration, (13 + 14 * u) / 24);
+      shot.speed = 0;
+      face(g, f, 5, dt);
+    });
+    f.pos.copy(to);
+  } finally { if (f.alive) f.touchDown(); }
+  f.a.anim.play('Jump', { from: 27 / 24, speed: 1.4, fade: 0.08, hold: true });
+  yield* wait(0.18);
+}
+
 // lines of ice running out from its hooves
 function* stomp(g, f) {
-  const s = size(f), n = f.rage ? 5 : 3, fan = f.rage ? 0.36 : 0.44, w = 0.62, R = 11, lead = 1.15 * g.RD.lead * (f.rage ? 0.9 : 1);
+  const s = size(f), n = f.rage ? 5 : 3, fan = f.rage ? 0.40 : 0.46, w = f.rage ? 0.54 : 0.62, R = 11, lead = 1.15 * g.RD.lead * (f.rage ? 0.9 : 1);
   g._cast(f, '裂地霜蹄');
   yield* about(g, f, 0.5, 4.5);
   const o = f.pos.clone().addScaledVector(fwd(f.yaw), 0.75 * s), y0 = f.yaw, yaws = Array.from({ length: n }, (_, k) => y0 + (k - (n - 1) / 2) * fan);
@@ -110,6 +142,7 @@ function* stomp(g, f) {
 function* charge(g, f) {
   const s = size(f), W = 0.80 * s, P = g.player;
   let mark = null;
+  yield* away(g, f);
   try {
     for (let n = 0; n < (f.rage ? 2 : 1); n++) {
       if (!n) g._cast(f, '霜蹄衝鋒');
@@ -128,7 +161,6 @@ function* charge(g, f) {
       }
       mark = g.fx.area(o, lead, lane(o, d, 0.6, L + 0.9 * s, W), (x, z) => over(g, x, z, o.y) + 0.06, 34, 4, [0.01, 0.05]);
       yield* wait(lead, () => { if (Math.random() < 0.35) g.fx.sparks(crown(f, (Math.random() - 0.5) * 0.4, 0, -0.5), PALE, 2, 0.5, { dust: true }); });
-      mark.life = 0;
       f.takeWing();
       f.a.anim.play('Run', { loop: true, speed: 2.1, fade: 0.1 });
       g.events.push({ type: 'rush', at: o });
@@ -150,10 +182,12 @@ function* charge(g, f) {
         });
       });
       f.touchDown();
+      mark.life = 0;
       if (wall) {                                            // head first into stone
         g.events.push({ type: 'crash', at: wall });
         g.shake(wall, 0.5);
-        chips(g, wall, 26, 0.7);
+        chips(g, wall, 14, 0.45);
+        chips(g, wall.clone().setY(wall.y + 0.9), 12, 0.35);
         g.fx.sparks(wall, PALE, 50, 2.0);
         g.fx.shockwave(flat(g, wall.clone(), 0.08), 2.8, 0.4, ICE);
         const shot = f.a.anim.play('Daze', { speed: 1, fade: 0.08, hold: true });
@@ -180,6 +214,7 @@ function* aim(g, f, sec, each) {
 }
 
 function* lances(g, f) {
+  yield* away(g, f, 3.4);
   const n = f.rage ? 8 : 5, P = g.player, all = [], gap = f.rage ? 0.34 : 0.44, form = 0.7, show = 0.55 * g.RD.lead;
   g._cast(f, '冰晶槍陣');
   g.events.push({ type: 'rune', at: f.pos.clone() });
@@ -189,7 +224,7 @@ function* lances(g, f) {
       t += dt;
       face(g, f, 1.6, dt);
       while (all.length < n && t > (all.length + 1) * (form / n)) {
-        const k = all.length, x = (k - (n - 1) / 2) * 0.42, c = g.ice.hold({ h: 1.5, r: 0.11 });
+        const k = all.length, x = (k - (n - 1) / 2) * 0.42, c = g.ice.hold({ h: 1.9, r: 0.14 });
         all.push({ c, x, y: 1.85 - 0.10 * Math.abs(k - (n - 1) / 2), t: 0, state: 'wait' });
         g.fx.sparks(crown(f, x, 1.5, 0.3), PALE, 5, 0.4);
       }
@@ -243,6 +278,7 @@ function* lances(g, f) {
 const LIGHT = { L: 8.5, gap: 2.7, v: 5.4, far: 19, every: 1.45 };
 function* aurora(g, f) {
   const P = g.player, n = f.rage ? 4 : 3, S = LIGHT;
+  yield* away(g, f);
   g._cast(f, '極光流幕');
   yield* about(g, f, 0.4, 4);
   const clip = f.a.anim.clip('Wave'), shot = f.a.anim.play('Wave', { speed: 1.1, fade: 0.2, hold: true });
@@ -424,8 +460,7 @@ function* enter(g, f) {
     f.a.root.visible = true;
     f.a.anim.play('Wave', { from: 0.3, speed: 0, fade: 0, hold: true });
     yield* wait(0.1);
-    chips(g, f.a.bonePos('chest', 0.5), 40, 1.6);
-    chips(g, f.a.bonePos('chest', 1.6), 20, 1.2);
+    for (let k = 0; k < 6; k++) { const a = k * 1.05, r = k % 2 ? 1.5 : 0.8; chips(g, V(to.x + Math.sin(a) * r, to.y + 0.6 + 0.45 * k, to.z + Math.cos(a) * r), 9, 0.42); }
     g.fx.shockwave(flat(g, to.clone(), 0.08), 8, 0.7, PALE);
     g.fx.sparks(f.a.bonePos('chest', 0.5), PALE, 110, 2.6);
     g.events.push({ type: 'blast', at: to });
@@ -448,13 +483,13 @@ export const STAG = {
   moves: {
     enter: move(enter),
     roar: move(bugle, { with: { k: 1.2 } }),
-    gore: move(gore, { w: 6, cool: 1.6, rest: 0.95, works: (S) => S.edge < 2.2 && S.off < 1.0 && S.dy < 1.6 }),
+    gore: move(gore, { w: 5, cool: 1.6, rest: 0.95, works: (S) => S.edge < 2.2 && S.off < 1.0 && S.dy < 1.6 }),
     kick: move(kick, { w: 9, cool: 2.5, rest: 0.9, works: (S) => S.edge < 2.4 && S.off > 2.3 && S.dy < 1.6 }),
     stomp: move(stomp, { w: 5, cool: 6, rest: 1.3, works: (S) => S.dist < 9.5 && S.off < 1.4 && Math.abs(S.dy) < 1.2 }),
-    charge: move(charge, { w: 5, cool: 9, rest: 1.4, works: (S) => S.dist > 3.2 && S.dist < 15 && S.clear && Math.abs(S.dy) < 0.9 }),
-    lances: move(lances, { w: 4, cool: 10, rest: 1.1, works: (S) => S.dist > 3.5 && S.dist < 15 && S.clear }),
-    aurora: move(aurora, { w: 4, cool: 14, rest: 1.0, works: (S) => S.dist > 3 && S.dist < 12 && Math.abs(S.dy) < 1.2 }),
-    nova: move(nova, { w: 4, cool: 11, rest: 1.3, works: (S) => S.edge < 2.6 && Math.abs(S.dy) < 1.4 }),
+    charge: move(charge, { w: 5, cool: 9, rest: 1.4, works: (S) => S.dist < 15 && S.clear && Math.abs(S.dy) < 0.9 }),
+    lances: move(lances, { w: 4, cool: 10, rest: 1.1, works: (S) => S.dist < 15 && S.clear }),
+    aurora: move(aurora, { w: 4, cool: 14, rest: 1.0, works: (S) => S.dist < 12 && Math.abs(S.dy) < 1.2 }),
+    nova: move(nova, { w: 3, cool: 11, rest: 1.3, works: (S) => S.edge < 2.6 && Math.abs(S.dy) < 1.4 }),
     leap: move(leap, { w: 6, cool: 4, rest: 1.4, works: (S) => S.stuck || S.dist > 10 }),
     blizzard: move(blizzard, { w: 4, cool: 17, rest: 1.0, works: (S) => S.rage && S.dist < 16 }),
   },
@@ -465,9 +500,10 @@ export const STAG = {
     let t = 0, k = 0;
     g.zone({ update(dt) {
       t += dt;
-      if (t > 1.1 && !f.thud) { f.thud = true; g.fx.sparks(flat(g, f.pos.clone(), 0.15), '#ffffff', 50, 1.8, { dust: true }); chips(g, crown(f, 0, 0.3, -0.3), 18, 0.8); g.events.push({ type: 'stomp', at: f.pos.clone() }); g.shake(f.pos, 0.26); }
+      if (t > 1.1 && !f.thud) { f.thud = true; g.fx.sparks(flat(g, f.pos.clone(), 0.15), '#ffffff', 50, 1.8, { dust: true }); chips(g, crown(f, 0, 0.3, -0.3), 18, 0.45); g.events.push({ type: 'stomp', at: f.pos.clone() }); g.shake(f.pos, 0.26); }
       if (t > 1.8 && t < 4.2 && (k += dt) > 0.10) { k = 0; const a = Math.random() * 6.3, r = 0.8 + Math.random() * 1.3, p = flat(g, V(f.pos.x + Math.sin(a) * r, f.pos.y, f.pos.z + Math.cos(a) * r), 0); g.ice.thrust(p, { h: 0.5 + Math.random(), r: 0.12, lean: [-Math.sin(a) * 0.4, -Math.cos(a) * 0.4], T: 5.2 - t }); }
-      if (t > 5.2 && !f.burst) { f.burst = true; chips(g, f.a.bonePos('chest', 0.3), 24, 1.0); g.fx.sparks(f.a.bonePos('chest', 0.3), PALE, 60, 1.6); }
+      if (t > 5.2 && !f.burst) { f.burst = true; chips(g, f.a.bonePos('chest', 0.3), 16, 0.45);
+        chips(g, f.a.bonePos('hips', 0.3), 12, 0.4); g.fx.sparks(f.a.bonePos('chest', 0.3), PALE, 60, 1.6); }
       return t < 6;
     } });
   },

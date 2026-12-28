@@ -48,8 +48,8 @@ def rig():
 def mats():
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.03, "noise_scale": 3.5, **k})                # noqa: E731
     M = dict(
-        coat=m("coat", "#34466E", 0.80), mane=m("mane", "#C9D6EA", 0.84), ice=m("ice", "#79C6EE", 0.10, noise=0.05), hoof=m("hoof", "#1B2440", 0.22), silver=m("silver", "#C3CEDC", 0.26, metal=0.95, bump="metal", bump_strength=0.12),
-        cloth=m("cloth", "#24386E", 0.92, bump="wool", bump_strength=0.6), lining=m("lining", "#1B2544", 0.95, bump="wool", bump_strength=0.5), trim=m("trim", "#B9C6DA", 0.42, metal=0.7, bump="cloth", bump_strength=0.5),
+        coat=m("coat", "#6582B8", 0.80), mane=m("mane", "#C9D6EA", 0.84), ice=m("ice", "#79C6EE", 0.10, noise=0.05), hoof=m("hoof", "#1B2440", 0.22), silver=m("silver", "#C3CEDC", 0.26, metal=0.95, bump="metal", bump_strength=0.12),
+        cloth=m("cloth", "#2E4A96", 0.92, bump="wool", bump_strength=0.6), lining=m("lining", "#1B2544", 0.95, bump="wool", bump_strength=0.5), trim=m("trim", "#B9C6DA", 0.42, metal=0.7, bump="cloth", bump_strength=0.5),
         eye=m("eye", "#9BEBFF", 0.12, noise=0.0, emit_strength=1.6), dark=m("dark", "#0D111C", 0.42), gum=m("gum", "#5A3A52", 0.5), gem=m("gem", "#8FE2FF", 0.06, noise=0.0, emit_strength=0.8), leather=m("leather", "#2E2A38", 0.7, bump="leather", bump_strength=0.5))
     snow = ("#D5E2F1", "#F6FBFF")
     for name in ("coat", "mane"):
@@ -65,17 +65,17 @@ def mats():
         hair = p.noise(1.0, 3, 0.62, at=laid(230, 9.0))
         tuft = p.noise(1.0, 2, 0.5, at=laid(34, 5.0))
         if name == "coat":
-            p.lay(p.mul(p.step(p.noise(1.9, 4), 0.42, 0.70), 0.55), "#273458")
-            p.lay(p.mul(p.attr("night"), 0.90), "#141A30")                  # the legs, the muzzle, the line of the back
-            p.lay(p.mul(p.attr("pale"), 0.85), "#93A6C8")                   # the throat, the belly, inside the thighs
-            p.lay(p.mul(p.step(tuft, 0.54, 0.36), 0.42), "#1C2644")
-            p.lay(p.mul(p.step(hair, 0.50, 0.34), 0.45), "#182038")
-            p.lay(p.mul(p.step(hair, 0.52, 0.70), 0.42), "#5F78A8")
-            p.lay(p.mul(p.step(p.attr("pit"), 0.10, 0.8), 0.55), "#121830")
+            p.lay(p.mul(p.step(p.noise(1.9, 4), 0.42, 0.70), 0.55), "#4A639A")
+            p.lay(p.mul(p.attr("night"), 0.88), "#263460")                  # the legs, the muzzle, the line of the back
+            p.lay(p.mul(p.attr("pale"), 0.88), "#C3D2EA")                   # the throat, the belly, inside the thighs
+            p.lay(p.mul(p.step(tuft, 0.54, 0.36), 0.40), "#3A4F84")
+            p.lay(p.mul(p.step(hair, 0.50, 0.34), 0.42), "#33467A")
+            p.lay(p.mul(p.step(hair, 0.52, 0.70), 0.45), "#94ADD8")
+            p.lay(p.mul(p.step(p.attr("pit"), 0.10, 0.8), 0.50), "#263058")
             # rime: on whatever faces up, strand by strand, and in specks down the flanks
             up = p.add(p.math("SUBTRACT", p.up(), p.attr("bare")), p.add(p.mul(p.math("SUBTRACT", tuft, 0.5), 0.9), p.mul(p.math("SUBTRACT", p.noise(5.5, 6, 0.7), 0.5), 1.3)))
-            p.lay(p.mul(p.step(up, 0.52, 0.95), 0.90), snow[0], 0.9)
-            p.lay(p.mul(p.step(up, 0.85, 1.20), 0.85), snow[1], 0.95)
+            p.lay(p.mul(p.step(up, 0.30, 0.85), 0.90), snow[0], 0.9)
+            p.lay(p.mul(p.step(up, 0.72, 1.12), 0.85), snow[1], 0.95)
             v = p.node("TexVoronoi", Vector=p.stretch((1, 1, 1)), Scale=24.0)
             p.lay(p.mul(p.step(v.outputs["Distance"], 0.13, 0.06), p.mul(p.step(p.noise(3.1, 3), 0.42, 0.56), 0.85)), "#C4D5EE")
         else:
@@ -93,7 +93,7 @@ def mats():
     p.ch["color"] = p.ramp(n, (0.0, "#123E78"), (0.28, "#2B83C4"), (0.58, "#7FD0F4"), (0.82, "#C9F0FC"), (1.0, "#F8FEFF"))
     p.lay(p.mul(p.step(p.cracks(8, 0.10), 0.030, 0.006), 0.45), "#E8FAFF")
     p.lay(p.mul(p.step(p.add(p.up(), p.mul(p.noise(9, 5, 0.7), 1.2)), 1.30, 1.60), 0.8), snow[1], 0.8)
-    p.glow(p.mul(p.add(0.08, p.mul(p.step(t, 0.25, 1.0), 0.26)), p.step(p.noise(6, 4), 0.25, 0.65)), "#3FC0FF", dark=False)
+    p.glow(p.mul(p.add(0.16, p.mul(p.step(t, 0.15, 1.0), 0.40)), p.step(p.noise(6, 4), 0.20, 0.60)), "#3FC0FF", dark=False)
     p = mo.Paint(M["hoof"])
     p.lay(p.step(p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(18, 4), 0.5), 0.5)), 0.35, 0.95), "#7FD2F6", 0.12)
     p.glow(p.mul(p.step(p.attr("warmth"), 0.4, 1.0), 0.22), "#38B8FF", dark=False)
@@ -103,7 +103,7 @@ def mats():
     p.lay(p.mul(p.step(p.add(p.up(), p.mul(p.noise(11, 6, 0.7), 1.6)), 1.60, 1.95), 0.85), snow[0], 0.9)
     for k in ("cloth", "lining"):                             # faded in streaks, rimed toward the hem ("warmth": how near it is)
         p = mo.Paint(M[k])
-        p.lay(p.mul(p.step(p.noise(4, 5, at=p.stretch((1, 1, 0.35))), 0.44, 0.70), 0.55), "#18244C" if k == "cloth" else "#121A34")
+        p.lay(p.mul(p.step(p.noise(4, 5, at=p.stretch((1, 1, 0.35))), 0.44, 0.70), 0.55), "#1F3270" if k == "cloth" else "#121A34")
         p.lay(p.mul(p.step(p.noise(3.0, 6, 0.65), 0.56, 0.72), 0.35), "#4A639E")
         p.lay(p.mul(p.step(p.add(p.attr("warmth"), p.mul(p.noise(15, 6, 0.7), 0.75)), 0.94, 1.32), 0.85), snow[0])
         p.lay(p.mul(p.step(p.add(p.up(), p.mul(p.noise(8, 6, 0.7), 1.5)), 1.52, 1.86), 0.90), snow[1], 0.95)
@@ -261,7 +261,7 @@ def mane(M, f, B, rng):
     N = sdf.normals(f, P)
     front = np.clip(-N[:, 1], 0, 1)
     low = 1 - U[:, 0]
-    gap = 0.070 + 0.030 * low
+    gap = 0.058 + 0.026 * low
     for i in scatter(P, gap, rng):
         p, n, u = P[i], N[i], U[i, 0]
         if p[2] < 1.36 and front[i] < 0.35 or p[1] > -0.33 or (p[2] < 1.52 and abs(p[0]) < 0.115):      # (not over the cloth, nor the moon on its chest)
@@ -269,7 +269,7 @@ def mane(M, f, B, rng):
         L = (0.24 + 0.22 * front[i] + 0.12 * low[i]) * rng.uniform(0.85, 1.2)
         if abs(p[0]) < 0.14 and front[i] > 0.5:
             L = min(L, max(0.13, (p[2] - 1.46) / 0.95))
-        w = 0.085 * rng.uniform(0.85, 1.2) * (0.85 + 0.35 * low[i])
+        w = 0.072 * rng.uniform(0.85, 1.2) * (0.85 + 0.35 * low[i])
         d = A(0.28 * np.sign(p[0]) * (abs(p[0]) > 0.03), 0.50 - 0.42 * front[i], -1.0) + rng.normal(0, 0.10, 3)
         d = unit(d - n * (d @ n) * 0.8)
         for q in ((1, -1) if p[0] > 0.03 else (0,)):
