@@ -1,0 +1,317 @@
+{
+ "triangles": 70276,
+ "meshes": 129,
+ "materials": 45,
+ "parts": 34,
+ "buildMs": 1669,
+ "glbKB": 875,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "lens.js",
+  "scene.js",
+  "shutter.js",
+  "works.js"
+ ],
+ "codeChars": 70190,
+ "iou": {
+  "front": 0.982,
+  "side": 0.971,
+  "top": 0.968
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Shoot",
+   "zh": "拍一張",
+   "period": 7,
+   "loop": false,
+   "runs": 12
+  },
+  {
+   "name": "Slow",
+   "zh": "快門慢動作",
+   "period": 5,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Focus",
+   "zh": "對焦",
+   "kind": "step"
+  },
+  {
+   "name": "Aperture",
+   "zh": "光圈",
+   "kind": "step"
+  },
+  {
+   "name": "Speed",
+   "zh": "快門速度",
+   "kind": "step"
+  },
+  {
+   "name": "Crank",
+   "zh": "過片搖桿",
+   "kind": "toggle"
+  },
+  {
+   "name": "Hood",
+   "zh": "取景罩",
+   "kind": "toggle"
+  },
+  {
+   "name": "Back",
+   "zh": "背蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Rays",
+   "zh": "光路",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Body",
+   "zh": "機身",
+   "step": "form",
+   "tech": "擠出＋開孔",
+   "note": ""
+  },
+  {
+   "name": "Leather",
+   "zh": "皮革飾面",
+   "step": "detail",
+   "tech": "皮紋法線貼圖",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "腳墊與三腳架孔",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Gate",
+   "zh": "底片框與暗箱",
+   "step": "form",
+   "tech": "依光錐收縮的四面暗箱",
+   "note": ""
+  },
+  {
+   "name": "Mirror",
+   "zh": "45 度反光鏡",
+   "step": "form",
+   "tech": "正面鍍銀",
+   "note": ""
+  },
+  {
+   "name": "Screen",
+   "zh": "毛玻璃",
+   "step": "detail",
+   "tech": "影像由對焦距離算出模糊",
+   "note": "左右相反，上下正立"
+  },
+  {
+   "name": "Focus",
+   "zh": "對焦旋鈕與凸輪",
+   "step": "part",
+   "tech": "等升程凸輪，由滾子包絡求出",
+   "note": ""
+  },
+  {
+   "name": "FocusPlate",
+   "zh": "對焦指標盤",
+   "step": "detail",
+   "tech": "車削＋刻線",
+   "note": ""
+  },
+  {
+   "name": "Plate",
+   "zh": "前板",
+   "step": "form",
+   "tech": "圓角板＋鍍鉻邊",
+   "note": ""
+  },
+  {
+   "name": "Sleeves",
+   "zh": "遮光套與滾子",
+   "step": "part",
+   "tech": "方套筒＋凸輪滾子",
+   "note": ""
+  },
+  {
+   "name": "ViewLens",
+   "zh": "取景鏡頭",
+   "step": "part",
+   "tech": "三片三組，f/3.5 永遠全開",
+   "note": ""
+  },
+  {
+   "name": "TakeLens",
+   "zh": "拍照鏡頭",
+   "step": "part",
+   "tech": "三片三組，光線追跡驗證",
+   "note": ""
+  },
+  {
+   "name": "Shutter",
+   "zh": "快門殼",
+   "step": "part",
+   "tech": "車削＋環刻",
+   "note": ""
+  },
+  {
+   "name": "Iris",
+   "zh": "十片光圈",
+   "step": "detail",
+   "tech": "面積對準 f 值求轉角",
+   "note": ""
+  },
+  {
+   "name": "Leaves",
+   "zh": "五片快門葉片",
+   "step": "detail",
+   "tech": "外形由「關得滿、開得淨」求出",
+   "note": ""
+  },
+  {
+   "name": "StopWheel",
+   "zh": "光圈撥輪",
+   "step": "part",
+   "tech": "刻度位置由葉片轉角算出",
+   "note": ""
+  },
+  {
+   "name": "SpeedWheel",
+   "zh": "快門撥輪",
+   "step": "part",
+   "tech": "刻度位置由葉片轉角算出",
+   "note": ""
+  },
+  {
+   "name": "Marks",
+   "zh": "指標與銘牌",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Release",
+   "zh": "快門鈕",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Supply",
+   "zh": "供片軸",
+   "step": "part",
+   "tech": "片捲半徑隨張數變化",
+   "note": ""
+  },
+  {
+   "name": "TakeUp",
+   "zh": "收片軸",
+   "step": "part",
+   "tech": "片捲半徑隨張數變化",
+   "note": ""
+  },
+  {
+   "name": "Film",
+   "zh": "120 底片",
+   "step": "part",
+   "tech": "底片＋背紙，一格 63 公釐",
+   "note": ""
+  },
+  {
+   "name": "Crank",
+   "zh": "過片搖桿",
+   "step": "part",
+   "tech": "搖一圈過一張，並上緊快門",
+   "note": ""
+  },
+  {
+   "name": "CrankPlate",
+   "zh": "搖桿座",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Counter",
+   "zh": "張數窗",
+   "step": "detail",
+   "tech": "每張轉一格",
+   "note": ""
+  },
+  {
+   "name": "Door",
+   "zh": "背蓋與壓片板",
+   "step": "form",
+   "tech": "擠出＋鉸鏈",
+   "note": ""
+  },
+  {
+   "name": "HoodBase",
+   "zh": "取景罩座",
+   "step": "form",
+   "tech": "圓角框",
+   "note": ""
+  },
+  {
+   "name": "FlapRight",
+   "zh": "右側片",
+   "step": "form",
+   "tech": "薄板＋折邊，四片依序收平",
+   "note": ""
+  },
+  {
+   "name": "FlapLeft",
+   "zh": "左側片",
+   "step": "form",
+   "tech": "薄板＋折邊，四片依序收平",
+   "note": ""
+  },
+  {
+   "name": "FlapFront",
+   "zh": "前片",
+   "step": "form",
+   "tech": "薄板＋折邊，四片依序收平",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "上蓋（後片）",
+   "step": "form",
+   "tech": "薄板＋折邊，四片依序收平",
+   "note": ""
+  },
+  {
+   "name": "Print",
+   "zh": "洗出來的照片",
+   "step": "detail",
+   "tech": "依對焦、光圈、快門計算",
+   "note": ""
+  },
+  {
+   "name": "Stand",
+   "zh": "相片座",
+   "step": "form",
+   "tech": "圓角木塊",
+   "note": ""
+  },
+  {
+   "name": "Rays",
+   "zh": "光路",
+   "step": "detail",
+   "tech": "真實光線追跡",
+   "note": ""
+  }
+ ]
+}
