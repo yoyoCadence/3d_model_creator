@@ -73,7 +73,9 @@ const LORD = { bite: [3.6, 2.4, [0.5, 0.85, 1.2]], tail: [3.4, 2.6, [0.5, 0.9, 1
   claw: [2.6, 3, [0.5, 1.0, 1.25]], lash: [5.5, 4.2, [0.9, 1.6, 1.75, 2.3]], dash: [6.5, 5.5, [0.9, 1.3, 1.45, 2.2]], fires: [7, 8, [0.8, 1.5, 2.2, 3.2]],
   lotus: [4.2, 5, [0.9, 1.5, 2.1, 2.7]], leap: [11, 4.5, [0.8, 1.2, 1.6, 2.1]], gale: [6, 5.5, [1.0, 1.8, 2.6, 3.6]], stars: [7, 4.5, [0.8, 1.9, 2.4]],
   gore: [2.7, 3, [0.7, 1.2, 1.4]], kick: [3.0, 2.6, [0.4, 0.65, 0.85], true], stomp: [6, 4, [0.9, 1.6, 1.9, 2.3]], charge: [6.5, 7, [1.2, 1.9, 2.2, 3.0]], lances: [7, 5.5, [0.6, 1.3, 1.7, 2.4]],
-  aurora: [7, 9, [1.4, 2.2, 3.2, 4.4]], nova: [3.4, 3.6, [0.8, 1.35, 1.6]], blizzard: [6.5, 7, [1.0, 1.8, 2.6, 3.6]] };
+  aurora: [7, 9, [1.4, 2.2, 3.2, 4.4]], smash: [2.5, 3, [0.6, 0.95, 1.2]], sweep: [2.8, 3.2, [0.8, 1.15, 1.3]], quake: [4.6, 4.6, [0.9, 1.45, 1.9, 2.4]],
+  blast: [5.5, 5, [1.3, 2.2, 2.7, 4.2]], hurl: [7.5, 4.2, [0.9, 1.5, 1.85, 2.1]], mortar: [7, 5.5, [0.9, 1.6, 2.2, 2.8]], sun: [5, 10, [1.2, 2.4, 4.0, 6.0]],
+  nova: [3.4, 3.6, [0.8, 1.35, 1.6]], blizzard: [6.5, 7, [1.0, 1.8, 2.6, 3.6]] };
 let bad = 0;
 if (out) {
   fs.mkdirSync(out, { recursive: true });
@@ -117,6 +119,11 @@ if (out) {
               // the next wall of light on its way: over to where it is parted
               const wall = name === 'aurora' && g.scene.children.filter((o) => o.visible && o.material?.uniforms?.gap).map((o) => { const s = Math.sin(o.rotation.y), c = Math.cos(o.rotation.y), x = P.pos.x - o.position.x, z = P.pos.z - o.position.z, u = o.material.uniforms; return { al: x * s + z * c, off: x * c - z * s - u.mid.value, c, s }; }).filter((w) => w.al > -0.3).sort((a, b) => a.al - b.al)[0];
               if (wall) { if (Math.abs(wall.off) > 0.35) inp = { ...T.stick(-Math.sign(wall.off) * wall.c, Math.sign(wall.off) * wall.s), sprint: Math.abs(wall.off) > 1.2 }; }
+              else if (f.wheel) {                            // spokes of fire going round: between two of them, along with them
+                const w = f.wheel, s = (2 * Math.PI) / w.n, b = Math.atan2(P.pos.x - w.o.x, P.pos.z - w.o.z), q = (((b - w.a) % s) + s) % s - s / 2, r = Math.hypot(P.pos.x - w.o.x, P.pos.z - w.o.z);
+                const go = Math.abs(q) > 0.12 ? -Math.sign(q) : 0, out = r < 4 ? 1 : r > 5.5 ? -1 : 0;
+                if (go || out) inp = { ...T.stick(Math.cos(b) * go + Math.sin(b) * out * 0.6, -Math.sin(b) * go + Math.cos(b) * out * 0.6), sprint: Math.abs(q) > 0.5 };
+              }
               else if (ring && P.grounded) inp = { x: 0, y: 0, jump: true };
               else if (name === 'breath' && !danger.length && f.state === 'channel') {   // caught in it: roll out by the nearer side; else keep ahead of it
                 const q = Math.atan2(dx, dz) - f.yaw, w = Math.atan2(Math.sin(q), Math.cos(q)), side = Math.sign(w) || 1, a = Math.atan2(dx, dz) + side * 1.75;
@@ -166,7 +173,7 @@ if (out) {
       }
       return res;
     }, [name, rage, LORD[name]]);
-    const ok = r.still >= 5 && r.smart <= (name === 'hunt' || name === 'fires' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath', 'stars', 'dash', 'gale', 'charge', 'lances', 'aurora', 'blizzard'].includes(name) ? (rage ? 5 : 3) : 1);
+    const ok = r.still >= 5 && r.smart <= (name === 'hunt' || name === 'fires' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath', 'stars', 'dash', 'gale', 'charge', 'lances', 'aurora', 'blizzard', 'mortar', 'quake', 'sun', 'blast'].includes(name) ? (rage ? 5 : 3) : 1);
     if (!ok) bad++;
     console.log(boss, level, name + (rage ? ' enraged' : ''), ok ? 'ok' : 'BAD', JSON.stringify(r));
   }

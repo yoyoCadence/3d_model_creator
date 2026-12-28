@@ -159,6 +159,14 @@
       "team": "sky",
       "height": 3.84,
       "group": "monsters"
+    },
+    {
+      "id": "colossus",
+      "name": "熔爐巨像",
+      "role": "餘燼遺跡首領",
+      "team": "ember",
+      "height": 3.05,
+      "group": "monsters"
     }
   ],
   "tools": [
@@ -1240,8 +1248,8 @@
         "腹甲沿著實際表面的弧長排列，縫裡透出火光；翼膜分五片，膜上有發亮的血管",
         "動作不是一根根骨頭調，而是只寫「身體在哪、腳踩哪、翼尖指哪」，再用反向運動學解出每一格：腳不會滑",
         "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；各 12–13 個動作：走、跑、咬或抓、甩尾、跳躍、怒吼、倒下",
-        "九尾天狐：全身毛髮是一束束有方向的毛片（貼著身體、毛尖微翹）＋毛流紋理；九條尾巴各有自己的彈簧骨，甩尾時像扇子打開；霜冕鹿王的鬃毛同一套做法，披掛是貼著身體量出來的布",
-        "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,stag,lords}.js"
+        "九尾天狐：全身毛髮是一束束有方向的毛片（貼著身體、毛尖微翹）＋毛流紋理；九條尾巴各有自己的彈簧骨，甩尾時像扇子打開；霜冕鹿王的鬃毛同一套做法，披掛是貼著身體量出來的布；熔爐巨像的身體是一塊塊砌出來的（每塊石磚都沿表面切齊、上下錯縫），爐門與鐵太陽可以打開",
+        "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,stag,colossus,lords}.js"
       ],
       "scores": {
         "shape": 5,
@@ -1348,6 +1356,41 @@
               "glb": "assets/models/monsters/stag_lod1.glb",
               "triangles": 39943,
               "bytes": 13259588,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "colossus": {
+          "glb": "assets/models/monsters/colossus.glb",
+          "seconds": 538.7,
+          "triangles": 195265,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "27 骨＋ 6 條彈簧鏈（鐐銬鎖鏈、旗幟）＋ Blast/Combo2/Combo3/Daze/Fall/Hit/Hurl/Idle/Jump/Mortar/Run/Smash/Sun/Walk/Wave",
+          "renders": {
+            "studio_three_quarter": "assets/renders/lords/colossus_studio_three_quarter.png",
+            "studio_front": "assets/renders/lords/colossus_studio_front.png",
+            "studio_back": "assets/renders/lords/colossus_studio_back.png",
+            "flat_front": "assets/renders/lords/colossus_flat_front.png",
+            "sunset_three_quarter": "assets/renders/lords/colossus_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/colossus_lod1.glb",
+              "triangles": 39745,
+              "bytes": 18145652,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -2141,6 +2184,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 76
+    "checked": 78
   }
 }

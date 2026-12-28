@@ -38,8 +38,8 @@ const out = await page.evaluate(async ([seed, seconds]) => {
     if (Math.hypot(p.x, p.z) > L().boundsR + 0.5) bad('outside the level', `${id} ${p.toArray().map((v) => v.toFixed(1))}`);
     if (p.y > (f.state === 'fly' ? 18 : 12)) bad('too high', `${id} ${p.y.toFixed(1)}`);
     const floor = L().terrain(p.x, p.z);
-    if (p.y < floor - 0.3 && f.alive) bad('under the ground', `${id} ${p.y.toFixed(2)} < ${floor.toFixed(2)}`);
-    if (f.alive && L().solidAt(p.x, p.y + f.a.height * 0.5, p.z, -f.a.radius * 0.5)) { if ((f._in = (f._in || 0) + 1) > 20) bad('inside something', `${id} ${p.toArray().map((v) => v.toFixed(1))}`); } else f._in = 0;
+    if (p.y < floor - 0.3 && f.alive && !f.climbing) bad('under the ground', `${id} ${p.y.toFixed(2)} < ${floor.toFixed(2)}`);
+    if (f.alive && !f.climbing && L().solidAt(p.x, p.y + f.a.height * 0.5, p.z, -f.a.radius * 0.5)) { if ((f._in = (f._in || 0) + 1) > 20) bad('inside something', `${id} ${p.toArray().map((v) => v.toFixed(1))}`); } else f._in = 0;
     if (LIMIT[f.state] && f.stateT > LIMIT[f.state]) bad('stuck in a state', `${id} ${f.stateT.toFixed(1)} s, shot ${f.a.anim.shot?.name}`);
     let w = 0;
     for (const v of f.a.anim.w.values()) w += v;

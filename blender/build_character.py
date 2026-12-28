@@ -1469,6 +1469,9 @@ def main():
         if STYLE.get("drop_covered"):
             drop_covered(parts)
         reduce_parts([o for o, _ in parts], args.tris)
+    bad = [o.name for o, _ in parts if o.data.validate(clean_customdata=False)]
+    if bad:                                              # (one doubled face, and the normals of every part after it land on the wrong corners)
+        print(f"  mended: {', '.join(bad)}")
 
     # 1) rig: armature + auto weights for the body, rigid weights for props
     arm = build_armature(J, R)

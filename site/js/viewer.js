@@ -806,7 +806,7 @@ export class Viewer {
       }
     });
     this.scene.add(env);
-    if (this.controls) Object.assign(this.controls, { maxPolarAngle: Math.PI / 2 - 0.02, minDistance: 1.2, maxDistance: 14 });  // above the ground, inside the cliffs
+    if (this.controls) Object.assign(this.controls, { maxPolarAngle: Math.PI / 2 - 0.02, minDistance: 1.2, maxDistance: 20 });  // above the ground, inside the cliffs
     await this.loadCast(characters);
     this.target.set(...target);
     this.distance = distance;
@@ -1325,6 +1325,11 @@ export class Viewer {
     if (this.sceneMode && this.controls) {  // on the stage: whatever stands between the camera and the cast (a pillar, its banner) is cut away
       const c = this.camera, d = c.position.distanceTo(this.controls.target);
       c.near = THREE.MathUtils.clamp(Math.min(d * 0.42, c.position.y * 2.2), 0.05, 4);
+      if (this.clearFront) {     // all of it up to clearFront metres before the middle, but none of the floor the picture ends on
+        const half = THREE.MathUtils.degToRad(c.fov / 2), down = Math.asin(THREE.MathUtils.clamp((c.position.y - this.controls.target.y) / d, -1, 1)) + half;
+        const floor = down > 0.02 ? (0.94 * c.position.y * Math.cos(half)) / Math.sin(down) : Infinity;
+        c.near = Math.max(c.near, Math.min(d - this.clearFront, floor));
+      }
       c.updateProjectionMatrix();
     }
     if (this.outline) this.outline.render(this.scene, this.camera);

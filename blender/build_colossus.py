@@ -26,7 +26,7 @@ A = lambda *p: np.array(p, dtype=float)                                         
 
 # ---- joints -----------------------------------------------------------------------------------------------------------------------------------------
 HIPS, SPINE, CHEST = A(0, 0.48, 1.08), A(0, 0.38, 1.36), A(0, 0.16, 1.74)
-NECK, SKULL = A(0, -0.42, 2.18), A(0, -0.62, 2.26)
+NECK, SKULL = A(0, -0.42, 2.26), A(0, -0.66, 2.42)
 SH, EL, WR, FIST = A(1.00, -0.02, 2.18), A(1.30, 0.14, 1.38), A(1.20, -0.26, 0.60), A(1.20, -0.36, 0.10)
 HIP, KNEE, ANK, TOE = A(0.36, 0.52, 0.98), A(0.52, 0.22, 0.62), A(0.52, 0.48, 0.22), A(0.54, 0.02, 0.07)
 
@@ -68,8 +68,8 @@ def rig():
 def mats():
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.10, "noise_scale": 3, **k})                 # noqa: E731
     M = dict(
-        stone=m("stone", "#A98F6B", 0.92, bump="stone", bump_strength=0.7), pale=m("pale", "#C0AA86", 0.90, bump="stone", bump_strength=0.6),
-        brown=m("brown", "#83694D", 0.94, bump="stone", bump_strength=0.8), brick=m("brick", "#8A4B35", 0.92, bump="stone", bump_strength=0.7),
+        stone=m("stone", "#95795A", 0.92, bump="stone", bump_strength=0.7), pale=m("pale", "#B0976F", 0.90, bump="stone", bump_strength=0.6),
+        brown=m("brown", "#6C533E", 0.94, bump="stone", bump_strength=0.8), brick=m("brick", "#8A4B35", 0.92, bump="stone", bump_strength=0.7),
         core=m("core", "#2B211E", 0.85, bump="stone", bump_strength=1.0), kiln=m("kiln", "#3A1C14", 0.92, bump="stone", bump_strength=0.6),
         iron=m("iron", "#3B3A3D", 0.50, metal=0.85, bump="metal", bump_strength=0.6), bronze=m("bronze", "#C08F3C", 0.38, metal=0.9, bump="metal", bump_strength=0.25),
         fire=m("fire", "#FFB347", 0.5, noise=0.0, emit_strength=1.6), coal=m("coal", "#1D1514", 0.95, bump="stone", bump_strength=0.8),
@@ -82,7 +82,7 @@ def mats():
     p.lay(p.mul(p.step(p.add(p.attr("soot"), p.mul(p.math("SUBTRACT", p.noise(6, 5), 0.5), 0.8)), 0.30, 0.85), 0.80), "#2A1F1A")
     p = mo.Paint(M["core"])
     p.lay(p.mul(p.step(p.noise(9, 4), 0.45, 0.7), 0.6), "#4A3A34")
-    mo.embers(p, 8.0, 0.090, where=p.add(0.5, p.mul(p.attr("warmth"), 0.5)), hot="#FF5A10", core="#FFB347")
+    mo.embers(p, 6.0, 0.055, where=p.add(0.35, p.mul(p.attr("warmth"), 0.45)), hot="#FF5A10", core="#FFB347")
     p = mo.Paint(M["fire"])                                   # white-hot, dark flakes swimming on it
     p.glow(p.step(p.noise(12, 5, 0.7), 0.36, 0.54), p.ramp(p.noise(8, 3), (0.34, "#E8480C"), (0.52, "#FF8A1E"), (0.70, "#FFE0A0")))
     p = mo.Paint(M["coal"])
@@ -172,8 +172,8 @@ def masonry(name, T, root, axis, cuts, around, M, bone, seed, depth=0.13, gap=0.
                 return e + rough * mo.fbm(P * 7 + shift, 3, seed)
             reach = np.abs(axis) * hs + np.abs(side) * wide * 1.12 + np.abs(d) * (0.10 + 0.6 * hs) + 0.03
             f.centre, f.reach = hit - d * 0.04, reach
-            g = np.stack(np.meshgrid(*[np.linspace(-1, 1, 7)] * 3, indexing="ij"), -1).reshape(-1, 3) * reach + f.centre
-            if (f(g) < -0.01).sum() < 4:
+            g = np.stack(np.meshgrid(*[np.linspace(-1, 1, 9)] * 3, indexing="ij"), -1).reshape(-1, 3) * reach + f.centre
+            if (f(g) < -0.004).sum() < 4:
                 continue
             k = rng.choice(3, p=np.array(mixed) / sum(mixed))
             size = np.clip(4 * hs * wide / 0.05, 0.5, 2.0)
@@ -197,10 +197,10 @@ def furnace(M, T):
     out = []
     hole = lambda P: np.maximum(arch(P)[0] - 0.150, -arch(P)[2] - 0.45)                                              # noqa: E731
     of = lambda s: "hips" if s < LIMITS[0] else "spine" if s < LIMITS[1] else "chest"                               # noqa: E731
-    cuts = [0.0, 0.155, 0.30, 0.46, 0.62, 0.80, 0.98, 1.15, 1.31, 1.46]
-    socket = lambda p: abs(p[0]) > 0.70 and p[2] > 1.86                                                              # noqa: E731
-    gone = lambda p: socket(p) or arch(p[None])[0][0] < 0.075 and p[1] < -0.2 or p[2] > 2.10 and p[1] < -0.36      # (under the head)   # noqa: E731
-    out += masonry("block", T, FOOT, LEAN, cuts, lambda s: 9 if s < 0.30 else 11 if s < 0.62 else 14 if s < 1.15 else 11 if s < 1.31 else 8, M, of, 11,
+    cuts = [0.0, 0.155, 0.30, 0.46, 0.62, 0.80, 0.98, 1.15, 1.31, 1.46, 1.60, 1.76]
+    socket = lambda p: abs(p[0]) > 0.72 and math.hypot(p[1] - SH[1], p[2] - SH[2] + 0.06) < 0.25                                                              # noqa: E731
+    gone = lambda p: socket(p) or arch(p[None])[0][0] < 0.075 and p[1] < -0.2 or p[2] > 2.12 and p[1] < -0.26 and abs(p[0]) < 0.25      # (under the head)   # noqa: E731
+    out += masonry("block", T, FOOT, LEAN, cuts, lambda s: 9 if s < 0.30 else 11 if s < 0.62 else 14 if s < 1.15 else 11 if s < 1.31 else 9 if s < 1.46 else 7 if s < 1.60 else 5, M, of, 11,
                    heat=seams(T, 0.85, [(MOUTH, 0.80, 0.55)]), skip=gone, cut=hole)
     # the arch round the mouth: wedges, a keystone with the sun on it, a sill
     n, a0 = 9, math.pi / 9
@@ -358,7 +358,7 @@ def tower(M):
     r, L = 0.405, 0.44
     T = lambda P: np.hypot((P - base) @ u, (P - base) @ v) - r - 0.055 * sdf.step((P - base) @ w, 0.27, 0.33)      # (it spreads under the parapet)   # noqa: E731
     warm = lambda P: np.clip(0.85 * (1 - sdf.step(T(P), -0.09, -0.02)), 0, 1)                                          # noqa: E731
-    out = masonry("tower", T, base, w, [-0.12, 0.02, 0.15, 0.27, 0.36], lambda s: 9 if s < 0.27 else 11, M, "shoulder.L", 51, depth=0.12, heat=warm, mixed=(0.4, 0.5, 0.1), tris=320, step=0.0125,
+    out = masonry("tower", T, base, w, [-0.14, 0.0, 0.13, 0.255, 0.38], lambda s: 9 if s < 0.255 else 11, M, "shoulder.L", 51, depth=0.12, heat=warm, mixed=(0.4, 0.5, 0.1), tris=320, step=0.0125,
                   skip=lambda p: (p - base) @ w < 0.05 and p[0] < 0.72)
     for k in range(7):                                        # merlons, one of them gone
         if k == 2:
@@ -525,7 +525,7 @@ def core(M, T):
     a, b = sdf.step(s, LIMITS[0] - 0.05, LIMITS[0] + 0.05), sdf.step(s, LIMITS[1] - 0.05, LIMITS[1] + 0.05)
     sdf.skin(o, {"hips": 1 - a, "spine": a * (1 - b), "chest": b})
     out.append((o, "skinned"))
-    f = lump_(tube([(0, -0.18, 2.12, 0.27), (0, -0.50, 2.28, 0.21), (0, -0.66, 2.36, 0.16)]))
+    f = lump_(tube([(0, -0.12, 2.28, 0.23), (0, -0.48, 2.34, 0.21), (0, -0.68, 2.50, 0.16)]))
     n = mo.piece("throat", f, M["core"], 900, 0.020, heat=1.0, box=((-0.34, -0.9, 1.80), (0.34, 0.15, 2.62)))
     mo.bend(n, [("chest", A(0, -0.1, 2.1)), ("neck", NECK), ("head", SKULL), (None, SKULL + A(0, -0.2, 0.1))], 0.08)
     out.append((n, "skinned"))
@@ -589,7 +589,7 @@ def head(M):
     boxed(whole, c - A(0.27, 0.33, 0.52), c + A(0.27, 0.33, 0.31))
     warm = lambda P: np.maximum(0.95 * (1 - sdf.step(lost(P), 0.01, 0.12)), 0.8 * (1 - sdf.step(np.abs(holes(P)), 0.004, 0.030)))                                                       # noqa: E731
     o = mo.piece("face", whole, M["pale"], 9500, 0.0085, heat=warm, wear=0.010)
-    o["texel"] = 1.5
+    o["texel"], o["least"] = 1.6, 0.55
     out.append((o, "head"))
     brain = lambda P: egg(X(0, 0.04, 0.050), (0.186, 0.215, 0.190))(P) + 0.020 * mo.fbm(P * 12, 3, 5)                       # noqa: E731
     boxed(brain, c - A(0.22, 0.20, 0.17), c + A(0.22, 0.29, 0.27))
@@ -676,7 +676,9 @@ def limbs(M):
     # the shackle it tore loose
     c = EL + w * 0.80
     P.append((hoop("shackle", ring(c, w, 0.262, 40), w, 0.052, 0.034, M["iron"]), "forearm.L"))
-    P += shackle_chain(M, c + unit(A(0.95, 0.10, 0.0)) * 0.315)
+    d = unit(np.cross(np.cross(w, A(0.95, 0.25, 0.0)), w))
+    P.append((fp.rope("eye", [c + d * (0.318 + 0.036 * math.cos(g)) + A(0, 0, 0.036 * math.sin(g)) for g in np.linspace(0, 2 * math.pi, 12, endpoint=False)], 0.014, M["iron"], closed=True, sides=6), "forearm.L"))
+    P += shackle_chain(M, c + d * 0.350)
     P += fist(M)
     # legs: a boulder, a wedge for a knee, a column's foot
     P.append((mo.piece("thigh", mo.stone(41, A(0.46, 0.36, 0.86), (0.215, 0.235, 0.205), (28, -12, 0), (1.05, 1.02), 10, 0.028, bulge=0.02), M["stone"], 1800, 0.0135, heat=near(KNEE, 0.30)), "thigh.L"))
@@ -696,7 +698,7 @@ def limbs(M):
     P.append((mo.piece("foot", mo.stone(44, A(0.53, 0.30, 0.115), (0.225, 0.300, 0.112), (0, 0, 3), (0.86, 0.78), 10, 0.024), M["brown"], 1500, 0.0135, heat=near(ANK, 0.24, 0.6)), "foot.L"))
     for k, x in enumerate((0.385, 0.535, 0.685)):
         P.append((mo.piece("toe", mo.stone(45 + k, A(x, -0.055 + 0.04 * abs(k - 1), 0.080), (0.070, 0.105, 0.078), (0, 0, 8 * (k - 1)), 0.86, 6, 0.022), M["stone"], 480, 0.0115), "foot.L"))
-    return P + mo.mirrored(P)
+    return P + [(o, b.replace("chainL", "chainR")) for o, b in mo.mirrored(P)]
 
 
 def fist(M):

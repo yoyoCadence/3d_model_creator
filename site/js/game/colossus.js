@@ -83,12 +83,12 @@ function* quake(g, f) {
   } finally { mark.life = 0; }
   pound(g, f, p, R, 1.5);
   strike(g, f, 24, (P) => Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < R + P.a.radius * 0.5 && P.pos.y - f.pos.y < 1.6, p);
-  for (let k = 0; k < n; k++) g.later(k * 0.62, () => {
+  for (let k = 0; k < n; k++) g.later(k * 0.86, () => {
     if (!f.alive || g.mode !== 'play') return;
     if (k) { g.events.push({ type: 'stomp', at: p }); g.shake(p, 0.14); }
     g.quake(f, p.clone(), { R: 9, time: 0.95, dmg: 13, color: k % 2 ? HOT : FIRE });
   });
-  yield* wait(0.62 * (n - 1) + 0.75);
+  yield* wait(0.86 * (n - 1) + 0.75);
 }
 
 // hangs open-chested on its knees: `T` seconds in which it can be hurt
@@ -148,7 +148,7 @@ function* blast(g, f) {
       for (let k = 0; k < 4; k++) {
         const a = yaw + half * (Math.random() * 1.7 - 0.85);
         dir.set(Math.sin(a), -0.16 - 0.10 * Math.random(), Math.cos(a)).normalize();
-        jet.emit(Math.round(dt * 75), from, dir, { spread: 0.12, speed: 13.5, life: 0.62, size: 1.35 });
+        jet.emit(Math.round(dt * 58), from, dir, { spread: 0.12, speed: 13.5, life: 0.62, size: 1.35 });
       }
       f.a.tint.value.set(1, 0.42, 0.1, 0.05 * (1 - u));
       g.cam.shake = Math.max(g.cam.shake, 0.08);
@@ -323,9 +323,10 @@ function* sun(g, f) {
     for (let k = 0; k < S.n; k++) jets.push(new Jet(g, { rise: 1.6 }));
     const dir = V(0, 1, 0), p = V(0, 0, 0);
     let a = a0, cool = 0, glow = 0;
+    f.wheel = { o, n: S.n, a };                               // (where the spokes are: for whoever wants to keep between them)
     yield* wait(S.T, (dt, u) => {
       if (shot.t > 63 / 24 && u < 0.9) shot.t -= 48 / 24;
-      a += way * S.turn * Math.min(1, u * 8) * (f.rage ? 1.15 : 1) * dt;
+      f.wheel.a = a += way * S.turn * Math.min(1, u * 8) * (f.rage ? 1.15 : 1) * dt;
       const R = S.R * Math.min(1, u * 9);
       jets.forEach((j, k) => {
         const b = a + (k * 2 * Math.PI) / S.n;
@@ -346,11 +347,12 @@ function* sun(g, f) {
       }
     });
     f.open = 0;
+    f.wheel = null;
     jets.forEach((j) => j.end());
     gate(g, f, 0.7);
     shot.t = Math.max(shot.t, 64 / 24);
     yield* wait(Math.max(0.1, clip.duration - shot.t));
-  } finally { mark.life = 0; f.open = 0; jets.forEach((j) => j.end()); }
+  } finally { mark.life = 0; f.open = 0; f.wheel = null; jets.forEach((j) => j.end()); }
 }
 
 // rears up, doors thrown wide, every stack alight
@@ -388,6 +390,7 @@ function* enter(g, f) {
   f.yaw = Math.atan2(P.pos.x - to.x, P.pos.z - to.z);
   f.takeWing();
   f.pos.y = to.y - deep;
+  f.buried = f.climbing = true;                                            // (nobody can aim at it yet)
   try {
     f.a.anim.play('Jump', { from: 19 / 24, speed: 0, fade: 0, hold: true });
     const T = 1.5;
@@ -403,6 +406,7 @@ function* enter(g, f) {
       g.events.push({ type: 'stomp', at: p });
       g.shake(to, 0.12 + 0.12 * u);
     });
+    f.buried = false;
     pound(g, f, flat(g, to.clone()), 2.4 * s, 1.4);
     rubble(g, to.clone().setY(to.y + 0.5), 22, 1.2);
     g.events.push({ type: 'blast', at: to });
@@ -415,13 +419,14 @@ function* enter(g, f) {
     });
     f.pos.copy(to);
     f.touchDown();
+    f.climbing = false;
     f.a.anim.play('Jump', { from: 27 / 24, speed: 0.9, fade: 0.05, hold: true });
     pound(g, f, flat(g, to.clone()), 2.2 * s, 1.5);
     kindle(g, f);
     yield* wait(0.8);
     f.invuln = 0;
     yield* bellow(g, f);
-  } finally { f.invuln = 0; if (f.state === 'fly' && f.alive) { f.pos.copy(to); f.touchDown(); } }
+  } finally { f.invuln = 0; f.buried = f.climbing = false; if (f.state === 'fly' && f.alive) { f.pos.copy(to); f.touchDown(); } }
 }
 
 const move = (play, o = {}) => ({ run: (g, f) => perform(g, f, () => play(g, f, o.with)), ...o });
@@ -429,14 +434,14 @@ const move = (play, o = {}) => ({ run: (g, f) => perform(g, f, () => play(g, f, 
 export const COLOSSUS = {
   id: 'colossus', name: '熔爐巨像', title: '餘燼遺跡之心・熔爐巨像', role: '遺跡首領', monster: true, lord: true,
   url: 'assets/game/monsters/colossus_lod1.glb', lod: 'assets/game/monsters/colossus_lod1.glb', shading: 'pbr',
-  scale: 1.05, stands: 2.7, radius: 0.95, body: [[0.30, 0.80], [-0.35, 0.72]],
+  scale: 1.2, stands: 2.7, radius: 0.95, body: [[0.30, 0.80], [-0.35, 0.72]],
   gait: { walk: 1.15, run: 3.6, walkStride: 1.03, runStride: 2.30 }, turn: 2.2, hold: 1.4, hp: 1.2, lies: 4.4, ring: FIRE, stun: HOT,
   hint: '爐門打開時傷害加倍；它吸氣時往外跑或躲到柱子後；日輪轉起來就跟著繞',
   enter: 'enter', roar: 'roar',
   moves: {
     enter: move(enter),
     roar: move(bellow, { with: { k: 1.2 } }),
-    smash: move(smash, { w: 6, cool: 1.4, rest: 0.95, works: (S) => S.edge < 2.0 && S.off < 1.0 && S.dy < 1.8 }),
+    smash: move(smash, { w: 6, cool: 1.4, rest: 0.95, works: (S) => S.edge < 1.6 && S.off < 1.0 && S.dy < 1.8 }),
     sweep: move(sweep, { w: 6, cool: 2.2, rest: 1.0, works: (S) => S.edge < 2.2 && S.off < 1.7 && S.dy < 1.8 }),
     quake: move(quake, { w: 5, cool: 7, rest: 1.2, works: (S) => S.edge < 5 && S.off < 1.4 && Math.abs(S.dy) < 1.4 }),
     blast: move(blast, { w: 6, cool: 12, rest: 0.8, works: (S) => S.dist < 10 && S.clear && Math.abs(S.dy) < 1.4 }),
