@@ -1,0 +1,296 @@
+{
+ "triangles": 97440,
+ "meshes": 227,
+ "materials": 18,
+ "parts": 26,
+ "buildMs": 1389,
+ "glbKB": 631,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "works.js"
+ ],
+ "codeChars": 54499,
+ "iou": {
+  "front": 0.985,
+  "side": 0.985,
+  "top": 0.992
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Add",
+   "zh": "加一圈",
+   "period": 1.5,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Subtract",
+   "zh": "減一圈",
+   "period": 1.5,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Clear",
+   "zh": "歸零",
+   "period": 1.8,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Multiply",
+   "zh": "示範：365 × 24",
+   "period": 8.2,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Divide",
+   "zh": "示範：22 ÷ 7",
+   "period": 13.999999999999998,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Carry",
+   "zh": "進位慢動作",
+   "period": 13.6,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "L0",
+   "zh": "個位",
+   "kind": "step"
+  },
+  {
+   "name": "L1",
+   "zh": "十位",
+   "kind": "step"
+  },
+  {
+   "name": "L2",
+   "zh": "百位",
+   "kind": "step"
+  },
+  {
+   "name": "L3",
+   "zh": "千位",
+   "kind": "step"
+  },
+  {
+   "name": "L4",
+   "zh": "L4",
+   "kind": "step"
+  },
+  {
+   "name": "L5",
+   "zh": "L5",
+   "kind": "step"
+  },
+  {
+   "name": "L6",
+   "zh": "L6",
+   "kind": "step"
+  },
+  {
+   "name": "Shift",
+   "zh": "滑架移位",
+   "kind": "step"
+  },
+  {
+   "name": "Cover",
+   "zh": "面板",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "木座",
+   "step": "form",
+   "tech": "圓角擠出＋木紋",
+   "note": ""
+  },
+  {
+   "name": "Rails",
+   "zh": "滑架導軌",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Cheeks",
+   "zh": "左右側板",
+   "step": "form",
+   "tech": "鑄件外形擠出＋描金",
+   "note": ""
+  },
+  {
+   "name": "Hood",
+   "zh": "後罩",
+   "step": "form",
+   "tech": "圓弧板擠出",
+   "note": ""
+  },
+  {
+   "name": "Cover",
+   "zh": "面板",
+   "step": "form",
+   "tech": "圓弧板開槽，可以掀開",
+   "note": ""
+  },
+  {
+   "name": "Rotor",
+   "zh": "轉子",
+   "step": "part",
+   "tech": "開槽圓盤；槽的角度就是計算順序",
+   "note": ""
+  },
+  {
+   "name": "Pins",
+   "zh": "數字銷",
+   "step": "part",
+   "tech": "每位九支，撥幾就伸幾支",
+   "note": ""
+  },
+  {
+   "name": "Lever0",
+   "zh": "個位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever1",
+   "zh": "十位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever2",
+   "zh": "百位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever3",
+   "zh": "千位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever4",
+   "zh": "萬位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever5",
+   "zh": "十萬位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "Lever6",
+   "zh": "百萬位撥桿",
+   "step": "part",
+   "tech": "槽有兩段半徑，把銷推出去",
+   "note": ""
+  },
+  {
+   "name": "CarryPins",
+   "zh": "進位銷",
+   "step": "part",
+   "tech": "螺旋排列，一位接一位",
+   "note": ""
+  },
+  {
+   "name": "Crank",
+   "zh": "搖柄",
+   "step": "part",
+   "tech": "車削＋木柄",
+   "note": ""
+  },
+  {
+   "name": "MiddleGears",
+   "zh": "中間齒輪",
+   "step": "part",
+   "tech": "十八齒，軸距由推齒試驗求出",
+   "note": ""
+  },
+  {
+   "name": "Clicks",
+   "zh": "定位彈簧",
+   "step": "detail",
+   "tech": "滾輪落進齒溝，把最後半格補完",
+   "note": ""
+  },
+  {
+   "name": "Hammers",
+   "zh": "進位鎚",
+   "step": "part",
+   "tech": "數字輪推一下，它就把進位銷擠過去",
+   "note": ""
+  },
+  {
+   "name": "Carriage",
+   "zh": "滑架",
+   "step": "form",
+   "tech": "斜面開窗，左右移位",
+   "note": ""
+  },
+  {
+   "name": "Bell",
+   "zh": "小鈴",
+   "step": "detail",
+   "tech": "車削；超出位數就響",
+   "note": ""
+  },
+  {
+   "name": "NumberWheels",
+   "zh": "數字輪",
+   "step": "part",
+   "tech": "十齒，9 與 0 之間有進位凸角",
+   "note": ""
+  },
+  {
+   "name": "WingRight",
+   "zh": "答案歸零鈕",
+   "step": "detail",
+   "tech": "轉一圈，答案全部回到零",
+   "note": ""
+  },
+  {
+   "name": "WingLeft",
+   "zh": "圈數歸零鈕",
+   "step": "detail",
+   "tech": "轉一圈，圈數回到零",
+   "note": ""
+  },
+  {
+   "name": "Card",
+   "zh": "題目卡",
+   "step": "detail",
+   "tech": "畫布貼圖，跟著步驟走",
+   "note": ""
+  },
+  {
+   "name": "CardStand",
+   "zh": "卡片座",
+   "step": "form",
+   "tech": "圓角木塊",
+   "note": ""
+  }
+ ]
+}
