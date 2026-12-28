@@ -4,7 +4,7 @@
 
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
-  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2 };
+  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3 };
 
 export class Sfx {
   constructor() {
@@ -266,10 +266,39 @@ export class Sfx {
         } else if (kind === 'reaper') {  // cold air along a long blade
           this._noise(t, { dur: 0.7, f0: 900, f1: 3400, q: 3, vol: 0.28 * v, attack: 0.3 });
           this._tone(t, { dur: 0.6, type: 'sine', f0: 1180, f1: 1560, vol: 0.05 * v, attack: 0.25 });
+        } else if (kind === 'dragon') {  // a rumble deep in a long throat
+          this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 62, f1: 44, vol: 0.34 * v, attack: 0.12, lp: 360 });
+          this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 67, f1: 46, vol: 0.26 * v, attack: 0.12, lp: 300 });
+          this._noise(t, { dur: 0.7, type: 'lowpass', f0: 300, f1: 180, vol: 0.4 * v, attack: 0.15 });
         } else {  // the fox: two soft falling bells
           [1319, 988].forEach((f, i) => this._tone(t + i * 0.14, { dur: 0.6, type: 'sine', f0: f, f1: f * 0.985, vol: 0.09 * v, attack: 0.01 }));
           this._noise(t, { dur: 0.6, f0: 700, f1: 1900, q: 1.4, vol: 0.1 * v, attack: 0.3 });
         }
+        break;
+      case 'roar':  // the dragon: several throats at once, up and then a long way down, with the air tearing
+        [[92, 178, 58], [97, 190, 61], [139, 262, 84]].forEach(([a, b, c], i) => {
+          this._tone(t, { dur: 0.34, type: 'sawtooth', f0: a, f1: b, vol: (i === 2 ? 0.16 : 0.3) * v, attack: 0.08, lp: 1500 });
+          this._tone(t + 0.27, { dur: 1.35, type: 'sawtooth', f0: b, f1: c, vol: (i === 2 ? 0.2 : 0.36) * v, attack: 0.05, lp: 1300 });
+        });
+        this._noise(t, { dur: 1.6, f0: 700, f1: 260, q: 0.7, vol: 0.55 * v, attack: 0.2 });
+        this._noise(t + 0.2, { dur: 1.1, f0: 1900, f1: 900, q: 1.6, vol: 0.2 * v, attack: 0.1 });
+        break;
+      case 'inhale':  // the breath drawn before the fire
+        this._noise(t, { dur: 1.0, f0: 260, f1: 1500, q: 1.3, vol: 0.34 * v, attack: 0.85 });
+        this._tone(t, { dur: 1.0, type: 'sawtooth', f0: 40, f1: 78, vol: 0.2 * v, attack: 0.8, lp: 300 });
+        break;
+      case 'breath':  // ...and the fire (kind: how long it burns, s): a roaring furnace
+        this._noise(t, { dur: +kind || 1.4, type: 'lowpass', f0: 1500, f1: 700, vol: 0.7 * v, attack: 0.06 });
+        this._noise(t, { dur: +kind || 1.4, f0: 420, f1: 300, q: 0.6, vol: 0.5 * v, attack: 0.05 });
+        this._tone(t, { dur: +kind || 1.4, type: 'sawtooth', f0: 58, f1: 46, vol: 0.2 * v, attack: 0.05, lp: 260 });
+        break;
+      case 'flap':  // great wings, one beat
+        this._noise(t, { dur: 0.34, type: 'lowpass', f0: 240, f1: 760, vol: 0.55 * v, attack: 0.12 });
+        this._noise(t + 0.16, { dur: 0.3, type: 'lowpass', f0: 620, f1: 130, vol: 0.4 * v, attack: 0.03 });
+        break;
+      case 'sweep':  // a heavy tail through the air
+        this._noise(t, { dur: 0.4, f0: 220, f1: 900, q: 0.8, vol: 0.6 * v, attack: 0.08 });
+        this._tone(t + 0.05, { dur: 0.3, f0: 110, f1: 44, vol: 0.4 * v });
         break;
       case 'stomp':  // a stone fist into the ground
         this._tone(t, { dur: 0.4, f0: 95, f1: 30, vol: 0.7 * v });

@@ -209,6 +209,8 @@ COLLIDER = {"scale": 1.25, "torso": 1.15, "inside": False, "foot": 0.05, "shin":
 
 # bones beyond the shared 19 that a character's own clips move (a bowstring): name -> (head, tail, parent)
 EXTRA_BONES = {}
+# a figure that is not built like a person (beast_parts.rig): shared bones that hang on one of those instead, or end elsewhere
+REJOIN = {"parents": {}, "tails": {}}
 
 
 def spring(name, pts, parent):
@@ -587,6 +589,10 @@ def build_armature(J, R=None):
         b = eb.new(name)
         b.head, b.tail = Vector(h), Vector(t)
         b.parent = eb[parent]
+    for name, parent in REJOIN["parents"].items():
+        eb[name].use_connect, eb[name].parent = False, eb[parent]
+    for name, at in REJOIN["tails"].items():
+        eb[name].tail = Vector(at)
     for name, sp in SPRINGS.items():  # secondary-motion chains, each closed by a non-deforming end bone
         pts, prev = sp["pts"], eb[sp["parent"]]
         for i in range(len(pts) - 1):

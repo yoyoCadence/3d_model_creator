@@ -21,6 +21,8 @@ export class FollowCam {
     this.focus = null;       // locked on: the point kept ahead (main.js); turning it sideways then gathers in `flick`
     this.flick = 0;
     this.lead = new THREE.Vector3();
+    this.beast = null;       // a great beast in the fight (main.js): the view draws back for it, and looks up when it flies
+    this.back = this.up = 0;
     this.swing = null;       // turning round to this yaw by itself
     this.mouseLook = false;  // pointer locked: the mouse steers, so no drifting (main.js sets it every frame)
   }
@@ -71,6 +73,14 @@ export class FollowCam {
     this.target.x += (goal.x - this.target.x) * (1 - Math.exp(-14 * dt));
     this.target.z += (goal.z - this.target.z) * (1 - Math.exp(-14 * dt));
     this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-6 * dt));  // jumps do not bob the view
+    const B = this.beast, ease = (v, to, k) => v + (to - v) * (1 - Math.exp(-k * dt));
+    this.back = ease(this.back, B ? 1 : 0, 1.5);
+    let up = 0;
+    if (B) {
+      const dx = B.x - this.target.x, dz = B.z - this.target.z, d = Math.hypot(dx, dz) || 1, front = -(dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / d;
+      up = THREE.MathUtils.clamp((B.y - this.target.y) / (d + 3), 0, 0.75) * THREE.MathUtils.clamp(front * 2, 0, 1);
+    }
+    this.up = ease(this.up, up, 3.5);
     this.idle += dt;
     if (this.follow && !this.mouseLook && moving && this.idle > 1.5) {  // drift round behind a runner after the player lets go
       const behind = player.yaw + Math.PI;
@@ -100,17 +110,19 @@ export class FollowCam {
   }
 
   _place(dt) {
-    const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
+    const pitch = this.pitch - this.up * 0.75, dist = this.dist * (1 + 0.22 * this.back + 0.35 * this.up), look = this.target.clone();
+    look.y += this.up * 1.3;
+    const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
     // march out from the character; stop just before the first solid thing
-    let free = this.dist;
+    let free = dist;
     const p = new THREE.Vector3();
-    for (let s = 0.3; s <= this.dist; s += 0.2) {
-      p.copy(this.target).addScaledVector(dir, s);
+    for (let s = 0.3; s <= dist; s += 0.2) {
+      p.copy(look).addScaledVector(dir, s);
       if (p.y < this.floor || this.level.solidAt(p.x, p.y, p.z, 0.22, false)) { free = Math.max(0.6, s - 0.25); break; }
     }
     // pull in at once, ease back out
     this.cur = free < this.cur ? free : this.cur + (free - this.cur) * (1 - Math.exp(-3 * dt));
-    this.camera.position.copy(this.target).addScaledVector(dir, this.cur);
-    this.camera.lookAt(this.target);
+    this.camera.position.copy(look).addScaledVector(dir, this.cur);
+    this.camera.lookAt(look);
   }
 }

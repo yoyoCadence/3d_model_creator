@@ -135,6 +135,14 @@
       "team": "violet",
       "height": 1.84,
       "group": "monsters"
+    },
+    {
+      "id": "dragon",
+      "name": "熔鱗飛龍",
+      "role": "熔淵祭壇首領",
+      "team": "crimson",
+      "height": 2.76,
+      "group": "monsters"
     }
   ],
   "tools": [
@@ -1200,6 +1208,78 @@
       }
     },
     {
+      "id": "lords",
+      "name": "場景首領（Blender 巨獸）",
+      "kind": "程序化建模 · 巨獸",
+      "input": "熔淵祭壇的主題＋巨龍的骨架比例",
+      "where": "本機 CPU",
+      "cost": "免費（GPL）",
+      "licence": "輸出歸你所有",
+      "native_scale": true,
+      "pose": "Idle",
+      "pipeline": [
+        "先定骨架：頸 5 節、尾 7 節、翼指 4 根、後腿多一節腳背，翅膀同時是前腿（四足著地走，也能飛）",
+        "身體、頸、尾、大腿用距離場雕成一體；頭骨另外雕：眉骨壓眼、顴骨、鼻吻起伏、上下眼皮、牙床與獠牙",
+        "鱗片分三層：程式紋理的玄武岩鱗（每塊有高低，烘進法線）、一排排真的突起的稜鱗、背上的黑曜石刃",
+        "腹甲沿著實際表面的弧長排列，縫裡透出火光；翼膜分五片，膜上有發亮的血管",
+        "動作不是一根根骨頭調，而是只寫「身體在哪、腳踩哪、翼尖指哪」，再用反向運動學解出每一格：腳不會滑",
+        "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；13 個動作：走、跑、咬、甩尾、震翼、吐息、飛行、俯衝、怒吼、倒下",
+        "遊戲版 4 萬面；七種招式與腦袋在 site/js/game/dragon.js、lords.js"
+      ],
+      "scores": {
+        "shape": 5,
+        "texture": 5,
+        "topology": 4,
+        "game_ready": 5
+      },
+      "pros": [
+        "巨獸共用一套工具（blender/beast_parts.py：骨鏈、皮膚權重、反向運動學姿勢、關鍵姿勢內插）",
+        "腳掌與翼爪踩得住地面；翅膀收起、撐地、張開是同一副骨架",
+        "打包後 2.5 MB，招式全部有地面標記可以閃"
+      ],
+      "cons": [
+        "烘焙要 7 分鐘（2048、10 萬面）",
+        "翼膜收起來時是折疊的平面，近看不是真的皺褶"
+      ],
+      "models": {
+        "dragon": {
+          "glb": "assets/models/monsters/dragon.glb",
+          "seconds": 491.4,
+          "triangles": 100777,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "48 骨（頸 4、尾 6、翼指 8）＋ Idle/Walk/Run/Jump/Wave/Hit/Bite/Combo2/Combo3/Breath/Fly/Dive/Fall",
+          "renders": {
+            "studio_three_quarter": "assets/renders/lords/dragon_studio_three_quarter.png",
+            "studio_front": "assets/renders/lords/dragon_studio_front.png",
+            "studio_back": "assets/renders/lords/dragon_studio_back.png",
+            "flat_front": "assets/renders/lords/dragon_flat_front.png",
+            "sunset_three_quarter": "assets/renders/lords/dragon_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/dragon_lod1.glb",
+              "triangles": 39825,
+              "bytes": 12819840,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "hunyuan3d-blender",
       "name": "Hunyuan3D-2mini + Blender 後處理",
       "kind": "AI + 自動後處理",
@@ -1973,6 +2053,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 70
+    "checked": 72
   }
 }

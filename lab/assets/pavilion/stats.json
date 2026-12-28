@@ -1,0 +1,324 @@
+{
+ "triangles": 191410,
+ "meshes": 169,
+ "materials": 38,
+ "parts": 38,
+ "buildMs": 2368,
+ "glbKB": 2338,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "art.js",
+  "mech.js",
+  "parts.js",
+  "scene.js",
+  "score.js"
+ ],
+ "codeChars": 95648,
+ "iou": {
+  "front": 0.981,
+  "side": 0.957,
+  "top": 0.989
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Play",
+   "zh": "奏〈搖籃曲〉",
+   "period": 28,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "kind": "step"
+  },
+  {
+   "name": "Lever",
+   "zh": "撥桿",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lid",
+   "zh": "上蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Drawer",
+   "zh": "抽屜",
+   "kind": "toggle"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Case",
+   "zh": "箱身",
+   "step": "form",
+   "tech": "線腳：實心壁沿圓角矩形走一圈",
+   "note": "壁厚 6.5 mm，正面下緣留抽屜口"
+  },
+  {
+   "name": "Floors",
+   "zh": "隔板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Mouldings",
+   "zh": "黑檀線腳",
+   "step": "form",
+   "tech": "線腳：剖面沿外框掃一圈",
+   "note": ""
+  },
+  {
+   "name": "Feet",
+   "zh": "銅腳",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Inlay",
+   "zh": "螺鈿梅枝與銅線",
+   "step": "detail",
+   "tech": "擠出＋頂點色：花瓣一片片換色",
+   "note": "花與枝的位置直接讀三視圖的前視"
+  },
+  {
+   "name": "Lid",
+   "zh": "上蓋",
+   "step": "form",
+   "tech": "線腳：四壁一圈，頂板微拱",
+   "note": ""
+  },
+  {
+   "name": "Mirror",
+   "zh": "彩繪鏡",
+   "step": "part",
+   "tech": "貼圖：同一組筆畫畫兩次，一次顏色、一次粗糙度與金屬度",
+   "note": "月亮在亭子正後方，是水亭的布景"
+  },
+  {
+   "name": "Hinges",
+   "zh": "鉸鏈",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Bedplate",
+   "zh": "機芯底板",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Brackets",
+   "zh": "軸承架",
+   "step": "part",
+   "tech": "擠出，軸承孔是真的",
+   "note": ""
+  },
+  {
+   "name": "Barrel",
+   "zh": "發條盒",
+   "step": "part",
+   "tech": "車削的空心鼓＋漸開線齒輪",
+   "note": "36 齒推 36 齒：滾筒一圈，發條盒也一圈"
+  },
+  {
+   "name": "Arbor",
+   "zh": "上鍊軸與棘輪",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Key",
+   "zh": "發條鑰匙",
+   "step": "part",
+   "tech": "擠出＋倒角",
+   "note": "只能往上緊的方向轉，棘爪會擋住回頭"
+  },
+  {
+   "name": "KeyPlate",
+   "zh": "鑰匙孔銅片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Click",
+   "zh": "棘爪",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Cylinder",
+   "zh": "滾筒",
+   "step": "form",
+   "tech": "車削＋陣列：每支針由曲譜算出位置",
+   "note": "134 支針：角度＝音符的時間，左右＝音梳的齒"
+  },
+  {
+   "name": "Comb",
+   "zh": "音梳",
+   "step": "form",
+   "tech": "擠出：每根齒是獨立節點，會被抬起再彈回",
+   "note": "34 齒，左低右高；重複的音用兩、三根同音的齒輪流彈"
+  },
+  {
+   "name": "CombBase",
+   "zh": "音梳座",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Arbor2",
+   "zh": "二輪",
+   "step": "part",
+   "tech": "漸開線齒輪 50＋12 齒",
+   "note": ""
+  },
+  {
+   "name": "Arbor3",
+   "zh": "三輪與蝸輪",
+   "step": "part",
+   "tech": "漸開線齒輪 10 齒＋斜齒蝸輪 24 齒",
+   "note": ""
+  },
+  {
+   "name": "Fan",
+   "zh": "風扇調速器",
+   "step": "part",
+   "tech": "三線蝸桿（真的螺旋）＋兩片風葉",
+   "note": "蝸輪推蝸桿增速，風葉打空氣，快到一個程度就快不上去：滾筒一圈，風扇 200 圈"
+  },
+  {
+   "name": "FanCock",
+   "zh": "風扇夾板與紅寶石",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Lever",
+   "zh": "奏／停 撥桿",
+   "step": "part",
+   "tech": "擠出＋掃掠",
+   "note": "後端的鋼絲伸進風扇的轉圈範圍，風葉一碰到就停"
+  },
+  {
+   "name": "LeverPost",
+   "zh": "撥桿軸柱",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Pane",
+   "zh": "機芯玻璃",
+   "step": "part",
+   "tech": "擠出：玻璃與銅框",
+   "note": ""
+  },
+  {
+   "name": "Strip",
+   "zh": "銅飾條與刻字",
+   "step": "detail",
+   "tech": "擠出＋貼圖",
+   "note": ""
+  },
+  {
+   "name": "Cam",
+   "zh": "雙軌凸輪與太陽輪",
+   "step": "part",
+   "tech": "車削再加起伏：不轉的一塊",
+   "note": "內軌六個波推鶴的翅膀，外軌八個波推三艘紙船"
+  },
+  {
+   "name": "Pond",
+   "zh": "池面轉盤",
+   "step": "form",
+   "tech": "車削再推起：漣漪是真的起伏",
+   "note": "傘齒輪 30：15，滾筒一圈轉兩圈；漣漪從亭基和石頭散開"
+  },
+  {
+   "name": "Footstep",
+   "zh": "轉盤軸承",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Pavilion",
+   "zh": "茶亭",
+   "step": "part",
+   "tech": "曲面屋頂＋掃掠屋脊＋陣列",
+   "note": "六角屋頂由一個函式算出：越靠角越往外、往上翹"
+  },
+  {
+   "name": "Crane",
+   "zh": "丹頂鶴",
+   "step": "part",
+   "tech": "放樣身體＋一根根羽毛的翅膀",
+   "note": "站在行星輪上：池面轉兩圈，牠自轉一圈；推桿從腳下頂起翅膀"
+  },
+  {
+   "name": "Boats",
+   "zh": "紙船",
+   "step": "part",
+   "tech": "摺面：每個摺痕是硬邊",
+   "note": ""
+  },
+  {
+   "name": "Lotus",
+   "zh": "荷葉與荷花",
+   "step": "detail",
+   "tech": "薄殼",
+   "note": ""
+  },
+  {
+   "name": "Deck",
+   "zh": "絨布台面",
+   "step": "form",
+   "tech": "擠出＋圓邊；四角的雲是繡上去的貼圖",
+   "note": ""
+  },
+  {
+   "name": "Stay",
+   "zh": "長孔撐桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": "一端釘在上蓋，長孔套在箱壁的銷上滑動，滑到底就撐住"
+  },
+  {
+   "name": "StayPin",
+   "zh": "撐桿銷",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "LidStop",
+   "zh": "闔蓋止動桿",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "上蓋闔下時壓下 2 mm，鋼絲就擋住風葉；一打開，音樂從停住的地方接著唱"
+  },
+  {
+   "name": "Drawer",
+   "zh": "抽屜",
+   "step": "part",
+   "tech": "擠出：面板、底板、三面牆",
+   "note": ""
+  }
+ ]
+}

@@ -1,0 +1,465 @@
+{
+ "triangles": 191876,
+ "meshes": 217,
+ "materials": 56,
+ "parts": 50,
+ "buildMs": 1236,
+ "glbKB": 2438,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "art.js",
+  "font.js",
+  "game.js",
+  "ink.js",
+  "parts.js"
+ ],
+ "codeChars": 133455,
+ "iou": {
+  "front": 0.991,
+  "side": 0.997,
+  "top": 0.975
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Assemble",
+   "zh": "從板材組裝",
+   "period": 14,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Attract",
+   "zh": "展示操作",
+   "period": 8,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Coin",
+   "zh": "投一枚代幣",
+   "kind": "press"
+  },
+  {
+   "name": "Start1",
+   "zh": "1P 開始",
+   "kind": "press"
+  },
+  {
+   "name": "Start2",
+   "zh": "2P 開始（輪流）",
+   "kind": "press"
+  },
+  {
+   "name": "StickLeft",
+   "zh": "搖桿 ◀",
+   "kind": "press"
+  },
+  {
+   "name": "StickRight",
+   "zh": "搖桿 ▶",
+   "kind": "press"
+  },
+  {
+   "name": "Button1",
+   "zh": "強光",
+   "kind": "press"
+  },
+  {
+   "name": "Button2",
+   "zh": "霧笛",
+   "kind": "press"
+  },
+  {
+   "name": "Button3",
+   "zh": "照明彈",
+   "kind": "press"
+  },
+  {
+   "name": "Button4",
+   "zh": "",
+   "kind": "press"
+  },
+  {
+   "name": "Button5",
+   "zh": "",
+   "kind": "press"
+  },
+  {
+   "name": "Button6",
+   "zh": "",
+   "kind": "press"
+  },
+  {
+   "name": "CoinDoor",
+   "zh": "投幣門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Service",
+   "zh": "後門",
+   "kind": "toggle"
+  },
+  {
+   "name": "Marquee",
+   "zh": "招牌燈",
+   "kind": "toggle"
+  }
+ ],
+ "live": "C 投幣、Enter 開始、方向鍵轉燈、空白鍵強光、K 霧笛、L 照明彈",
+ "partList": [
+  {
+   "name": "SideR",
+   "zh": "右側板",
+   "step": "form",
+   "tech": "擠出：一條輪廓切出 18 mm 夾板，外面貼整張印刷",
+   "note": "輪廓的每個轉角半徑都寫在三視圖的 D.side；圖案和三視圖是同一段程式畫的"
+  },
+  {
+   "name": "SideRMoulding",
+   "zh": "右側板 T 型飾條",
+   "step": "form",
+   "tech": "掃掠：D 形截面沿側板輪廓走一圈",
+   "note": ""
+  },
+  {
+   "name": "SideL",
+   "zh": "左側板",
+   "step": "form",
+   "tech": "擠出：一條輪廓切出 18 mm 夾板，外面貼整張印刷",
+   "note": "輪廓的每個轉角半徑都寫在三視圖的 D.side；圖案和三視圖是同一段程式畫的"
+  },
+  {
+   "name": "SideLMoulding",
+   "zh": "左側板 T 型飾條",
+   "step": "form",
+   "tech": "掃掠：D 形截面沿側板輪廓走一圈",
+   "note": ""
+  },
+  {
+   "name": "Base",
+   "zh": "底板與調整腳",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Front",
+   "zh": "前板",
+   "step": "part",
+   "tech": "擠出＋印刷：海浪接著側板繞過轉角",
+   "note": ""
+  },
+  {
+   "name": "Kick",
+   "zh": "花紋踢板",
+   "step": "detail",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Top",
+   "zh": "頂板與散熱斜板",
+   "step": "form",
+   "tech": "擠出＋真的散熱孔",
+   "note": ""
+  },
+  {
+   "name": "RearWall",
+   "zh": "背板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Shelf",
+   "zh": "錢箱層板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Bulkhead",
+   "zh": "主機板隔板",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Screen",
+   "zh": "映像管螢幕",
+   "step": "form",
+   "tech": "放樣：超橢圓外形的球面玻璃，畫面是每格更新的貼圖",
+   "note": "球面半徑 1150 mm；掃描線與光罩畫在貼圖裡，不用自訂 shader"
+  },
+  {
+   "name": "Funnel",
+   "zh": "映像管錐體",
+   "step": "part",
+   "tech": "放樣：矩形漸變成圓的玻璃殼，裡面是空的",
+   "note": ""
+  },
+  {
+   "name": "Neck",
+   "zh": "管頸與偏向線圈",
+   "step": "part",
+   "tech": "車削＋掃掠：六十八匝銅線一條一條排",
+   "note": ""
+  },
+  {
+   "name": "Chassis",
+   "zh": "掃描電路板",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Bezel",
+   "zh": "螢幕框與說明卡",
+   "step": "part",
+   "tech": "擠出＋沿開口放樣到玻璃表面",
+   "note": ""
+  },
+  {
+   "name": "Glass",
+   "zh": "強化玻璃與壓條",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Panel",
+   "zh": "操作台",
+   "step": "form",
+   "tech": "折彎鋼板：截面沿寬度擠出，印刷依展開長度包過圓角",
+   "note": ""
+  },
+  {
+   "name": "Stick",
+   "zh": "球頭搖桿",
+   "step": "part",
+   "tech": "車削：球、桿、致動環一起繞支點傾斜",
+   "note": ""
+  },
+  {
+   "name": "StickBase",
+   "zh": "搖桿底座與微動開關",
+   "step": "part",
+   "tech": "擠出＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Button1",
+   "zh": "按鈕 1：強光",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Button2",
+   "zh": "按鈕 2：霧笛",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Button3",
+   "zh": "按鈕 3：照明彈",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Button4",
+   "zh": "按鈕 4：強光",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Button5",
+   "zh": "按鈕 5：霧笛",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Button6",
+   "zh": "按鈕 6：照明彈",
+   "step": "part",
+   "tech": "車削：凹面柱塞、螺紋套筒",
+   "note": ""
+  },
+  {
+   "name": "Start1",
+   "zh": "1P 開始鈕",
+   "step": "part",
+   "tech": "車削，內有燈",
+   "note": ""
+  },
+  {
+   "name": "Start2",
+   "zh": "2P 開始鈕",
+   "step": "part",
+   "tech": "車削，內有燈",
+   "note": ""
+  },
+  {
+   "name": "ArrowLeft",
+   "zh": "搖桿方向：左",
+   "step": "detail",
+   "tech": "印刷貼片；觸控時按這一側就等於推搖桿",
+   "note": ""
+  },
+  {
+   "name": "ArrowRight",
+   "zh": "搖桿方向：右",
+   "step": "detail",
+   "tech": "印刷貼片；觸控時按這一側就等於推搖桿",
+   "note": ""
+  },
+  {
+   "name": "SpeakerPanel",
+   "zh": "喇叭網板",
+   "step": "part",
+   "tech": "擠出：八十五個真的孔",
+   "note": ""
+  },
+  {
+   "name": "Speaker",
+   "zh": "喇叭",
+   "step": "part",
+   "tech": "車削：紙盆、磁鐵",
+   "note": ""
+  },
+  {
+   "name": "Marquee",
+   "zh": "燈箱招牌",
+   "step": "form",
+   "tech": "背光印刷：同一張圖當顏色也當發光",
+   "note": ""
+  },
+  {
+   "name": "MarqueeLamp",
+   "zh": "招牌燈管",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "DoorFrame",
+   "zh": "投幣門框",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "CoinDoor",
+   "zh": "投幣門",
+   "step": "form",
+   "tech": "擠出：投幣孔、退幣杯都是真的開孔",
+   "note": ""
+  },
+  {
+   "name": "Lock",
+   "zh": "投幣門鎖",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Mechs",
+   "zh": "選幣器與滑軌",
+   "step": "part",
+   "tech": "擠出：兩段斜軌、擋板、直槽",
+   "note": ""
+  },
+  {
+   "name": "DoorHinge",
+   "zh": "鉸鏈",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "CashBox",
+   "zh": "錢箱",
+   "step": "part",
+   "tech": "擠出：開口鐵盒",
+   "note": ""
+  },
+  {
+   "name": "Coin1",
+   "zh": "代幣 1",
+   "step": "detail",
+   "tech": "車削；滾動路徑先用圓盤碰撞算好存表",
+   "note": ""
+  },
+  {
+   "name": "Coin2",
+   "zh": "代幣 2",
+   "step": "detail",
+   "tech": "車削；滾動路徑先用圓盤碰撞算好存表",
+   "note": ""
+  },
+  {
+   "name": "Coin3",
+   "zh": "代幣 3",
+   "step": "detail",
+   "tech": "車削；滾動路徑先用圓盤碰撞算好存表",
+   "note": ""
+  },
+  {
+   "name": "Coin4",
+   "zh": "代幣 4",
+   "step": "detail",
+   "tech": "車削；滾動路徑先用圓盤碰撞算好存表",
+   "note": ""
+  },
+  {
+   "name": "Coin5",
+   "zh": "代幣 5",
+   "step": "detail",
+   "tech": "車削；滾動路徑先用圓盤碰撞算好存表",
+   "note": ""
+  },
+  {
+   "name": "ServiceDoor",
+   "zh": "後門",
+   "step": "form",
+   "tech": "擠出：上下兩排真的通風槽",
+   "note": ""
+  },
+  {
+   "name": "GameBoard",
+   "zh": "遊戲主機板",
+   "step": "part",
+   "tech": "擠出＋陣列＋電路貼圖",
+   "note": ""
+  },
+  {
+   "name": "Power",
+   "zh": "電源供應器與變壓器",
+   "step": "part",
+   "tech": "擠出＋線腳",
+   "note": ""
+  },
+  {
+   "name": "Loom",
+   "zh": "線束",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Cord",
+   "zh": "電源線與插頭",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  }
+ ]
+}

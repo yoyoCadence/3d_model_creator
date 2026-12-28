@@ -1,0 +1,326 @@
+{
+ "triangles": 199294,
+ "meshes": 170,
+ "materials": 18,
+ "parts": 38,
+ "buildMs": 1162,
+ "glbKB": 1569,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "lettering.js",
+  "typing.js"
+ ],
+ "codeChars": 79927,
+ "iou": {
+  "front": 0.978,
+  "side": 0.928,
+  "top": 0.984
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Type",
+   "zh": "自動打一行",
+   "period": 5.549999999999999,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Return",
+   "zh": "回車",
+   "kind": "press"
+  },
+  {
+   "name": "Knob",
+   "zh": "滾筒旋鈕",
+   "kind": "step"
+  },
+  {
+   "name": "NewSheet",
+   "zh": "換一張白紙",
+   "kind": "press"
+  },
+  {
+   "name": "Lids",
+   "zh": "色帶盒蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Keys",
+   "zh": "",
+   "kind": "press"
+  }
+ ],
+ "live": "直接用鍵盤打字：字母、數字、標點、空白鍵、Shift、Enter 回車、Backspace 退格",
+ "partList": [
+  {
+   "name": "Shell",
+   "zh": "機身外殼",
+   "step": "form",
+   "tech": "放樣：剖面沿底部輪廓走一圈，高度讀側視圖的 S 線",
+   "note": "前緣後傾 13 mm，側面只收 4 mm；上緣捲邊再往內摺 5 mm，看得到鐵皮的厚度"
+  },
+  {
+   "name": "Base",
+   "zh": "底板與腳墊",
+   "step": "part",
+   "tech": "線腳＋車削",
+   "note": ""
+  },
+  {
+   "name": "FootTrim",
+   "zh": "底緣鍍鎳條",
+   "step": "detail",
+   "tech": "線腳",
+   "note": ""
+  },
+  {
+   "name": "RibbonCover",
+   "zh": "色帶蓋",
+   "step": "form",
+   "tech": "衝壓面：外輪廓與開口之間逐點放樣",
+   "note": "前緣中央下凹 28 mm，讓坐著的人看得到字桿"
+  },
+  {
+   "name": "MouthTrim",
+   "zh": "開口鍍鎳邊",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Deck",
+   "zh": "內隔板、滑架台、槓桿軸",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "KeyRow1",
+   "zh": "數字列",
+   "step": "part",
+   "tech": "公式陣列：每個鍵連著自己的槓桿，樞軸在機身後方",
+   "note": "一張 1024 px 的貼圖放所有字樣，加兩格金屬色，一個鍵只要一個網格"
+  },
+  {
+   "name": "KeyRow2",
+   "zh": "上排鍵",
+   "step": "part",
+   "tech": "公式陣列：每個鍵連著自己的槓桿，樞軸在機身後方",
+   "note": "一張 1024 px 的貼圖放所有字樣，加兩格金屬色，一個鍵只要一個網格"
+  },
+  {
+   "name": "KeyRow3",
+   "zh": "中排鍵",
+   "step": "part",
+   "tech": "公式陣列：每個鍵連著自己的槓桿，樞軸在機身後方",
+   "note": "一張 1024 px 的貼圖放所有字樣，加兩格金屬色，一個鍵只要一個網格"
+  },
+  {
+   "name": "KeyRow4",
+   "zh": "下排鍵",
+   "step": "part",
+   "tech": "公式陣列：每個鍵連著自己的槓桿，樞軸在機身後方",
+   "note": "一張 1024 px 的貼圖放所有字樣，加兩格金屬色，一個鍵只要一個網格"
+  },
+  {
+   "name": "SpaceBar",
+   "zh": "空白鍵",
+   "step": "part",
+   "tech": "放樣＋擠出",
+   "note": ""
+  },
+  {
+   "name": "TypeBars",
+   "zh": "字桿",
+   "step": "part",
+   "tech": "公式陣列：樞軸排在圓弧上，擺動平面都通過打字點",
+   "note": "字塊先照打擊瞬間的方向建好，再轉回靜止位置，所以每支打到紙上都是正的"
+  },
+  {
+   "name": "Segment",
+   "zh": "字桿座",
+   "step": "part",
+   "tech": "擠出＋陣列：44 片隔齒",
+   "note": ""
+  },
+  {
+   "name": "BarRest",
+   "zh": "字桿托與拉線",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "DrumLids",
+   "zh": "色帶盒蓋",
+   "step": "part",
+   "tech": "擠出：五個鏤空",
+   "note": ""
+  },
+  {
+   "name": "Drums",
+   "zh": "色帶盒",
+   "step": "part",
+   "tech": "車削，留一道出帶的縫",
+   "note": ""
+  },
+  {
+   "name": "Spools",
+   "zh": "色帶盤",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Ribbon",
+   "zh": "色帶",
+   "step": "detail",
+   "tech": "雙色條帶，隨字樁抬起",
+   "note": ""
+  },
+  {
+   "name": "GuidePosts",
+   "zh": "色帶導柱",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Vibrator",
+   "zh": "色帶升降架",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "TypeGuide",
+   "zh": "字桿導槽",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "CarriageFrame",
+   "zh": "滑架骨架",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Platen",
+   "zh": "滾筒與旋鈕",
+   "step": "part",
+   "tech": "車削＋放樣（旋鈕凹槽）",
+   "note": ""
+  },
+  {
+   "name": "PaperTable",
+   "zh": "靠紙板",
+   "step": "form",
+   "tech": "帶厚度的曲面",
+   "note": ""
+  },
+  {
+   "name": "TableGilding",
+   "zh": "靠紙板描金",
+   "step": "detail",
+   "tech": "貼面條帶",
+   "note": ""
+  },
+  {
+   "name": "PaperArms",
+   "zh": "紙托鋼線",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Paper",
+   "zh": "信紙",
+   "step": "form",
+   "tech": "沿側視圖的路徑成面，字打在貼圖上",
+   "note": "一張 216 × 279 mm 的信紙：前頁 122 mm、繞過滾筒、尾端靠在靠紙板上。轉旋鈕時整張紙沿同一條路徑往上走"
+  },
+  {
+   "name": "Bail",
+   "zh": "壓紙桿與行尺",
+   "step": "part",
+   "tech": "擠出＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "ReturnLever",
+   "zh": "回車桿",
+   "step": "part",
+   "tech": "掃掠：截面由圓變扁",
+   "note": ""
+  },
+  {
+   "name": "MarginRail",
+   "zh": "邊界尺與齒條",
+   "step": "detail",
+   "tech": "擠出：97 齒",
+   "note": ""
+  },
+  {
+   "name": "Latches",
+   "zh": "滑架釋放鈕",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Rails",
+   "zh": "滑軌與捲簧",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "BellHammer",
+   "zh": "鈴槌",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Bell",
+   "zh": "鈴",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Louvres",
+   "zh": "散熱百葉",
+   "step": "detail",
+   "tech": "壓出的葉片＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Gilding",
+   "zh": "描金字與飾線",
+   "step": "detail",
+   "tech": "貼面條帶：筆畫沿曲面取點",
+   "note": "字是自己寫的筆畫，不靠字型檔；往下的筆畫粗、往上的細"
+  },
+  {
+   "name": "Screws",
+   "zh": "一字螺絲",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "CoverScrews",
+   "zh": "蓋板螺絲",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": ""
+  }
+ ]
+}

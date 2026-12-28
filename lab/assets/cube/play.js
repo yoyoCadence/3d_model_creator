@@ -28,7 +28,7 @@ export const APART = 10.4; const OUT = 5.4, HOLD = 6.3;
 /** Offsets in mm outward for every kind of piece at time t, i = place in the queue of its kind; screw: turns undone. */
 export function apartAt(t) {
   const u = t <= OUT ? t : t < HOLD ? OUT : OUT * (APART - t) / (APART - HOLD), go = (t0, d) => smooth((u - t0) / d);
-  return { lift: 22 * smooth(u / 0.55), cap: (i) => 46 * go(0.5 + i * 0.07, 0.4), screw: (i) => 7 * clamp((u - 1.2 - i * 0.08) / 0.85) + 35 * go(2.0 + i * 0.08, 0.4), turns: (i) => 9 * clamp((u - 1.2 - i * 0.08) / 0.85), seat: (i) => 20 * go(2.75 + i * 0.07, 0.42), edge: (i) => 22 * go(3.25 + i * 0.07, 0.45), corner: (i) => 26 * go(4.3 + i * 0.07, 0.5) };
+  return { lift: 22 * smooth(u / 0.55), cap: (i) => 46 * go(0.5 + i * 0.07, 0.4), screw: (i) => 7 * clamp((u - 1.2 - i * 0.08) / 0.85) + 35 * go(2.0 + i * 0.08, 0.4), turns: (i) => 9 * clamp((u - 1.2 - i * 0.08) / 0.85), seat: (i) => 20 * go(2.75 + i * 0.07, 0.42), edge: (i) => 24 * go(3.25 + i * 0.07, 0.45), corner: (i) => 30 * go(4.3 + i * 0.07, 0.5) };
 }
 const back = (u) => APART - u * (APART - HOLD) / OUT;
 export const apartSounds = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [{ t: 0.52 + i * 0.07, kind: 'pop', gain: 0.35 }, { t: back(0.52 + i * 0.07), kind: 'snap', gain: 0.6 }]), { t: 1.2, kind: 'ratchet', gain: 0.35 }, { t: 1.5, kind: 'ratchet', gain: 0.35 }, { t: 1.8, kind: 'ratchet', gain: 0.35 }, { t: back(2), kind: 'ratchet', gain: 0.35 }, { t: back(1.6), kind: 'ratchet', gain: 0.35 }, ...Array.from({ length: 12 }, (_, i) => [{ t: 3.27 + i * 0.07, kind: 'click', gain: 0.35 }, { t: back(3.27 + i * 0.07), kind: 'click', gain: 0.6 }]).flat(), ...Array.from({ length: 8 }, (_, i) => [{ t: 4.32 + i * 0.07, kind: 'click', gain: 0.3 }, { t: back(4.32 + i * 0.07), kind: 'click', gain: 0.6 }]).flat(), { t: APART - 0.12, kind: 'thud', gain: 0.4 }];
@@ -36,8 +36,8 @@ export const apartSounds = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [{ t: 0.52 + i 
 /** show(view) poses the nodes; clock(seconds, lamp) draws the timer. rand: seeded. runs: number of prepared scrambles. */
 export function createPlay({ show, clock, rand, runs }) {
   const mix = Array.from({ length: runs }, () => scramble(rand, 20)), warm = scramble(rand, 10);
-  const table = { Scramble: mix.map((s) => scrambleLine(solved(), s)) }; table.Solve = table.Scramble.map((l) => solveLine(l.end, solve(l.end)));
-  const S = { live: false, state: solved(), queue: [], cur: null, lift: 0, idle: 9, act: null, noise: [], seen: Object.fromEntries(FACES.map((f) => [f, 0])), base: null, view: null, time: 0, going: false, ready: false, armed: 0, held: false, turns: 0 };
+  const table = { Scramble: mix.map((s) => scrambleLine(solved(), s)) }; table.Solve = table.Scramble.map((l) => solveLine(l.end, solve(l.end, { good: 21 })));
+  const S = { live: false, state: solved(), queue: [], cur: null, lift: 0, idle: 9, act: null, noise: [], seen: Object.fromEntries(FACES.map((f) => [f, 0])), base: null, view: null, time: 0, going: false, ready: false, armed: 0, held: false, turns: 0, same: 0, pageT: -1 };
   const rest = table.Solve[0].last - table.Solve[0].first; // what the timer shows before anything has happened: the time of the first prepared solve
 
   // -------------------------------------------------------------- tables
@@ -48,6 +48,7 @@ export function createPlay({ show, clock, rand, runs }) {
   }
   /** All controls at once: whole turns first, face by face, then the one that is only part of the way. */
   function tableValues(values) {
+    if (!FACES.some((f) => values[f])) return; // the kit goes on calling a control that was once used, after the motion; at 0 it has nothing to say
     let state = S.base ?? solved(), part = null; for (const f of FACES) { const v = values[f] ?? 0, n = Math.floor(v + 1e-6), e = v - n; if (n % 4) state = turn(state, [f, (n % 4 + 4) % 4]); if (e > 1e-5) part = [f, e]; }
     if (!part) return show(still(state)); const [f, e] = part, low = LOW.has(f);
     show({ state, turning: { f, a: 90 * swing(low ? clamp((e - 0.25) / 0.5) : e) }, lift: low ? LIFT * (e < 0.5 ? smooth(e / 0.25) : down((e - 0.75) / 0.25)) : 0, yaw: 0 });
@@ -58,11 +59,17 @@ export function createPlay({ show, clock, rand, runs }) {
   function begin(name, r) {
     interrupt(); S.cur = null; S.queue.length = 0; let line = null;
     if (name === 'Scramble') { line = scrambleLine(S.state, mix[r]); S.time = 0; S.going = false; }
-    if (name === 'Solve') { const w = isSolved(S.state) ? warm : [], from = apply(S.state, w); line = solveLine(S.state, solve(from, { good: 21, effort: 150000 }), w); S.going = false; }
+    if (name === 'Solve') { const w = isSolved(S.state) ? warm : [], from = apply(S.state, w); line = solveLine(S.state, solve(from, { good: 21, effort: 150000 }), w); S.going = S.ready = false; }
     S.act = { name, r, line, t: 0, period: name === 'Scramble' ? SCRAMBLE : name === 'Solve' ? SOLVE : APART, done: false, over: false, turns: S.turns };
   }
+  /** The page does not know that a hand has taken over, so its button first says stop and then carries on from the middle. Carrying on means: begin again from here, on a clock of our own. */
+  const paused = () => S.same > 2;
   function liveMotion(name, t, r) {
-    let a = S.act; const restart = t < 0.06; if (!a || a.name !== name || a.r !== r || (restart && (a.over || a.done))) { begin(name, r); a = S.act; a.t = t; } if (a.over) return;
+    const resumed = paused() && t > S.pageT; S.same = t === S.pageT ? S.same + 1 : 0; S.pageT = t; if (resumed && S.act?.over && S.act.name === name) { begin(name, r); S.act.own = true; return; } if (S.act?.own && S.act.name === name && S.act.r === r && t >= 0.06) return;
+    let a = S.act; const restart = t < 0.06; if (!a || a.name !== name || a.r !== r || (restart && (a.over || a.done))) { begin(name, r); a = S.act; a.t = t; } if (!a.over) advance(a, t);
+  }
+  function advance(a, t) {
+    const name = a.name;
     if (a.line && t > a.t && t - a.t < 0.2) for (const m of a.line.moves) if (m.t0 >= a.t && m.t0 < t) S.noise.push({ kind: 'click', gain: 0.55 + 0.25 * rand() });
     if (a.done && t < a.period) { if (a.turns !== S.turns) return; a.done = false; if (a.line) S.state = a.line.start; } // the time slider was pulled back
     a.t = t; if (a.line && name === 'Solve') S.time = Math.min(a.line.last, Math.max(a.line.first, t)) - a.line.first;
@@ -73,7 +80,8 @@ export function createPlay({ show, clock, rand, runs }) {
     S.live = true; const ask = [];
     for (const f of FACES) { const v = values[f] ?? 0; while (v - S.seen[f] > 0.08) { ask.push([f, 1]); S.seen[f]++; } while (S.seen[f] - v > 0.08) { ask.push([f, 3]); S.seen[f]--; } }
     const shift = keys.has('ShiftLeft') || keys.has('ShiftRight'); for (const f of FACES) if (pressed.has(`Key${f}`)) ask.push([f, shift ? 3 : 1]);
-    if (ask.length) { interrupt(); S.queue.push(...ask); }
+    if (ask.length) { if (S.act && !S.act.over && !S.act.done) S.noise.push({ kind: 'stop' }); interrupt(); S.queue.push(...ask); }
+    const a = S.act; if (a?.own && !a.over && !a.done && (!paused() || S.pageT >= a.period)) advance(a, a.t + dt);
     timer(dt, (values.Timer ?? 0) > 0.5 || keys.has('Space'), (values.Reset ?? 0) > 0.5 || pressed.has('Escape')); free(dt); draw(); return S.noise.splice(0);
   }
   function free(dt) {

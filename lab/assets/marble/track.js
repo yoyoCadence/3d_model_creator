@@ -36,18 +36,19 @@ function blur(A, sigma) {
  * points: the ball's path. soft: blur in mm (makes the curvature continuous). v0: design speed at the start, mm/s; with mu it gives the speed
  * everywhere, and the speed gives the bank: the rails always stand square to what the ball feels (gravity minus the pull of the curve).
  */
-export function makeTrack(name, points, { soft = 5, v0 = 150, vmin = 60, mu = 0.015, bankSoft = 9, ds = 1, stops = 0.62 } = {}) {
+export function makeTrack(name, points, { soft = 5, v0 = 150, vmin = 60, mu = 0.015, bankSoft = 9, ds = 1, bank = null } = {}) {
   const P = evenly(blur(evenly(catmull(points, 24), ds), soft / ds), ds), n = P.length, at = (i) => P[Math.max(0, Math.min(n - 1, i))];
   const T = P.map((_, i) => unit(add(at(i + 1), at(i - 1), -1))), step = len(add(P[1], P[0], -1));
   const C = blur(P.map((_, i) => { const a = T[Math.max(0, i - 2)], b = T[Math.min(n - 1, i + 2)], w = Math.min(n - 1, i + 2) - Math.max(0, i - 2); return add([0, 0, 0], add(b, a, -1), 1 / (w * step)); }), 2);
   const V = new Float64Array(n); V[0] = v0;
   for (let i = 1; i < n; i++) { const f = [C[i][0] * V[i - 1] ** 2, C[i][1] * V[i - 1] ** 2 + G, C[i][2] * V[i - 1] ** 2]; V[i] = Math.sqrt(Math.max(vmin ** 2, V[i - 1] ** 2 + 2 * step * K * (-G * T[i][1] - mu * len(add(f, T[i], -dot(f, T[i])))))); }
+  if (bank !== null) V.fill(bank); // a queue stands here: banked for walking pace, not for a design run
   let N = P.map((_, i) => { const f = [C[i][0] * V[i] ** 2, C[i][1] * V[i] ** 2 + G, C[i][2] * V[i] ** 2], p = add(f, T[i], -dot(f, T[i])); return len(p) > G * 0.12 ? unit(p) : null; });
   for (let i = n - 2; i >= 0; i--) N[i] ??= N[i + 1]; for (let i = 1; i < n; i++) N[i] ??= N[i - 1]; // straight up or down: keep the side of the neighbour
   N = blur(N, bankSoft).map((v, i) => unit(add(v, T[i], -dot(v, T[i])))); const B = N.map((v, i) => cross(T[i], v));
   const lerpAt = (A, s) => { const x = Math.max(0, Math.min(n - 1, s / step)), i = Math.min(n - 2, Math.floor(x)); return mixv(A[i], A[i + 1], x - i); };
   return {
-    name, n, step, length: step * (n - 1), P, T, C, N, B, V, stops,
+    name, n, step, length: step * (n - 1), P, T, C, N, B, V,
     p: (s) => lerpAt(P, s), t: (s) => unit(lerpAt(T, s)), n_: (s) => unit(lerpAt(N, s)), c: (s) => lerpAt(C, s),
     /** One rail as points: side +1 or -1, from s0 to s1, off: how far from the ball's centre (REACH for a rail). */
     rail(side, s0 = 0, s1 = step * (n - 1), every = 2, off = REACH, half = GAUGE / 2) { const k = Math.max(2, Math.round((s1 - s0) / every)), out = []; for (let i = 0; i <= k; i++) { const s = s0 + (s1 - s0) * i / k; out.push(add(add(lerpAt(P, s), unit(lerpAt(N, s)), -off), unit(lerpAt(B, s)), side * half)); } return out; },
@@ -64,19 +65,24 @@ export function loop([x, y, z], { big, small, shift, dir = -1, k = 40 }) { const
 /** A ramp that starts with an upward hook, so that a ball arriving the wrong way swings up and comes back. dir: the way the ramp runs. */
 export function hook(x, y, z, { r, up = 72, dir, k = 7 }) { return Array.from({ length: k }, (_, i) => { const a = up * (1 - i / k) * DEG; return [x - dir * r * Math.sin(a), y + r * (1 - Math.cos(a)), z]; }); }
 
+/** Out of the loop and round the lift, rising all the way: the height follows a smooth step, so the ball is never thrown off a crest. */
+function climb(D) { const S = D.lift, B = D.b1, x0 = B.loop[0] - Math.PI * (B.shape.big - B.shape.small) / 2, z = S.z + B.orbit.r, flat = x0 - S.x, L = flat + Math.PI * B.orbit.r, n = 16; return Array.from({ length: n }, (_, i) => { const u = (i + 1) / (n + 1), l = u * L, y = B.loop[1] + (B.orbit.y1 - B.loop[1]) * u * u * (3 - 2 * u), a = Math.PI / 2 + Math.max(0, l - flat) / B.orbit.r; return l < flat ? [x0 - l, y, z] : [S.x + B.orbit.r * Math.cos(a), y, S.z + B.orbit.r * Math.sin(a)]; }); }
+
 /** Every curve of the machine, from the numbers of the sheet. */
 export function buildTracks(D) {
   const S = D.lift, a = S.az * DEG, u = [Math.cos(a), Math.sin(a)], out = (rho, y) => [S.x + u[0] * rho, y, S.z + u[1] * rho], bend = 10;
   const top = [out(S.d, S.foot), ...[0.2, 0.4, 0.6, 0.8, 0.94].map((k) => out(S.d, S.foot + (S.top - bend - S.foot) * k)), ...[0, 18, 36, 54, 72, 88].map((q) => out(S.d + bend * (1 - Math.cos(q * DEG)), S.top - bend + bend * Math.sin(q * DEG)))];
+  // the return track ends in an arc that leaves the big circle and runs straight at the screw: tangent to both, so its radius follows from the two
+  const r1 = D.ret.r1, q = (r1 * r1 - S.d * S.d) / (2 * r1), lead = Math.asin(q / (r1 - q)) / DEG, cx = (r1 - q) * Math.cos(a - lead * DEG), cz = (r1 - q) * Math.sin(a - lead * DEG), swing = (90 + lead) / 90;
   const T = { // order of the ball's journey
     top: makeTrack('top', [...top, ...D.top], { soft: 2.5, v0: 40, vmin: 40, bankSoft: 6 }),
     a1: makeTrack('a1', D.a1, { v0: 300 }),
-    b1: makeTrack('b1', [...D.b1.drop, ...loop(D.b1.loop, D.b1.shape), ...D.b1.climb, ...turn(S.x, S.z, D.b1.orbit.r, 90, 270, D.b1.orbit.y0, D.b1.orbit.y1, 9).slice(1, -1), ...D.b1.back], { soft: 6, v0: 300, bankSoft: 11 }),
+    b1: makeTrack('b1', [...D.b1.drop, ...loop(D.b1.loop, D.b1.shape), ...climb(D), ...D.b1.back], { soft: 6, v0: 300, bankSoft: 11 }),
     z2: makeTrack('z2', [...hook(...D.zig[0].hook, { r: D.zig[0].r, dir: -1 }), D.zig[0].hook, ...D.zig[0].line], { soft: 3, v0: 0 }),
     z3: makeTrack('z3', [...hook(...D.zig[1].hook, { r: D.zig[1].r, dir: 1 }), D.zig[1].hook, ...D.zig[1].line], { soft: 3, v0: 0 }),
     z4: makeTrack('z4', [...hook(...D.zig[2].hook, { r: D.zig[2].r, dir: -1 }), D.zig[2].hook, ...D.zig[2].line], { soft: 3, v0: 0 }),
     c: makeTrack('c', [...hook(...D.zig[3].hook, { r: D.zig[3].r, dir: 1 }), D.zig[3].hook, ...D.zig[3].line, ...turn(D.c.x, D.c.z, D.c.r, -90, 90, D.c.y0, D.c.y1, 12), ...D.c.end], { soft: 4, v0: 0, vmin: 260 }),
-    ret: makeTrack('ret', [...D.ret.start, ...turn(S.x, S.z, D.ret.r0, 96, 372, D.ret.y0, D.ret.y1, 26, D.ret.r1), ...D.ret.inner.map(([rho, da, y]) => { const q = (S.az + da) * DEG; return [S.x + rho * Math.cos(q), y, S.z + rho * Math.sin(q)]; }), out(S.d + 7, S.foot + 0.3), out(S.d, S.foot)], { soft: 3, v0: 200, vmin: 200 }),
+    ret: makeTrack('ret', [...D.ret.start, ...turn(S.x, S.z, D.ret.r0, 100, 360 + S.az - lead - 6, D.ret.y0, D.ret.y1, 24, r1), ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => { const w = a - lead * DEG + k * Math.PI / 2 * swing; return [S.x + cx + q * Math.cos(w), D.ret.y1 + (S.foot - D.ret.y1) * (0.1 + 0.9 * k), S.z + cz + q * Math.sin(w)]; })], { soft: 2.5, bank: D.ret.bank, bankSoft: 6 }),
   };
   return T;
 }

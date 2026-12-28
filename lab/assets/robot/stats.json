@@ -1,0 +1,348 @@
+{
+ "triangles": 206008,
+ "meshes": 105,
+ "materials": 19,
+ "parts": 39,
+ "buildMs": 1559,
+ "glbKB": 2534,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "clockwork.js",
+  "litho.js",
+  "tin.js"
+ ],
+ "codeChars": 99077,
+ "iou": {
+  "front": 0.946,
+  "side": 0.941,
+  "top": 0.942
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Walk",
+   "zh": "上發條，放它走",
+   "period": 13.85,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Run",
+   "zh": "原地走（循環）",
+   "period": 12.166666666666666,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Assemble",
+   "zh": "從零件組起來",
+   "period": 11.2,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Wind",
+   "zh": "上發條",
+   "kind": "step"
+  },
+  {
+   "name": "Lever",
+   "zh": "開關",
+   "kind": "toggle"
+  },
+  {
+   "name": "Door",
+   "zh": "胸口的門",
+   "kind": "toggle"
+  },
+  {
+   "name": "ArmL",
+   "zh": "左手",
+   "kind": "step"
+  },
+  {
+   "name": "ArmR",
+   "zh": "右手",
+   "kind": "step"
+  }
+ ],
+ "live": "",
+ "partList": [
+  {
+   "name": "FrontShell",
+   "zh": "前殼（印刷鐵皮）",
+   "step": "form",
+   "tech": "薄殼：站位曲面加壓筋，留門洞",
+   "note": "圖案先畫在攤平的鐵皮上，再沿周長包上去，所以字不會被拉變形"
+  },
+  {
+   "name": "BackShell",
+   "zh": "後殼",
+   "step": "form",
+   "tech": "薄殼：百葉窗是壓出來的",
+   "note": ""
+  },
+  {
+   "name": "Tabs",
+   "zh": "側縫舌片",
+   "step": "detail",
+   "tech": "擠出：每一片自己有折線",
+   "note": ""
+  },
+  {
+   "name": "Door",
+   "zh": "胸口的門",
+   "step": "part",
+   "tech": "薄殼：從圓窗放樣到圓角方框",
+   "note": "點一下打開，看得到真的齒輪"
+  },
+  {
+   "name": "Hinge",
+   "zh": "門鉸鏈座",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Head",
+   "zh": "頭殼",
+   "step": "form",
+   "tech": "薄殼：前後兩片，臉板凸起 0.9 mm",
+   "note": ""
+  },
+  {
+   "name": "Neck",
+   "zh": "頸圈",
+   "step": "part",
+   "tech": "車削：波紋",
+   "note": ""
+  },
+  {
+   "name": "Eyes",
+   "zh": "眼睛",
+   "step": "detail",
+   "tech": "車削的框＋印刷眼珠",
+   "note": "兩顆眼珠都往同一邊看一點點，表情才會好奇"
+  },
+  {
+   "name": "Mouth",
+   "zh": "微笑格柵",
+   "step": "detail",
+   "tech": "擠出開槽，再彎到臉上",
+   "note": ""
+  },
+  {
+   "name": "Ears",
+   "zh": "耳朵",
+   "step": "part",
+   "tech": "車削：三層",
+   "note": ""
+  },
+  {
+   "name": "Antenna",
+   "zh": "彈簧天線",
+   "step": "part",
+   "tech": "掃掠的彈簧，四節骨架會晃",
+   "note": ""
+  },
+  {
+   "name": "ArmL",
+   "zh": "左手臂",
+   "step": "form",
+   "tech": "掃掠：空心管，手肘是波紋",
+   "note": "肩膀裡有摩擦墊：可以一格一格扳，走路時照樣擺"
+  },
+  {
+   "name": "ArmR",
+   "zh": "右手臂",
+   "step": "form",
+   "tech": "掃掠：空心管，手肘是波紋",
+   "note": "肩膀裡有摩擦墊：可以一格一格扳，走路時照樣擺"
+  },
+  {
+   "name": "LegL",
+   "zh": "左腿",
+   "step": "form",
+   "tech": "車削：喇叭口、波紋膝、大腿",
+   "note": ""
+  },
+  {
+   "name": "BootL",
+   "zh": "左靴",
+   "step": "form",
+   "tech": "薄殼：一層一層的鞋形輪廓",
+   "note": "站著的那隻腳在走路時完全不滑動"
+  },
+  {
+   "name": "LinksL",
+   "zh": "左腳開槽連桿",
+   "step": "part",
+   "tech": "擠出：兩根平行",
+   "note": "下端釘在腳踝，中間套在曲柄銷，上端的長槽在固定銷上滑"
+  },
+  {
+   "name": "LegR",
+   "zh": "右腿",
+   "step": "form",
+   "tech": "車削：喇叭口、波紋膝、大腿",
+   "note": ""
+  },
+  {
+   "name": "BootR",
+   "zh": "右靴",
+   "step": "form",
+   "tech": "薄殼：一層一層的鞋形輪廓",
+   "note": "站著的那隻腳在走路時完全不滑動"
+  },
+  {
+   "name": "LinksR",
+   "zh": "右腳開槽連桿",
+   "step": "part",
+   "tech": "擠出：兩根平行",
+   "note": "下端釘在腳踝，中間套在曲柄銷，上端的長槽在固定銷上滑"
+  },
+  {
+   "name": "Frame",
+   "zh": "機芯夾板",
+   "step": "part",
+   "tech": "擠出＋車削：前後夾板、兩側支架、四支柱",
+   "note": ""
+  },
+  {
+   "name": "Drum",
+   "zh": "發條鼓",
+   "step": "part",
+   "tech": "車削：杯形，發條外端鉤在邊上",
+   "note": ""
+  },
+  {
+   "name": "Arbor",
+   "zh": "發條軸與棘輪",
+   "step": "part",
+   "tech": "車削＋擠出：棘輪 12 齒",
+   "note": ""
+  },
+  {
+   "name": "MainWheel",
+   "zh": "大輪（40 齒）",
+   "step": "part",
+   "tech": "擠出：漸開線齒，背著棘爪",
+   "note": ""
+  },
+  {
+   "name": "CrownWheel",
+   "zh": "面齒輪（16／32 齒）",
+   "step": "part",
+   "tech": "擠出＋放樣：齒立在盤面上",
+   "note": "把前後方向的轉軸轉成左右方向，帶動曲柄"
+  },
+  {
+   "name": "ThirdWheel",
+   "zh": "三輪（10／40 齒）",
+   "step": "part",
+   "tech": "擠出：漸開線齒",
+   "note": ""
+  },
+  {
+   "name": "SparkDisc",
+   "zh": "火花盤與星輪",
+   "step": "part",
+   "tech": "車削＋擠出：20 齒小輪、12 齒星輪",
+   "note": ""
+  },
+  {
+   "name": "Governor",
+   "zh": "調速擺子",
+   "step": "part",
+   "tech": "擠出：兩個擒爪＋配重",
+   "note": "星輪每過一齒，擺子就左右敲一次，嗡嗡聲就是它；轉得越快阻力越大"
+  },
+  {
+   "name": "CrankRear",
+   "zh": "後曲柄軸",
+   "step": "part",
+   "tech": "車削＋擠出：小齒輪、偏心輪",
+   "note": ""
+  },
+  {
+   "name": "CrankFront",
+   "zh": "前曲柄軸",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Idler",
+   "zh": "惰輪",
+   "step": "part",
+   "tech": "擠出：漸開線齒",
+   "note": ""
+  },
+  {
+   "name": "RodL",
+   "zh": "左手連桿",
+   "step": "part",
+   "tech": "擠出：套在偏心輪上",
+   "note": ""
+  },
+  {
+   "name": "RodR",
+   "zh": "右手連桿",
+   "step": "part",
+   "tech": "擠出：套在偏心輪上",
+   "note": ""
+  },
+  {
+   "name": "ArmShaftL",
+   "zh": "左肩軸",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "ArmShaftR",
+   "zh": "右肩軸",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "HeadShaft",
+   "zh": "轉頭撥叉",
+   "step": "part",
+   "tech": "車削＋擠出：叉子夾住慢偏心輪",
+   "note": "發條軸每轉一圈，頭就左右看一次"
+  },
+  {
+   "name": "Mainspring",
+   "zh": "發條",
+   "step": "part",
+   "tech": "薄帶＋骨架：長度固定，圈數會變",
+   "note": "上緊時一圈一圈收到軸上；放完就全部貼回鼓壁"
+  },
+  {
+   "name": "Key",
+   "zh": "大鑰匙",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": "點一下轉半圈；走路時會跟著慢慢倒轉"
+  },
+  {
+   "name": "Lever",
+   "zh": "走／停開關",
+   "step": "part",
+   "tech": "擠出：尖端伸進星輪的齒縫",
+   "note": "停＝卡住星輪，整串齒輪都不能動"
+  },
+  {
+   "name": "Sparks",
+   "zh": "火花",
+   "step": "detail",
+   "tech": "陣列：只在盤子轉動時出現",
+   "note": ""
+  }
+ ]
+}

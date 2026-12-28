@@ -199,7 +199,9 @@ export class Actor {
       run: THREE.MathUtils.clamp(natRun * 1.55, 3.8, 6.2),
       walkStride, runStride,
     };
+    if (spec.gait) for (const k in spec.gait) this.gait[k] = spec.gait[k] * scale;   // (a beast: legs of its own)
     this.gait.sprint = this.gait.run * 1.4;
+    this.body = spec.body?.map(([at, r]) => [at * scale, r * scale]) || null;         // (see Player.nearest)
     this.blink = [];
     this.model.traverse((o) => { if (o.morphTargetDictionary?.Blink !== undefined) this.blink.push(o); });
   }
