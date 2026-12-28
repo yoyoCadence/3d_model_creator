@@ -1286,9 +1286,20 @@ Artifact 發布狀態（2026-12-02）：
     - 檢查：`boss_check.mjs lord sky`（八招一般＋暴怒）、`lord magma`、機甲、巫后、`level_check story sky`、`fuzz_check`（sky、magma、ember）、`ui_check`、`compare_check`、`validate_gltf`（74 個，0 錯誤）
     - 比較頁：展示台「場景首領」現在是兩隻一起
 
+101. [x] 段落 130：**霜月古城的專屬首領「霜冕鹿王」**（圖：`assets/renders/game/stag_boss.jpg`）
+    - 模型（`blender/build_stag.py`，`--char stag`）：身上結霜的巨鹿，冰晶鹿角（會發光）、一片片有方向的鬃毛、背脊冰晶、銀鏈與月牙墜、繡著月輪的破損披掛。遊戲只載入 4 萬面版
+      - 披掛是貼著身體量出來的布（`sdf.cast()` 改成每條射線可有自己的方向，建模 110 秒 → 22 秒），下擺四條彈簧鏈；鬃毛不長在布底下與墜子前面
+      - 動作 13 個：抵角、後踢、踏地、舉角施法、刨地、暈眩、倒下……四足步態與飛龍、天狐共用 `beast_parts.py`
+    - 遊戲（`site/js/game/stag.js`）九招：抵角、後踢（只踢站在後面的人）、踏地冰刺（冰線之間有空隙＋衝擊環）、衝撞（**引牠撞上石柱會暈**）、冰槍、極光流幕（光牆有缺口，要走過去）、霜爆、躍擊、暴風雪（暴怒）；太近時會先往後跳拉開距離
+      - 新零件 `site/js/game/ice.js`：`Ice`（所有冰刺一次繪製，最多 260 根）、`Aurora`（極光牆）
+    - `tools/pack/pack_game.mjs` 改成從 `lords.js` 的 import 自動找首領檔，之後加首領不必再改
+    - 新音效 3 種（鹿鳴、極光、低吼），只用量測，沒有人耳試聽
+    - 檢查：`boss_check.mjs lord frost`（九招一般＋暴怒）、機甲、`level_check story`（frost、ember）、`fuzz_check frost`、`ui_check`、`compare_check`（22 項）、`validate_gltf`（76 個，0 錯誤）
+    - 比較頁：展示台「場景首領」三隻一起
+
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
-- 另外兩張場景的專屬首領：霜月「霜冕鹿王」（`build_stag.py` 進行中：冰晶鹿角、鬃毛、破損披掛的巨鹿）、餘燼「熔爐巨像」（遺跡石與鐵拼成、胸口是爐膛）
+- 餘燼遺跡的專屬首領「熔爐巨像」（遺跡石與鐵拼成、胸口是爐膛、指節著地走路）：段落 131 進行中（`build_colossus.py`、`colossus.js` 已寫好第一版，`lords.js` 還沒接上）
 - 怪物圖鑑（選角畫面旁可以轉著看怪物、讀弱點）；怪物的精英版
 - 第五張場景可仿 `build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）

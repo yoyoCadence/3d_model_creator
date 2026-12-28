@@ -1,0 +1,50 @@
+{
+  "character": "stag",
+  "vertices": 51605,
+  "triangles": 99634,
+  "bones": 28,
+  "spring_chains": 10,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Gore",
+    "Combo2",
+    "Combo3",
+    "Cast",
+    "Paw",
+    "Daze",
+    "Fall"
+  ],
+  "height_m": 3.84,
+  "build_seconds": 248.8,
+  "hits": {
+    "Wave": {
+      "hit": 0.6667
+    },
+    "Gore": {
+      "hit": 0.5417
+    },
+    "Combo2": {
+      "hit": 0.5
+    },
+    "Combo3": {
+      "hit": 0.75
+    },
+    "Cast": {
+      "hit": 0.625
+    },
+    "Paw": {
+      "hit": 0.5
+    },
+    "Fall": {
+      "hit": 0.5
+    }
+  },
+  "glb_bytes": 15620092
+}
