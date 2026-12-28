@@ -163,6 +163,11 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .num.evade { color: #a8e6ff; font-size: 15px; letter-spacing: 0.1em; }
 .num.big { font-size: 26px; color: #fff2c0; }
 .num.weak { color: #ffb347; font-size: 28px; }
+#veil { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #0b0908; color: var(--gold); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.55s ease, visibility 0s 0.55s; }
+#veil.on { opacity: 1; visibility: visible; transition: opacity 0.55s ease; }
+#veil span { font: 400 14px var(--f-ui); letter-spacing: 0.3em; opacity: 0.75; }
+#veil b { font-size: 34px; letter-spacing: 0.16em; }
+#veil small { min-height: 1.4em; margin-top: 8px; font: 400 12px var(--f-ui); opacity: 0.55; font-variant-numeric: tabular-nums; }
 .num.heal { color: #8dffa8; }
 .num.burn { color: var(--ember); font-size: 16px; letter-spacing: 0.1em; }
 /* combo counter: right side, pops on every hit */
@@ -262,6 +267,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <div class="boss plate" id="boss" hidden><b id="bossName"></b><div class="track"><i id="bossFill"></i></div></div>
 <div id="bars"></div>
 <div id="bannerSlot"></div>
+<div id="veil" aria-live="polite"><span>前往</span><b id="veilName"></b><small id="veilMb"></small></div>
 
 <div class="pad" id="pad" hidden>
   <button type="button" class="skl" id="padSkill" aria-label="技能">技</button>
@@ -336,7 +342,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 </div>
 
 <script type="module">
-import { Game, ROSTER, WAVES, DIFFS, LEVELS } from './js/game/main.js';
+import { Game, ROSTER, WAVES, VOYAGE, DIFFS, LEVELS } from './js/game/main.js';
 import { MONSTERS } from './js/game/monsters.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
@@ -394,27 +400,30 @@ const progress = (k, n) => {
 
 // ---- difficulty (remembered) and best runs per character and difficulty (this browser only) ----------------
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
-let mode = store.get('ember.mode') === 'endless' ? 'endless' : 'story';
+let mode = ['endless', 'voyage'].includes(store.get('ember.mode')) ? store.get('ember.mode') : 'story';
 let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
 const LEVEL_HURT = { lava: '熔岩', cloud: '墜落' };
 const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵', sky: '雲海' };
-const MODES = { story: '關卡', endless: '無盡' };
+const MODES = { story: '關卡', endless: '無盡', voyage: '遠征' };
 const LEAD = {
   story: '對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
   endless: '無盡模式：對手一波比一波多、一波比一波強，每五波登場一次首領，看你能撐到第幾波。波與波之間會回一些血，陶罐、木箱和火盆也會補回來。',
+  voyage: '遠征：從餘燼遺跡一路打到雲海神苑，四張場景、七場首領戰，沒有小兵。血量和爆發會帶到下一場，每擊倒一位首領會回一些血。',
 };
+// where a run of this mode begins
+const home = () => (mode === 'voyage' ? VOYAGE[0].level : levelId);
 // normal story keeps the older, plain keys; others add @difficulty and @endless
-const bestKey = (id, d = diff, m = mode) => (d === 'normal' ? id : `${id}@${d}`) + (m === 'endless' ? '@endless' : '');
+const bestKey = (id, d = diff, m = mode) => (d === 'normal' ? id : `${id}@${d}`) + (m === 'story' ? '' : `@${m}`);
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const loadBest = () => { try { return JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; } };
 let best = loadBest();
 const beats = (a, b) => !b || (a.won !== b.won ? a.won
   : a.won ? a.time < b.time : a.wave > b.wave || (a.wave === b.wave && a.kills > b.kills));
-const bestText = (b) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} 波・擊倒 ${b.kills}`);
+const bestText = (b, m = mode) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} ${m === 'voyage' ? '戰' : '波'}・擊倒 ${b.kills}`);
 function badges() {  // story: 通關 once won; endless: the furthest wave reached
   for (const el of $('roster').children) {
     const b = best[bestKey(el.dataset.id)];
-    const text = mode === 'endless' ? (b ? `第 ${b.wave} 波` : '') : b?.won ? '通關' : '';
+    const text = mode === 'endless' ? (b ? `第 ${b.wave} 波` : '') : b?.won ? '通關' : mode === 'voyage' && b ? `第 ${b.wave} 戰` : '';
     let tag = el.querySelector('.done');
     if (text && !tag) el.append(tag = Object.assign(document.createElement('i'), { className: 'done' }));
     if (tag) { if (text) tag.textContent = text; else tag.remove(); }
@@ -427,7 +436,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 三段連擊「${[spec.move, ...spec.chain].join(' → ')}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${LEVELS[levelId].name}・${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
+    ` ${spec.role} · 三段連擊「${[spec.move, ...spec.chain].join(' → ')}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${mode === 'voyage' ? '' : `${LEVELS[levelId].name}・`}${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
   $('selInfo').title = spec.noteLong || '';  // e.g. the fan-work statement for the Muse study
 }
 
@@ -568,7 +577,10 @@ const hud = (game) => {
   }
   for (const e of game.events.splice(0)) {
     rumble(e);
-    if (e.type === 'wave' && e.boss) { banner('首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
+    if (e.type === 'travel') { $('veilName').textContent = LEVELS[e.level].name; $('veilMb').textContent = ''; $('veil').classList.add('on'); }
+    else if (e.type === 'onway') $('veilMb').textContent = `${mb(e.n)} MB`;
+    else if (e.type === 'arrive') { $('veil').classList.remove('on'); }
+    else if (e.type === 'wave' && e.boss) { banner(game.voyage ? `第 ${e.k} 戰` : '首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
       const others = e.n - e.mobs, who = [e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
@@ -627,7 +639,7 @@ const hud = (game) => {
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
     else if (e.type === 'dodge') hear(game, 'dodge', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'evade' && e.team === 'hero') { floatNumber(game, e.at, '閃避', 'evade'); sfx.play('evade'); }
-    else if (e.type === 'won') { banner('勝利', LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), 1600); }
+    else if (e.type === 'won') { banner('勝利', game.voyage ? '四方重歸平靜' : LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
   }
@@ -635,6 +647,7 @@ const hud = (game) => {
   const regular = WAVES.filter((x) => !x.boss).length;
   const w = game.wave < 0 ? '' : game.endless
     ? `無盡 · 第 <b>${game.wave + 1}</b> 波${game.waveAt(game.wave).boss ? ' <b>首領戰</b>' : ''} · 對手 <b>${alive}</b>`
+    : game.voyage ? `遠征 · 第 <b>${game.wave + 1}</b>／${VOYAGE.length} 戰 · 對手 <b>${alive}</b>`
     : WAVES[game.wave]?.boss ? `<b>首領戰</b> · 對手 <b>${alive}</b>`
     : `第 <b>${game.wave + 1}</b>／${regular} 波 · 對手 <b>${alive}</b>`;
   if (w !== lastWave) $('wave').innerHTML = (lastWave = w);
@@ -711,19 +724,23 @@ let levelLoading = false;
 async function setLevel(k) {
   levelId = k;
   store.set('ember.level', k);
-  if (!game.level || levelLoading || game.levelId === k) return;
+  return toHome();
+}
+// the ground the next run starts on, if it is not there already
+async function toHome() {
+  if (!game.level || levelLoading || game.levelId === home()) return;
   levelLoading = true;
   busy(1);
   let failed = '';
   try {
-    while (game.levelId !== levelId) {  // (changed again meanwhile: on to that one)
-      $('selInfo').textContent = `載入 ${LEVELS[levelId].name}…`;
-      await game.setLevel(levelId, progress);
+    while (game.levelId !== home()) {  // (changed again meanwhile: on to that one)
+      $('selInfo').textContent = $('bestLine').textContent = `載入 ${LEVELS[home()].name}…`;
+      await game.setLevel(home(), progress);
       if (!game.running) { game.step(0, { x: 0, y: 0 }); game.render(); }
     }
   } catch (e) {
     failed = `載入失敗：${e.message}`;
-    store.set('ember.level', levelId = game.levelId);
+    if (mode !== 'voyage') store.set('ember.level', levelId = game.levelId);
     mark('level', levelId);
   } finally {
     levelLoading = false;
@@ -756,6 +773,8 @@ function setChoice(group, k) {
     mode = game.runMode = k;
     store.set('ember.mode', k);
     $('pickLead').textContent = LEAD[k];
+    $('level').hidden = k === 'voyage';  // (it goes through all of them)
+    toHome();
   }
   mark(group, k);
   badges();
@@ -824,7 +843,8 @@ function openCard(kind) {
   $('cardTitle').textContent = kind === 'pause' ? '暫停' : '餘燼遺跡';
   $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : 'EMBER RUINS';
   $('pickLead').hidden = kind === 'pause';
-  $('diff').hidden = $('mode').hidden = $('level').hidden = kind === 'pause';  // fixed for the run under way; 重新開始 uses the current choice
+  $('diff').hidden = $('mode').hidden = kind === 'pause';
+  $('level').hidden = kind === 'pause' || mode === 'voyage';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
   score();
@@ -834,9 +854,9 @@ function openCard(kind) {
 }
 
 function showResult(won, st) {
-  const endless = st.mode === 'endless';
-  $('resultText').textContent = `【${endless ? '無盡・' : ''}${DIFFS[st.diff || 'normal'].name}】`
-    + (won ? '三波對手與首領全數擊退，遺跡重歸平靜。'
+  const endless = st.mode === 'endless', voyage = st.mode === 'voyage';
+  $('resultText').textContent = `【${endless || voyage ? `${MODES[st.mode]}・` : ''}${DIFFS[st.diff || 'normal'].name}】`
+    + (won && voyage ? '走完四張場景，七場首領戰全勝。' : voyage ? `你在第 ${st.wave} 戰倒下（${LEVELS[game.levelId].name}）。換個角色、調整難度，或再試一次。` : won ? '三波對手與首領全數擊退，遺跡重歸平靜。'
       : endless ? `你撐到第 ${st.wave} 波，擊倒 ${st.kills} 名對手。` : '你倒下了。換個角色、調整難度，或再試一次。')
     + (st.maxCombo >= 2 ? ` 最高 ${st.maxCombo} 連擊。` : '');
   $('stKills').textContent = st.kills;
@@ -850,7 +870,7 @@ function showResult(won, st) {
     badges();
     showWho(game.spec);
   }
-  $('bestLine').textContent = record ? `新紀錄！${bestText(run).replace('最佳：', '')}` : bestText(best[id]);
+  $('bestLine').textContent = record ? `新紀錄！${bestText(run, st.mode).replace('最佳：', '')}` : bestText(best[id], st.mode);
   $('bestLine').classList.toggle('new', record);
   openCard('result');
   $('cardTitle').textContent = won ? '勝利' : '倒下了';
@@ -862,7 +882,11 @@ function play(fresh) {
   if (loads) return;
   clearTimeout(resultT);
   sfx.unlock();
-  if (fresh || game.mode !== 'play') game.newRun();
+  if (fresh || game.mode !== 'play') {
+    if (game.levelId !== home()) return void toHome().then(() => { if (game.levelId === home()) play(true); });   // (an expedition ends far from where it began)
+    game.newRun();
+  }
+  $('veil').classList.toggle('on', !!game.travelling);
   playing = true;
   $('card').hidden = true;
   $('keys').hidden = touch;
@@ -877,7 +901,9 @@ $('go').addEventListener('click', () => play(false));
 $('restart').addEventListener('click', () => play(true));
 $('again').addEventListener('click', () => play(true));
 $('choose').addEventListener('click', () => {
-  game.reset();  // clear the arena so the select screen shows the character standing at the gate
+  $('veil').classList.remove('on');
+  game.reset();
+  toHome();  // clear the arena so the select screen shows the character standing at the gate
   playing = false;
   game.step(0, { x: 0, y: 0 });
   game.render();
@@ -1016,7 +1042,7 @@ showKeys();
 // ---- boot ---------------------------------------------------------------------------------------------
 async function boot(saved = {}) {
   try {
-    await game.init(progress, levelId);
+    await game.init(progress, home());
     applyPrefs();
     startPads();
     const keep = saved.pos ? { x: saved.pos[0], y: saved.pos[1], z: saved.pos[2], yaw: saved.yaw } : null;

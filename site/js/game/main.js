@@ -69,6 +69,12 @@ export function endlessWave(k) {
     elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)) };
 }
 
+// expedition: through the four scenes one after the other, and nothing in them but bosses - the two mechas, the witch queen and each
+// scene's own lord. A little lighter than at the end of a story, for there are seven in a row; more health is given back in between
+export const VOYAGE = [['ember', 'mecha'], ['ember', 'lord'], ['frost', 'witch'], ['frost', 'lord'], ['magma', 'mecha'], ['magma', 'lord'], ['sky', 'lord']]
+  .map(([level, who], k) => ({ n: 1, hp: 360 + 25 * k, speed: 0.8, boss: true, scale: 1.75, level, who, alt: k > 3 }));
+const VOYAGE_HEAL = 1.5, FADE = 0.65;   // (seconds for the page to go dark before the scene is changed)
+
 // elites (from the second wave): bigger, sturdier, a purple ring and a labelled bar; each casts its own
 // character's E skill (skills.js; its blows at skillDmg x, a red glow while it winds up) and has one trait:
 // shield (a bubble to break first), frenzy (quicker, attacks more often), guard (only heavy blows stagger
@@ -459,8 +465,9 @@ export class Game {
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
-    this.runMode = 'story';        // 'story' (three waves + boss) or 'endless'; copied to this.endless likewise
-    this.endless = false;
+    this.runMode = 'story';        // 'story' (three waves + boss), 'endless' or 'voyage'; copied to this.endless / this.voyage likewise
+    this.endless = this.voyage = false;
+    this.travelling = null;        // expedition: the scene it is on its way to
     this.RD = DIFFS.normal;
     this.events = [];  // drained by the page each frame (HUD, banners, results)
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
@@ -493,9 +500,11 @@ export class Game {
     if (this.player) this.reset();  // back to the spawn on the new ground
   }
 
-  async _loadLevel(id, progress) {
+  // still(): asked once it has come down - is it wanted yet?
+  async _loadLevel(id, progress, still = null) {
     const L = LEVELS[id] || LEVELS.ember;
     const [level] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit()]);
+    if (still && !still()) return false;
     if (this.level) {
       this.props.dispose();
       this.braziers.dispose();
@@ -523,6 +532,7 @@ export class Game {
     if (this.cam) this.cam.level = level;
     if (this.player) this.player.level = level;
     this._look(level.theme || {});
+    return true;
   }
 
   // the level's grass, as thick as the picture quality allows
@@ -691,7 +701,7 @@ export class Game {
     // time after that right through whatever is in the way: nobody may be stuck here
     const again = (f.scaldN = f.scaldT < 2 ? (f.scaldN || 0) + 1 : 0);
     const cloud = this.level.hazard === 'cloud', H = cloud ? CLOUD : LAVA, hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
-    const dmg = hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
+    const dmg = hero && this.travelling ? 0 : hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
     const away = new THREE.Vector3(x - at.x, 0, z - at.z).normalize();
     const top = cloud ? this.level.theme.lava.sea : at.y;   // (seen where the cloud closes over them)
     this.fx.sparks(at.clone().setY(top + 0.2), H.bolt, cloud ? 12 : 34, 1.5);
@@ -1260,15 +1270,16 @@ export class Game {
     this.RD = DIFFS[this.diff] || DIFFS.normal;
     this.stats.diff = this.diff in DIFFS ? this.diff : 'normal';
     this.endless = this.runMode === 'endless';
-    this.stats.mode = this.endless ? 'endless' : 'story';
+    this.voyage = this.runMode === 'voyage';
+    this.stats.mode = this.endless ? 'endless' : this.voyage ? 'voyage' : 'story';
     this.run = (this.run || 0) + 1;
     this.mode = 'play';
     this.bossKind = Math.random() < 0.5 ? 'witch' : 'mecha';  // story: this run's boss
     this._queueWave();
   }
 
-  // back to the start: no opponents, full health at the spawn point (the select screen)
-  reset() {
+  // nobody and nothing of the fight left on the field
+  _sweep() {
     for (const e of this.enemies) {
       e.a.dispose();
       if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
@@ -1283,16 +1294,22 @@ export class Game {
     for (const z of this.zones) z.dispose?.();
     this.zones = [];
     this.summoning = 0;
+    this.clearT = 0;
+    this.fx.clear();
+    this.ice.clear();
+    this.lock = this.cam.focus = null;
+  }
+
+  // back to the start: no opponents, full health at the spawn point (the select screen)
+  reset() {
+    this._sweep();
+    this.travelling = null;
     this.combo = { n: 0, t: 0 };
     this.props?.reset();
     this.braziers?.reset();
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
     this.mode = 'idle';
-    this.clearT = 0;
-    this.fx.clear();
-    this.ice.clear();
-    this.lock = this.cam.focus = null;
     const p = this.player;
     p.hp = p.maxHp;
     p.invuln = 0;
@@ -1301,19 +1318,48 @@ export class Game {
     p.skillCd = 0;
     p.shield = null;
     p.wardT = 0;
-    const s = this.level.spawns.player;
+    this._toGate();
+  }
+
+  _toGate() {
+    const p = this.player, s = this.level.spawns.player;
     p.spawn(s[0], s[1], s[2], Math.PI);
     this.cam.snap(p);
   }
 
+  // expedition: on to the next scene, with the health and the burst meter there are. The page goes dark ('travel') and light again ('arrive')
+  async _travel(id) {
+    const run = this.run, still = () => this.run === run && this.travelling === id;
+    this.travelling = id;
+    this.events.push({ type: 'travel', level: id });
+    await new Promise((r) => setTimeout(r, FADE * 1000));
+    for (let n = 1; still(); n++) {
+      try {
+        if (!await this._loadLevel(id, (_, n) => { if (still()) this.events.push({ type: 'onway', n }); }, still)) return;
+        break;
+      } catch (e) {
+        if (n === 1 && still()) this.events.push({ type: 'error', message: `${e.message}，重試中…` });
+        await new Promise((r) => setTimeout(r, Math.min(8000, 1200 * n)));
+      }
+    }
+    if (!still()) return;
+    this._sweep();
+    this._toGate();
+    this.travelling = null;
+    this.events.push({ type: 'arrive', level: id });
+    this._queueWave();
+  }
+
   // the wave plan of the run under way (story: WAVES; endless: generated)
-  waveAt(k) { return this.endless ? endlessWave(k) : WAVES[k]; }
-  get waveTotal() { return this.endless ? Infinity : WAVES.length; }
+  waveAt(k) { return this.endless ? endlessWave(k) : this.voyage ? VOYAGE[k] : WAVES[k]; }
+  get waveTotal() { return this.endless ? Infinity : this.voyage ? VOYAGE.length : WAVES.length; }
 
   // which boss a boss wave brings: the scene's own lord where it has one (lords.js); elsewhere, story - picked at random when
   // the run starts; endless - lord, witch queen, mecha, lord... or mecha, witch queen, the other mecha... (a witch hero always
   // meets a mecha)
   _bossKind(k) {
+    const who = this.waveAt(k).who;      // (expedition: it is written down)
+    if (who) return who === 'witch' && this.spec.id === 'witch' ? 'mecha' : who;
     const lord = !!LORDS[this.levelId], m = (k + 1) / 5 - 1;
     if (lord && (!this.endless || m % 3 === 0)) return 'lord';
     const kind = this.endless ? (m % (lord ? 3 : 2) === 1 ? 'witch' : 'mecha') : this.bossKind;
@@ -1326,7 +1372,7 @@ export class Game {
     const W = this.waveAt(k);
     if (W.boss) {
       const kind = this._bossKind(k);
-      if (kind === 'lord') return [LORDS[this.levelId]];
+      if (kind === 'lord') return [LORDS[W.level || this.levelId]];
       if (kind === 'witch') return [ROSTER.find((c) => c.id === 'witch')];
       const [a, b] = W.alt || (this.endless && (k + 1) % 20 === 15) ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
       return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
@@ -1358,10 +1404,12 @@ export class Game {
       this.events.push({ type: 'won', stats: { ...this.stats } });
       return;
     }
+    const there = this.waveAt(k).level;
+    if (there && there !== this.levelId) return void this._travel(there);
     this.wave = k;
     this.stats.wave = k + 1;
     if (k > 0) {  // breather between waves; the broken urns and crates are back
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.RD.heal);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.RD.heal * (this.voyage ? VOYAGE_HEAL : 1)));
       this.props.restock();
       this.braziers.relight();
     }
@@ -1767,6 +1815,7 @@ export class Game {
     const p = this.player;
     if (!p) return;
     this.time += dt;
+    if (this.travelling) { inp = { x: 0, y: 0 }; p.invuln = Math.max(p.invuln, 0.2); }   // (nobody comes to harm in the dark)
     this._lockStep(dt, inp);
     p.update(dt, inp, this.cam.yaw);
     const L = SUN_DIR;
@@ -1875,7 +1924,7 @@ export class Game {
     if (this.mode === 'play') {
       this.stats.time += dt;
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
-      if (p.alive && !this.pending && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
+      if (p.alive && !this.pending && !this.travelling && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
         this.clearT += dt;
         if (this.clearT > 1.4) { this.clearT = 0; this._queueWave(); }
       }
