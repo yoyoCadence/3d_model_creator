@@ -58,6 +58,20 @@ async function pad() {
   ok('a switch for the motors', await page.isVisible('#pRum'));
   await press(page, B.b);
   ok('the right-hand button goes back', await page.isVisible('#pick') && !(await page.isVisible('#settings')));
+  // the bestiary: into it, on to a move, the right stick turns the beast, and back
+  await page.setViewportSize({ width: 1000, height: 560 });
+  await press(page, B.left);
+  ok('left: to 圖鑑', (await at()) === 'codexBtn', await at());
+  await press(page, B.a);
+  await page.waitForFunction(() => window.__codex.f && !window.__codex.loading, null, { timeout: 30000 }).catch(() => {});
+  ok('the bestiary opens', await page.isVisible('#cxList') && await ask(page, () => !!window.__codex.f));
+  await press(page, B.right); const m0 = await ask(page, () => !!document.activeElement.closest('#cxInfo'));
+  const w0 = await ask(page, () => window.__codex.yaw);
+  await ask(page, () => { window.__pad.axes[2] = 1; }); await frames(page, 6); await ask(page, () => { window.__pad.axes[2] = 0; });
+  ok('right: to its moves; the right stick turns it', m0 && Math.abs(await ask(page, () => window.__codex.yaw) - w0) > 0.05, [m0, w0, await ask(page, () => [window.__codex.yaw, document.activeElement.textContent])]);
+  await press(page, B.b); await page.waitForFunction(() => !window.__codex.on && !document.getElementById('go').disabled, null, { timeout: 20000 }).catch(() => {});
+  ok('the right-hand button closes it', await page.isVisible('#pick') && !(await page.isVisible('#codex')) && (await at()) === 'codexBtn', await at());
+  await page.setViewportSize({ width: 640, height: 420 });
   // start; the button held over from the card does nothing in the game
   await ask(page, () => { document.getElementById('go').focus(); window.__press(0, true); });
   await page.waitForFunction(() => window.__game.running, null, { timeout: 5000 }).catch(() => {});

@@ -86,7 +86,7 @@ export class PadMenu {
       const along = dx ? (b.left + b.right - a.left - a.right) / 2 * dx : (b.top + b.bottom - a.top - a.bottom) / 2 * dy;
       if (along < 6) continue;
       const off = dx ? gap(a.top, a.bottom, b.top, b.bottom) : gap(a.left, a.right, b.left, b.right);
-      if (dx && off > 0) continue;  // sideways stays in the row
+      if (dx && off > 0 && e.closest('.plate') === at.closest('.plate')) continue;  // sideways stays in the row, or goes over to another panel
       const mid = dx ? 0 : Math.abs(b.left + b.right - a.left - a.right) / 2, s = along + off * 1.5 + mid * 0.12;
       if (s < least) { least = s; best = e; }
     }

@@ -701,7 +701,7 @@ export class Game {
     // time after that right through whatever is in the way: nobody may be stuck here
     const again = (f.scaldN = f.scaldT < 2 ? (f.scaldN || 0) + 1 : 0);
     const cloud = this.level.hazard === 'cloud', H = cloud ? CLOUD : LAVA, hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
-    const dmg = hero && this.travelling ? 0 : hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
+    const dmg = hero && (this.travelling || this.show) ? 0 : hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
     const away = new THREE.Vector3(x - at.x, 0, z - at.z).normalize();
     const top = cloud ? this.level.theme.lava.sea : at.y;   // (seen where the cloud closes over them)
     this.fx.sparks(at.clone().setY(top + 0.2), H.bolt, cloud ? 12 : 34, 1.5);
@@ -948,6 +948,7 @@ export class Game {
   // one skill hit: a full blow (stagger, hit-stop) or `soft` (ticks: no stagger); burning adds 1.5x;
   // skills do not refill the burst meter. stun / slow in seconds (the boss shrugs off most of a stun)
   skillHit(f, t, dir, dmg, { stun, stunColor, slow, soft } = {}) {
+    if (this.show && t === this.player) return;          // (the bestiary: nothing is in earnest)
     if (!t.alive) return;
     const amount = Math.round(dmg * (f.power > 0 ? 1.5 : 1) * (f.team === 'foe' ? ELITE.skillDmg : 1));
     if (soft && t === this.player) {  // an elite's ticks on the hero: no stagger, the difficulty's damage scale
@@ -1111,7 +1112,7 @@ export class Game {
     if (t.a.spec.fall && !t.molten) t.a.spec.fall(this, t);  // a monster goes its own way (monsters.js)
     if (t.team === 'foe') {
       this.stats.kills++;
-      this.events.push({ type: 'kill', at: at.clone() });
+      this.events.push({ type: 'kill', at: at.clone(), who: t });
       if (!this.blasting) this._gain(ULT.kill);
       if (t.elite) {  // an elite felled: an orb (heal more often than ember) and a chunk of the burst meter
         this.props._spawnOrb(Math.random() < 0.6 ? 'heal' : 'ember', t.pos.clone().setY(t.pos.y + 0.6));

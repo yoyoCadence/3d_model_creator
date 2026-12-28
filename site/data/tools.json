@@ -1301,7 +1301,8 @@
             "codes": {
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "zoom": 1.75
         },
         "tenko": {
           "glb": "assets/models/monsters/tenko.glb",
@@ -1336,7 +1337,8 @@
             "codes": {
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
-          }
+          },
+          "zoom": 1.18
         },
         "stag": {
           "glb": "assets/models/monsters/stag.glb",

@@ -222,6 +222,50 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .touch-hint { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 22px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
   font: 500 12px var(--f-ui); color: var(--dust); pointer-events: none; opacity: 0.8; }
 @media (pointer: coarse) { .keys { display: none; } }
+/* the bestiary: the list and the words at the sides, the beast between them in the game's own picture behind the card */
+.card.codex { background: none; padding: 0; display: block; overflow: hidden; }
+.card.codex > .plate { width: 100%; height: 100%; max-height: none; padding: 0; display: block; overflow: hidden; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card.codex > .plate > div:first-child { display: none; }
+#codex { position: absolute; inset: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  grid-template: minmax(0, 1fr) / 196px minmax(0, 1fr) min(330px, 34vw); gap: 12px; }
+#cxStage { cursor: grab; touch-action: none; }
+#cxStage:active { cursor: grabbing; }
+.cx-list { overflow: auto; padding: 8px; display: grid; gap: 4px; align-content: start; overscroll-behavior: contain; touch-action: pan-y; }
+.cx-list h4 { margin: 8px 4px 2px; font: 600 11px var(--f-ui); letter-spacing: 0.16em; color: var(--dust); text-align: left; }
+.cx-list h4:first-child { margin-top: 2px; }
+.cx-list button { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 9px; align-items: center; padding: 4px 8px 4px 4px; border-radius: 8px; border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04); color: var(--ash); font: 600 13px/1.3 var(--f-ui); text-align: left; cursor: pointer; }
+.cx-list img { grid-row: 1 / 3; width: 44px; height: 44px; object-fit: cover; border-radius: 6px; background: #2a2622; display: block; }
+.cx-list button small { font: 500 11px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; }
+.cx-list button:hover { border-color: rgba(255, 138, 61, 0.6); }
+.cx-list button[aria-pressed="true"] { border-color: var(--ember); background: rgba(255, 138, 61, 0.14); }
+.cx-info { align-self: end; max-height: 100%; overflow: auto; padding: 16px 16px 14px; display: grid; gap: 10px; text-align: left; overscroll-behavior: contain; touch-action: pan-y; }
+.cx-info h3 { margin: 0; font: 900 26px/1.15 var(--f-title); letter-spacing: 0.1em; color: var(--gold); }
+.cx-role { font: 600 12px var(--f-ui); letter-spacing: 0.12em; color: var(--dust); margin-top: -6px; }
+.card .cx-info p { font-size: 13.5px; line-height: 1.65; text-wrap: pretty; }
+.card .cx-info .cx-hint { color: var(--gold); padding-left: 10px; border-left: 2px solid var(--ember); }
+.cx-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-moves button, #cxRage { font: 600 13px var(--f-ui); color: var(--ash); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.cx-moves button:hover, #cxRage:hover { border-color: rgba(255, 138, 61, 0.6); }
+.cx-moves button[aria-pressed="true"] { color: #1b0f06; background: var(--gold); border-color: transparent; }
+.cx-moves button.rage::after { content: '暴怒'; margin-left: 6px; font-size: 10.5px; color: #ff7a5a; }
+.cx-moves button.rage[aria-pressed="true"]::after { color: #8a1f10; }
+#cxRage[aria-pressed="true"] { color: #fff; background: #a3281a; border-color: transparent; }
+.card .cx-info .cx-tip { min-height: 3.3em; }
+.cx-foot { display: flex; gap: 8px; align-items: center; }
+#cxDone { margin-left: auto; }
+.cx-list button:focus-visible, .cx-info button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.codexing :is(.brand, .tools, .keys, .wave, .combo, .boss, .foe, .edge, #lock, .pad, .touch-hint, #stick) { display: none !important; }
+@media (max-width: 760px), (max-aspect-ratio: 1) {
+  #codex { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .cx-list { grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; overflow: auto hidden; touch-action: pan-x; padding: 6px; }
+  .cx-list h4 { display: none; }
+  .cx-list button { grid-template-columns: 34px auto; padding-right: 10px; }
+  .cx-list img { width: 34px; height: 34px; }
+  .cx-info { max-height: 46vh; max-height: 46dvh; padding: 12px 14px; gap: 8px; }
+  .cx-info h3 { font-size: 22px; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1) { #codex { grid-template-columns: 168px minmax(0, 1fr) min(300px, 40vw); } .cx-info { padding: 10px 12px; gap: 7px; } .cx-info h3 { font-size: 20px; } }
 @media (pointer: fine) { .pad, .touch-hint { display: none; } }
 @media (max-height: 820px) { .pick img { aspect-ratio: 1; } .card h2 { font-size: 28px; } }
 @media (max-width: 640px) { .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } .card h2 { font-size: 28px; } .howto { grid-template-columns: auto 1fr; } }
@@ -303,6 +347,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
         <button class="btn" id="restart" type="button" hidden>重新開始</button>
+        <button class="btn" id="codexBtn" type="button">圖鑑</button>
         <button class="btn" id="setBtn" type="button">設定</button>
       </div>
     </section>
@@ -324,6 +369,19 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <button class="btn primary" id="pDone" type="button">完成</button>
       </div>
     </section>
+    <section id="codex" hidden>
+      <nav class="cx-list plate" id="cxList" aria-label="怪物與首領"></nav>
+      <div id="cxStage" title="拖曳轉動，滾輪縮放"></div>
+      <div class="cx-info plate" id="cxInfo">
+        <h3 id="cxName"></h3>
+        <div class="cx-role" id="cxRole"></div>
+        <p id="cxAbout"></p>
+        <p class="cx-hint" id="cxHint"></p>
+        <div class="cx-moves" id="cxMoves" role="group" aria-label="招式示範"></div>
+        <p class="cx-tip" id="cxTip" aria-live="polite"></p>
+        <div class="cx-foot"><button id="cxRage" type="button" aria-pressed="false">暴怒狀態</button><button class="btn primary" id="cxDone" type="button">返回</button></div>
+      </div>
+    </section>
     <section id="result" hidden>
       <p id="resultText"></p>
       <div class="best" id="bestLine"></div>
@@ -343,6 +401,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 
 <script type="module">
 import { Game, ROSTER, WAVES, VOYAGE, DIFFS, LEVELS } from './js/game/main.js';
+import { Codex, CODEX, pageOf } from './js/game/codex.js';
 import { MONSTERS } from './js/game/monsters.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
@@ -633,7 +692,7 @@ const hud = (game) => {
       sfx.play('pickup', 1, e.kind);
     }
     else if (e.type === 'hurt') { floatNumber(game, e.at, `-${e.dmg}`, 'ouch'); sfx.play('hurt'); }
-    else if (e.type === 'kill') hear(game, 'kill', e.at);
+    else if (e.type === 'kill') { hear(game, 'kill', e.at); felledOne(e.who); }
     else if (e.type === 'swing') { if (!e.ranged) hear(game, 'swing', e.at, '', e.team === 'hero' ? 1 : 0.6); }
     else if (e.type === 'shoot') hear(game, 'shoot', e.at, e.kind, e.team === 'hero' ? 1 : 0.7);
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
@@ -718,6 +777,14 @@ function rumble(e) {
 }
 
 const game = new Game($('view'), hud);
+const codex = new Codex(game, {
+  onchange: () => drawCodex(),
+  onload: (level, n) => {  // (another scene is on its way: the same curtain as on an expedition)
+    $('veil').classList.toggle('on', !!level);
+    if (level) { $('veilName').textContent = LEVELS[level].name; $('veilMb').textContent = n ? `${mb(n)} MB` : ''; }
+  },
+  free: () => room,
+});
 // mode and difficulty: two radio groups on the select card, remembered; both are fixed once a run starts
 // the scene: loaded on the select card (the next run starts there); before boot, only remembered
 let levelLoading = false;
@@ -821,11 +888,11 @@ function score() {
   // (between two waves the drums go on for a breath; after the last blow the jingle comes first)
   if (game.mode === 'won') music.mood('won', music.ctx.currentTime + 0.6);
   else if (game.mode === 'lost') music.mood('lost', music.ctx.currentTime + 0.8);
-  else if (game.mode !== 'play') music.mood('title');
+  else if (game.mode !== 'play' || codex.on) music.mood('title');
   else music.mood(boss ? 'boss' : t - lastFoe < 3500 ? 'fight' : 'calm');
   if (boss?.rage) music.enrage();
   const p = game.player;
-  music.muffle(game.mode !== 'play' ? 0 : open ? 0.62 : p && p.hp < 0.25 * p.maxHp ? 0.38 : 0);
+  music.muffle(game.mode !== 'play' || codex.on ? 0 : open ? 0.62 : p && p.hp < 0.25 * p.maxHp ? 0.38 : 0);
 }
 
 // ---- screens ------------------------------------------------------------------------------------------
@@ -836,6 +903,7 @@ function openCard(kind) {
   cardKind = kind;
   $('loading').hidden = true;
   $('settings').hidden = true;
+  $('codexBtn').hidden = kind !== 'select';
   $('pick').hidden = kind === 'result';
   $('result').hidden = kind !== 'result';
   $('restart').hidden = kind !== 'pause';
@@ -900,7 +968,8 @@ function play(fresh) {
 $('go').addEventListener('click', () => play(false));
 $('restart').addEventListener('click', () => play(true));
 $('again').addEventListener('click', () => play(true));
-$('choose').addEventListener('click', () => {
+$('choose').addEventListener('click', toSelect);
+function toSelect() {
   $('veil').classList.remove('on');
   game.reset();
   toHome();  // clear the arena so the select screen shows the character standing at the gate
@@ -910,7 +979,7 @@ $('choose').addEventListener('click', () => {
   hud(game);
   $('wave').hidden = true;
   openCard('select');
-});
+}
 $('menuBtn').addEventListener('click', () => { if (game.mode === 'play') openCard('pause'); });
 $('view').addEventListener('click', () => { if (playing && $('card').hidden && !game.input.locked) game.input.lock(); });
 // leaving pointer lock (Esc) pauses, like most mouse-look games
@@ -921,6 +990,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'Escape' && playing && $('card').hidden && game.mode === 'play') openCard('pause');
   else if (e.code === 'Escape' && !$('settings').hidden) closePrefs();
+  else if (e.code === 'Escape' && codex.on) closeCodex();
 });
 
 function toggleMute() {
@@ -990,6 +1060,103 @@ $('pDone').addEventListener('click', () => { sfx.play('click'); closePrefs(); })
 applyPrefs();
 if (store.get('ember.mute') === '1') toggleMute();
 
+// ---- the bestiary (codex.js): how many of each have been felled is remembered in this browser ----
+let felled = (() => { try { return JSON.parse(store.get('ember.felled') || '{}') || {}; } catch { return {}; } })();
+let room = { left: 0, right: 0, top: 0, bottom: 0 }, cxKey = 'golem';
+function felledOne(f) {
+  const k = !codex.on && f && pageOf(f);
+  if (!k) return;
+  felled[k] = (felled[k] || 0) + 1;
+  store.set('ember.felled', JSON.stringify(felled));
+}
+let home0 = '';
+for (const E of CODEX) {
+  if (E.home !== home0) $('cxList').append(Object.assign(document.createElement('h4'), { textContent: LEVELS[home0 = E.home].name }));
+  const b = Object.assign(document.createElement('button'), { type: 'button' });
+  b.dataset.key = E.key;
+  b.append(Object.assign(document.createElement('img'), { src: `img/codex/${E.key}.jpg`, alt: '', width: 44, height: 44 }), Object.assign(document.createElement('span'), { textContent: E.name }), document.createElement('small'));
+  b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); openPage(E.key); });
+  $('cxList').append(b);
+}
+function openPage(key) {
+  cxKey = key;
+  drawCodex();
+  codex.show(key).catch((e) => { $('veil').classList.remove('on'); if (codex.on) $('cxTip').textContent = `載入失敗：${e.message}。再點一次名字重試。`; });
+}
+function drawCodex() {
+  if (!codex.on && $('codex').hidden) return;
+  const E = CODEX.find((c) => c.key === cxKey), here = codex.entry === E, act = here && codex.act;
+  for (const b of $('cxList').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.key === cxKey));
+    b.lastElementChild.textContent = felled[b.dataset.key] ? `擊倒 ${felled[b.dataset.key]}` : '尚未擊倒';
+  }
+  if ($('cxInfo').dataset.key !== cxKey) {
+    $('cxInfo').dataset.key = cxKey;
+    $('cxInfo').scrollTop = 0;
+    $('cxList').querySelector(`[data-key=${cxKey}]`).scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('cxName').textContent = E.name;
+    $('cxRole').textContent = E.role;
+    $('cxAbout').textContent = E.about;
+    $('cxHint').textContent = E.hint;
+    $('cxRage').hidden = !E.boss;
+    $('cxMoves').replaceChildren(...E.moves.map(([, name, , o], i) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, className: o.rage ? 'rage' : '' });
+      b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); codex.play(i); });
+      return b;
+    }));
+  }
+  [...$('cxMoves').children].forEach((b, i) => b.setAttribute('aria-pressed', String(act?.i === i)));
+  $('cxRage').setAttribute('aria-pressed', String(here && codex.rage));
+  $('cxTip').textContent = act ? E.moves[act.i][2] : here && codex.rage ? `血量剩一半時：${E.fury}` : '點一招看它示範。拖曳轉動，滾輪縮放。';
+  measure();
+}
+// how much of the window the two panels cover
+function measure() {
+  if ($('codex').hidden) return;
+  const l = $('cxList').getBoundingClientRect(), i = $('cxInfo').getBoundingClientRect();
+  room = i.left > innerWidth * 0.3 ? { left: l.right, right: innerWidth - i.left, top: 0, bottom: 0 } : { left: 0, right: 0, top: l.bottom, bottom: innerHeight - i.top };
+}
+addEventListener('resize', measure);
+window.__codex = codex;
+function openCodex() {
+  $('pick').hidden = true;
+  $('codex').hidden = false;
+  $('card').classList.add('codex');
+  document.body.classList.add('codexing');
+  openPage(cxKey);
+  $('cxList').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+}
+async function closeCodex() {
+  if ($('codex').hidden) return;
+  $('codex').hidden = true;
+  $('card').classList.remove('codex');
+  document.body.classList.remove('codexing');
+  busy(1);
+  const done = codex.close();
+  $('pick').hidden = false;
+  await done;
+  busy(-1);
+  toSelect();
+  $('codexBtn').focus({ preventScroll: true });
+}
+$('codexBtn').addEventListener('click', () => { if (loads) return; sfx.unlock(); sfx.play('click'); openCodex(); });
+$('cxDone').addEventListener('click', () => { sfx.play('click'); closeCodex(); });
+$('cxRage').addEventListener('click', () => { sfx.play('click'); codex.setRage(!codex.rage); });
+{ // one finger or the mouse turns it, two fingers or the wheel bring it nearer
+  const el = $('cxStage'), at = new Map(), apart = () => { const [a, b] = [...at.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch { /* gone already */ } at.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+  el.addEventListener('pointermove', (e) => {
+    const was = at.get(e.pointerId);
+    if (!was) return;
+    const d0 = at.size > 1 ? apart() : 0, now = { x: e.clientX, y: e.clientY };
+    at.set(e.pointerId, now);
+    if (at.size === 1) codex.turn(now.x - was.x, now.y - was.y);
+    else if (d0 > 0) codex.zoomBy(d0 / Math.max(1, apart()));
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, (e) => at.delete(e.pointerId));
+  el.addEventListener('wheel', (e) => { e.preventDefault(); codex.zoomBy(Math.exp(Math.sign(e.deltaY) * 0.09)); }, { passive: false });
+}
+
 // touch buttons
 const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
 tap('padJump', () => game.input.press('jump'));
@@ -1010,7 +1177,7 @@ let pad = null, menu = null, padAt = 0, padSeen = false, device = 'keys';
 function startPads() {  // (the input exists once the game has loaded)
   pad = game.input.pad;
   menu = new PadMenu(pad, $('card'), {
-    back: () => { if (!$('settings').hidden) $('pDone').click(); else if (cardKind === 'pause' && !$('pick').hidden) $('go').click(); else if (cardKind === 'result') $('choose').click(); },
+    back: () => { if (!$('settings').hidden) $('pDone').click(); else if (codex.on) closeCodex(); else if (cardKind === 'pause' && !$('pick').hidden) $('go').click(); else if (cardKind === 'result') $('choose').click(); },
     start: () => { if (!$('pick').hidden) $('go').click(); else if (!$('result').hidden) $('again').click(); },
   });
   game.input.onpause = () => { if (game.mode === 'play') openCard('pause'); };
@@ -1024,6 +1191,7 @@ function padLoop(now) {
   if (!game.running && pad.poll()) {
     if (pad.used) game.input.device = 'pad';
     if (!$('card').hidden && $('loading').hidden) menu.update(dt);
+    if (codex.on && Math.hypot(pad.look.x, pad.look.y) > 0.1) codex.turn(-pad.look.x * 420 * dt, pad.look.y * 260 * dt);
   }
   if (pad.index < 0 && device === 'pad') {  // unplugged, or its battery ran out
     game.input.device = 'keys';

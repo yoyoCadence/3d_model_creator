@@ -1315,10 +1315,18 @@ Artifact 發布狀態（2026-12-02）：
     - 紀錄分開存（鍵尾 `@voyage`），結算寫「撐到第幾戰、倒在哪張場景」；開局一律從餘燼遺跡開始，切回關卡會回到原本選的場景
     - 新工具 `tools/render/voyage_check.mjs <run|page>`；`fuzz_check.mjs voyage <種子>` 亂按整趟遠征
     - 檢查：上述兩項、`ui_check`、`pad_check`（34）、`level_check story frost|magma`、`boss_check witch frost`
+104. [x] 段落 133：**怪物圖鑑**（圖：`assets/renders/game/codex.jpg`）
+    - 選角畫面的「圖鑑」按鈕：10 頁（4 種場景怪物、4 位場景首領、巨型機甲、巫后），每隻都站在自己的場景裡，拖曳轉動、滾輪或兩指縮放
+    - **每一招都真的示範**：點招式名稱，牠就對著主角使出遊戲裡的那一招（警示圈、特效、聲音都一樣），旁邊一行字寫怎麼躲；首領可切「暴怒狀態」，還能看登場與倒下
+    - 記錄擊倒數（`localStorage` 的 `ember.felled`；`kill` 事件多了 `who`，圖鑑裡的不算）
+    - 程式：`site/js/game/codex.js`（文字與招式表 `CODEX`、舞台、鏡頭）＋ `game.html` 的 `#codex`；`game.show` 為 true 時主角不會受傷。鏡頭依兩側面板留下的空間算距離（桌機、手機直式、手機橫式）
+    - 修正：手把選單從左邊面板往右，會找不到同一列沒有按鈕的右邊面板（`gamepad.js`）；比較頁的飛龍封面沒拍到頭（`tools.json` 的模型可寫 `zoom`，`render_all.py` 會照著拉遠）
+    - 新工具 `tools/render/codex_check.mjs <頁,頁|ui> [圖片夾] [寬x高]`：每一招（一般＋暴怒）都會演完、主角不受傷、鏡頭看得到
+    - 檢查：上述全部 10 頁、`ui_check`、`pad_check`、`fuzz_check sky`
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
-- 怪物圖鑑（選角畫面旁可以轉著看怪物、讀弱點）；怪物的精英版
+- 怪物的精英版
 - 第五張場景可仿 `build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
