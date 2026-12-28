@@ -16,6 +16,7 @@ export const WEAPON = {
   verdant: { bone: 'staff', base: [0, 0.4, 0], tip: [0, 0.86, 0], color: '#a8ff8a' },
   witch: { bone: 'broom', base: [0, -0.25, 0], tip: [0, -0.73, 0], color: '#c08bff' },
   reaper: { bone: 'scythe', base: [0.02, 0.87, 0.12], tip: [0.279, 0.512, 0.63], color: '#9fe3ff' },
+  reaper_elite: { bone: 'scythe', base: [0.02, 0.87, 0.12], tip: [0.32, 0.42, 0.74], color: '#c9a8ff' },
   rinne: { bone: 'handR', base: [0.09, 0.041, -0.11], tip: [0.206, 0.041, -0.282], color: '#9fe3ff' },
 };
 

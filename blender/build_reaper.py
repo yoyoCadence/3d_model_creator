@@ -27,15 +27,20 @@ V = Vector
 HEAD = np.array([0.0, -0.045, 1.735])
 
 
-def mats():
+LOOK = dict(bone="#CFC4A8", cloth="#5A6C90", lining="#2A344E", rag="#76819A", faded="#37456A", steel="#5C6A80", wood="#33333F", rime="#D9E6F2",
+            ice=("#1F6FA8", "#58B7E6", "#A9E4FA", "#F2FCFF"), lit="#37B4F0", deep=0.34, eye=("#9BEBFF", "#1E9CFF"))
+
+
+def mats(**look):
+    q = {**LOOK, **look}
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.08, "noise_scale": 6, **k})                # noqa: E731
     M = dict(
-        bone=m("bone", "#CFC4A8", 0.62, bump="stone", bump_strength=0.30), cloth=m("cloth", "#5A6C90", 0.95, bump="wool", bump_strength=0.7),
-        lining=m("lining", "#2A344E", 0.95, bump="wool", bump_strength=0.5), rag=m("rag", "#76819A", 0.95, bump="wool", bump_strength=0.7),
-        steel=m("steel", "#5C6A80", 0.36, metal=0.9, bump="metal", bump_strength=0.30), silver=m("silver", "#B9C4D2", 0.28, metal=0.95, bump="metal", bump_strength=0.12),
-        leather=m("leather", "#3A2F30", 0.75, bump="leather", bump_strength=0.5), wood=m("wood", "#33333F", 0.65, bump="wood", bump_strength=0.6),
-        ice=m("ice", "#79C6EE", 0.10, noise=0.05), eye=m("eye", "#9BEBFF", 0.3, noise=0.0, emit_strength=1.8), dark=m("dark", "#0B0E18", 0.95))
-    snow = ("#D9E6F2", "#F6FBFF")
+        bone=m("bone", q["bone"], 0.62, bump="stone", bump_strength=0.30), cloth=m("cloth", q["cloth"], 0.95, bump="wool", bump_strength=0.7),
+        lining=m("lining", q["lining"], 0.95, bump="wool", bump_strength=0.5), rag=m("rag", q["rag"], 0.95, bump="wool", bump_strength=0.7),
+        steel=m("steel", q["steel"], 0.36, metal=0.9, bump="metal", bump_strength=0.30), silver=m("silver", "#B9C4D2", 0.28, metal=0.95, bump="metal", bump_strength=0.12),
+        leather=m("leather", "#3A2F30", 0.75, bump="leather", bump_strength=0.5), wood=m("wood", q["wood"], 0.65, bump="wood", bump_strength=0.6),
+        ice=m("ice", q["ice"][1], 0.10, noise=0.05), eye=m("eye", q["eye"][0], 0.3, noise=0.0, emit_strength=1.8), dark=m("dark", "#0B0E18", 0.95))
+    snow = (q["rime"], "#F6FBFF")
     p = mo.Paint(M["bone"])
     p.lay(p.mul(p.step(p.noise(7, 5), 0.46, 0.70), 0.45), "#8E8874")
     p.lay(p.mul(p.step(p.attr("pit"), 0.12, 0.8), 0.60), "#565A6C")
@@ -50,15 +55,15 @@ def mats():
         p.lay(p.mul(p.step(p.add(p.up(), p.mul(p.noise(11, 6, 0.7), 1.6)), 1.50, 1.85), 0.85), snow[0], 0.9)
     for k in ("cloth", "rag", "lining"):                      # faded in streaks, rimed toward the hem ("warmth": how near it is)
         p = mo.Paint(M[k])
-        p.lay(p.mul(p.step(p.noise(5, 5, at=p.stretch((1, 1, 0.35))), 0.44, 0.70), 0.60), "#37456A")
+        p.lay(p.mul(p.step(p.noise(5, 5, at=p.stretch((1, 1, 0.35))), 0.44, 0.70), 0.60), q["faded"])
         p.lay(p.mul(p.step(p.add(p.attr("warmth"), p.mul(p.noise(17, 6, 0.7), 0.75)), 0.94, 1.32), 0.85), snow[0])
     p = mo.Paint(M["ice"])                                    # deep at the root, white where it is thin; light caught inside
     t = p.attr("warmth")
-    p.ch["color"] = p.ramp(p.add(t, p.mul(p.math("SUBTRACT", p.noise(9, 4), 0.5), 0.28)), (0.0, "#1F6FA8"), (0.40, "#58B7E6"), (0.72, "#A9E4FA"), (1.0, "#F2FCFF"))
+    p.ch["color"] = p.ramp(p.add(t, p.mul(p.math("SUBTRACT", p.noise(9, 4), 0.5), 0.28)), *zip((0.0, 0.40, 0.72, 1.0), q["ice"]))
     p.lay(p.mul(p.step(p.cracks(9, 0.10), 0.030, 0.006), 0.35), "#E8FAFF")
-    p.glow(p.mul(p.add(0.10, p.mul(p.inv(t), 0.34)), p.step(p.noise(8, 4), 0.30, 0.65)), "#37B4F0", dark=False)
+    p.glow(p.mul(p.add(0.10, p.mul(p.inv(t), q["deep"])), p.step(p.noise(8, 4), 0.30, 0.65)), q["lit"], dark=False)
     p = mo.Paint(M["eye"])
-    p.glow(1.0, "#1E9CFF")
+    p.glow(1.0, q["eye"][1])
     return M
 
 
@@ -458,7 +463,15 @@ def scythe(M):
     d = np.array(UP)
     f = blend(0.018, cone(top - d * 0.085, top + d * 0.020, 0.0200, 0.026), cone(top, top + np.array(EDGE) * 0.120 + d * 0.020, 0.026, 0.0130), cone(top + d * 0.01, top - np.array(EDGE) * 0.085 + d * 0.055, 0.021, 0.006))
     add(mo.piece("socket", boxed(f, np.min([top - 0.14, top - 0.14], axis=0), top + 0.15), M["steel"], 700, 0.0058, wear=0.006))
-    # the blade: a crescent, thick along its back, facets struck off it
+    add(crescent(M, at))
+    for o in growth(rng, M, top + np.array(EDGE) * 0.035 + d * 0.01, tuple(np.array(EDGE) * 0.55 + d), 7, 0.150, 0.018, 0.9, 0.05):
+        add(o)
+    bc.EXTRA_BONES["scythe"] = (GRIP, GRIP + UP * 0.10, "hand.R")
+    return P
+
+
+def crescent(M, at, long_=1.0, wide_=1.0):
+    """The blade: a crescent, thick along its back, facets struck off it. at(along the shaft, toward the edge, across) -> place."""
     n = 26 if bc.DETAIL > 0.6 else 14
     rows, cold = [], []
     for i in range(n + 1):
@@ -467,7 +480,8 @@ def scythe(M):
         R = 0.52
         c0 = (0.84 + 0.020 - R * math.sin(math.radians(96)) * 0.62, 0.015 - R * math.cos(math.radians(96)))
         b, a = c0[1] + R * math.cos(g) * 1.18, c0[0] + R * math.sin(g) * 0.62
-        wide = 0.150 * (1 - t) ** 0.62 * (0.75 + 0.45 * math.sin(math.pi * min(1, t * 1.25 + 0.12))) + 0.004
+        b, a = c0[1] + R * math.cos(math.radians(96)) * 1.18 + (b - c0[1] - R * math.cos(math.radians(96)) * 1.18) * long_, 0.86 + (a - 0.86) * long_
+        wide = 0.150 * wide_ * (1 - t) ** 0.62 * (0.75 + 0.45 * math.sin(math.pi * min(1, t * 1.25 + 0.12))) + 0.004
         ny, nx = math.sin(g) / 0.62, math.cos(g) / 1.18        # outward of the ellipse in (edge, up)
         q = math.hypot(nx, ny)
         nx, ny = nx / q, ny / q
@@ -487,11 +501,7 @@ def scythe(M):
     bm.to_mesh(o.data)
     bm.free()
     bc.shade(o, True, 12)
-    add(o)
-    for o in growth(rng, M, top + np.array(EDGE) * 0.035 + d * 0.01, tuple(np.array(EDGE) * 0.55 + d), 7, 0.150, 0.018, 0.9, 0.05):
-        add(o)
-    bc.EXTRA_BONES["scythe"] = (GRIP, GRIP + UP * 0.10, "hand.R")
-    return P
+    return o
 
 
 # ---- how it moves -----------------------------------------------------------------------------------------------------------------------------

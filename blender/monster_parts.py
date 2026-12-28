@@ -210,6 +210,73 @@ def growth(rng, mat, c, way, n, L, r, spread=0.75, cold=0.0):
     return out
 
 
+# ---- metal -----------------------------------------------------------------------------------------------------------------------------------
+def blade(name, P, wide, thick, face, mat, n=16):
+    """A flat blade along the curve P, a low ridge down either side (rays, crowns, feathers). wide, thick: a number or stops along it (half of each);
+    face: which way its flat side looks. "warmth" runs from root to tip."""
+    import ink_parts as ip
+    n = ip.fewer(n, 5)
+    P = np.array(ip.smooth([tuple(p) for p in P], n), dtype=float)
+    t = np.linspace(0, 1, n + 1)
+    w, h = (np.interp(t, np.linspace(0, 1, len(v)), v) if np.ndim(v) else np.full(n + 1, float(v)) for v in (wide, thick))
+    D = np.gradient(P, axis=0)
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    f = np.array(face, dtype=float)
+    f = f - D * (D @ f)[:, None]
+    f /= np.linalg.norm(f, axis=1, keepdims=True)
+    s = np.cross(D, f)
+    rows = [[p + a * w_, p + b * h_, p - a * w_, p - b * h_] for p, a, b, w_, h_ in zip(P, s, f, np.maximum(w, 4e-4), np.maximum(h, 3e-4))]
+    o = ip.grid_mesh(name, rows, mat, closed=True)
+    note(o, "warmth", np.repeat(t, 4)[:len(o.data.vertices)])
+    note(o, "edge", np.tile((1.0, 0.0, 1.0, 0.0), n + 1)[:len(o.data.vertices)])
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    bc.shade(o, True, 24)
+    return o
+
+
+def spike(name, a, way, L, r, mat, sides=4, turn=0.0, waist=0.0):
+    """A pyramid (or a cone of many sides) standing on a."""
+    a, w = np.array(a, dtype=float), np.array(way, dtype=float) / np.linalg.norm(way)
+    u = np.cross(w, (0.0, 0.0, 1.0) if abs(w[2]) < 0.8 else (0.0, 1.0, 0.0))
+    u /= np.linalg.norm(u)
+    v = np.cross(w, u)
+    ring = lambda k, h: [tuple(a + w * h + (u * math.cos(turn + 2 * math.pi * i / sides) + v * math.sin(turn + 2 * math.pi * i / sides)) * r * k) for i in range(sides)]          # noqa: E731
+    rows = [ring(1.0, -0.15 * r), ring(1.0, 0.0), ring(0.55 - waist, 0.45 * L)]
+    V_ = [p for row in rows for p in row] + [tuple(a + w * L)]
+    F = [(j * sides + i, j * sides + (i + 1) % sides, (j + 1) * sides + (i + 1) % sides, (j + 1) * sides + i) for j in range(2) for i in range(sides)]
+    F += [(2 * sides + i, 2 * sides + (i + 1) % sides, 3 * sides) for i in range(sides)] + [tuple(range(sides))[::-1]]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(V_, [], F)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bc.DETAIL > 0.6:
+        bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2], offset=r * 0.07, segments=1, affect="EDGES", clamp_overlap=True)
+    bm.to_mesh(me)
+    bm.free()
+    o = bc.link(bpy.data.objects.new(name, me))
+    bc.set_mat(o, mat)
+    bc.shade(o, True, 28)
+    note(o, "edge", 0.35)
+    return o
+
+
+def drop(parts, *names):
+    """The parts without those whose names begin with one of `names` (they leave the scene too)."""
+    out = []
+    for o, b in parts:
+        if o.name.startswith(names):
+            bpy.data.objects.remove(o)
+        else:
+            out.append((o, b))
+    return out
+
+
 # ---- torn cloth ------------------------------------------------------------------------------------------------------------------------------------
 def ragged(name, point, cols, rows, mat, lining, tears, wall=0.006, depth=0.30, seed=3, closed=False):
     """A hanging cloth: point(u, t) -> place, u across 0..1, t down 0..1; its hem torn into tongues. tears: how many."""

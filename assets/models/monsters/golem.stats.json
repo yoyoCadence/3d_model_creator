@@ -18,7 +18,7 @@
     "Combo3"
   ],
   "height_m": 2.227,
-  "build_seconds": 263.5,
+  "build_seconds": 236.6,
   "hits": {
     "Smash": {
       "hit": 0.8333
@@ -30,5 +30,5 @@
       "hit": 1.0833
     }
   },
-  "glb_bytes": 11848560
+  "glb_bytes": 13163340
 }

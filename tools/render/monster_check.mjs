@@ -1,7 +1,8 @@
 // Headless check of a scene's monster (site/js/game/monsters.js) inside the real game: every move of its own lands on a
 // hero who stands still, misses one who dodges as it falls, leaves no mark on the ground when it is cut short, and the
 // monster goes its own way at the end (golem: the blast fells the one next to it; imp: lava does it no harm).
-//   THREE_DIR=.../node_modules/three node tools/render/monster_check.mjs <outdir> <ember|frost|magma|sky> [hero]
+//   THREE_DIR=.../node_modules/three node tools/render/monster_check.mjs <outdir> <ember|frost|magma|sky> [hero] [chief]
+// `chief`: the kind's elite instead (elites.js). Its plays: a hero who stands still is hit, one who does as the bestiary says is not.
 // Pictures: <outdir>/<monster>_<clip>.png - half-way through the wind-up, at the blow, 0.18 s after; <monster>_fall.png. Exit code 1 if anything fails.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const [out, level = 'ember', hero = 'kai'] = process.argv.slice(2);
+const [out, level = 'ember', hero = 'kai', who = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const srv = spawn('node', [path.join(HERE, 'shoot.mjs'), '/dev/null', '--serve'], { env: process.env });
 const url = await new Promise((res) => srv.stdout.on('data', (d) => res(String(d).trim())));
@@ -27,8 +28,9 @@ await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
 await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' });
 
-const spec = await page.evaluate(async (hero) => {
+const spec = await page.evaluate(async ([hero, chief]) => {
   const g = window.__game;
+  if (chief) { const mobs = g._mobs; g._mobs = function (...a) { g._mobs = mobs; const m = mobs.apply(this, a); return [m[0].chiefSpec, ...m.slice(1)]; }; }   // (the first wave only)
   g.paused = true; g.stop?.(); g.reset(); await g.setCharacter(hero, () => {}); g.reset(); g.newRun();
   for (let i = 0; i < 900 && !g.enemies.length; i++) { g.step(1 / 60, { x: 0, y: 0 }); if (i % 30 === 0) await new Promise((r) => setTimeout(r, 20)); }
   const p = g.player, V = p.pos.constructor, M = g.enemies[0].a.spec, still = () => ({ x: 0, y: 0 });
@@ -38,6 +40,8 @@ const spec = await page.evaluate(async (hero) => {
   const c = g.level.drySpot(0, 3, 2.5);
   // the first monster `gap` metres in front of the hero, the others out of the way, nobody thinking
   window.__setup = (gap, hp = 1e4) => {
+    for (const z of g.zones) z.dispose?.();           // (what the last move left in the air)
+    g.zones = []; g.timers = [];
     p.hp = p.maxHp; p.invuln = 0; p.dodgeCd = 0; p.vel.set(0, 0, 0); p.a.anim.loco(0); p._set('move');
     p.pos.set(c[0], g.level.groundAt(c[0], c[1], 50, 0, 0), c[1]); p.yaw = Math.PI;
     g.enemies.forEach((e, i) => {
@@ -57,11 +61,67 @@ const spec = await page.evaluate(async (hero) => {
     const C = g.camera; C.position.set(m.x + 3.2 + d * 0.8, m.y + H * 0.8 + 0.4, m.z + 1.6); C.lookAt(m.x, m.y + H * 0.45, m.z); C.updateMatrixWorld();
     g.render();
   };
-  return { id: M.id, foes: g.enemies.length, strikes: Object.entries(M.strikes).map(([n, s]) => ({ n, gap: Math.max(s.min || 0, Math.min(s.max * 0.75, 4)) + p.a.radius })) };
-}, hero);
+  return { id: M.id, foes: g.enemies.length, strikes: Object.entries(M.strikes).map(([n, s]) => ({ n, play: s.play ? s.lead : 0, gap: Math.max(s.min || 0, Math.min(s.max * 0.75, 4)) + p.a.radius })) };
+}, [hero, who === 'chief']);
 
 const shot = async (f) => { await page.evaluate(() => window.__look()); await page.screenshot({ path: `${out}/${f}.png` }); };
-for (const { n, gap } of spec.strikes) {
+// a chief's play: `still` hits; the way out (WAY: what the hero does each frame, given the time since it began and what they know) none
+async function staged(n, gap, lead) {
+  const go = (way, sec, pics) => page.evaluate(async ([n, gap, way, sec]) => {
+    window.__setup(gap);
+    const g = window.__game, e = g.enemies[0], p = g.player, seen = { start: false, over: 0, warned: 0 };
+    e.strikeName = n;
+    let once = true;
+    e.brain.think = () => { const a = once; once = false; return a ? { x: 0, y: 0, attack: true, aimYaw: Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z) } : { x: 0, y: 0 }; };
+    // to walk towards (x, z): the camera looks along +z of nothing in particular, so the stick is turned back by its yaw
+    const walk = (x, z, more = {}) => { const l = Math.hypot(x, z) || 1, c = g.cam.yaw, X = x / l, Z = z / l; return l < 0.15 ? { x: 0, y: 0, ...more } : { x: X * Math.cos(c) - Z * Math.sin(c), y: -(X * Math.sin(c) + Z * Math.cos(c)), sprint: true, ...more }; };
+    const home = p.pos.clone(), dir = p.pos.clone().sub(e.pos).normalize(), mem = {};
+    const WAY = {
+      Rite: () => (g.fx.items.some((m) => m.kind === 'area') ? walk(home.x + dir.z * 1.75 - p.pos.x, home.z - dir.x * 1.75 - p.pos.z) : { x: 0, y: 0 }),
+      Hurl: () => (g.fx.items.some((m) => m.kind === 'area') ? walk(home.x + dir.z * 2.6 - p.pos.x, home.z - dir.x * 2.6 - p.pos.z) : { x: 0, y: 0 }),
+      Dive: () => { const m = g.fx.items.find((q) => q.kind === 'mark'); if (e.a.anim.shot?.t > 28 / 24 && !mem.d) { mem.d = 1; return walk(dir.z, -dir.x, { dodge: true }); } return mem.d ? walk(dir.z * 5, -dir.x * 5) : { x: 0, y: 0 }; },
+      Seal: () => {                                     // out by the gap: where no paper is near
+        const S = g.hunters.filter((o) => 'a' in o && !o.gone);
+        if (!S.length || S[0].pos.distanceTo(S[1].pos) < 0.5) return mem.out ? walk(mem.out[0], mem.out[1]) : { x: 0, y: 0 };
+        const A = S.map((o) => Math.atan2(o.pos.x - home.x, o.pos.z - home.z)).sort((x, y) => x - y);
+        let best = 0, mid = 0; A.forEach((a, i) => { const b = i + 1 < A.length ? A[i + 1] : A[0] + 6.2832; if (b - a > best) { best = b - a; mid = (a + b) / 2; } });
+        mem.out = [Math.sin(mid), Math.cos(mid)];
+        return walk(home.x + mem.out[0] * 5.5 - p.pos.x, home.z + mem.out[1] * 5.5 - p.pos.z);
+      },
+    };
+    window.__staged = (k) => { for (let i = 0; i < k; i++) {
+      window.__step(way === 'out' ? WAY[n]() : { x: 0, y: 0 });
+      if (e.state === 'channel' || e.state === 'fly') seen.start = true; else if (seen.start && !seen.over) seen.over = g.time - window.__stagedT0;
+      if (e.warning) seen.warned++;
+      if (e.open > 1) seen.open = true;
+    } return { hurt: (window.__ev.hurt || []).length, evade: (window.__ev.evade || []).length, hp: p.hp, ...seen, marks: g.fx.items.filter((x) => ['mark', 'area'].includes(x.kind) && x.life - x.t > 0.02).length, hunters: g.hunters.length }; };
+    window.__stagedT0 = g.time;
+    return window.__staged(Math.round(sec * 60));
+  }, [n, gap, way, sec]);
+  const more = (s) => page.evaluate((k) => window.__staged(k), Math.round(s * 60));
+  let r = await go('still', lead * 0.6);
+  if (!r.start) return fail(spec.id, n, 'did not start');
+  await shot(`${spec.id}_${n}_0`);
+  for (const [i, s] of [lead * 0.4 + 0.12, 0.35, 0.4, 0.45, 0.6].entries()) { r = await more(s); await shot(`${spec.id}_${n}_${i + 1}`); }
+  r = await more(3.2);
+  if (!r.hurt) fail(spec.id, n, `at ${gap.toFixed(1)} m: a hero standing still was not hit`);
+  if (!r.over) fail(spec.id, n, 'does not end');
+  if (!r.warned) fail(spec.id, n, 'no warning');
+  if (r.marks || r.hunters) fail(spec.id, n, `left behind: ${r.marks} marks, ${r.hunters} papers`);
+  const o = await go('out', lead + 5);
+  if (o.hurt) fail(spec.id, n, `the way out does not work: ${o.hurt} hits`);
+  // cut short half-way through the wind-up and again a second later: nothing stays
+  for (const at of [lead * 0.7, lead + 0.7]) {
+    await go('still', at);
+    const c = await page.evaluate(() => { const g = window.__game, e = g.enemies[0]; e.guard = false; e.hurt(e.pos.clone().sub(g.player.pos).normalize(), 7); window.__staged(260);
+      const q = e.a.model.getObjectByName('scythe'), h = e.a.model.getObjectByName('handR'); return { marks: g.fx.items.filter((x) => ['mark', 'area'].includes(x.kind) && x.life - x.t > 0.02).length, papers: g.hunters.length, state: e.state, y: e.pos.y - g.ground(e.pos.x, e.pos.z, e.pos.y + 1), open: e.open || 0, warning: !!e.warning, far: q ? q.getWorldPosition(e.pos.clone()).distanceTo(e.pos) : 0 }; });
+    if (c.marks || c.papers || c.state !== 'move' || Math.abs(c.y) > 0.3 || c.open || c.warning || c.far > 3) fail(spec.id, n, `cut short after ${at.toFixed(1)} s`, JSON.stringify(c));
+  }
+  console.log(`${spec.id} ${n}: ${gap.toFixed(1)} m, ${r.hurt} hits standing still (hp left ${r.hp}), over after ${r.over.toFixed(1)} s; the way out: ${o.hurt} hits, ${o.evade} evades${r.open ? '; opens itself' : ''}`);
+}
+
+for (const { n, gap, play } of spec.strikes) {
+  if (play) { await staged(n, gap, play); continue; }
   const T = await page.evaluate(([n, gap]) => { window.__setup(gap); return window.__strike(n); }, [n, gap]);
   if (!T) { fail(spec.id, n, 'did not start'); continue; }
   const run = (s) => page.evaluate((k) => { for (let i = 0; i < k; i++) window.__step(); return (window.__ev.hurt || []).length; }, Math.round(s * 60));
@@ -90,7 +150,7 @@ for (const { n, gap } of spec.strikes) {
   }, [n, gap, T]);
   if (stray) fail(spec.id, n, `${stray} marks left after it was cut short`);
   console.log(`${spec.id} ${n}: ${gap.toFixed(1)} m, blow after ${T.toFixed(2)} s, ${hurt} hits (hp left ${left}); dodging: ${dodged.hurt} hits, ${dodged.evade} evades`);
-  if (dodged.hurt > 0 && !['Foxfire', 'Combo3'].includes(n)) fail(spec.id, n, 'hits through a dodge');
+  if (dodged.hurt > 0 && !['Foxfire', 'Combo3'].includes(n) && !(n === 'Smash' && dodged.evade && who)) fail(spec.id, n, 'hits through a dodge');
 }
 // felled: a neighbour stands 1.2 m from it
 const fall = await page.evaluate(() => {
@@ -113,7 +173,7 @@ const end = await page.evaluate(() => {
   res.gone = g.enemies.filter((e) => !e.alive).length;
   return res;
 });
-if (spec.id === 'golem' && end.other !== null) fail('golem', `the blast left its neighbour at ${end.other} hp`);
+if (spec.id.startsWith('golem') && end.other !== null) fail('golem', `the blast left its neighbour at ${end.other} hp`);
 if (end.gone) fail(spec.id, 'the body stays');
 if (level === 'magma') {
   const lava = await page.evaluate(() => {

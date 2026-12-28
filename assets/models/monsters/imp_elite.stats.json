@@ -1,0 +1,38 @@
+{
+  "character": "imp_elite",
+  "vertices": 31920,
+  "triangles": 62627,
+  "bones": 21,
+  "spring_chains": 5,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Rake",
+    "Combo2",
+    "Combo3",
+    "Dive"
+  ],
+  "height_m": 1.368,
+  "build_seconds": 155.8,
+  "hits": {
+    "Rake": {
+      "hit": 0.4583
+    },
+    "Combo2": {
+      "hit": 0.5
+    },
+    "Combo3": {
+      "hit": 0.75
+    },
+    "Dive": {
+      "hit": 1.5833
+    }
+  },
+  "glb_bytes": 11925000
+}

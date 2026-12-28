@@ -336,8 +336,9 @@ const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 
 const data = await (await fetch('data/tools.json')).json();
 const chars = Object.fromEntries(data.characters.map((c) => [c.id, c]));
-const NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
-$('#pageTitle').textContent = `${NUM[data.characters.length]}個角色，${NUM[data.tools.length] || data.tools.length}種免費做法`;
+const DIGIT = [...'零一二三四五六七八九'];
+const num = (n) => (n < 10 ? DIGIT[n] : `${n < 20 ? '' : DIGIT[Math.floor(n / 10)]}十${n % 10 ? DIGIT[n % 10] : ''}`);   // (up to ninety-nine)
+$('#pageTitle').textContent = `${num(data.characters.length)}個角色，${num(data.tools.length)}種免費做法`;
 const range = (xs) => { xs = xs.filter((x) => x != null); if (!xs.length) return '—';
   const lo = Math.min(...xs), hi = Math.max(...xs); return lo === hi ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`; };
 
@@ -455,11 +456,16 @@ try {
       { url: 'assets/models/ink/mobai.glb', pos: [-0.75, 0.07, 0.3], yaw: 14 },
       { url: 'assets/models/ink/qinglian.glb', pos: [0.75, 0.07, 0.3], yaw: -14 }] },
     rinne: { label: '原創女角：璃音', shading: 'line', cam: [0.95, 6], chars: [{ url: 'assets/models/rinne/rinne.glb', pos: [0, 0.07, 0.3], yaw: 0, scale: 1.66 }] },
-    monsters: { label: '場景怪物', shading: 'pbr', cam: [1.05, 8.6], chars: [
-      { url: 'assets/models/monsters/golem.glb', pos: [-0.75, 0.07, -0.55], yaw: 8 },
-      { url: 'assets/models/monsters/reaper.glb', pos: [0.95, 0.07, -0.3], yaw: -10 },
-      { url: 'assets/models/monsters/imp.glb', pos: [-2.15, 0.07, 0.75], yaw: 26 },
-      { url: 'assets/models/monsters/fox.glb', pos: [2.35, 0.07, 0.5], yaw: -24 }] },
+    monsters: { label: '場景怪物', shading: 'pbr', cam: [1.05, 9.0], wide: 1.12, chars: [
+      { url: 'assets/models/monsters/golem.glb', pos: [-0.65, 0.07, -0.7], yaw: 8 },
+      { url: 'assets/models/monsters/reaper.glb', pos: [0.9, 0.07, -0.35], yaw: -10 },
+      { url: 'assets/models/monsters/imp.glb', pos: [-1.85, 0.07, 0.75], yaw: 26 },
+      { url: 'assets/models/monsters/fox.glb', pos: [2.05, 0.07, 0.55], yaw: -24 }] },
+    chiefs: { label: '怪物的精英', shading: 'pbr', cam: [1.2, 10.2], wide: 1.12, chars: [
+      { url: 'assets/models/monsters/golem_elite.glb', pos: [-0.7, 0.07, -0.95], yaw: 8 },
+      { url: 'assets/models/monsters/reaper_elite.glb', pos: [1.0, 0.07, -0.55], yaw: -10 },
+      { url: 'assets/models/monsters/imp_elite.glb', pos: [-2.0, 0.07, 0.85], yaw: 28, scale: 1.3 },
+      { url: 'assets/models/monsters/fox_elite.glb', pos: [2.25, 0.07, 0.75], yaw: -26 }] },
     lords: { label: '場景首領', shading: 'pbr', cam: [1.55, 13.5], wide: 1.35, chars: [
       { url: 'assets/models/monsters/dragon.glb', pos: [-2.5, 0.07, 0.1], yaw: 34 },
       { url: 'assets/models/monsters/tenko.glb', pos: [2.75, 0.07, 1.3], yaw: -38 },

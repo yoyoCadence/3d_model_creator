@@ -18,7 +18,7 @@
     "Combo3"
   ],
   "height_m": 1.286,
-  "build_seconds": 224.5,
+  "build_seconds": 109.5,
   "hits": {
     "Rake": {
       "hit": 0.4583
@@ -30,5 +30,5 @@
       "hit": 0.75
     }
   },
-  "glb_bytes": 9613592
+  "glb_bytes": 10136372
 }

@@ -9,6 +9,8 @@ import { Actor, loadModel, keepModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
 import { SKILLS } from './skills.js';
 import { MONSTERS } from './monsters.js';
+import './elites.js';   // (gives each of them its chief)
+import { perform } from './lordkit.js';
 import { LORDS, LordBrain } from './lords.js';
 import { Brain, BossBrain, WitchBrain, MonsterBrain } from './ai.js';
 import { FollowCam } from './camera.js';
@@ -50,14 +52,14 @@ export const ROSTER = [
 export const WAVES = [
   { n: 2, mob: 2, hp: 80, speed: 0.7 },
   { n: 3, mob: 2, hp: 100, speed: 0.76, elites: 1 },
-  { n: 4, mob: 2, hp: 120, speed: 0.82, elites: 1 },
+  { n: 4, mob: 2, hp: 120, speed: 0.82, elites: 1, chief: true },  // the monsters' chief leads them (elites.js): the elite of this wave
   { n: 1, hp: 560, speed: 0.8, boss: true, scale: 1.75 },  // + two of the scene's monsters at half health
 ];
 
 // endless mode: wave k (from 0) gains an opponent every third wave (up to 6), more health, speed and shooters;
 // once those top out (wave 13 or so) their hits grow 8% a wave. Every fifth wave is a boss, the two mechas
 // taking turns, 30% more health each time round. Half of each wave are monsters; from the sixth on, now and then
-// another scene's
+// another scene's. Every other wave from the third on their chief leads them (it takes one of the elites' places)
 export function endlessWave(k) {
   if ((k + 1) % 5 === 0) {
     const m = (k + 1) / 5 - 1;
@@ -66,7 +68,7 @@ export function endlessWave(k) {
   const n = Math.min(6, 2 + Math.floor(k / 3));
   return { n, mob: Math.ceil(n / 2), stray: k >= 5 && Math.random() < 0.4, hp: Math.min(200, 80 + 10 * k), speed: Math.min(0.95, 0.7 + 0.02 * k),
     ranged: Math.min(3, 1 + Math.floor(k / 5)), dmg: Math.round(DAMAGE.foe * (1 + 0.08 * Math.max(0, k - 11))),
-    elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)) };
+    elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)), chief: k > 1 && k % 2 === 0 };
 }
 
 // expedition: through the four scenes one after the other, and nothing in them but bosses - the two mechas, the witch queen and each
@@ -78,7 +80,8 @@ const VOYAGE_HEAL = 1.5, FADE = 0.65;   // (seconds for the page to go dark befo
 // elites (from the second wave): bigger, sturdier, a purple ring and a labelled bar; each casts its own
 // character's E skill (skills.js; its blows at skillDmg x, a red glow while it winds up) and has one trait:
 // shield (a bubble to break first), frenzy (quicker, attacks more often), guard (only heavy blows stagger
-// it). Felled: an orb drops and the burst meter gains `meter`
+// it). Felled: an orb drops and the burst meter gains `meter`. A monster's elite is its chief: a body and moves of its
+// own (elites.js), no random trait
 const ELITE = { hp: 1.8, scale: 1.15, skillDmg: 0.3, shield: 60, meter: 18 };
 export const ELITE_TRAITS = { shield: '護盾', frenzy: '狂暴', guard: '堅甲' };
 const DAMAGE = { hero: 34, foe: 10 };
@@ -792,7 +795,7 @@ export class Game {
   // combat
   // ------------------------------------------------------------------------------------------------
   reach(f) { return f.a.radius + THREE.MathUtils.clamp(f.a.height * 0.5, 0.7, 1.3); }
-  attackers() { return this.enemies.filter((e) => e.state === 'attack').length; }
+  attackers() { return this.enemies.filter((e) => e.state === 'attack' || e.warning).length; }
   opponents(f) { return (f.team === 'hero' ? this.enemies : [this.player]).filter((o) => o && o.alive && !o.buried); }
 
   static inBody(t, p, pad) {
@@ -1378,7 +1381,9 @@ export class Game {
       const [a, b] = W.alt || (this.endless && (k + 1) % 20 === 15) ? ['nightowl', 'ironhawk'] : ['ironhawk', 'nightowl'];
       return [ROSTER.find((c) => c.id === (this.spec.id === a ? b : a))];
     }
-    const mobs = this._mobs(W.mob || 0, W.stray), shoot = mobs[0]?.reach === 'ranged' ? 1 : 0;
+    const mobs = this._mobs(W.mob || 0, W.stray);
+    if (W.chief && mobs.length) mobs.splice(0, 1, mobs[0].chiefSpec);
+    const shoot = mobs[0]?.reach === 'ranged' ? 1 : 0;
     const pool = ROSTER.filter((c) => c.id !== this.spec.id).sort(() => Math.random() - 0.5);
     // two shooters kiting at once overwhelm a melee hero early on: at most 1, 1, 2 ranged per wave
     const regular = WAVES.filter((w) => !w.boss).length, pick = [];
@@ -1420,11 +1425,11 @@ export class Game {
     if (W.boss && specs[0].lord) Object.assign(W, { kind: 'lord', scale: 1 });   // (its own size)
     else if (W.boss && specs[0].id === 'witch') Object.assign(W, { kind: 'witch', hp: W.hp * WITCH.hpMul, scale: WITCH.scale });
     // the first few of the wave are elites (easy: none; hard: one more), each with a random trait
-    const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite) : 0, traits = Object.keys(ELITE_TRAITS);
+    const eliteN = W.elites && !W.boss ? Math.max(0, W.elites + this.RD.elite - (specs.some((c) => c.chief) ? 1 : 0)) : 0, traits = Object.keys(ELITE_TRAITS);
     W.elite = specs.map((c, i) => (i < eliteN && SKILLS[c.id] ? traits[Math.floor(Math.random() * traits.length)] : null));
     this.pending = W;
-    const mob = specs.find((c) => c.monster);
-    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, mob, mobs: specs.filter((c) => c.monster).length, hint: W.kind === 'lord' ? specs[0].hint : '', boss: W.boss ? (W.kind === 'lord' ? specs[0].title : W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
+    const mob = specs.find((c) => c.monster && !c.chief), chief = specs.find((c) => c.chief);
+    this.events.push({ type: 'wave', k: k + 1, total: this.waveTotal, n: W.n, chief, mob, mobs: specs.filter((c) => c.monster && !c.chief).length, hint: W.kind === 'lord' ? specs[0].hint : '', boss: W.boss ? (W.kind === 'lord' ? specs[0].title : W.kind === 'witch' ? WITCH.title : `巨型 ${specs[0].name}`) : null });
     // (a download that fails is tried again: without its opponents the run could not go on)
     const fetchThem = (n) => Promise.all(specs.map((c, i) => Actor.load(c, null, c.lod || c.url, (W.scale || 1) * (W.elite[i] ? ELITE.scale : 1)))).then((actors) => {
       if (this.run !== run || this.pending !== W) return actors.forEach((a) => a.dispose());
@@ -1474,10 +1479,13 @@ export class Game {
         f.guard = !!M.guard;
         f.restMul = M.rest ?? 1;
         f.fireproof = !!M.fireproof;
+        f.lordDmg = f.dmg ? f.dmg / DAMAGE.foe : 1;   // (what lordkit.js multiplies a chief's blows by)
+        if (M.chief) { f.elite = 'chief'; f.eliteName = M.name; M.live?.(this, f); }
         f.onStrike = (a, st) => {
           if (st.name) this._cast(a, st.name);
           if (st.warn) this.events.push({ type: 'growl', kind: M.id, at: a.pos.clone() });
-          st.start?.(this, a);
+          if (st.play) perform(this, a, () => st.play(this, a));
+          else st.start?.(this, a);
         };
       }
       f.brain = new (M?.lord ? LordBrain : M ? MonsterBrain : Brain)(f, this);
@@ -1830,10 +1838,10 @@ export class Game {
       if (e.baseSpeed) e.speedScale = e.baseSpeed * (e.rage ? 1.25 : 1) * (e.slowT > 0 ? 0.5 : 1);
       // elites: a red flicker while winding up a skill (read it and get clear), a hot glow when in a frenzy
       if (e.a.spec.monster && e.alive) {
-        const S = e.a.anim.shot, wind = e.strike?.warn && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT;
+        const S = e.a.anim.shot, wind = e.warning || (e.strike?.warn && e.state === 'attack' && S && e.atk && S.t < e.atk.hitT);
         e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.22 + 0.14 * Math.sin(this.time * 30) : 0);
       }
-      if (e.elite && e.alive) {
+      if (e.elite && e.alive && !e.a.spec.monster) {
         const wind = e.state === 'skill' && e.stateT < (e.skillFire ?? 0);
         e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.3 + 0.15 * Math.sin(this.time * 30) : e.elite === 'frenzy' ? 0.1 + 0.05 * Math.sin(this.time * 6) : 0);
       }
@@ -1905,7 +1913,7 @@ export class Game {
         this.events.push({ type: 'swing', team: f.team, at: f.pos.clone(), ranged: !!RANGED[f.a.move?.name], big: !!f.atk?.finisher });
       }
       if (f.a.trail === undefined) f.a.trail = Trail.for(f.a, f.team === 'foe');
-      f.a.trail?.update(dt, striking || f.state === 'plunge' || f.state === 'skill', f.atk?.finisher || f.atk?.kind ? 0.24 : 0.17);
+      f.a.trail?.update(dt, striking || f.state === 'plunge' || f.state === 'skill' || f.loose, f.loose ? 0.22 : f.atk?.finisher || f.atk?.kind ? 0.24 : 0.17);
       if (f.state !== f._ps) {
         const at = f.pos.clone(), team = f.team;
         if (f === p && f.state === 'air' && f.vy > 0) this.events.push({ type: 'jump', team, at });

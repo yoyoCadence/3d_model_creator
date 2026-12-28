@@ -1,6 +1,6 @@
 """Render every model listed in site/data/tools.json with the shared viewer (same light for all).
 
-Usage: THREE_DIR=/path/node_modules/three python3 tools/render/render_all.py [--only triposr]
+Usage: THREE_DIR=/path/node_modules/three python3 tools/render/render_all.py [--only triposr] [--char imp,fox]
 Writes assets/renders/<tool>/<char>_<preset>_<view>.png and fills "renders" in tools.json.
 """
 from __future__ import annotations
@@ -20,6 +20,7 @@ SHOTS = [("studio", "three_quarter"), ("studio", "front"), ("studio", "back"), (
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only")
+    ap.add_argument("--char", default="", help="only these characters, comma separated")
     args = ap.parse_args()
     data = json.loads(DATA.read_text(encoding="utf-8"))
     heights = {c["id"]: c["height"] for c in data["characters"]}
@@ -28,6 +29,8 @@ def main() -> None:
         if args.only and tool["id"] != args.only:
             continue
         for char, m in tool["models"].items():
+            if args.char and char not in args.char.split(","):
+                continue
             m["renders"] = {}
             for preset, view in SHOTS:
                 out = f"assets/renders/{tool['id']}/{char}_{preset}_{view}.png"

@@ -330,20 +330,27 @@ async function pack(src, out, cut, tex) {
 
 const args = process.argv.slice(2), page = args[0] === '--page';
 if (page) args.shift();
-const only = new Set(args);
+const only = new Set(args), left = new Set(args);
 if (page) {
   const list = new Set([...fs.readFileSync(path.join(ROOT, 'site/data/tools.json'), 'utf8').matchAll(/assets\/models\/[\w./-]+\.glb/g)].map((m) => m[0]));
-  for (const src of list) if (!only.size || only.has(path.basename(src, '.glb'))) await pack(src, src.replace('assets/models/', 'assets/web/models/'), {});
+  for (const src of list) {
+    const id = path.basename(src, '.glb');
+    left.delete(id);
+    if (!only.size || only.has(id)) await pack(src, src.replace('assets/models/', 'assets/web/models/'), {});
+  }
 } else {
   // what the game loads: the roster's files and the levels
   const read = (n) => fs.readFileSync(path.join(ROOT, `site/js/game/${n}.js`), 'utf8');
   const lords = [...read('lords').matchAll(/import \{ [A-Z]+ \} from '\.\/(\w+)\.js'/g)].map((m) => m[1]);     // (each scene boss has a file of its own)
   const text = ['main', 'monsters', ...lords].map(read).join('\n');
-  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'props'].map((n) => `level/${n}`));
+  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'props'].map((n) => `level/${n}`))
+    .concat([...read('elites').matchAll(/files\('(\w+)'\)/g)].map((m) => `monsters/${m[1]}_lod1`));   // (the monsters' chiefs)
   for (const name of new Set(jobs)) {
     const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;
+    left.delete(id);
     if (only.size && !only.has(id)) continue;
     const lod = LOD[id];
     await pack(lod?.from || src, `assets/game/${name}.glb`, lod || (/_lod\d$/.test(id) ? {} : FULL[id] || FULL.other), lod?.tex);
   }
 }
+if (left.size) { console.error(`no such model here: ${[...left].join(', ')}`); process.exitCode = 1; }

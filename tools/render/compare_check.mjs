@@ -32,6 +32,8 @@ const click = (page, box, key) => ask(page, ([b, k]) => document.querySelector(`
 async function switching() {
   const page = await open(), P = await ask(page, () => window.__page.data.tools.map((t) => [t.id, t.name]));
   ok('tools listed', P.length >= 12, P.length);
+  const title = await ask(page, () => document.getElementById('pageTitle').textContent);
+  ok('the title counts them', /^[一二三四五六七八九十]+個角色，[一二三四五六七八九十]+種免費做法$/.test(title), title);
   // four tools in a row
   for (const t of ['ink', 'voxel', 'shap-e', 'mecha']) await click(page, '#insTools', t);
   await still(page, '#insView');

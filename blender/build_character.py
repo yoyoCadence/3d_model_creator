@@ -1046,15 +1046,69 @@ def pack(I, margin):
         I.uv[I.tri[:, c]] = q + at[isle]
 
 
+def split_folds(I, fine=420):
+    """A projection puts the outside of a front and the inside of a back on the same spot when they hang together (both look forward): each then
+    carries the shadows of the other. Such an island is taken apart into pieces that do not cross themselves. fine: cells across an island."""
+    order = np.argsort(I.isle, kind="stable")
+    names, first = np.unique(I.isle[order], return_index=True)
+    fresh, apart = I.isle.max() + 1, 0
+
+    def cells(t):
+        """The cells whose middle lies well inside the triangle t (3, 2), in cells."""
+        lo, hi = np.floor(t.min(0)).astype(int), np.ceil(t.max(0)).astype(int)
+        den = (t[1, 1] - t[2, 1]) * (t[0, 0] - t[2, 0]) + (t[2, 0] - t[1, 0]) * (t[0, 1] - t[2, 1])
+        if abs(den) < 0.05:
+            return ()
+        X, Y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        x, y = X + 0.5 - t[2, 0], Y + 0.5 - t[2, 1]
+        u = ((t[1, 1] - t[2, 1]) * x + (t[2, 0] - t[1, 0]) * y) / den
+        v = ((t[2, 1] - t[0, 1]) * x + (t[0, 0] - t[2, 0]) * y) / den
+        k = (u > 0.04) & (v > 0.04) & (u + v < 0.96)
+        return (Y[k] * 100000 + X[k]).tolist()
+    for faces in np.split(order, first[1:]):
+        if len(faces) < 8:
+            continue
+        T = I.uv[I.tri[faces]]
+        T = (T - T.min((0, 1))) * fine / max(np.ptp(T, axis=(0, 1)).max(), 1e-9)
+        C = [cells(t) for t in T]
+        flat = np.concatenate([np.array(c, dtype=np.int64) for c in C])
+        if len(flat) - len(np.unique(flat)) < max(12, 0.004 * len(flat)):
+            continue
+        at = {f: i for i, f in enumerate(faces)}
+        left = set(range(len(faces)))
+        while left:                                      # grow a piece from the biggest face until nothing more fits beside it
+            seed = max(left, key=lambda i: len(C[i]))
+            piece, used, queue, seen = [], set(), [seed], {seed}
+            while queue:
+                i = queue.pop(0)
+                if used.isdisjoint(C[i]):
+                    piece.append(i)
+                    used.update(C[i])
+                    left.discard(i)
+                    for g in I.near[faces[i]]:
+                        j = at.get(g)
+                        if j is not None and j in left and j not in seen:
+                            seen.add(j)
+                            queue.append(j)
+            I.isle[faces[piece]] = fresh
+            fresh += 1
+        apart += 1
+    if apart:
+        print(f"  islands that crossed themselves, taken apart: {apart}")
+
+
 def share_texels(obj, tex):
-    """Parts may ask for more (or less) than their share of the texture: obj["texel"] = 1.6 -> face attribute -> bigger islands."""
+    """Parts may ask for more (or less) than their share of the texture: obj["texel"] = 1.6 -> face attribute -> bigger islands.
+    STYLE["pack"]: lay the islands out anew in any case (Blender's own layout may leave most of the page empty)."""
     at = obj.data.attributes.get("texel")
-    if at is None:
+    if at is None and not STYLE.get("pack"):
         return
-    k = np.empty(len(obj.data.polygons))
-    at.data.foreach_get("value", k)
+    k = np.ones(len(obj.data.polygons))
+    if at is not None:
+        at.data.foreach_get("value", k)
     k[k <= 0] = 1.0                                      # (parts that said nothing)
     I = UvIslands(obj)
+    split_folds(I)
     before = I.area.sum()
     count = np.maximum(np.bincount(I.isle, minlength=I.n), 1)
     scale = (np.bincount(I.isle, weights=k, minlength=I.n) / count)[I.isle]
@@ -1174,9 +1228,13 @@ def bake_textures(obj, size, out_dir, char_id):
             elif channel == "emit":
                 s = min(1.0, ch["emit_strength"])
                 em.inputs["Color"].default_value = tuple(c * s for c in ch["emit"]) + (1,)
-            if channel in ("ao", "normal"):
+            if channel in ("ao", "normal"):              # (a plain surface with the same bumps: the colours need not be worked out for every ray)
                 bsdf = nt.nodes["Principled BSDF"]
-                nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+                plain = nt.nodes.get("__bake_plain") or nt.nodes.new("ShaderNodeBsdfDiffuse")
+                plain.name = "__bake_plain"
+                for l in bsdf.inputs["Normal"].links:
+                    nt.links.new(l.from_socket, plain.inputs["Normal"])
+                nt.links.new(plain.outputs[0], out.inputs["Surface"])
             else:
                 nt.links.new(em.outputs[0], out.inputs["Surface"])
             tn = nt.nodes.get("__bake_target") or nt.nodes.new("ShaderNodeTexImage")

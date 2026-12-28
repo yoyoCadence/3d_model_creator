@@ -86,7 +86,8 @@ async function pad() {
     const d = g.player.pos.clone().sub(a), on = d.x * fx + d.z * fz;
     await wait(0.6); const b = g.player.pos.clone(); await wait(0.3); const drift = g.player.pos.distanceTo(b);
     P.axes[1] = 0; P.axes[2] = 1; const y1 = g.cam.yaw; await wait(0.4); P.axes[2] = 0; const turned = y1 - g.cam.yaw;
-    window.__press(2, true); await wait(0.15); const st = g.player.state; await wait(0.9); const st2 = g.player.state; window.__press(2, false); await wait(0.2); const st3 = g.player.atk?.kind;
+    window.__press(2, true); await wait(0.15); const st = g.player.state; for (let i = 0; i < 33 && !g.player.charged; i++) await wait(0.05);   // (held until it glows, as one does)
+    const st2 = g.player.state; window.__press(2, false); let st3; for (let i = 0; i < 12 && st3 !== 'charged'; i++) { await wait(0.05); st3 = g.player.atk?.kind; }
     return { on, drift, turned, st, st2, st3 };
   });
   ok('left stick: runs away from the camera', walk.on > 1.5, walk);

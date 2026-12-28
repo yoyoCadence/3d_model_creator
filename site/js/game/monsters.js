@@ -5,6 +5,7 @@
 //   start(g, f)  the wind-up begins: marks on the ground, `f.carry` = { t0, t1, x, z } to be borne along (m/s)
 //   run(g, f)    the blow lands (or the shot leaves). A mark put in f.mark goes away by itself if the blow is cut short
 //   warn       a red flicker while it winds up
+//   play       (elites.js) instead of all that: the whole move as a generator, run by lordkit.js perform()
 // Others: hp and speed (x the wave's), radius, stands (as in ROSTER), hold (how near it comes, m), rest (x the pause
 // between blows), guard (only heavy blows stagger it), fireproof (lava and spilled coals do nothing to it), swarm
 // (how many come for each place in the wave), blink (steps out of the world when crowded), fall(g, f): how it goes.
@@ -14,14 +15,15 @@ import { lob } from './skills.js';
 import { seeker } from './boss.js';
 import { blaze } from './lordkit.js';
 
-const fwd = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-const power = (f, dmg) => Math.round(dmg * (f.dmg ? f.dmg / 10 : 1));   // (endless mode's growing damage: DAMAGE.foe is 10)
-const toHero = (g, f) => { const P = g.player.pos, x = P.x - f.pos.x, z = P.z - f.pos.z, d = Math.hypot(x, z) || 1e-3; return { x: x / d, z: z / d, d }; };
-const on = (g, at, up = 0.05) => at.setY(g.ground(at.x, at.z, at.y) + up);
-const unmark = (f) => { if (f.mark) f.mark.life = 0; f.mark = null; };
+// (elites.js: each kind's chief, with moves of its own besides these)
+export const fwd = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+export const power = (f, dmg) => Math.round(dmg * (f.dmg ? f.dmg / 10 : 1));   // (endless mode's growing damage: DAMAGE.foe is 10)
+export const toHero = (g, f) => { const P = g.player.pos, x = P.x - f.pos.x, z = P.z - f.pos.z, d = Math.hypot(x, z) || 1e-3; return { x: x / d, z: z / d, d }; };
+export const on = (g, at, up = 0.05) => at.setY(g.ground(at.x, at.z, at.y) + up);
+export const unmark = (f) => { if (f.mark) f.mark.life = 0; f.mark = null; };
 
 // a swing: whoever is within R of the monster (their edge) and `arc` degrees to either side of its front
-function cleave(g, f, { R, arc, dmg, color }) {
+export function cleave(g, f, { R, arc, dmg, color }) {
   const F = f.a.forward();
   let landed = false;
   for (const t of g.opponents(f)) {
@@ -36,7 +38,7 @@ function cleave(g, f, { R, arc, dmg, color }) {
 }
 
 // a blast on the ground: everyone within R of `at` (`all`: the monster's own side too, much harder)
-function blast(g, f, at, R, dmg, { all = 0, up = 1.6 } = {}) {
+export function blast(g, f, at, R, dmg, { all = 0, up = 1.6 } = {}) {
   const hit = (t, amount) => {
     const dx = t.pos.x - at.x, dz = t.pos.z - at.z, d = Math.hypot(dx, dz) || 1e-3;
     if (d - t.a.radius > R || Math.abs(t.pos.y - at.y) > up) return;
@@ -45,6 +47,59 @@ function blast(g, f, at, R, dmg, { all = 0, up = 1.6 } = {}) {
   };
   if (g.player.alive) hit(g.player, power(f, dmg));
   if (all) for (const t of g.enemies.filter((e) => e.alive && e !== f)) hit(t, all);
+}
+
+// a gob of slag thrown from `from` to `to`: the circle shows where, and what is left there burns for a while
+export function gob(g, f, from, to, { R = 1.15, T = 0.85, dmg = 8 } = {}) {
+  const mark = g.fx.target(to.clone().setY(to.y - 0.06), R, T);
+  mark.life = T;
+  g.events.push({ type: 'spit', at: from.clone() });
+  lob(g, from, to, T, '#ff7a2a', () => {
+    const at = to.clone().setY(to.y - 0.07);
+    g.fx.shockwave(at.clone(), R + 0.2, 0.28, '#ff8a3a');
+    g.fx.sparks(to, '#ff9a4a', 30, 1.3);
+    g.events.push({ type: 'splat', at });
+    blast(g, f, at, R, dmg);
+    g.fx.decal(at, R * 0.85, 2.4, '#ff6a1c', { opacity: 0.55 });
+    let t = 0, tick = 0.45, k = 0;
+    g.zone({ update(dt) {
+      t += dt;
+      if ((k += dt) > 0.12) { k = 0; g.fx.sparks(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * R, 0.06, (Math.random() - 0.5) * R)), '#ff9a4a', 3, 0.35); }
+      if ((tick -= dt) <= 0) {
+        tick = 0.5;
+        const P = g.player;
+        if (P.alive && P.grounded && P.state !== 'dodge' && Math.hypot(P.pos.x - at.x, P.pos.z - at.z) < R * 0.85 && Math.abs(P.pos.y - at.y) < 0.5) g.singe(P, 3);
+      }
+      return t < 2.2;
+    } });
+  });
+}
+
+// the hero's feet and places in rings round them ([how many, how far off] each): every circle blossoms into a pillar of fire, one by
+// one. This is the marking and the flowering of a strike (start, run)
+export function lotus({ rings = [[4, 2.15]], r = 1.05, dmg = 11, gap = 0.13, h = 2.8, color = '#9fd0ff', mark = '#5a9cff', fox = true } = {}) {
+  return {
+    start(g, f) {
+      const P = g.player.pos, T = this.lead * g.RD.lead, a0 = Math.random() * 6.283, spots = [new THREE.Vector3(P.x, P.y, P.z)];
+      for (const [n, R] of rings) for (let k = 0; k < n; k++) spots.push(new THREE.Vector3(P.x + Math.cos(a0 + (k * 6.283) / n) * R, P.y, P.z + Math.sin(a0 + (k * 6.283) / n) * R));
+      f.spots = spots.map((at) => on(g, at)).filter((at) => Math.abs(at.y - P.y) < 1.2 && !g.level.isLava(at.x, at.z));
+      const marks = f.spots.map((at, k) => g.fx.target(at.clone(), r, T + k * gap, mark));
+      f.mark = { set life(v) { for (const m of marks) m.life = v; } };
+    },
+    run(g, f) {
+      const spots = f.spots, marks = f.mark;
+      f.mark = null;   // (each circle goes as its flower opens)
+      spots.forEach((at, k) => g.later(k * gap, () => {
+        if (g.mode !== 'play') return void (marks.life = 0);
+        blaze(g, at, h, 0.62, { w: h * 0.45, fox });
+        g.fx.shockwave(at.clone(), r + 0.2, 0.28, color);
+        g.fx.sparks(at.clone().setY(at.y + 0.4), color, 16, 1.2);
+        g.events.push({ type: 'bloom', at });
+        blast(g, f, at, r, dmg);
+        if (k === spots.length - 1) marks.life = 0;
+      }));
+    },
+  };
 }
 
 export const MONSTERS = {
@@ -96,7 +151,7 @@ export const MONSTERS = {
         g.fx.shockwave(at.clone(), R + 0.4, 0.35, '#ff9a4a');
         g.fx.pop(at.clone().setY(at.y + 0.7), '#ffb060');
         g.fx.sparks(at.clone().setY(at.y + 0.5), '#ff8a3d', 60, 2);
-        g.fx.debris(at.clone().setY(at.y + 0.6), shardMaterial('#5b4d43', '#ff6a1c'), 16, 0.9);
+        g.fx.debris(at.clone().setY(at.y + 0.6), shardMaterial('#5b4d43', '#7a2a08'), 16, 0.9);
         f.a.root.visible = false;
         g.shake(at, 0.35);
         g.events.push({ type: 'blast', at });
@@ -183,31 +238,7 @@ export const MONSTERS = {
       // a gob of slag, lobbed: the circle shows where, and what is left there burns for a while
       Combo3: {
         min: 3.6, max: 11, lead: 0.85, cool: 4.5, w: 2, clear: true, name: '熔渣彈',
-        run(g, f) {
-          const from = f.a.bonePos('head', 0.8).addScaledVector(fwd(f.yaw), 0.3), to = on(g, g.player.pos.clone(), 0.12), R = 1.15, T = 0.85;
-          const mark = g.fx.target(to.clone().setY(to.y - 0.06), R, T);
-          mark.life = T;
-          g.events.push({ type: 'spit', at: from.clone() });
-          lob(g, from, to, T, '#ff7a2a', () => {
-            const at = to.clone().setY(to.y - 0.07);
-            g.fx.shockwave(at.clone(), R + 0.2, 0.28, '#ff8a3a');
-            g.fx.sparks(to, '#ff9a4a', 30, 1.3);
-            g.events.push({ type: 'splat', at });
-            blast(g, f, at, R, 8);
-            g.fx.decal(at, R * 0.85, 2.4, '#ff6a1c', { opacity: 0.55 });
-            let t = 0, tick = 0.45, k = 0;
-            g.zone({ update(dt) {
-              t += dt;
-              if ((k += dt) > 0.12) { k = 0; g.fx.sparks(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * R, 0.06, (Math.random() - 0.5) * R)), '#ff9a4a', 3, 0.35); }
-              if ((tick -= dt) <= 0) {
-                tick = 0.5;
-                const P = g.player;
-                if (P.alive && P.grounded && P.state !== 'dodge' && Math.hypot(P.pos.x - at.x, P.pos.z - at.z) < R * 0.85 && Math.abs(P.pos.y - at.y) < 0.5) g.singe(P, 3);
-              }
-              return t < 2.2;
-            } });
-          });
-        },
+        run: (g, f) => gob(g, f, f.a.bonePos('head', 0.8).addScaledVector(fwd(f.yaw), 0.3), on(g, g.player.pos.clone(), 0.12)),
       },
     },
     // a last splutter
@@ -245,31 +276,7 @@ export const MONSTERS = {
       },
       Combo2: { max: 1.7, lead: 0.6, w: 3, run: (g, f) => cleave(g, f, { R: 1.95, arc: 95, dmg: 9, color: '#9fd0ff' }) },
       // the hero's feet and four places round them: each circle blossoms into a pillar of blue fire, one by one
-      Combo3: {
-        min: 2.2, max: 10, lead: 1.1, cool: 7.5, w: 4, warn: true, name: '狐火蓮華',
-        start(g, f) {
-          const P = g.player.pos, T = 1.1 * g.RD.lead, a0 = Math.random() * 6.283;
-          f.spots = [0, 1, 2, 3, 4].map((k) => {
-            const r = k ? 2.15 : 0, at = new THREE.Vector3(P.x + Math.cos(a0 + k * 1.571) * r, P.y, P.z + Math.sin(a0 + k * 1.571) * r);
-            return on(g, at);
-          }).filter((at) => Math.abs(at.y - P.y) < 1.2 && !g.level.isLava(at.x, at.z));
-          const marks = f.spots.map((at, k) => g.fx.target(at.clone(), 1.05, T + k * 0.13, '#5a9cff'));
-          f.mark = { set life(v) { for (const m of marks) m.life = v; } };
-        },
-        run(g, f) {
-          const spots = f.spots, mark = f.mark;
-          f.mark = null;   // (each circle goes as its flower opens)
-          spots.forEach((at, k) => g.later(k * 0.13, () => {
-            if (g.mode !== 'play') return void (mark.life = 0);
-            blaze(g, at, 2.8, 0.62, { w: 1.25 });
-            g.fx.shockwave(at.clone(), 1.25, 0.28, '#9fd0ff');
-            g.fx.sparks(at.clone().setY(at.y + 0.4), '#9fd0ff', 16, 1.2);
-            g.events.push({ type: 'bloom', at });
-            blast(g, f, at, 1.05, 11);
-            if (k === spots.length - 1) mark.life = 0;
-          }));
-        },
-      },
+      Combo3: { min: 2.2, max: 10, lead: 1.1, cool: 7.5, w: 4, warn: true, name: '狐火蓮華', ...lotus() },
     },
     // it goes out like a candle
     fall(g, f) {

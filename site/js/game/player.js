@@ -590,6 +590,9 @@ export class Player {
   }
 
   _attack(yaw, aimYaw, kind = null) {
+    // each strike of the chain is a move of its own; opponents throw any of the three
+    const own = this.a.spec.strikes?.[this.strikeName];  // a monster's own move (monsters.js), picked by its brain
+    if (own?.play) { this.lunge = null; return void this.onStrike?.(this, own); }   // (a chief's: a play of its own, elites.js)
     // lock-on wins over the raw stick; turned to over the first few frames (update), not in one
     if (aimYaw !== undefined && aimYaw !== null) this.faceTo = aimYaw;
     else if (yaw !== null) this.faceTo = yaw;
@@ -598,8 +601,6 @@ export class Player {
     // (a heavy attack - charged / dash - stands outside the chain and starts it over)
     this.chain = kind ? 0 : this.team === 'hero' && this.chainT < this.chainWin ? (this.chain % 3) + 1 : 1;
     const finisher = this.chain === 3;
-    // each strike of the chain is a move of its own; opponents throw any of the three
-    const own = this.a.spec.strikes?.[this.strikeName];  // a monster's own move (monsters.js), picked by its brain
     const clip = own ? this.a.anim.clip(this.strikeName) : this.a.strikes[kind === 'charged' ? 2 : kind === 'dash' ? 1 : this.team === 'hero' ? this.chain - 1 : Math.floor(Math.random() * 3)];
     const hitT = hitOf(clip);
     // the charged blow starts from the wind-up pose and comes out fast; the dash strike is quick too; a chained one
