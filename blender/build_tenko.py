@@ -17,9 +17,9 @@ import forge_parts as fp
 import ink_parts as ip
 import monster_parts as mo
 import sdf
-from beast_parts import unit
+from beast_parts import boxed, brush, gait, lock, scatter, unit
 from build_character import make_mat, mirror_joints
-from sdf import ball, blend, carve, cone, egg, tube
+from sdf import ball, blend, carve, egg, tube
 
 H = 3.2
 A = lambda *p: np.array(p, dtype=float)                                                # noqa: E731
@@ -125,12 +125,6 @@ def mats():
 
 
 # ---- the body ------------------------------------------------------------------------------------------------------------------------------------------
-def boxed(f, lo, hi):
-    lo, hi = np.array(lo, dtype=float), np.array(hi, dtype=float)
-    f.centre, f.reach = (lo + hi) / 2, (hi - lo) / 2
-    return f
-
-
 def trunk():
     f = blend(0.15, egg((0, -0.27, 1.42), (0.225, 0.42, 0.300)), egg((0, 0.17, 1.455), (0.175, 0.42, 0.205)), egg((0, 0.56, 1.40), (0.200, 0.30, 0.225)), egg((0, -0.50, 1.38), (0.185, 0.23, 0.270)))
     f = blend(0.13, f, tube([(*NECK[0], 0.195), (*(NECK[0] * 0.5 + NECK[1] * 0.5), 0.165), (*NECK[1], 0.142), (*NECK[2], 0.118)]))
@@ -203,47 +197,6 @@ def flow(o, P=None):
     return o
 
 
-def scatter(P, gap, rng):
-    """Points of P no nearer to one another than gap (one number each), in no order."""
-    gap = np.broadcast_to(gap, len(P)) * (1.0 if bc.DETAIL > 0.6 else 1.28)
-    keep = []
-    for i in rng.permutation(len(P)):
-        if not keep or np.min(np.linalg.norm(P[keep] - P[i], axis=1)) > gap[i]:
-            keep.append(i)
-    return np.array(keep)
-
-
-def lock(M, root, n, way, L, w, thick, lift=0.35, sag=0.25, field=None, night=0.0, warm=0.0, curl=0.0, across=4, name="lock"):
-    """One lock of the coat: out of the skin at `root` (n: its normal), along `way`, falling a little. night, warm: at the root and at the tip."""
-    way, n = unit(way), unit(n)
-    t = np.linspace(0, 1, 6)
-    side = np.cross(way, n)
-    P = np.array([root - n * 0.012 + (way * u + n * lift * (u - 0.75 * u * u) + A(0, 0, -sag) * u * u + side * curl * u * u) * L for u in t])
-    if field is not None:
-        P[1:] = ip.push_out(field, P[1:], thick * 0.35)
-    P = ip.smooth(P, 6)
-    o = ip.clump(name, P, np.array([n + way * 0.05] * len(P)), [0.45 * w, 0.95 * w, w, 0.72 * w, 0.0], [0.3 * thick, thick, thick, 0.7 * thick, 0.0], M["fur"], across=across)
-    Q = sdf.points(o)
-    u = np.linalg.norm(Q[:, None] - P[None], axis=2).argmin(1) / (len(P) - 1)
-    mo.note(o, "root", np.clip(1 - 1.5 * u, 0, 1))
-    mo.note(o, "night", np.interp(u, [0, 1], np.broadcast_to(night, 2)))
-    mo.note(o, "warmth", np.interp(u, [0, 1], np.broadcast_to(warm, 2)))
-    g = np.empty(len(Q) * 3, np.float32)
-    o.data.attributes["grain"].data.foreach_get("vector", g)
-    g = g.reshape(-1, 3)
-    a = o.data.attributes.new("flow", "FLOAT_VECTOR", "POINT")
-    a.data.foreach_set("vector", np.stack([g[:, 0], g[:, 2], g[:, 1] / 0.045], axis=1).astype(np.float32).ravel())
-    # lit as the body it covers, more than lock by lock
-    me = o.data
-    own = np.empty(len(Q) * 3, np.float32)
-    me.vertices.foreach_get("normal", own)
-    N = 0.35 * own.reshape(-1, 3) + 0.80 * n
-    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-    a = me.attributes.new("field_normal", "FLOAT_VECTOR", "POINT")
-    a.data.foreach_set("vector", N.astype(np.float32).ravel())
-    return o
-
-
 def shade_of(P):
     """How far into the night a place is: the legs wade in it."""
     return np.clip(sdf.step(-P[:, 2], -0.95, -0.30) * 1.05, 0, 1)
@@ -279,7 +232,7 @@ def body(M):
         d = unit(d - n * (d @ n))
         for q in ((1, -1) if p[0] > 0.035 else (0,)):
             m = A(q, 1, 1)
-            o = lock(M, p * m, n * m, d * m, L, w, 0.013 + 0.013 * r, lift=0.13 + 0.26 * r + 0.14 * rump[i], sag=0.08 + 0.12 * r, field=f, night=(shade_of(p[None])[0], shade_of((p + d * L)[None])[0]), curl=rng.uniform(-0.18, 0.18), across=3 if r > 0.5 else 2)
+            o = lock(M["fur"], p * m, n * m, d * m, L, w, 0.013 + 0.013 * r, lift=0.13 + 0.26 * r + 0.14 * rump[i], sag=0.08 + 0.12 * r, field=f, night=(shade_of(p[None])[0], shade_of((p + d * L)[None])[0]), curl=rng.uniform(-0.18, 0.18), across=3 if r > 0.5 else 2)
             o["texel"] = 0.9
             be.lump(o, B, 0.06)
             out.append((o, "skinned"))
@@ -311,7 +264,7 @@ def body(M):
                 r, _ = sdf.snap(h, np.array([c + A(x, 0.02, rng.uniform(-0.02, 0.02))]), 0.0, steps=8), 0
                 n = sdf.normals(h, r)[0]
                 ln = L * rng.uniform(0.85, 1.15) * (1.15 if x == 0 else 0.9)
-                o = lock(M, r[0], n, (x * 3, 0.55, -1.0), ln, w, 0.014, lift=0.25, sag=0.05, field=h, night=(shade_of(r)[0], min(1, shade_of(r - (0, 0, ln))[0] + 0.05)), curl=rng.uniform(-0.1, 0.1))
+                o = lock(M["fur"], r[0], n, (x * 3, 0.55, -1.0), ln, w, 0.014, lift=0.25, sag=0.05, field=h, night=(shade_of(r)[0], min(1, shade_of(r - (0, 0, ln))[0] + 0.05)), curl=rng.uniform(-0.1, 0.1))
                 be.lump(o, keep, 0.028)
                 side.append((o, "skinned"))
     return out, side, f
@@ -435,32 +388,6 @@ def eye_axes(q):
     return n, a * c + b * s, b * c - a * s
 
 
-def brush(name, field, pts, widths, mat, lift=0.0016, n=14, across=4):
-    """A stroke of paint laid on a surface: fine edges at any resolution of the mesh below."""
-    P = np.array(ip.smooth([tuple(p) for p in pts], n))
-    P = sdf.snap(field, P, 0.0, steps=10, most=0.05)
-    N = sdf.normals(field, P)
-    T = np.gradient(P, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True)
-    S = np.cross(T, N)
-    w = np.interp(np.linspace(0, 1, n + 1), np.linspace(0, 1, len(widths)), widths)
-    K = np.linspace(-1, 1, across + 1)
-    Z = np.array([P[i] + S[i] * w[i] / 2 * k for i in range(n + 1) for k in K])
-    Z = sdf.snap(field, Z, 0.0, steps=6, most=0.02)
-    off = np.tile(lift * (1 - 1.7 * np.abs(K) ** 4), n + 1)
-    Z = Z + sdf.normals(field, Z) * off[:, None]
-    m = across + 1
-    o = ip.grid_mesh(name, [[tuple(p) for p in Z[i:i + m]] for i in range(0, len(Z), m)], mat)
-    me = o.data
-    me.update()
-    if np.mean([p.normal @ Vector(tuple(N[p.vertices[0] // m])) for p in me.polygons]) < 0:
-        me.flip_normals()
-    bc.shade(o, True, 180)
-    o["cloth"] = True
-    o["texel"] = 1.6
-    return o
-
-
 def head(M):
     out, rng = [], np.random.default_rng(21)
     s = at
@@ -473,7 +400,6 @@ def head(M):
     cut = lambda P: lip(ahead(SKULL[1] - P[:, 1], True)) - (P[:, 2] - SKULL[2])                                                                 # noqa: E731  (> 0 below the lips)
     f = lambda P: -sdf.smin(-solid(P), -(cut(P) - 1.6 * np.clip(0.15 - (SKULL[1] - P[:, 1]), 0, 1)), 0.007)                                            # noqa: E731
     f = carve(f, blend(0.008, *two(lambda q: ball(EYE(q) + LOOK(q) * 0.006, 0.031))), 0.006)
-    skin = f
 
     def lids(P):
         d = np.full(len(P), 1.0)
@@ -511,7 +437,7 @@ def head(M):
     o["texel"] = 1.6
     out.append((o, "jaw"))
     for g, bone, box in ((blend(0.01, egg(s(0, 0.30, -0.030), (0.033, 0.150, 0.013)), egg(s(0, 0.14, -0.030), (0.052, 0.09, 0.026))), "head", ((-0.07, SKULL[1] - 0.47, SKULL[2] - 0.075), (0.07, SKULL[1] + 0.0, SKULL[2] + 0.01))),
-                         (egg(s(0, 0.25, -0.052), (0.034, 0.165, 0.016)), "jaw", ((-0.06, SKULL[1] - 0.44, SKULL[2] - 0.08), (0.06, SKULL[1] - 0.07, SKULL[2] - 0.02)))):
+                         (egg(s(0, 0.225, -0.050), (0.032, 0.135, 0.015)), "jaw", ((-0.06, SKULL[1] - 0.44, SKULL[2] - 0.08), (0.06, SKULL[1] - 0.07, SKULL[2] - 0.02)))):
         out.append((mo.piece("gums", boxed(g, *box), M["gum"], 420, 0.008), bone))
     tq = np.array(ip.smooth([tuple(s(0, 0.13, -0.044)), tuple(s(0, 0.24, -0.040)), tuple(s(0, 0.295, -0.040)), tuple(s(0, 0.325, -0.043))], 5))
     t = np.linspace(0, 1, len(tq))
@@ -523,7 +449,7 @@ def head(M):
     # eyes, their rims, and the paint about them
     for q in (-1, 1):
         n, a, b = eye_axes(q)
-        o = bc.ellipsoid("eyeball", tuple(EYE(q)), (RE, RE, RE), M["eye"], 28, 20)
+        o = bc.ellipsoid("eyeball", tuple(EYE(q)), (RE, RE, RE), M["eye"], *((28, 20) if bc.DETAIL > 0.6 else (20, 14)))
         Z = np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices]) - EYE(q)
         x, y = Z @ a / RE, Z @ b / RE
         v = np.where(Z @ n > 0, np.maximum(np.clip(np.sqrt((x * 4.6) ** 2 + (y * 1.0) ** 2) * 0.26, 0, 0.62), np.clip((np.hypot(x, y) - 0.52) * 1.7, 0, 1)), 1.0)
@@ -531,8 +457,8 @@ def head(M):
         o["texel"] = 2.6
         out.append((o, "head"))
         e = lambda x, y, c=EYE(q), n=n, a=a, b=b: c + (a * x + b * y + n * 0.9) * RE                                            # noqa: E731
-        out.append((brush("liner", f, [e(-1.45, -0.30), e(-0.90, 0.10), e(-0.15, 0.62), e(0.62, 0.60), e(1.20, 0.38), e(1.75, 0.55)], [0.003, 0.009, 0.0125, 0.0125, 0.011, 0.001], M["dark"], 0.0022), "head"))
-        out.append((brush("liner", f, [e(-1.42, -0.32), e(-0.80, -0.46), e(-0.05, -0.62), e(0.70, -0.38), e(1.18, 0.20)], [0.003, 0.0065, 0.0075, 0.0070, 0.004], M["dark"], 0.0020), "head"))
+        out.append((brush("liner", f, [e(-1.45, -0.30), e(-0.90, 0.10), e(-0.15, 0.62), e(0.62, 0.60), e(1.20, 0.38), e(1.75, 0.55)], [0.003, 0.009, 0.0125, 0.0125, 0.011, 0.001], M["dark"], 0.0022, n=20, ease=5), "head"))
+        out.append((brush("liner", f, [e(-1.42, -0.32), e(-0.80, -0.46), e(-0.05, -0.62), e(0.70, -0.38), e(1.18, 0.20)], [0.003, 0.0065, 0.0075, 0.0070, 0.004], M["dark"], 0.0020, n=20, ease=5), "head"))
         out.append((brush("rouge", f, [e(-0.55, 0.62), e(0.25, 1.08), e(1.10, 0.98), e(1.95, 1.06), e(3.00, 1.75)], [0.003, 0.012, 0.0165, 0.015, 0.001], M["paint"], 0.0020), "head"))
         out.append((brush("rouge", f, [e(-0.20, -0.98), e(0.75, -0.86), e(1.60, -0.10), e(2.60, 0.62)], [0.002, 0.0095, 0.012, 0.001], M["paint"], 0.0020), "head"))
         out.append((brush("stripe", f, [s(0.105 * q, 0.150, -0.012), s(0.122 * q, 0.090, -0.004), s(0.135 * q, 0.030, 0.012)], [0.002, 0.015, 0.001], M["paint"], 0.0020), "head"))
@@ -563,6 +489,8 @@ def head(M):
         o.data.transform(o.matrix_world)                      # (the eyeballs have a place of their own)
         o.matrix_world = Matrix.Identity(4)
         o.data.transform(grow)
+        name = o.name.split(".")[0]                           # (what is looked at keeps its triangles in the lighter version)
+        o["least"] = {"eyeball": 1.0, "liner": 1.0, "rouge": 0.8, "stripe": 0.7, "mark": 0.9, "lipline": 0.7, "nose": 0.8, "skull": 0.62, "jaw": 0.55, "ear": 0.75, "ring": 1.0}.get(name, 0.12)
     return out
 
 
@@ -575,10 +503,10 @@ def ears(M):
         edge = lambda a, off, u: a * (1 - u) + tip * u + off * 4 * u * (1 - u)                                                                   # noqa: E731
         parts = []
         for a, off in ((inn, A(-0.028 * q, -0.016, 0.012)), (out_, A(0.040 * q, -0.012, -0.006))):
-            U = np.linspace(0, 0.97, 6)                          # (short of the tip, where a triangle would have no area)
+            U = np.linspace(0, 0.97, 11)                         # (short of the tip, where a triangle would have no area)
             for u, v in zip(U, U[1:]):
                 parts += [sdf.sheet(edge(a, off, u), edge(rear, A(0, 0.012, 0), u), edge(a, off, v), 0.0095), sdf.sheet(edge(rear, A(0, 0.012, 0), u), edge(a, off, v), edge(rear, A(0, 0.012, 0), v), 0.0095)]
-        f = blend(0.018, *parts)
+        f = lambda P, parts=parts: np.min([g(P) for g in parts], axis=0)                                       # noqa: E731  (melted together they would swell at every seam)
         o = mo.piece("ear", boxed(f, np.minimum(s(-0.05, 0.10, 0.04), s(0.25, -0.10, 0.43)), np.maximum(s(-0.05, 0.10, 0.04), s(0.25, -0.10, 0.43))), M["fur"], 1900, 0.0052, wear=0.008)
         P = sdf.points(o)
         z = (P[:, 2] - SKULL[2] - 0.10) / 0.295
@@ -591,8 +519,11 @@ def ears(M):
         for i in range(9):                                    # tufts in the cup
             u = i / 8
             r = s(0.055 + 0.070 * u, 0.012 - 0.030 * math.sin(math.pi * u), 0.135 - 0.030 * u)
-            o = lock(M, r, A(0.1 * q * (2 * u - 1), -1, 0.1), (q * (0.10 + 0.35 * (u - 0.5)), -0.12, 1.0), 0.15 * (1 - 0.5 * abs(u - 0.45)) * rng.uniform(0.85, 1.2), 0.030, 0.008, lift=0.10, sag=0.0, across=2)
+            o = lock(M["fur"], r, A(0.1 * q * (2 * u - 1), -1, 0.1), (q * (0.10 + 0.35 * (u - 0.5)), -0.12, 1.0), 0.15 * (1 - 0.5 * abs(u - 0.45)) * rng.uniform(0.85, 1.2), 0.030, 0.008, lift=0.10, sag=0.0, across=2)
             out.append((o, b))
+        for r, w, L in ((s(0.142, 0.050, 0.092), (0.45 * q, -0.10, -1.0), 0.13), (s(0.150, 0.030, 0.098), (0.70 * q, 0.35, -0.75), 0.15), (s(0.128, 0.055, 0.086), (0.20 * q, -0.45, -0.9), 0.10),
+                        (s(0.140, 0.005, 0.105), (0.55 * q, 0.80, -0.35), 0.16)):      # where it grows out of the head
+            out.append((lock(M["fur"], r, A(0.9 * q, -0.2, 0.3), w, L * rng.uniform(0.9, 1.1), 0.046, 0.012, lift=0.25, sag=0.15), "head"))
         # gold: two rings through the edge, a red cord with a bell
         for k, z in enumerate((0.215, 0.262)):
             c = out_ + (tip - out_) * ((z - 0.070) / 0.325) + A(0.026 * q, -0.006, 0)
@@ -615,7 +546,7 @@ def cheeks(M, f):
                     continue
                 nrm = sdf.normals(f, p)[0]
                 way = A(0.42 * math.cos(g) * q, 0.95, -0.42 + 0.25 * math.sin(g))
-                o = lock(M, p[0], nrm, way - nrm * (way @ nrm) * 0.5, L * (0.75 + 0.45 * math.cos(g + 0.45)) * rng.uniform(0.9, 1.12), w, 0.015, lift=0.34, sag=0.22, field=f, curl=0.10 * q * rng.uniform(-1, 1))
+                o = lock(M["fur"], p[0], nrm, way - nrm * (way @ nrm) * 0.5, L * (0.75 + 0.45 * math.cos(g + 0.45)) * rng.uniform(0.9, 1.12), w, 0.015, lift=0.34, sag=0.22, field=f, curl=0.10 * q * rng.uniform(-1, 1))
                 out.append((o, "head"))
     for i in range(16):                                       # the nape
         x = rng.uniform(-0.085, 0.085)
@@ -623,7 +554,7 @@ def cheeks(M, f):
         p, ok = sdf.cast(f, [s(x, y0 - 0.05, 0.36)], (0, -0.1, -1), reach=0.40)
         if ok[0]:
             nrm = sdf.normals(f, p)[0]
-            o = lock(M, p[0], nrm, (x * 2, 1.0, -0.15), 0.17 * rng.uniform(0.8, 1.25), 0.052, 0.013, lift=0.40, sag=0.25, field=f, curl=rng.uniform(-0.15, 0.15))
+            o = lock(M["fur"], p[0], nrm, (x * 2, 1.0, -0.15), 0.17 * rng.uniform(0.8, 1.25), 0.052, 0.013, lift=0.40, sag=0.25, field=f, curl=rng.uniform(-0.15, 0.15))
             out.append((o, "head"))
     return out
 
@@ -710,21 +641,8 @@ def solve(p, v):
     p.face("head", *v["hd"])
     p.turn("jaw", v["jaw"])
     for s, q in (("L", 1), ("R", -1)):
-        m = A(q, 1, 1)
         p.turn(f"ear.{s}", -v["ear"], 0.25 * v["ear"] * q, 0)
-        x, y, z, lean, toe = v["H" + s]
-        got = p.reach(f"thigh.{s}", f"shin.{s}", A(x, y, z) + be.turn_matrix(-lean) @ ((HOCK - BALL) * m), A(0.10 * q, -1, 0.10))
-        p.aim(f"foot.{s}", A(x, y, z) - got, (1, 0, 0), (1, 0, 0))
-        p.face(f"toes.{s}", x=toe)
-        x, y, z, lean, toe = v["F" + s]
-        wrist = A(x, y, z) + be.turn_matrix(-lean) @ ((WR - PAW) * m)
-        sh = p.at(f"upper_arm.{s}")
-        slide = np.clip(0.34 * (wrist[1] - sh[1] - 0.11), -0.10, 0.08)                   # the shoulder blade swings with the leg
-        rise = np.clip(0.5 * (0.80 - (sh[2] - wrist[2])), 0, 0.10)
-        p.move(f"upper_arm.{s}", A(0, slide, rise))
-        got = p.reach(f"upper_arm.{s}", f"forearm.{s}", wrist, A(0.05 * q, 1, 0.05))
-        p.aim(f"hand.{s}", A(x, y, z) - got, (1, 0, 0), (1, 0, 0))
-        p.face(f"paw.{s}", x=toe)
+    be.legs(p, v, HOCK, BALL, WR, PAW)
     H0 = p.of("hips")
     for k in range(NT):
         f, w = FAN[k], 2 * math.pi * (v["ph"] + 0.11 * k)
@@ -743,41 +661,16 @@ def idle_keys(arm):
                          (73, B(0.75, hip=(-0.012, 0, -0.045), chs=(1.0, 0, 0), nk=(-2, -5), hd=(4, -14, 3), ear=-5)), (97, B(1.0))], solve)
 
 
-def step(ph, stand):
-    """One foot's round: on the ground for `stand` of it (1 ahead .. -1 behind), then through the air: (forward, height)."""
-    ph %= 1.0
-    if ph < stand:
-        return 1 - 2 * ph / stand, 0.0
-    u = (ph - stand) / (1 - stand)
-    return -1 + 2 * (u * u * (3 - 2 * u)), math.sin(math.pi * u)
-
-
-def gait(arm, frames, stand, reach, lift, phases, body_at, lead=0.0, n=16):
-    keys = []
-    for i in range(n + 1):
-        t = i / n
-        k = {}
-        for foot, off in phases.items():
-            q, hind = (1 if foot[1] == "L" else -1), foot[0] == "H"
-            y, z = step(t + off, stand)
-            y0 = 0.62 if hind else -0.56
-            behind = max(0.0, -y - 0.35)
-            k[foot] = (0.135 * q, y0 - reach * y - lead * (0 if hind else 1), 0.070 + lift * z, (46 if hind else 30) * behind * (z == 0) + (40 if hind else 70) * z, (28 if hind else 34) * z)
-        k.update(body_at(t))
-        keys.append((1 + round(i * (frames - 1) / n), k))
-    be.film(arm, STAND, keys, solve, 2, loop=True)
-
-
 def walk_keys(arm):
     c = lambda t, a=0.0: math.cos(2 * math.pi * (t + a))                                                                                # noqa: E731
-    gait(arm, 37, 0.62, 0.27, 0.15, dict(HL=0.0, FL=0.78, HR=0.5, FR=0.28),
+    gait(arm, solve, STAND, 37, 0.62, 0.27, 0.15, dict(HL=0.0, FL=0.78, HR=0.5, FR=0.28),
          lambda t: dict(hip=(0.018 * c(t, 0.2), 0, -0.055 + 0.012 * c(2 * t)), pel=(0, 3 * c(t, 0.2), 4 * c(t)), spn=(0, 0, -3 * c(t)), chs=(1.5 * c(2 * t, 0.3), -2 * c(t, 0.2), -4 * c(t)), nk=(3 + 1.5 * c(2 * t, 0.4), 2 * c(t)), hd=(8 + 1.5 * c(2 * t), 0, 0), amp=7.0, ph=t, lift=-6.0))
 
 
 def run_keys(arm):
     """A gallop: the hind feet together under it, a long reach, the back closing and opening."""
     c = lambda t, a=0.0: math.cos(2 * math.pi * (t + a))                                                                                # noqa: E731
-    gait(arm, 17, 0.36, 0.50, 0.26, dict(HL=0.0, HR=0.90, FL=0.48, FR=0.36),
+    gait(arm, solve, STAND, 17, 0.36, 0.50, 0.26, dict(HL=0.0, HR=0.90, FL=0.48, FR=0.36),
          lambda t: dict(hip=(0, 0, -0.10 + 0.055 * c(t, 0.38)), pel=(-9 * c(t, 0.02), 0, 0), spn=(-9 * c(t, 0.04), 0, 0), chs=(10 * c(t, 0.08), 0, 0), nk=(16 + 5 * c(t, 0.15), 0), hd=(12 + 4 * c(t, 0.1), 0, 0), jaw=8.0, ear=26.0, fan=0.42, lift=-46.0 + 6 * c(t, 0.1), curl=-14.0, amp=5.0, ph=t),
          lead=0.06, n=16)
 

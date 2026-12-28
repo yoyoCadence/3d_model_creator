@@ -64,6 +64,7 @@ export class Player {
     this.lean = 0;        // forwards into a charge (the mecha boss, boss.js)
     this.gone = false;    // fully faded after a knock-down
     this.turnRate = null; // a lord comes about no faster than this (rad/s; lords.js)
+    this.blown = new THREE.Vector3();  // a wind on this fighter (m/s), set afresh every frame it blows
     this.fly = new THREE.Vector3();  // ...and on the wing (state 'fly') this carries it (m/s), set by its move
     this.dodgeCd = 0;     // seconds until the next dodge
     this.buf = null;      // a press made a little too early: { k, t }
@@ -149,6 +150,7 @@ export class Player {
     this.grounded = true;
     this.leaping = this.hopping = this.lofted = false;
     this.molten = this.fallen = false;
+    this.clear = null;        // (see offCliff)
     this.bursting = false;
     this.plunging = this.charged = false;
     this.holdT = 0;
@@ -307,13 +309,10 @@ export class Player {
     const x0 = this.pos.x, z0 = this.pos.z;
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
+    const wind = this.blown.lengthSq() > 0 && this.alive;
+    if (wind) { this.pos.x += this.blown.x * dt; this.pos.z += this.blown.z * dt; }
     if (!(this.hopping && this.through)) L.pushOut(this.pos, A.radius, A.height * 0.9, this.grounded ? PHYS.step : 0.05);
-    // falling past a sheer edge: the rock is a wall (near the top a foot still finds the ledge)
-    if (L.brink !== null && !this.grounded && !this.hopping && L.terrain(this.pos.x, this.pos.z) > this.pos.y + 0.8) {
-      this.pos.x = x0;
-      this.pos.z = z0;
-      this.vel.x = this.vel.z = 0;
-    }
+    this.offCliff();
     // opponents simply walking stop at the brink of lava; a blow, a dodge or a lunge does carry them in
     // (so do they at a ledge they would drop off with lava just beyond: no steering in the air)
     if (this.team === 'foe' && this.grounded && this.state === 'move' && L.lavaY !== null) {
@@ -325,9 +324,11 @@ export class Player {
     }
     const moved = Math.hypot(this.pos.x - x0, this.pos.z - z0) / Math.max(dt, 1e-4);
     if (this.grounded) {  // walls eat velocity: sliding along them keeps only the tangential part
-      this.vel.x = (this.pos.x - x0) / Math.max(dt, 1e-4);
-      this.vel.z = (this.pos.z - z0) / Math.max(dt, 1e-4);
+      this.vel.x = (this.pos.x - x0) / Math.max(dt, 1e-4) - this.blown.x;
+      this.vel.z = (this.pos.z - z0) / Math.max(dt, 1e-4) - this.blown.z;
     }
+
+    this.blown.set(0, 0, 0);
 
     // --- vertical motion -------------------------------------------------------------------------------
     const margin = A.radius * 0.5;
@@ -377,6 +378,19 @@ export class Player {
     this.a.root.rotation.set(-this.tilt, this.yaw, 0);
     if (this.a.ring) this.a.ring.visible = this.state !== 'fly';
     if (this.a.ring) this.a.ring.rotation.x = -Math.PI / 2 + this.tilt;  // the ground ring stays flat while the body leans
+  }
+
+  // falling past a sheer edge: the rock is a wall (near the top a foot still finds the ledge). Whoever is in it, by their own way or
+  // shoved by another body, goes back to where they last were clear of it.
+  offCliff() {
+    const { x, y, z } = this.pos, L = this.level;
+    if (L.brink === null) return;
+    if (L.terrain(x, z) <= y + 0.8) this.clear = { x, z };
+    else if (!this.grounded && !this.hopping && this.clear) {
+      this.pos.x = this.clear.x;
+      this.pos.z = this.clear.z;
+      this.vel.x = this.vel.z = 0;
+    }
   }
 
   // stagger: face the blow, slide back, play Hit (interrupts an attack before its hit frame)

@@ -98,11 +98,57 @@ export function landing(g, f, near, far, r = 1.5) {
   return new THREE.Vector3(x, g.ground(x, z, P.y + 1), z);
 }
 
+landing.clear = clear;
+
+// things that fall out of the sky all round the hero, each on its marked circle, one after the other
+export function bombard(g, f, { n = 9, R = 1.5, T = 1.25, gap = 0.15, dmg = 14, color = '#ff7a2a', spark = color, burn = true, after = null } = {}) {
+  const P = g.player, spots = [];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4 + Math.random(), r = k ? 1.8 + Math.random() * 5 : 0, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+    if (Math.hypot(x, z) > g.level.boundsR - 2 || spots.some((s) => Math.hypot(s.x - x, s.z - z) < 2)) continue;
+    spots.push(new THREE.Vector3(x, over(g, x, z, P.pos.y), z));
+  }
+  spots.forEach((to, i) => g.later(i * gap, () => {
+    if (!f.alive || g.mode !== 'play') return;
+    const at = to.clone().setY(to.y + 0.05), mark = g.fx.target(at, R, T);
+    g.later(T - 0.45, () => g.fx.fall(at, 0.45, color));
+    g.later(T, () => {
+      mark.life = 0;
+      if (!f.alive || g.mode !== 'play') return;
+      g.fx.shockwave(at, R + 0.3, 0.32, spark);
+      g.fx.sparks(at.clone().setY(at.y + 0.3), spark, 34, 1.6);
+      g.events.push({ type: 'shell', at });
+      g.shake(at, 0.16);
+      wreck(g, at, R);
+      strike(g, f, dmg, (H) => Math.hypot(H.pos.x - at.x, H.pos.z - at.z) < R + H.a.radius * 0.5 && Math.abs(H.pos.y - at.y) < 1.4, at);
+      if (burn && i % 2 === 0 && !g.level.isLava(at.x, at.z, at.y)) burning(g, at, 0.95, 2.4);
+      after?.(at);
+    });
+  }));
+}
+
+// a flame that leaps up at `at`, h high, and is gone in `T` seconds (fox: blue fox-fire)
+export function blaze(g, at, h, T = 0.55, { w = h * 0.42, fox = true } = {}) {
+  const f = g.flames.add({ x: at.x, y: at.y + 0.02, z: at.z, h, w, k: 0, fox });
+  let t = 0;
+  g.zone({
+    update: (dt) => {
+      t += dt;
+      const u = t / T;
+      f.k = Math.min(1, u * 7, (1 - u) * 2.6);
+      f.h = h * (0.45 + 0.55 * Math.min(1, u * 5)) * (1 - 0.35 * u);
+      return u < 1;
+    },
+    dispose: () => g.flames.remove(f),
+  });
+}
+
 // fire that stays on the ground for `T` seconds: real flames (flames.js), a glowing patch, a small burn every half second
 export function burning(g, at, R, T, dmg = 3, color = '#ff6a1c') {
+  const fox = color !== '#ff6a1c';
   const lit = [0, 1, 2].map((k) => {
     const a = k * 2.1 + Math.random(), r = k ? R * 0.55 : 0, x = at.x + Math.sin(a) * r, z = at.z + Math.cos(a) * r;
-    return g.flames.add({ x, y: g.ground(x, z, at.y) + 0.02, z, h: (k ? 0.55 : 0.8) * Math.min(1.3, R), w: 0.42 * Math.min(1.3, R) });
+    return g.flames.add({ x, y: g.ground(x, z, at.y) + 0.02, z, h: (k ? 0.55 : 0.8) * Math.min(1.3, R), w: 0.42 * Math.min(1.3, R), fox });
   });
   g.fx.decal(at.clone().setY(at.y + 0.04), R, T, color, { opacity: 0.5 });
   let t = 0, tick = 0.3;
@@ -111,7 +157,7 @@ export function burning(g, at, R, T, dmg = 3, color = '#ff6a1c') {
       t += dt;
       for (const h of lit) if (h) h.k = Math.min(1, t * 5, (T - t) * 2);
       const P = g.player;
-      if ((tick -= dt) <= 0) {
+      if (dmg && (tick -= dt) <= 0) {
         tick = 0.5;
         if (P.alive && P.grounded && P.state !== 'dodge' && !(P.wardT > 0) && Math.hypot(P.pos.x - at.x, P.pos.z - at.z) < R * 0.9 && Math.abs(P.pos.y - at.y) < 0.6) g.singe(P, dmg);
       }

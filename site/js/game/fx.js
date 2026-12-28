@@ -138,6 +138,66 @@ export class Fx {
     return item;
   }
 
+  // straight lanes out of one point, marked together (as `area`: it fills outward over `grow` seconds): yaws, from r0 to R,
+  // w to each side
+  fan(origin, grow, yaws, r0, R, w, h, color = '#ff3b24') {
+    const nu = 22, quad = (list, n, opacity) => {              // list: [yaw, v0, v1, r0, r1]; ordered by u first, lane by lane within it
+      const pos = [], idx = [];
+      for (let i = 0; i <= n; i++) for (const [a, v0, v1, ra, rb] of list) for (const v of [v0, v1]) {
+        const r = ra + ((rb - ra) * i) / n, x = origin.x + Math.sin(a) * r + Math.cos(a) * v, z = origin.z + Math.cos(a) * r - Math.sin(a) * v;
+        pos.push(x - origin.x, h(x, z) - origin.y, z - origin.z);
+      }
+      const m = list.length * 2;
+      for (let i = 1; i <= n; i++) for (let j = 0; j < list.length; j++) { const b = i * m + j * 2, a = b - m; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      const mat = flat(color, opacity);
+      mat.side = THREE.DoubleSide;
+      return new THREE.Mesh(geo, mat);
+    };
+    const all = yaws.map((a) => [a, -w, w, r0, R]), b = 0.05, obj = new THREE.Group();
+    obj.add(quad(all, nu, 0.12), quad(all, nu, 0.26), quad(yaws.flatMap((a) => [[a, -w, b - w, r0, R], [a, w - b, w, r0, R]]), nu, 0.85), quad(yaws.map((a) => [a, -w, w, R - 0.1, R]), 1, 0.85));
+    obj.position.copy(origin);
+    this.scene.add(obj);
+    const item = { kind: 'area', obj, t: 0, life: Infinity, grow, nu, row: yaws.length * 6 };
+    obj.children[1].geometry.setDrawRange(0, 0);
+    this.items.push(item);
+    return item;
+  }
+
+  // a ribbon of light laid along the ground from `at` at `yaw`, L long, w to each side: bright, then gone in `life` seconds
+  streak(at, yaw, L, w, life, color, h) {
+    const pos = [], col = [], idx = [], C = new THREE.Color(color), n = 14;
+    for (let i = 0; i <= n; i++) for (let j = -1; j <= 1; j++) {
+      const r = (L * i) / n, k = w * (0.35 + 0.9 * Math.sin(Math.PI * Math.min(1, 0.12 + (0.88 * i) / n))) * j;
+      const x = at.x + Math.sin(yaw) * r + Math.cos(yaw) * k, z = at.z + Math.cos(yaw) * r - Math.sin(yaw) * k, o = j ? 0 : 0.95, q = j ? 0 : 0.75;
+      pos.push(x, h(x, z), z);
+      col.push(C.r + (1 - C.r) * q, C.g + (1 - C.g) * q, C.b + (1 - C.b) * q, o);
+      if (i && j > -1) { const a = i * 3 + j + 1, b = a - 3; idx.push(b - 1, a - 1, b, b, a - 1, a); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    geo.setIndex(idx);
+    const mat = flat('#ffffff', 1);
+    mat.vertexColors = true;
+    mat.side = THREE.DoubleSide;
+    const obj = new THREE.Mesh(geo, mat);
+    this.scene.add(obj);
+    this.items.push({ kind: 'streak', obj, t: 0, life });
+  }
+
+  // a streak of wind racing along `yaw`: a long thin blade of air, `L` metres
+  gust(at, yaw, L, life, color) {
+    const obj = new THREE.Mesh(new THREE.PlaneGeometry(0.075, L).rotateX(-Math.PI / 2), flat(color, 0.8));
+    obj.material.side = THREE.DoubleSide;
+    obj.position.copy(at);
+    obj.rotation.y = yaw;
+    this.scene.add(obj);
+    this.items.push({ kind: 'gust', obj, t: 0, life, dx: Math.sin(yaw) * 16, dz: Math.cos(yaw) * 16, base: 0.8 });
+  }
+
   // a wall of light standing on the line through `c` at `yaw`, L metres to each side, fading over `life` seconds
   curtain(c, yaw, L, up, life, color, h) {
     // colour: white-hot at the foot, `color` above, fading out at a ragged top
@@ -280,8 +340,14 @@ export class Fx {
         if (f.grow) f.obj.children[1].scale.setScalar(Math.max(0.01, Math.min(1, f.t / f.grow)));
       } else if (f.kind === 'area') {
         const k = 0.8 + 0.2 * Math.sin(f.t * 18);
-        for (let i = 2; i < 6; i++) f.obj.children[i].material.opacity = 0.85 * k;
+        for (let i = 2; i < f.obj.children.length; i++) f.obj.children[i].material.opacity = 0.85 * k;
         f.obj.children[1].geometry.setDrawRange(0, Math.round(f.nu * Math.min(1, f.t / f.grow)) * f.row);
+      } else if (f.kind === 'streak') {
+        f.obj.material.opacity = (1 - f.t / f.life) ** 1.4;
+      } else if (f.kind === 'gust') {
+        f.obj.position.x += f.dx * dt;
+        f.obj.position.z += f.dz * dt;
+        f.obj.material.opacity = f.base * Math.sin(Math.PI * Math.min(1, f.t / f.life));
       } else if (f.kind === 'curtain') {
         const u = f.t / f.life;
         f.obj.material.opacity = (1 - u) ** 1.5;

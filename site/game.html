@@ -584,8 +584,9 @@ const hud = (game) => {
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'growl') hear(game, 'growl', e.at, e.kind);
-    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom', 'inhale', 'flap', 'sweep'].includes(e.type)) hear(game, e.type, e.at);
+    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom', 'inhale', 'flap', 'sweep', 'lash', 'gale', 'aurora'].includes(e.type)) hear(game, e.type, e.at);
     else if (e.type === 'roar') hear(game, 'roar', e.at, '', e.k);
+    else if (e.type === 'cry' || e.type === 'bugle') hear(game, e.type, e.at, '', e.k);
     else if (e.type === 'breath') hear(game, 'breath', e.at, String(e.dur));
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);

@@ -4,7 +4,7 @@
 
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
-  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3 };
+  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, lash: 1.2, gale: 1.2 };
 
 export class Sfx {
   constructor() {
@@ -270,6 +270,9 @@ export class Sfx {
           this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 62, f1: 44, vol: 0.34 * v, attack: 0.12, lp: 360 });
           this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 67, f1: 46, vol: 0.26 * v, attack: 0.12, lp: 300 });
           this._noise(t, { dur: 0.7, type: 'lowpass', f0: 300, f1: 180, vol: 0.4 * v, attack: 0.15 });
+        } else if (kind === 'stag') {  // a snort, and ice creaking
+          [0, 0.22].forEach((d) => this._noise(t + d, { dur: 0.2, f0: 520, f1: 260, q: 0.9, vol: 0.42 * v, attack: 0.02 }));
+          this._tone(t + 0.1, { dur: 0.45, type: 'triangle', f0: 1650, f1: 1240, vol: 0.05 * v, attack: 0.1 });
         } else {  // the fox: two soft falling bells
           [1319, 988].forEach((f, i) => this._tone(t + i * 0.14, { dur: 0.6, type: 'sine', f0: f, f1: f * 0.985, vol: 0.09 * v, attack: 0.01 }));
           this._noise(t, { dur: 0.6, f0: 700, f1: 1900, q: 1.4, vol: 0.1 * v, attack: 0.3 });
@@ -282,6 +285,35 @@ export class Sfx {
         });
         this._noise(t, { dur: 1.6, f0: 700, f1: 260, q: 0.7, vol: 0.55 * v, attack: 0.2 });
         this._noise(t + 0.2, { dur: 1.1, f0: 1900, f1: 900, q: 1.6, vol: 0.2 * v, attack: 0.1 });
+        break;
+      case 'cry':  // the nine-tailed fox: a thin high bark drawn out into a wail, a bell under it
+        [[520, 1180, 760], [523, 1196, 748]].forEach(([a, b, c], i) => {
+          this._tone(t, { dur: 0.22, type: 'triangle', f0: a, f1: b, vol: 0.2 * v, attack: 0.03, lp: 3200 });
+          this._tone(t + 0.18, { dur: 1.15, type: i ? 'sine' : 'triangle', f0: b, f1: c, vol: 0.24 * v, attack: 0.03, lp: 2800 });
+        });
+        this._noise(t, { dur: 1.2, f0: 1500, f1: 900, q: 2.2, vol: 0.14 * v, attack: 0.12 });
+        [440, 659].forEach((f, i) => this._tone(t + 0.1 + i * 0.09, { dur: 1.6, type: 'sine', f0: f, f1: f * 0.992, vol: 0.1 * v, attack: 0.01 }));
+        break;
+      case 'bugle':  // the great stag calling: from the chest up over the break into a long whistle, and down; bells of ice behind it
+        [[118, 236, 1], [176, 352, 0.6]].forEach(([a, b, k]) => this._tone(t, { dur: 0.5, type: 'sawtooth', f0: a, f1: b, vol: 0.26 * k * v, attack: 0.1, lp: 1100 }));
+        [[354, 940, 690], [357, 952, 684]].forEach(([a, b, c], i) => {
+          this._tone(t + 0.36, { dur: 0.36, type: 'triangle', f0: a, f1: b, vol: 0.24 * v, attack: 0.04, lp: 2600 });
+          this._tone(t + 0.66, { dur: 1.3, type: i ? 'sine' : 'triangle', f0: b, f1: c, vol: 0.28 * v, attack: 0.05, lp: 2400 });
+        });
+        this._noise(t + 0.3, { dur: 1.4, f0: 1000, f1: 760, q: 2.4, vol: 0.14 * v, attack: 0.2 });
+        [1175, 1568, 1760].forEach((f, i) => this._tone(t + 0.7 + i * 0.13, { dur: 1.3, type: 'sine', f0: f, vol: 0.05 * v, attack: 0.01 }));
+        break;
+      case 'aurora':  // walls of light on their way: a slow shimmering chord
+        [392, 494, 587, 740].forEach((f, i) => this._tone(t + i * 0.12, { dur: 2.2, type: 'sine', f0: f, f1: f * 1.012, vol: 0.09 * v, attack: 0.5 }));
+        this._noise(t, { dur: 2.2, f0: 2600, f1: 3900, q: 3, vol: 0.07 * v, attack: 0.9 });
+        break;
+      case 'lash':  // nine tails cracking down
+        for (let i = 0; i < 5; i++) this._noise(t + i * 0.028, { dur: 0.16, f0: 2600 - i * 260, f1: 500, q: 1.1, vol: 0.3 * v, attack: 0.004 });
+        this._tone(t, { dur: 0.3, type: 'triangle', f0: 150, f1: 52, vol: 0.4 * v, attack: 0.005 });
+        break;
+      case 'gale':  // a wind let loose, near three seconds of it
+        this._noise(t, { dur: 2.8, f0: 420, f1: 700, q: 0.7, vol: 0.42 * v, attack: 0.4 });
+        this._noise(t + 0.1, { dur: 2.5, f0: 1300, f1: 1750, q: 3, vol: 0.12 * v, attack: 0.6 });
         break;
       case 'inhale':  // the breath drawn before the fire
         this._noise(t, { dur: 1.0, f0: 260, f1: 1500, q: 1.3, vol: 0.34 * v, attack: 0.85 });

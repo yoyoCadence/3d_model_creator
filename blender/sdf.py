@@ -127,8 +127,9 @@ def snap(f, P, off=0.0, steps=6, most=0.02):
 
 
 def cast(f, P, d, reach=0.4, steps=60):
-    """Points where rays from P along d meet the surface (unmoved where they miss)."""
-    P, d = np.array(P, dtype=float), V(d) / np.linalg.norm(V(d))
+    """Points where rays from P along d (one for all, or one each) meet the surface (unmoved where they miss)."""
+    P, d = np.array(P, dtype=float), np.asarray(d, dtype=float)
+    d = d / np.linalg.norm(d, axis=-1, keepdims=True)
     t = np.zeros(len(P))
     for _ in range(steps):
         t = np.clip(t + 0.8 * f(P + t[:, None] * d), 0, reach)

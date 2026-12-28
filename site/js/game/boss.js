@@ -245,10 +245,20 @@ export function hunt(g, f) {
 
 // a glowing orb let go at `pos` toward `yaw` that bends after the hero, no faster than `turn` (rad/s): gone when it
 // meets them, a wall, a dodge, a blow or shot of theirs (popHunters), or its time is up
-export function seeker(g, f, { pos, yaw, out = 0, speed, turn, life, r, dmg, color = VIOLET, body = color === VIOLET ? '#a24bff' : color, core = '#f4e6ff', phase = 0 }) {
+export function seeker(g, f, { pos, yaw, out = 0, speed, turn, life, r, dmg, color = VIOLET, body = color === VIOLET ? '#a24bff' : color, core = '#f4e6ff', phase = 0, fox = false }) {
   const P = g.player, dir = new THREE.Vector3(Math.sin(yaw), 0.25, Math.cos(yaw)).normalize(), obj = new THREE.Group();
   pos.addScaledVector(dir, out);
   obj.add(new THREE.Mesh(new THREE.SphereGeometry(r / 2, 16, 12), glow(core, 1)), new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), glow(body, 0.55)));
+  let fire = null;
+  if (fox) {                                                 // fox-fire: a real blue flame round a pale heart (light alone is lost against a bright sky)
+    const [heart, halo] = obj.children, foot = new THREE.Object3D();
+    heart.material.blending = halo.material.blending = THREE.NormalBlending;
+    heart.material.color.set('#e4f6ff');
+    halo.material.color.set('#2f7dff');
+    foot.position.y = -r * 1.15;
+    obj.add(foot);
+    fire = g.flames.add({ on: foot, h: r * 5.2, w: r * 2.6, fox: true });
+  }
   g.scene.add(obj);
   g.events.push({ type: 'shoot', kind: 'orb', team: 'foe', at: pos.clone() });
   const orb = { pos, gone: false };
@@ -277,6 +287,7 @@ export function seeker(g, f, { pos, yaw, out = 0, speed, turn, life, r, dmg, col
     },
     dispose: () => {
       orb.gone = true;
+      if (fire) g.flames.remove(fire);
       g.hunters = g.hunters.filter((o) => o !== orb);
       g.fx.sparks(pos, color, 22, 0.9);
       dispose(g.scene, obj);
