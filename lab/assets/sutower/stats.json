@@ -1,0 +1,424 @@
+{
+ "triangles": 246190,
+ "meshes": 305,
+ "materials": 29,
+ "parts": 50,
+ "buildMs": 2382,
+ "glbKB": 3283,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "engine.js",
+  "folk.js",
+  "sky.js",
+  "tower.js",
+  "works.js"
+ ],
+ "codeChars": 120246,
+ "iou": {
+  "front": 0.943,
+  "side": 0.919,
+  "top": 0.998
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Tick",
+   "zh": "走一格（慢動作）",
+   "period": 9.600000000000001,
+   "loop": false,
+   "runs": 6
+  },
+  {
+   "name": "Noon",
+   "zh": "午正報時",
+   "period": 16.200000000000003,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Day",
+   "zh": "一天（縮成 48 秒）",
+   "period": 48,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Raise",
+   "zh": "踩河車、提水",
+   "period": 12,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Boards",
+   "zh": "東側牆板",
+   "kind": "toggle"
+  },
+  {
+   "name": "Roof",
+   "zh": "脫摘屋板",
+   "kind": "toggle"
+  },
+  {
+   "name": "Sight",
+   "zh": "望筒",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "石臺基",
+   "step": "form",
+   "tech": "石塊錯縫排列",
+   "note": ""
+  },
+  {
+   "name": "Frame",
+   "zh": "臺身木架",
+   "step": "form",
+   "tech": "側腳：柱子一律向內收",
+   "note": "下寬上窄，書上說「上狹下廣」"
+  },
+  {
+   "name": "WallsHigh",
+   "zh": "上層板壁",
+   "step": "part",
+   "tech": "一塊塊木板，深淺不同",
+   "note": ""
+  },
+  {
+   "name": "WallsLow",
+   "zh": "下層板壁",
+   "step": "part",
+   "tech": "一塊塊木板，深淺不同",
+   "note": ""
+  },
+  {
+   "name": "Doors",
+   "zh": "南向雙扉",
+   "step": "part",
+   "tech": "門釘陣列",
+   "note": ""
+  },
+  {
+   "name": "Brackets",
+   "zh": "斗栱",
+   "step": "detail",
+   "tech": "一朵做好，陣列 56 朵",
+   "note": ""
+  },
+  {
+   "name": "Balcony",
+   "zh": "平坐與欄杆",
+   "step": "part",
+   "tech": "木板、望柱、鉤闌",
+   "note": ""
+  },
+  {
+   "name": "Platform",
+   "zh": "臺面",
+   "step": "part",
+   "tech": "木板、望柱、鉤闌",
+   "note": ""
+  },
+  {
+   "name": "Pavilion",
+   "zh": "五層木閣",
+   "step": "form",
+   "tech": "真的門洞，擠出＋彩畫貼圖",
+   "note": ""
+  },
+  {
+   "name": "House",
+   "zh": "渾儀屋架",
+   "step": "form",
+   "tech": "柱、額、槫、椽",
+   "note": ""
+  },
+  {
+   "name": "Roof",
+   "zh": "脫摘屋板",
+   "step": "part",
+   "tech": "十塊曲面板，各自拆下",
+   "note": "書上叫「脫摘板屋」：觀測時把屋頂拆開"
+  },
+  {
+   "name": "Boards",
+   "zh": "東側牆板",
+   "step": "part",
+   "tech": "五塊，可裝可拆",
+   "note": "拆下來靠在西牆外"
+  },
+  {
+   "name": "InnerFrame",
+   "zh": "內架（四天柱、樞梁）",
+   "step": "part",
+   "tech": "方木",
+   "note": ""
+  },
+  {
+   "name": "GreatWheel",
+   "zh": "樞輪",
+   "step": "form",
+   "tech": "七十二輻、三輞，陣列",
+   "note": "徑一丈一尺"
+  },
+  {
+   "name": "ScoopWater",
+   "zh": "斗裡的水",
+   "step": "detail",
+   "tech": "水面永遠水平，依容積算出",
+   "note": ""
+  },
+  {
+   "name": "Fork",
+   "zh": "樞衡、格叉、樞權",
+   "step": "part",
+   "tech": "外形由 works.js 給",
+   "note": "格叉托住水斗；水滿壓得過樞權才落下"
+  },
+  {
+   "name": "Tongue",
+   "zh": "天衡關舌",
+   "step": "part",
+   "tech": "外形由 works.js 給",
+   "note": "斗側的鐵撥牙打在這裡"
+  },
+  {
+   "name": "Rod",
+   "zh": "天條（鐵鶴膝）",
+   "step": "part",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Beam",
+   "zh": "天衡、天權",
+   "step": "part",
+   "tech": "擠出",
+   "note": "軸在東天柱間橫桄的駝峰上"
+  },
+  {
+   "name": "Stop",
+   "zh": "天關",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "LockEast",
+   "zh": "左天鎖",
+   "step": "part",
+   "tech": "外形由 works.js 給",
+   "note": "擋住前面，和天關一起放開"
+  },
+  {
+   "name": "LockWest",
+   "zh": "右天鎖",
+   "step": "part",
+   "tech": "外形由 works.js 給",
+   "note": "擋住後面，輪子不會倒退"
+  },
+  {
+   "name": "LockLink",
+   "zh": "天鎖的吊桿",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Column",
+   "zh": "天柱",
+   "step": "part",
+   "tech": "車削＋九十齒",
+   "note": "長一丈九尺五寸；上輪帶渾儀，中輪帶機輪，下輪接樞輪"
+  },
+  {
+   "name": "Tanks",
+   "zh": "天池、平水壺、退水壺、昇水壺、天河",
+   "step": "form",
+   "tech": "木箱＋銅箍",
+   "note": ""
+  },
+  {
+   "name": "Stream",
+   "zh": "注水",
+   "step": "detail",
+   "tech": "拋物線掃掠",
+   "note": ""
+  },
+  {
+   "name": "LiftHigh",
+   "zh": "昇水上輪與河車",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "LiftLow",
+   "zh": "昇水下輪",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "LiftStands",
+   "zh": "昇水輪架",
+   "step": "detail",
+   "tech": "方木",
+   "note": ""
+  },
+  {
+   "name": "DayWheels",
+   "zh": "晝夜機輪八重",
+   "step": "form",
+   "tech": "車削＋陣列",
+   "note": "六百牙，一天一圈"
+  },
+  {
+   "name": "GlobeChest",
+   "zh": "地櫃",
+   "step": "part",
+   "tech": "木框＋開孔面板",
+   "note": "正面的門板拿掉了，看得到天運輪"
+  },
+  {
+   "name": "GlobeRings",
+   "zh": "渾象：天經雙環、地渾單環",
+   "step": "part",
+   "tech": "車削環",
+   "note": ""
+  },
+  {
+   "name": "Globe",
+   "zh": "渾象",
+   "step": "form",
+   "tech": "球面＋星圖貼圖",
+   "note": "星的位置由今天的星表推回 1092 年"
+  },
+  {
+   "name": "Idler",
+   "zh": "天軸",
+   "step": "part",
+   "tech": "車削＋六十齒",
+   "note": "夾在天輪與渾象的天運輪之間"
+  },
+  {
+   "name": "IdlerBeam",
+   "zh": "天軸橫木",
+   "step": "detail",
+   "tech": "方木",
+   "note": ""
+  },
+  {
+   "name": "WaterLevel",
+   "zh": "水趺",
+   "step": "part",
+   "tech": "十字底座，槽裡放水找平",
+   "note": ""
+  },
+  {
+   "name": "Turtle",
+   "zh": "鰲雲",
+   "step": "form",
+   "tech": "車削＋掃掠",
+   "note": "高四尺；中空，天柱從裡面穿上來"
+  },
+  {
+   "name": "Dragons",
+   "zh": "龍柱四",
+   "step": "form",
+   "tech": "掃掠龍身，陣列四條",
+   "note": "各高七尺七寸，頂著陰緯環"
+  },
+  {
+   "name": "OuterNest",
+   "zh": "六合儀：天經雙環、陰緯單環、天常環",
+   "step": "form",
+   "tech": "車削環",
+   "note": "固定不動"
+  },
+  {
+   "name": "DayNest",
+   "zh": "三辰儀：三辰雙環、赤道、黃道、天運環",
+   "step": "form",
+   "tech": "車削環＋六百牙",
+   "note": "跟著天轉；黃道斜二十四度弱"
+  },
+  {
+   "name": "SightNest",
+   "zh": "四游儀、直距",
+   "step": "form",
+   "tech": "車削環",
+   "note": ""
+  },
+  {
+   "name": "Tube",
+   "zh": "望筒",
+   "step": "part",
+   "tech": "方管",
+   "note": "長五尺七寸四分，孔徑七分半"
+  },
+  {
+   "name": "SkyHub",
+   "zh": "天轂（前、後）",
+   "step": "detail",
+   "tech": "車削＋二十四牙",
+   "note": "後轂接天柱上輪，前轂推天運環"
+  },
+  {
+   "name": "HubSaddle",
+   "zh": "鰲雲承環",
+   "step": "detail",
+   "tech": "方塊",
+   "note": ""
+  },
+  {
+   "name": "Reporters",
+   "zh": "司辰木人（輪上 158 個）",
+   "step": "part",
+   "tech": "車削＋陣列＋字牌貼圖",
+   "note": "時初時正 24、刻 96、夜漏 38"
+  },
+  {
+   "name": "Shaker",
+   "zh": "搖鈴的木人（緋）",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "時初，在左邊搖鈴"
+  },
+  {
+   "name": "Drummer",
+   "zh": "擊鼓的木人（綠）",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "每一刻，在中間擊鼓"
+  },
+  {
+   "name": "BellMan",
+   "zh": "扣鐘的木人（紫）",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "時正，在右邊扣鐘"
+  },
+  {
+   "name": "GongMan",
+   "zh": "擊鉦的木人",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "日落到日出，每更每籌擊鉦"
+  },
+  {
+   "name": "StrikeLevers",
+   "zh": "撥牙拉桿",
+   "step": "detail",
+   "tech": "鐵條",
+   "note": "輪上的金色短柱經過，就牽動木人的手"
+  }
+ ]
+}
