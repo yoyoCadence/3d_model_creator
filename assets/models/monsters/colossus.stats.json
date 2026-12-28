@@ -1,0 +1,58 @@
+{
+  "character": "colossus",
+  "vertices": 102075,
+  "triangles": 195265,
+  "bones": 27,
+  "spring_chains": 6,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Smash",
+    "Combo2",
+    "Combo3",
+    "Blast",
+    "Hurl",
+    "Mortar",
+    "Sun",
+    "Daze",
+    "Fall"
+  ],
+  "height_m": 3.073,
+  "build_seconds": 538.7,
+  "hits": {
+    "Wave": {
+      "hit": 0.7083
+    },
+    "Smash": {
+      "hit": 0.8333
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 0.9167
+    },
+    "Blast": {
+      "hit": 0.8333
+    },
+    "Hurl": {
+      "hit": 1.125
+    },
+    "Mortar": {
+      "hit": 0.5833
+    },
+    "Sun": {
+      "hit": 0.6667
+    },
+    "Fall": {
+      "hit": 0.8333
+    }
+  },
+  "glb_bytes": 26526860
+}

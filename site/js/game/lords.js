@@ -16,8 +16,9 @@ import { turn } from './lordkit.js';
 import { DRAGON } from './dragon.js';
 import { TENKO } from './tenko.js';
 import { STAG } from './stag.js';
+import { COLOSSUS } from './colossus.js';
 
-export const LORDS = { magma: DRAGON, sky: TENKO, frost: STAG };
+export const LORDS = { magma: DRAGON, sky: TENKO, frost: STAG, ember: COLOSSUS };
 
 export class LordBrain extends Brain {
   constructor(me, game) {

@@ -1298,10 +1298,21 @@ Artifact 發布狀態（2026-12-02）：
     - 新音效 3 種（鹿鳴、極光、低吼），只用量測，沒有人耳試聽
     - 檢查：`boss_check.mjs lord frost`（九招一般＋暴怒）、機甲、`level_check story`（frost、ember）、`fuzz_check frost`、`ui_check`、`compare_check`（22 項）、`validate_gltf`（76 個，0 錯誤）
     - 比較頁：展示台「場景首領」三隻一起
+102. [x] 段落 131：**餘燼遺跡的專屬首領「熔爐巨像」**（圖：`assets/renders/game/colossus_boss.jpg`）→ 四張場景都有自己的首領了
+    - 模型（`blender/build_colossus.py`，`--char colossus`）：把遺跡穿在身上的熔爐。一塊塊砌起來的石磚身體（`masonry()`：沿著軸一層層砌、上下錯縫，每塊都切齊身體表面）、胸口是拱門爐膛與兩扇鏤空太陽的鐵門（骨頭 `door.L/R`，會開）、左肩瞭望塔（烽火）、右肩倒塌的拱、背上三根磚煙囪、太陽王石像的頭（額頭被打缺一塊，露出熔岩）、手腕扯斷的鐐銬
+      - 動作 15 個，全部用 `beast_parts.py` 的反向運動學姿勢；`mouth`、`grip`、`beacon`、`stack1–3` 是遊戲放火與石塊的位置骨
+      - **共用管線修正**：某個小零件有一個重複的面，會讓後面所有零件的法線錯位（整隻變成一塊塊平面）。`build_character.py` 現在合併前先 `validate()` 每個零件並印出 `mended: …`
+    - 遊戲（`site/js/game/colossus.js`）九招：重拳、塔臂橫掃、崩山雙拳（衝擊環，要跳）、熔爐吐納（吸氣把人拉過去，再噴火）、擲柱、煙囪齊射、隕山、日輪（暴怒：三道會轉的火，跟著繞）
+      - **弱點**：爐門開著的時候（吸氣、噴完過熱跪倒、日輪）受到的傷害 ×1.8（`me.open`，`main.js` `_damage`／`skillHit` 都算，數字變橘色）；躲到柱子後面就不會被吸、也噴不到
+      - 進場：地面隆起，從地底撐出來；身上的烽火與煙囪用 `game.flames`
+    - 闖關模式四張場景的第 4 波現在都是場景首領；機甲與巫后在無盡模式輪流出現
+    - 新音效 4 種（吼聲、鐵門、煙囪、落石），只用量測，沒有人耳試聽
+    - 完整版 19.5 萬面、遊戲版 4 萬面（打包 3.8 MB）；比較頁展示台「場景首領」四隻同台（`assets/renders/lords/four_lords.jpg`），相機前的柱子會自動略過（`viewer.clearFront`），直式視窗自動退後
+    - 檢查：`boss_check.mjs lord ember`（九招一般＋暴怒）、`level_check story ember`、`fuzz_check ember`、`ui_check`、`perf_check`、`compare_check`、`validate_gltf`（78 個，0 錯誤）
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
-- 餘燼遺跡的專屬首領「熔爐巨像」（遺跡石與鐵拼成、胸口是爐膛、指節著地走路）：段落 131 進行中（`build_colossus.py`、`colossus.js` 已寫好第一版，`lords.js` 還沒接上）
+- **首領連戰**模式：六位首領（機甲、巫后、四隻場景首領）依序上場，讓機甲與巫后在無盡以外也有戲份
 - 怪物圖鑑（選角畫面旁可以轉著看怪物、讀弱點）；怪物的精英版
 - 第五張場景可仿 `build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）

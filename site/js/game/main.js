@@ -783,7 +783,7 @@ export class Game {
   // ------------------------------------------------------------------------------------------------
   reach(f) { return f.a.radius + THREE.MathUtils.clamp(f.a.height * 0.5, 0.7, 1.3); }
   attackers() { return this.enemies.filter((e) => e.state === 'attack').length; }
-  opponents(f) { return (f.team === 'hero' ? this.enemies : [this.player]).filter((o) => o && o.alive); }
+  opponents(f) { return (f.team === 'hero' ? this.enemies : [this.player]).filter((o) => o && o.alive && !o.buried); }
 
   static inBody(t, p, pad) {
     return t.edge(p.x, p.z) < pad && p.y > t.pos.y - pad && p.y < t.pos.y + t.a.height + pad;
