@@ -1,0 +1,38 @@
+{
+  "character": "golem_elite",
+  "vertices": 43962,
+  "triangles": 85302,
+  "bones": 20,
+  "spring_chains": 10,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Smash",
+    "Combo2",
+    "Combo3",
+    "Rite"
+  ],
+  "height_m": 2.755,
+  "build_seconds": 245.1,
+  "hits": {
+    "Smash": {
+      "hit": 0.8333
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 1.0833
+    },
+    "Rite": {
+      "hit": 1.0
+    }
+  },
+  "glb_bytes": 15161660
+}

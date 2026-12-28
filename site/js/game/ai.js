@@ -181,7 +181,7 @@ export class MonsterBrain extends Brain {
   // crowded for a moment: gone, and back some way off
   _first() {
     if (!this.me.a.spec.blink || this.blinkCool > 0 || this.near < 0.9 || this.me.state !== 'move' || !this.me.grounded) return false;
-    this.game.blink(this.me, { color: '#8fc4ff', r0: 5, r1: 3 });
+    this.game.blink(this.me, { color: this.me.a.spec.wisp || '#8fc4ff', r0: 5, r1: 3 });
     this.blinkCool = 6 + Math.random() * 3;
     this.near = 0;
     this.cool = Math.min(this.cool, 0.9);

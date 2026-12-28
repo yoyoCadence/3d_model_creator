@@ -23,28 +23,33 @@ SKULL = np.array([0.0, -0.150, 0.935])
 two = lambda fn: [fn(-1), fn(1)]                                                      # noqa: E731
 
 
-def mats():
+LOOK = dict(skin="#4C413F", dim="#2C2527", pale="#705B51", worn="#92796A", slag="#574641", slag_dim="#352B2B", rust="#834A2A", slag_worn="#9A7F6C",
+            glass=("#1C1822", "#33262E", "#7E3414", "#FFB04A"), hot="#FF6A14", core="#FFC766", cracks=0.115)
+
+
+def mats(**look):
+    q = {**LOOK, **look}
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.10, "noise_scale": 8, **k})                # noqa: E731
     M = dict(
-        skin=m("skin", "#4C413F", 0.80, bump="stone", bump_strength=0.55), slag=m("slag", "#574641", 0.90, bump="stone", bump_strength=0.9),
+        skin=m("skin", q["skin"], 0.80, bump="stone", bump_strength=0.55), slag=m("slag", q["slag"], 0.90, bump="stone", bump_strength=0.9),
         glass=m("glass", "#2A2430", 0.12, noise=0.03), fire=m("fire", "#FFB347", 0.5, noise=0.0, emit_strength=1.7), dark=m("dark", "#160E0C", 0.95))
     p = mo.Paint(M["skin"])
-    p.lay(p.mul(p.step(p.noise(7, 5), 0.42, 0.66), 0.55), "#2C2527")
-    p.lay(p.mul(p.step(p.noise(4, 4), 0.50, 0.72), 0.45), "#705B51")
+    p.lay(p.mul(p.step(p.noise(7, 5), 0.42, 0.66), 0.55), q["dim"])
+    p.lay(p.mul(p.step(p.noise(4, 4), 0.50, 0.72), 0.45), q["pale"])
     d = p.cracks(9.0, 0.10)                                    # scales: a net of dull cracks everywhere, alight where it is hot
     p.lay(p.mul(p.step(d, 0.055, 0.015), 0.60), "#2B2020")
-    p.lay(p.mul(p.step(p.add(p.attr("edge"), p.mul(p.noise(30, 4), 0.5)), 0.60, 0.95), 0.6), "#92796A")
+    p.lay(p.mul(p.step(p.add(p.attr("edge"), p.mul(p.noise(30, 4), 0.5)), 0.60, 0.95), 0.6), q["worn"])
     p.lay(p.mul(p.step(p.attr("pit"), 0.10, 0.75), 0.7), "#2A1D1C")
-    mo.embers(p, 9.0, 0.115, warp=0.10, hot="#FF6A14", core="#FFC766")
+    mo.embers(p, 9.0, q["cracks"], warp=0.10, hot=q["hot"], core=q["core"])
     p = mo.Paint(M["slag"])
-    p.lay(p.mul(p.step(p.noise(8, 5), 0.44, 0.66), 0.6), "#352B2B")
-    p.lay(p.mul(p.step(p.noise(6, 5), 0.52, 0.70), 0.55), "#834A2A")
-    p.lay(p.mul(p.step(p.add(p.attr("edge"), p.mul(p.noise(26, 4), 0.6)), 0.50, 0.80), 0.8), "#9A7F6C")
+    p.lay(p.mul(p.step(p.noise(8, 5), 0.44, 0.66), 0.6), q["slag_dim"])
+    p.lay(p.mul(p.step(p.noise(6, 5), 0.52, 0.70), 0.55), q["rust"])
+    p.lay(p.mul(p.step(p.add(p.attr("edge"), p.mul(p.noise(26, 4), 0.6)), 0.50, 0.80), 0.8), q["slag_worn"])
     p.lay(p.mul(p.step(p.attr("pit"), 0.05, 0.55), 0.8), "#2A1D1C")
     mo.embers(p, 8.0, 0.075)
     p = mo.Paint(M["glass"])                                  # black at the root, honey-coloured and lit where it is thin
     t = p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(14, 4), 0.5), 0.25))
-    p.ch["color"] = p.ramp(t, (0.0, "#1C1822"), (0.45, "#33262E"), (0.72, "#7E3414"), (1.0, "#FFB04A"))
+    p.ch["color"] = p.ramp(t, *zip((0.0, 0.45, 0.72, 1.0), q["glass"]))
     p.glow(p.mul(p.step(t, 0.55, 1.0), 0.75), "#FF6A14", dark=False)
     p = mo.Paint(M["fire"])
     p.glow(p.step(p.noise(24, 5, 0.7), 0.36, 0.52), p.ramp(p.noise(15, 3), (0.34, "#F0500C"), (0.52, "#FF9A2A"), (0.70, "#FFE09A")))

@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { Actor } from './actor.js';
 import { MONSTERS } from './monsters.js';
+import { CHIEFS } from './elites.js';
 import { LORDS } from './lords.js';
 import { DIFFS, ROSTER, WITCH } from './main.js';
 
 // moves: [what to do, its name, the way out of it, { d: how far off the hero stands, away: it has its back to them, rage: only when enraged }]
-//   a monster's: a name in its `strikes`; a lord's: a name in its `moves`; the mecha's and the witch's: see DO below
+//   a monster's or its chief's: a name in its `strikes`; a lord's: a name in its `moves`; the mecha's and the witch's: see DO below
 // span: how much room it takes sideways (m); fury: what changes below half health
 const FALL = ['fall', '倒下', '看它最後一刻。', { d: 4.5 }];
 export const CODEX = [
@@ -18,6 +19,14 @@ export const CODEX = [
       ['Smash', '重拳', '紅圈就是拳頭落下的地方，往旁邊或後面讓開。', { d: 1.9 }],
       ['Combo2', '橫掃', '身前一大片都掃得到。退一步，或繞到它背後。', { d: 1.9 }],
       ['Combo3', '震地', '地波一圈往外滾，跳起來越過，或閃避穿過去。', { d: 3.6 }],
+      ['fall', '倒下', '爐心會炸開，紅圈裡的人都遭殃，連它的同伴也是。', { d: 4.5 }]] },
+  { key: 'golem_elite', home: 'ember', spec: CHIEFS.ember, span: 2.8,
+    about: '燼石衛裡最老的一尊，肩上還扛著太陽王的火盆。它走到哪裡，火就燒到哪裡。',
+    moves: [
+      ['Smash', '熔拳', '離開紅圈。拳頭落下的地方會再燒幾秒，別急著衝進去。', { d: 2.0 }],
+      ['Combo2', '錘掃', '錘子掃得比拳頭遠，退兩步或繞到背後。', { d: 2.0 }],
+      ['Combo3', '雙重震地', '地波有兩圈，連跳兩次。', { d: 4 }],
+      ['Rite', '炎柱祭', '三條火路從它腳下往外燒，站到兩條中間，或直接繞到它背後。', { d: 5 }],
       ['fall', '倒下', '爐心會炸開，紅圈裡的人都遭殃，連它的同伴也是。', { d: 4.5 }]] },
   { key: 'mecha', home: 'ember', id: 'ironhawk', name: '巨型機甲', role: '流浪首領・鐵鷹／夜梟', boss: true, span: 3.6, scale: 1.75, hint: '每一招都有破綻：貼身它掃不到你，衝撞可以引去撞牆',
     about: '不知哪裡來的巨大機甲，佔了遺跡當據點。無盡與遠征模式會遇到。',
@@ -49,6 +58,14 @@ export const CODEX = [
       ['Reap', '鐮擊', '鐮刀比看起來長，再退遠一點。', { d: 2.3 }],
       ['Combo2', '霜旋', '滑過來轉一整圈，別站在它的圈裡。', { d: 3.4 }],
       ['Combo3', '霜隕', '高高躍起，砸在紅圈上；它一離地就走開。', { d: 6 }],
+      FALL] },
+  { key: 'reaper_elite', home: 'frost', spec: CHIEFS.frost, span: 3.4,
+    about: '第一個被葬在這裡的王，如今是陵衛的統領。冠冕和鐮刀都是紫水晶般的冰。',
+    moves: [
+      ['Reap', '王鐮', '比一般的鐮刀長得多，退遠一點再反擊。', { d: 2.8 }],
+      ['Combo2', '紫霜旋', '滑過來轉一整圈，別站在它的圈裡。', { d: 3.8 }],
+      ['Combo3', '霜隕', '砸在紅圈上，之後還有一圈冰波：先走開，再跳過去。', { d: 6 }],
+      ['Hurl', '死鐮迴旋', '鐮刀沿著地上的路飛出去，停一下，再飛回來。離開那條路，等它接住再靠近。', { d: 5.5 }],
       FALL] },
   { key: 'witch', home: 'frost', id: 'witch', name: WITCH.name, role: '流浪首領・方塊魔女', boss: true, span: 2.6, scale: WITCH.scale, hint: '她不喜歡被貼身：追上去打，她瞬移後再追',
     about: '長成巨人的方塊魔女，總是離你遠遠地繞圈施法。無盡與遠征模式會遇到。',
@@ -83,6 +100,14 @@ export const CODEX = [
       ['Combo2', '撲咬', '整隻飛撲過來，往旁邊閃。', { d: 3.8 }],
       ['Combo3', '熔渣彈', '紅圈是落點，之後還會燒一會兒，別踩進去。', { d: 6 }],
       FALL] },
+  { key: 'imp_elite', home: 'magma', spec: CHIEFS.magma, span: 2.8,
+    about: '吃得最多、長得最大的熔渣鬼，搶了別人的鐵冠戴在頭上。那對破翅膀還真的飛得起來。',
+    moves: [
+      ['Rake', '岩爪', '手套是玄武岩做的，退兩步。', { d: 1.9 }],
+      ['Combo2', '撲咬', '整隻飛撲過來，往旁邊閃。', { d: 4.2 }],
+      ['Combo3', '三連熔渣', '三個紅圈：你腳下和左右兩邊。往前或往後走。', { d: 6 }],
+      ['Dive', '墜焰', '紅圈會跟著你，快落地時才停住，那一刻閃開。拳頭卡在地上時打它更痛。', { d: 5.5 }],
+      FALL] },
   { key: 'dragon', home: 'magma', spec: LORDS.magma, boss: true, span: 5.4,
     about: '睡在熔淵底下的飛龍，鱗片縫裡都是岩漿。整座祭壇就是為了不要吵醒牠而蓋的。',
     fury: '吐息會左右橫掃，並且會喚下「隕火天降」。',
@@ -102,6 +127,15 @@ export const CODEX = [
       ['Foxfire', '狐火', '三團火輪流追過來，揮一下就能打掉。', { d: 7 }],
       ['Combo2', '拂袖', '貼近它時的反擊，退一步。', { d: 2.0 }],
       ['Combo3', '狐火蓮華', '腳下和四周依序開出火柱，往圈外走。', { d: 6 }],
+      ['blink', '隱身', '被貼身太久就會消失，再從別處出現。', { d: 2.4 }],
+      FALL] },
+  { key: 'fox_elite', home: 'sky', spec: CHIEFS.sky, span: 2.6,
+    about: '戴著笑臉鬼面的狐靈。她把每一個迷路的人都收成一張面具，帶在身邊。',
+    moves: [
+      ['Foxfire', '緋狐火', '五團火輪流追過來，揮一下就能打掉。', { d: 7 }],
+      ['Combo2', '拂袖', '貼近她時的反擊，退兩步。', { d: 2.2 }],
+      ['Combo3', '緋蓮', '兩圈火柱由內往外開，腳下的熄了就站回來。', { d: 6 }],
+      ['Seal', '緋符陣', '一圈符紙慢慢縮進來，正中央最後會爆。從缺口走出去，或打落一張符再走。', { d: 6 }],
       ['blink', '隱身', '被貼身太久就會消失，再從別處出現。', { d: 2.4 }],
       FALL] },
   { key: 'tenko', home: 'sky', spec: LORDS.sky, boss: true, span: 4.4,
@@ -132,7 +166,7 @@ const STILL = { x: 0, y: 0, face: null, aimYaw: null };
 const DO = {
   slam: (g, f) => g.bossSlam(f, g.player.pos.x, g.player.pos.z), barrage: (g, f) => g.bossBarrage(f),
   ring: (g, f) => g.witchRing(f), pools: (g, f) => g.witchPools(f),
-  blink: (g, f) => (f.witch ? g.witchBlink(f) : g.blink(f, { color: '#8fc4ff', r0: 5, r1: 3 })),
+  blink: (g, f) => (f.witch ? g.witchBlink(f) : g.blink(f, { color: f.a.spec.wisp || '#8fc4ff', r0: 5, r1: 3 })),
 };
 
 export class Codex {

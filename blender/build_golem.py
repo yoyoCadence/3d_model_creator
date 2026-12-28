@@ -21,21 +21,25 @@ H = 2.45
 V = Vector
 
 
-def mats():
+LOOK = dict(stone="#A98F6B", pale="#BCA581", brown="#83694D", bronze="#C08F3C", red="#8E2622", light="#E2D2AE", dark="#4E3D2D", moss=("#444C24", "#66703A"), most=(1.0, 0.9, 1.0), soot="#3B2A22",
+            embers=(6.5, 0.055), hot="#FF7A1E", core="#FFD27A", sun=("#FF8A24", 1.0), patina=0.55)
+
+
+def mats(**look):
+    c = {**LOOK, **look}
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.10, "noise_scale": 4, **k})               # noqa: E731
     M = dict(
-        stone=m("stone", "#A98F6B", 0.92, bump="stone", bump_strength=0.7), pale=m("pale", "#BCA581", 0.90, bump="stone", bump_strength=0.6),
-        brown=m("brown", "#83694D", 0.94, bump="stone", bump_strength=0.8), core=m("core", "#2B211E", 0.85, bump="stone", bump_strength=1.0),
-        bronze=m("bronze", "#C08F3C", 0.38, metal=0.9, bump="metal", bump_strength=0.25), fire=m("fire", "#FFB347", 0.5, noise=0.0, emit_strength=1.6),
-        red=m("red", "#8E2622", 0.88, bump="wool", bump_strength=0.6), hemgold=m("hemgold", "#C79A45", 0.6, bump="cloth", bump_strength=0.3), dark=m("dark", "#1B1513", 0.9))
-    moss = ("#444C24", "#66703A")
-    for k, most in (("stone", 1.0), ("pale", 0.9), ("brown", 1.0)):
-        p = mo.weathered(M[k], "#E2D2AE", "#4E3D2D", moss, soot="#3B2A22", most=most)
-        mo.embers(p, 6.5, 0.055)
+        stone=m("stone", c["stone"], 0.92, bump="stone", bump_strength=0.7), pale=m("pale", c["pale"], 0.90, bump="stone", bump_strength=0.6),
+        brown=m("brown", c["brown"], 0.94, bump="stone", bump_strength=0.8), core=m("core", "#2B211E", 0.85, bump="stone", bump_strength=1.0),
+        bronze=m("bronze", c["bronze"], 0.38, metal=0.9, bump="metal", bump_strength=0.25), fire=m("fire", "#FFB347", 0.5, noise=0.0, emit_strength=1.6),
+        red=m("red", c["red"], 0.88, bump="wool", bump_strength=0.6), hemgold=m("hemgold", "#C79A45", 0.6, bump="cloth", bump_strength=0.3), dark=m("dark", "#1B1513", 0.9))
+    for k, most in zip(("stone", "pale", "brown"), c["most"]):
+        p = mo.weathered(M[k], c["light"], c["dark"], c["moss"], soot=c["soot"], most=most)
+        mo.embers(p, *c["embers"], hot=c["hot"], core=c["core"])
     p = mo.Paint(M["pale"])                                   # the sun of the ruins' floor, cut round the heart and alight
     k = mo.sunburst(p, HEART, 0.200, 0.330, 16, 0.017, 0.62, ring=(0.184,), front=-0.17)
     p.lay(k, "#3B2A22")
-    p.glow(p.mul(k, p.step(p.noise(8, 4), 0.30, 0.55)), "#FF8A24")
+    p.glow(p.mul(k, p.step(p.noise(8, 4), 0.30, 0.55)), *c["sun"])
     p = mo.Paint(M["core"])
     p.lay(p.mul(p.step(p.noise(9, 4), 0.45, 0.7), 0.6), "#4A3A34")
     mo.embers(p, 11.0, 0.085, where=p.add(0.5, p.mul(p.attr("warmth"), 0.5)), hot="#FF5A10", core="#FFB347")
@@ -47,7 +51,7 @@ def mats():
     p = mo.Paint(M["fire"])                                   # the heart: white-hot, dark flakes swimming on it
     p.glow(p.step(p.noise(17, 5, 0.7), 0.40, 0.56), p.ramp(p.noise(11, 3), (0.34, "#E8480C"), (0.52, "#FF8A1E"), (0.70, "#FFD98A")))
     p = mo.Paint(M["bronze"])
-    p.lay(p.mul(p.step(p.noise(12, 5), 0.52, 0.70), 0.55), "#4E6B52", 0.8)
+    p.lay(p.mul(p.step(p.noise(12, 5), 0.52, 0.70), c["patina"]), "#4E6B52", 0.8)
     p.lay(p.mul(p.step(p.noise(5, 4), 0.50, 0.75), 0.5), "#6B4A22")
     return M
 

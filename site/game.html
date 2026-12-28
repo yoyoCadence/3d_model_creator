@@ -256,6 +256,14 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 #cxDone { margin-left: auto; }
 .cx-list button:focus-visible, .cx-info button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .codexing :is(.brand, .tools, .keys, .wave, .combo, .boss, .foe, .edge, #lock, .pad, .touch-hint, #stick) { display: none !important; }
+/* the whole list without scrolling in an ordinary window */
+@media (max-height: 940px) {
+  .cx-list { gap: 3px; padding: 6px 8px; }
+  .cx-list h4 { margin: 5px 4px 1px; }
+  .cx-list button { grid-template-columns: 32px minmax(0, 1fr); padding: 2px 6px 2px 2px; font-size: 12.5px; line-height: 1.2; }
+  .cx-list img { width: 32px; height: 32px; }
+  .cx-list button small { font-size: 10px; }
+}
 @media (max-width: 760px), (max-aspect-ratio: 1) {
   #codex { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
   .cx-list { grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; overflow: auto hidden; touch-action: pan-x; padding: 6px; }
@@ -642,10 +650,10 @@ const hud = (game) => {
     else if (e.type === 'wave' && e.boss) { banner(game.voyage ? `第 ${e.k} 戰` : '首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
-      const others = e.n - e.mobs, who = [e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
-      const fresh = e.mob && !met.has(e.mob.id);  // the first time this kind turns up: how to deal with it
-      if (e.mob) met.add(e.mob.id);
-      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${who} 來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`, fresh ? e.mob.hint : '');
+      const others = e.n - e.mobs - (e.chief ? 1 : 0), who = [e.chief && e.chief.name, e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
+      const fresh = [e.chief, e.mob].find((m) => m && !met.has(m.id));  // the first time this kind turns up: how to deal with it
+      for (const m of [e.chief, e.mob]) if (m) met.add(m.id);
+      banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${who} 來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`, fresh ? fresh.hint : '');
       sfx.play('wave');
     }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }

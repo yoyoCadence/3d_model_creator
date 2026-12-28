@@ -26,25 +26,37 @@ C = np.array([0.0, -0.030, 1.615])                          # the middle of the 
 two = lambda fn: [fn(-1), fn(1)]                                                      # noqa: E731
 
 
-def mats():
+LOOK = dict(robe="#453F7C", lining="#221D47", cloud="#2B2658", hem=("#4C7FD8", "#A9E6FF"), hem_glow=("#16348C", "#2376E6", "#6CC8FF"), white="#EDE8E0", red="#C9361F", mask="#F4EEE2",
+            stroke="#C8301B", rim="#C99A3A", fur="#F2EEE8", fur_dim="#CFCBE0", tip=("#8FD0FF", "#3FA4FF"), skin="#B9C6E4", skin_dim="#8D9CCB", finger=("#A8E4FF", "#45ACFF"),
+            flame=("#C4F0FF", "#57B8FF", "#1F63EE", "#1A2FB0"))
+
+
+def burning(m, dim, hem, glow):
+    """Cloth woven with clouds, its hem going out in fire."""
+    p = mo.Paint(m)
+    p.lay(p.mul(p.step(p.noise(5, 5, at=p.stretch((1, 1, 0.4))), 0.44, 0.72), 0.45), dim)
+    t = p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(13, 6, 0.7), 0.5), 0.55))
+    p.lay(p.step(t, 0.42, 0.80), hem[0])
+    p.lay(p.step(t, 0.80, 1.10), hem[1])
+    p.glow(p.mul(p.step(t, 0.45, 1.0), 0.95), p.ramp(t, *zip((0.42, 0.74, 1.0), glow)), dark=False)
+    return p
+
+
+def mats(**look):
+    c = {**LOOK, **look}
     m = lambda n, c, r, **k: make_mat(n, c, r, height=H, **{"noise": 0.06, "noise_scale": 6, **k})                # noqa: E731
     M = dict(
-        robe=m("robe", "#453F7C", 0.90, bump="wool", bump_strength=0.5), lining=m("lining", "#221D47", 0.95, bump="wool", bump_strength=0.4),
-        white=m("white", "#EDE8E0", 0.85, bump="wool", bump_strength=0.4), red=m("red", "#C9361F", 0.70, bump="cloth", bump_strength=0.3), straw=m("straw", "#D8B878", 0.88, bump="cloth", bump_strength=0.5),
-        gold=m("gold", "#D9A441", 0.30, metal=0.9, bump="metal", bump_strength=0.10), mask=m("mask", "#F4EEE2", 0.34, noise=0.02), fur=m("fur", "#F2EEE8", 0.80, noise=0.05, bump="strand", bump_strength=0.7),
-        skin=m("skin", "#B9C6E4", 0.55, noise=0.05), flame=m("flame", "#5EC4FF", 0.5, noise=0.0, emit_strength=1.7), dark=m("dark", "#0C0A1C", 0.95))
-    for k in ("robe", "lining"):                              # woven clouds, then the hem going out in fire
-        p = mo.Paint(M[k])
-        p.lay(p.mul(p.step(p.noise(5, 5, at=p.stretch((1, 1, 0.4))), 0.44, 0.72), 0.45), "#2B2658")
-        t = p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(13, 6, 0.7), 0.5), 0.55))
-        p.lay(p.step(t, 0.42, 0.80), "#4C7FD8")
-        p.lay(p.step(t, 0.80, 1.10), "#A9E6FF")
-        p.glow(p.mul(p.step(t, 0.45, 1.0), 0.95), p.ramp(t, (0.42, "#16348C"), (0.74, "#2376E6"), (1.0, "#6CC8FF")), dark=False)
+        robe=m("robe", c["robe"], 0.90, bump="wool", bump_strength=0.5), lining=m("lining", c["lining"], 0.95, bump="wool", bump_strength=0.4),
+        white=m("white", c["white"], 0.85, bump="wool", bump_strength=0.4), red=m("red", c["red"], 0.70, bump="cloth", bump_strength=0.3), straw=m("straw", "#D8B878", 0.88, bump="cloth", bump_strength=0.5),
+        gold=m("gold", "#D9A441", 0.30, metal=0.9, bump="metal", bump_strength=0.10), mask=m("mask", c["mask"], 0.34, noise=0.02), fur=m("fur", c["fur"], 0.80, noise=0.05, bump="strand", bump_strength=0.7),
+        skin=m("skin", c["skin"], 0.55, noise=0.05), flame=m("flame", c["flame"][1], 0.5, noise=0.0, emit_strength=1.7), dark=m("dark", "#0C0A1C", 0.95))
+    for k in ("robe", "lining"):
+        burning(M[k], c["cloud"], c["hem"], c["hem_glow"])
     p = mo.Paint(M["fur"])
     t = p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(16, 4), 0.5), 0.35))
-    p.lay(p.mul(p.step(p.noise(9, 4), 0.50, 0.75), 0.20), "#CFCBE0")
-    p.lay(p.step(t, 0.50, 0.95), "#8FD0FF")
-    p.glow(p.mul(p.step(t, 0.55, 1.0), 0.85), "#3FA4FF", dark=False)
+    p.lay(p.mul(p.step(p.noise(9, 4), 0.50, 0.75), 0.20), c["fur_dim"])
+    p.lay(p.step(t, 0.50, 0.95), c["tip"][0])
+    p.glow(p.mul(p.step(t, 0.55, 1.0), 0.85), c["tip"][1], dark=False)
     p = mo.Paint(M["mask"])                                  # lacquer: vermilion strokes, a flame on the brow, gold round the eyes
     at = lambda x, z: (x, C[2] + z)                                                   # noqa: E731
     L = []
@@ -52,20 +64,20 @@ def mats():
         L += [(*at(0.012 * q, 0.028), *at(0.052 * q, 0.060), 0.0062, 0.0014), (*at(0.052 * q, 0.060), *at(0.086 * q, 0.070), 0.0052, 0.0006),        # brows
               (*at(0.098 * q, -0.018), *at(0.058 * q, -0.030), 0.0066, 0.0008), (*at(0.096 * q, -0.036), *at(0.052 * q, -0.046), 0.0060, 0.0008), (*at(0.088 * q, -0.053), *at(0.048 * q, -0.060), 0.0052, 0.0008)]  # whiskers
     L += [(*at(0, 0.060), *at(0, 0.100), 0.0080, 0.0006), (*at(0.0, 0.058), *at(0.013, 0.084), 0.0062, 0.0006), (*at(0.0, 0.058), *at(-0.013, 0.084), 0.0062, 0.0006)]
-    p.lay(p.capsules(L, front=C[1] - 0.02), "#C8301B", 0.30)
+    p.lay(p.capsules(L, front=C[1] - 0.02), c["stroke"], 0.30)
     E = [(*at((0.044 + dx) * q, 0.013 + dz), *at((0.072 + dx) * q, 0.028 + dz), 0.0145, 0.0060) for q in (-1, 1) for dx, dz in ((0, 0),)]
-    p.lay(p.capsules(E, front=C[1] - 0.02), "#C99A3A", 0.30)
+    p.lay(p.capsules(E, front=C[1] - 0.02), c["rim"], 0.30)
     p.lay(p.capsules([(*at(0, -0.030), *at(0, -0.036), 0.0100, 0.0060)], front=C[1] - 0.150), "#1C1622", 0.25)                     # nose
     p.lay(p.capsules([(*at(0.004 * q, -0.0565), *at(0.040 * q, -0.0600), 0.0032, 0.0010) for q in (-1, 1)], front=C[1] - 0.04), "#7A1A12")
     p.lay(p.mul(p.step(p.cracks(7, 0.10), 0.010, 0.003), p.step(p.noise(4, 3), 0.52, 0.60)), "#B8A98C")                             # the lacquer has cracked
     p = mo.Paint(M["flame"])
     t = p.add(p.attr("warmth"), p.mul(p.math("SUBTRACT", p.noise(20, 3), 0.5), 0.4))
-    p.glow(1.0, p.ramp(t, (0.0, "#C4F0FF"), (0.22, "#57B8FF"), (0.6, "#1F63EE"), (1.0, "#1A2FB0")), dark=False)
+    p.glow(1.0, p.ramp(t, *zip((0.0, 0.22, 0.6, 1.0), c["flame"])), dark=False)
     p = mo.Paint(M["skin"])
     t = p.attr("warmth")
-    p.lay(p.mul(p.step(p.noise(12, 4), 0.45, 0.70), 0.4), "#8D9CCB")
-    p.lay(p.step(t, 0.2, 0.9), "#A8E4FF")
-    p.glow(p.mul(p.step(t, 0.25, 1.0), 0.9), "#45ACFF", dark=False)
+    p.lay(p.mul(p.step(p.noise(12, 4), 0.45, 0.70), 0.4), c["skin_dim"])
+    p.lay(p.step(t, 0.2, 0.9), c["finger"][0])
+    p.glow(p.mul(p.step(t, 0.25, 1.0), 0.9), c["finger"][1], dark=False)
     return M
 
 
@@ -148,6 +160,7 @@ def robe(M):
             r = 0.136 + 0.0105 * math.cos(g)
             P.append((r * math.cos(a), r * math.sin(a) * 0.86, 1.060 + 0.0105 * math.sin(g) + 0.012 * math.sin(a)))
         out.append((fp.rope("shimenawa", P, w, M["straw"], closed=True, sides=7), "hips"))
+        out[-1][0]["least"] = 1.0                            # (thinned out further it comes apart)
     out.append((bc.ellipsoid("knot", (0, -0.140, 1.046), (0.030, 0.024, 0.028), M["straw"], 14, 10), "hips"))
     for q in (-1, 1):
         P = [np.array(skirt_at(0.018 * q * (1 + 1.4 * t), t, 0.034)) for t in (0.03, 0.10, 0.18, 0.27, 0.36)]
@@ -174,10 +187,13 @@ def robe(M):
 
 
 # ---- the mask --------------------------------------------------------------------------------------------------------------------------------------
-def head(M):
+def head(M, oni=False):
+    """oni: the mask of an ogre, its mouth open on two rows of gold."""
     s = lambda x, y, z: tuple(C + np.array((x, y, z)))                                # noqa: E731
     f = blend(0.030, egg(s(0, 0.0, 0.020), (0.104, 0.094, 0.104)), egg(s(0, -0.018, -0.032), (0.080, 0.078, 0.066)), cone(s(0, -0.070, -0.020), s(0, -0.162, -0.038), 0.046, 0.0165))
     f = blend(0.020, f, *two(lambda q: egg(s(0.062 * q, -0.052, -0.030), (0.036, 0.034, 0.028))), cone(s(0, -0.075, 0.060), s(0, -0.140, -0.016), 0.020, 0.010))
+    if oni:                                                  # brows that knot over the nose, high cheeks
+        f = blend(0.012, f, *two(lambda q: tube([(*s(0.012 * q, -0.110, 0.020), 0.013), (*s(0.046 * q, -0.100, 0.048), 0.015), (*s(0.088 * q, -0.062, 0.070), 0.010)])), *two(lambda q: egg(s(0.066 * q, -0.072, -0.026), (0.026, 0.024, 0.018), (0, 0.4 * q, 0))))
     face = f
     for q in (-1, 1):                                        # ears: thin shells, cupped forward
         f = blend(0.012, f, sdf.sheet(s(0.026 * q, -0.010, 0.092), s(0.092 * q, -0.004, 0.066), s(0.090 * q, 0.012, 0.218), 0.0105))
@@ -185,10 +201,24 @@ def head(M):
     slit = lambda q: tube([(*s(0.036 * q, -0.120, 0.010), 0.0062), (*s(0.058 * q, -0.110, 0.0185), 0.0090), (*s(0.080 * q, -0.092, 0.032), 0.0030)])          # noqa: E731
     f = carve(f, blend(0.002, *two(slit)), 0.003)
     f = carve(f, sdf.grow(egg(s(0, 0.018, 0.0), (0.090, 0.090, 0.110)), 0.0), 0.004)
+    grin = [(-0.074, -0.058, -0.036), (-0.050, -0.094, -0.058), (-0.018, -0.142, -0.066), (0.0, -0.156, -0.066)]
+    grin = np.array(ip.smooth([s(*p) for p in grin] + [s(-x, y, z) for x, y, z in grin[-2::-1]], 24))
+    if oni:
+        f = carve(f, tube([(*p, 0.0125 * min(1.0, 0.25 + 3 * t * (1 - t) * 1.3)) for p, t in zip(grin, np.linspace(0, 1, 25))]), 0.003)
     m = sdf.mesh("mask", f, s(-0.125, -0.195, -0.115), s(0.125, 0.05, 0.245), 0.0048, M["mask"], keep=lambda P: P[:, 1] < C[1] + 0.018 + 0.06 * np.clip((P[:, 2] - C[2] - 0.05) / 0.1, 0, 1), tris=5200, rounds=2)
     mo.note(m, "warmth", 0)
     m["texel"] = 2.6                                         # (its strokes are fine)
     out = [(m, "head")]
+    if oni:
+        T = np.gradient(grin, axis=0)
+        for i in range(3, 22):
+            n = np.cross(T[i], (0, 0, 1.0))
+            n = n / np.linalg.norm(n) * (1 if n[1] < 0 else -1)
+            for row in (1, -1):
+                big = abs(i - 12) == (4 if row > 0 else 5)
+                L = 0.026 if big else 0.0115
+                p = grin[i] - n * 0.0045 + (0, 0, row * 0.0105)
+                out.append((fp.rope("fang", [p, p + n * 0.0025 + (0, 0, -row * L * 0.5), p + n * 0.0050 + (0, 0, -row * L)], [0.0052 if big else 0.0044, 0.0040 if big else 0.0036, 0.0006], M["gold"], sides=6), "head"))
     out.append((mo.piece("void", boxed(blend(0.02, egg(s(0, 0.020, 0.0), (0.094, 0.086, 0.108)), cone(s(0, 0.02, -0.06), (0, 0.006, 1.44), 0.052, 0.050)), s(-0.12, -0.09, -0.19), s(0.12, 0.13, 0.13)), M["dark"], 900, 0.010), "head"))
     for q in (-1, 1):                                        # what looks out of it
         e = tube([(*s(0.040 * q, -0.085, 0.0110), 0.0060), (*s(0.060 * q, -0.078, 0.0190), 0.0078), (*s(0.076 * q, -0.066, 0.0290), 0.0040)])
@@ -268,11 +298,15 @@ def mane(M):
     return out
 
 
-def tails(M):
-    """Three brushes of white fur, their tips alight: a full soft body, and locks that only break its outline."""
+def brush(x):
+    """The line of one of the three tails; x: which side."""
+    return [(0.035 * x, 0.115, 1.000), (0.13 * x, 0.290, 0.890), (0.30 * x, 0.480 + 0.04 * (x == 0), 0.930 + 0.05 * (x == 0)), (0.43 * x, 0.600 + 0.07 * (x == 0), 1.120 + 0.08 * (x == 0)), (0.44 * x, 0.590 + 0.09 * (x == 0), 1.360 + 0.10 * (x == 0))]
+
+
+def tails(M, lines=None):
+    """Brushes of fur, their tips alight: a full soft body, and locks that only break its outline."""
     rng, out = np.random.default_rng(14), []
-    for k, x in enumerate((-1, 0, 1)):
-        T = [(0.035 * x, 0.115, 1.000), (0.13 * x, 0.290, 0.890), (0.30 * x, 0.480 + 0.04 * (x == 0), 0.930 + 0.05 * (x == 0)), (0.43 * x, 0.600 + 0.07 * (x == 0), 1.120 + 0.08 * (x == 0)), (0.44 * x, 0.590 + 0.09 * (x == 0), 1.360 + 0.10 * (x == 0))]
+    for k, T in enumerate(lines or [brush(x) for x in (-1, 0, 1)]):
         nm = f"tail{k}"
         bc.spring(nm, T, "hips")
         Q = ip.smooth(T, 40)

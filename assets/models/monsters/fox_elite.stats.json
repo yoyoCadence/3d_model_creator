@@ -1,0 +1,38 @@
+{
+  "character": "fox_elite",
+  "vertices": 48297,
+  "triangles": 94490,
+  "bones": 22,
+  "spring_chains": 22,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Foxfire",
+    "Combo2",
+    "Combo3",
+    "Seal"
+  ],
+  "height_m": 1.987,
+  "build_seconds": 454.9,
+  "hits": {
+    "Foxfire": {
+      "hit": 0.625
+    },
+    "Combo2": {
+      "hit": 0.5417
+    },
+    "Combo3": {
+      "hit": 0.75
+    },
+    "Seal": {
+      "hit": 0.9167
+    }
+  },
+  "glb_bytes": 16706172
+}

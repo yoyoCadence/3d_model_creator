@@ -1,0 +1,38 @@
+{
+  "character": "reaper_elite",
+  "vertices": 41505,
+  "triangles": 79828,
+  "bones": 22,
+  "spring_chains": 15,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Reap",
+    "Combo2",
+    "Combo3",
+    "Hurl"
+  ],
+  "height_m": 2.105,
+  "build_seconds": 211.8,
+  "hits": {
+    "Reap": {
+      "hit": 0.6667
+    },
+    "Combo2": {
+      "hit": 0.7083
+    },
+    "Combo3": {
+      "hit": 0.875
+    },
+    "Hurl": {
+      "hit": 0.7917
+    }
+  },
+  "glb_bytes": 14167616
+}

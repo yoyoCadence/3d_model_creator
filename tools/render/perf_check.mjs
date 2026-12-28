@@ -22,7 +22,8 @@ await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
 const out = await page.evaluate(async ([hero, foes]) => {
   const g = window.__game, main = await import(new URL('js/game/main.js', location.href)), { Actor } = await import(new URL('js/game/actor.js', location.href));
-  const { ROSTER } = await import(new URL('js/game/actor.js', location.href)), list = main.ROSTER || ROSTER;
+  const { ROSTER } = await import(new URL('js/game/actor.js', location.href)), { MONSTERS } = await import(new URL('js/game/monsters.js', location.href)),
+    list = [...(main.ROSTER || ROSTER), ...Object.values(MONSTERS).flatMap((m) => [m, m.chiefSpec])];   // (the monsters by the names of their models: golem, golem_elite, ...)
   g.stop(); await g.setCharacter(hero, () => {}); g.reset();
   const info = g.renderer.info, res = {};
   info.autoReset = false;

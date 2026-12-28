@@ -259,11 +259,13 @@ export class Sfx {
         this._tone(t, { dur: 0.22, type: 'triangle', f0: 950, f1: 320, vol: 0.14 * v });
         this._noise(t, { dur: 0.22, f0: 1800, f1: 600, q: 1.2, vol: 0.2 * v });
         break;
-      case 'growl':  // a monster gathering itself (kind: which)
-        if (kind === 'golem') {  // stone grinding on stone, a furnace drawing breath
+      case 'growl':  // a monster gathering itself (kind: which; a chief: the same throat, larger)
+        if (kind.startsWith('golem')) {  // stone grinding on stone, a furnace drawing breath
           this._noise(t, { dur: 0.75, type: 'lowpass', f0: 240, f1: 620, vol: 0.5 * v, attack: 0.18 });
+          if (kind !== 'golem') this._tone(t, { dur: 0.95, type: 'sawtooth', f0: 36, f1: 98, vol: 0.3 * v, attack: 0.2, lp: 520 });
           this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 48, f1: 74, vol: 0.22 * v, attack: 0.15, lp: 420 });
-        } else if (kind === 'reaper') {  // cold air along a long blade
+        } else if (kind.startsWith('reaper')) {  // cold air along a long blade
+          if (kind !== 'reaper') [196, 233].forEach((f) => this._tone(t, { dur: 0.95, type: 'triangle', f0: f, f1: f * 0.94, vol: 0.16 * v, attack: 0.25 }));
           this._noise(t, { dur: 0.7, f0: 900, f1: 3400, q: 3, vol: 0.28 * v, attack: 0.3 });
           this._tone(t, { dur: 0.6, type: 'sine', f0: 1180, f1: 1560, vol: 0.05 * v, attack: 0.25 });
         } else if (kind === 'dragon') {  // a rumble deep in a long throat
@@ -273,8 +275,11 @@ export class Sfx {
         } else if (kind === 'stag') {  // a snort, and ice creaking
           [0, 0.22].forEach((d) => this._noise(t + d, { dur: 0.2, f0: 520, f1: 260, q: 0.9, vol: 0.85 * v, attack: 0.02 }));
           this._tone(t + 0.1, { dur: 0.45, type: 'triangle', f0: 1650, f1: 1240, vol: 0.05 * v, attack: 0.1 });
-        } else {  // the fox: two soft falling bells
-          [1319, 988].forEach((f, i) => this._tone(t + i * 0.14, { dur: 0.6, type: 'sine', f0: f, f1: f * 0.985, vol: 0.09 * v, attack: 0.01 }));
+        } else if (kind === 'imp_elite') {  // the slag king: a snarl, wet with slag
+          for (let i = 0; i < 4; i++) this._tone(t + i * 0.09, { dur: 0.17, type: 'sawtooth', f0: 150 - i * 16, f1: 88 - i * 6, vol: 0.32 * v, attack: 0.015, lp: 900 });
+          this._noise(t, { dur: 0.55, f0: 900, f1: 380, q: 1.1, vol: 0.45 * v, attack: 0.06 });
+        } else {  // the fox: two soft falling bells (its lady: a third below, and lower)
+          (kind === 'fox_elite' ? [988, 740, 587] : [1319, 988]).forEach((f, i) => this._tone(t + i * 0.14, { dur: 0.6, type: 'sine', f0: f, f1: f * 0.985, vol: 0.09 * v, attack: 0.01 }));
           this._noise(t, { dur: 0.6, f0: 700, f1: 1900, q: 1.4, vol: 0.1 * v, attack: 0.3 });
         }
         break;
