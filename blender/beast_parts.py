@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import math
 
-import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 import build_character as bc
+import ink_parts as ip
+import monster_parts as mo
 import sdf
 
 
@@ -188,3 +189,133 @@ def film(arm, start, keys, solve, every=2, loop=False):
         pose.clear()
         solve(pose, out)
         pose.key(f)
+
+
+# ---- a coat -----------------------------------------------------------------------------------------------------------------------------------------------
+def boxed(f, lo, hi):
+    lo, hi = np.array(lo, dtype=float), np.array(hi, dtype=float)
+    f.centre, f.reach = (lo + hi) / 2, (hi - lo) / 2
+    return f
+
+
+def scatter(P, gap, rng):
+    """Points of P no nearer to one another than gap (one number each), in no order."""
+    gap = np.broadcast_to(gap, len(P)) * (1.0 if bc.DETAIL > 0.6 else 1.28)
+    keep = []
+    for i in rng.permutation(len(P)):
+        if not keep or np.min(np.linalg.norm(P[keep] - P[i], axis=1)) > gap[i]:
+            keep.append(i)
+    return np.array(keep)
+
+
+def lock(mat, root, n, way, L, w, thick, lift=0.35, sag=0.25, field=None, night=0.0, warm=0.0, curl=0.0, across=4, name="lock"):
+    """One lock of the coat: out of the skin at `root` (n: its normal), along `way`, falling a little. night, warm: at the root and at the tip."""
+    way, n = unit(way), unit(n)
+    t = np.linspace(0, 1, 6)
+    side = np.cross(way, n)
+    P = np.array([root - n * 0.012 + (way * u + n * lift * (u - 0.75 * u * u) + np.array([0, 0, -sag]) * u * u + side * curl * u * u) * L for u in t])
+    if field is not None:
+        P[1:] = ip.push_out(field, P[1:], thick * 0.35)
+    P = ip.smooth(P, 6)
+    o = ip.clump(name, P, np.array([n + way * 0.05] * len(P)), [0.45 * w, 0.95 * w, w, 0.72 * w, 0.0], [0.3 * thick, thick, thick, 0.7 * thick, 0.0], mat, across=across)
+    Q = sdf.points(o)
+    u = np.linalg.norm(Q[:, None] - P[None], axis=2).argmin(1) / (len(P) - 1)
+    mo.note(o, "root", np.clip(1 - 1.5 * u, 0, 1))
+    mo.note(o, "night", np.interp(u, [0, 1], np.broadcast_to(night, 2)))
+    mo.note(o, "warmth", np.interp(u, [0, 1], np.broadcast_to(warm, 2)))
+    g = np.empty(len(Q) * 3, np.float32)
+    o.data.attributes["grain"].data.foreach_get("vector", g)
+    g = g.reshape(-1, 3)
+    a = o.data.attributes.new("flow", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", np.stack([g[:, 0], g[:, 2], g[:, 1] / 0.045], axis=1).astype(np.float32).ravel())
+    # lit as the body it covers, more than lock by lock
+    me = o.data
+    own = np.empty(len(Q) * 3, np.float32)
+    me.vertices.foreach_get("normal", own)
+    N = 0.35 * own.reshape(-1, 3) + 0.80 * n
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    a = me.attributes.new("field_normal", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", N.astype(np.float32).ravel())
+    return o
+
+
+def brush(name, field, pts, widths, mat, lift=0.0016, n=14, across=4, ease=0):
+    """A stroke of paint laid on a surface: fine edges at any resolution of the mesh below. ease: rounds of smoothing along it, where
+    the surface below has steps (the rims of the eyes)."""
+    P = np.array(ip.smooth([tuple(p) for p in pts], n))
+    P = sdf.snap(field, P, 0.0, steps=10, most=0.05)
+    N = sdf.normals(field, P)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    S = np.cross(T, N)
+    w = np.interp(np.linspace(0, 1, n + 1), np.linspace(0, 1, len(widths)), widths)
+    K = np.linspace(-1, 1, across + 1)
+    Z = np.array([P[i] + S[i] * w[i] / 2 * k for i in range(n + 1) for k in K])
+    Z = sdf.snap(field, Z, 0.0, steps=6, most=0.02)
+    for _ in range(ease):
+        G = Z.reshape(n + 1, across + 1, 3)
+        G[1:-1] = 0.25 * G[:-2] + 0.5 * G[1:-1] + 0.25 * G[2:]
+    if ease:                                                  # (and out again wherever that sank it)
+        Z = Z + sdf.normals(field, Z) * np.maximum(-field(Z), 0)[:, None]
+    off = np.tile(lift * (1 - 1.7 * np.abs(K) ** 4), n + 1)
+    Z = Z + sdf.normals(field, Z) * off[:, None]
+    m = across + 1
+    o = ip.grid_mesh(name, [[tuple(p) for p in Z[i:i + m]] for i in range(0, len(Z), m)], mat)
+    me = o.data
+    me.update()
+    if np.mean([p.normal @ Vector(tuple(N[p.vertices[0] // m])) for p in me.polygons]) < 0:
+        me.flip_normals()
+    bc.shade(o, True, 180)
+    o["cloth"] = True
+    o["texel"] = 1.6
+    return o
+
+
+# ---- on four feet ---------------------------------------------------------------------------------------------------------------------------------------
+def step(ph, stand):
+    """One foot's round: on the ground for `stand` of it (1 ahead .. -1 behind), then through the air: (forward, height)."""
+    ph %= 1.0
+    if ph < stand:
+        return 1 - 2 * ph / stand, 0.0
+    u = (ph - stand) / (1 - stand)
+    return -1 + 2 * (u * u * (3 - 2 * u)), math.sin(math.pi * u)
+
+
+def legs(p, v, hock, ball, wrist, paw, hang=0.11, tall=0.80, slide=(-0.10, 0.08), pole=0.05):
+    """Four legs to where a pose wants their feet: v["HL"], "HR", "FL", "FR" = (x, y, z of the ball of the foot, the lean of the long foot in
+    degrees (more = heel up), the bend of the toes). The shoulder blades swing and rise with the forelegs: hang: how far behind the shoulder
+    a foot stands at rest, tall: how far below it."""
+    for s, q in (("L", 1), ("R", -1)):
+        m = np.array([q, 1.0, 1.0])
+        x, y, z, lean, toe = v["H" + s]
+        at = np.array([x, y, z])
+        got = p.reach(f"thigh.{s}", f"shin.{s}", at + turn_matrix(-lean) @ ((hock - ball) * m), np.array([2 * pole * q, -1, 0.10]))
+        p.aim(f"foot.{s}", at - got, (1, 0, 0), (1, 0, 0))
+        p.face(f"toes.{s}", x=toe)
+        x, y, z, lean, toe = v["F" + s]
+        at = np.array([x, y, z])
+        to = at + turn_matrix(-lean) @ ((wrist - paw) * m)
+        sh = p.at(f"upper_arm.{s}")
+        p.move(f"upper_arm.{s}", np.array([0, np.clip(0.34 * (to[1] - sh[1] - hang), *slide), np.clip(0.5 * (tall - (sh[2] - to[2])), 0, 0.10)]))
+        got = p.reach(f"upper_arm.{s}", f"forearm.{s}", to, np.array([pole * q, 1, 0.05]))
+        p.aim(f"hand.{s}", at - got, (1, 0, 0), (1, 0, 0))
+        p.face(f"paw.{s}", x=toe)
+
+
+def gait(arm, solve, start, frames, stand, reach, lift, phases, body_at, lead=0.0, n=16, x=0.135, hind=0.62, fore=-0.56, z=0.070, heel=(46, 30), swing=(40, 70), toes=(28, 34)):
+    """A round of steps on four feet. stand: the share of it a foot is on the ground; reach, lift: how far ahead / behind it goes, and how high;
+    phases {HL, HR, FL, FR: where in the round each is}; body_at(t): the rest of the pose; hind, fore, x, z: where the feet stand;
+    heel: how the long foot (hind, fore) leans as it leaves the ground, swing: in the air, toes: how they bend there."""
+    keys = []
+    for i in range(n + 1):
+        t = i / n
+        k = {}
+        for foot, off in phases.items():
+            q, i0 = (1 if foot[1] == "L" else -1), 0 if foot[0] == "H" else 1
+            y, up = step(t + off, stand)
+            y0 = fore if i0 else hind
+            behind = max(0.0, -y - 0.35)
+            k[foot] = (x * q, y0 - reach * y - lead * i0, z + lift * up, heel[i0] * behind * (up == 0) + swing[i0] * up, toes[i0] * up)
+        k.update(body_at(t))
+        keys.append((1 + round(i * (frames - 1) / n), k))
+    film(arm, start, keys, solve, 2, loop=True)

@@ -17,6 +17,7 @@ import { Trail } from './trail.js';
 import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { Flames } from './flames.js';
+import { Ice } from './ice.js';
 import { Grass } from './grass.js';
 import { Nav } from './nav.js';
 import { Vents } from './clouds.js';
@@ -446,6 +447,7 @@ export class Game {
     }
     this.fx = new Fx(scene);
     this.flames = new Flames(scene);
+    this.ice = new Ice(scene);
     // one outline pass for everyone: toon / ink materials carry their own thickness and colour
     this.outline = new Outline(r);
     this.enemies = [];
@@ -1288,6 +1290,7 @@ export class Game {
     this.mode = 'idle';
     this.clearT = 0;
     this.fx.clear();
+    this.ice.clear();
     this.lock = this.cam.focus = null;
     const p = this.player;
     p.hp = p.maxHp;
@@ -1744,7 +1747,7 @@ export class Game {
 
   // keep bodies from overlapping (the level pushes each one out of walls on its own update)
   _separate() {
-    const all = [this.player, ...this.enemies].filter((f) => f.alive);
+    const all = [this.player, ...this.enemies].filter((f) => f.alive && f.state !== 'fly');   // (one on the wing or in a dash goes past)
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
         const a = all[i], b = all[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
@@ -1753,6 +1756,7 @@ export class Game {
         const k = (R - d) / d, w = a.a.body ? 0 : b.a.body ? 1 : 0.5;   // (a great beast does not budge)
         a.pos.x -= dx * k * w; a.pos.z -= dz * k * w;
         b.pos.x += dx * k * (1 - w); b.pos.z += dz * k * (1 - w);
+        a.offCliff(); b.offCliff();
       }
     }
   }
@@ -1892,6 +1896,7 @@ export class Game {
     for (const m of this.level.lavaMats) m.uniforms.time.value = this.time;
     this.fx.update(dt);
     this.flames.update(dt);
+    this.ice.update(dt);
     this.grass?.update(dt, [p, ...this.enemies].filter((f) => f.alive), this.camera.position);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
     const c = p.a.root.position, texel = 30 / this.sun.shadow.mapSize.x;

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { shardMaterial } from './fx.js';
 import { lob } from './skills.js';
 import { seeker } from './boss.js';
+import { blaze } from './lordkit.js';
 
 const fwd = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
 const power = (f, dmg) => Math.round(dmg * (f.dmg ? f.dmg / 10 : 1));   // (endless mode's growing damage: DAMAGE.foe is 10)
@@ -237,7 +238,7 @@ export const MONSTERS = {
               if (!f.alive || g.mode !== 'play') return;
               const pos = f.a.bonePos(`wisp${i}`, 0.7), h = toHero(g, f);
               pos.y = Math.max(pos.y, f.pos.y + 0.7);
-              seeker(g, f, { pos, yaw: Math.atan2(h.x, h.z) + (i - 1) * 0.6, speed: 4.4, turn: 1.35, life: 4.6, r: 0.2, dmg: power(f, 7), color: '#6fb8ff', core: '#eaf6ff', phase: i });
+              seeker(g, f, { pos, yaw: Math.atan2(h.x, h.z) + (i - 1) * 0.6, speed: 4.4, turn: 1.35, life: 4.6, r: 0.2, dmg: power(f, 7), color: '#6fb8ff', fox: true, phase: i });
             });
           }
         },
@@ -260,7 +261,7 @@ export const MONSTERS = {
           f.mark = null;   // (each circle goes as its flower opens)
           spots.forEach((at, k) => g.later(k * 0.13, () => {
             if (g.mode !== 'play') return void (mark.life = 0);
-            g.fx.pillar(at, 0.75, 2.4, 0.5, '#6fb8ff');
+            blaze(g, at, 2.8, 0.62, { w: 1.25 });
             g.fx.shockwave(at.clone(), 1.25, 0.28, '#9fd0ff');
             g.fx.sparks(at.clone().setY(at.y + 0.4), '#9fd0ff', 16, 1.2);
             g.events.push({ type: 'bloom', at });
@@ -275,7 +276,7 @@ export const MONSTERS = {
       g.later(0.22, () => {
         const at = f.a.bonePos('chest', 0.5);
         f.a.root.visible = false;
-        g.fx.pillar(on(g, f.pos.clone()), 0.55, 2.6, 0.7, '#6fb8ff');
+        blaze(g, on(g, f.pos.clone()), 2.8, 0.8, { w: 1.2 });
         g.fx.sparks(at, '#9fd0ff', 60, 1.3);
         g.events.push({ type: 'blink', at });
       });

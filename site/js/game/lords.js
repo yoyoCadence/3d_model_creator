@@ -13,8 +13,9 @@
 import { Brain } from './ai.js';
 import { turn } from './lordkit.js';
 import { DRAGON } from './dragon.js';
+import { TENKO } from './tenko.js';
 
-export const LORDS = { magma: DRAGON };
+export const LORDS = { magma: DRAGON, sky: TENKO };
 
 export class LordBrain extends Brain {
   constructor(me, game) {

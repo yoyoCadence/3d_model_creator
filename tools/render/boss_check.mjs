@@ -69,7 +69,9 @@ await page.evaluate(async ([boss, hero]) => {
 const MOVES = (boss === 'lord' ? await page.evaluate(() => window.LORD_MOVES) : boss === 'witch' ? ['star', 'hunt'] : ['sweep', 'rush']).filter((m) => !only || only.split(',').includes(m));
 // a lord's moves: how far off the hero stands (behind it: true), how long to watch, when to take pictures
 const LORD = { bite: [3.6, 2.4, [0.5, 0.85, 1.2]], tail: [3.4, 2.6, [0.5, 0.9, 1.15], true], slam: [3.2, 3.2, [0.7, 1.15, 1.4]], breath: [6, 4.6, [0.9, 1.7, 2.3]],
-  swoop: [7, 11, [0.6, 1.6, 2.3, 4.0, 4.5, 4.8, 6]], pounce: [11, 5, [0.8, 1.8, 2.3, 2.7]], rain: [7, 4.5, [0.7, 1.8, 2.3]] };
+  swoop: [7, 11, [0.6, 1.6, 2.3, 4.0, 4.5, 4.8, 6]], pounce: [11, 5, [0.8, 1.8, 2.3, 2.7]], rain: [7, 4.5, [0.7, 1.8, 2.3]],
+  claw: [2.6, 3, [0.5, 1.0, 1.25]], lash: [5.5, 4.2, [0.9, 1.6, 1.75, 2.3]], dash: [6.5, 5.5, [0.9, 1.3, 1.45, 2.2]], fires: [7, 8, [0.8, 1.5, 2.2, 3.2]],
+  lotus: [4.2, 5, [0.9, 1.5, 2.1, 2.7]], leap: [11, 4.5, [0.8, 1.2, 1.6, 2.1]], gale: [6, 5.5, [1.0, 1.8, 2.6, 3.6]], stars: [7, 4.5, [0.8, 1.9, 2.4]] };
 let bad = 0;
 if (out) {
   fs.mkdirSync(out, { recursive: true });
@@ -97,7 +99,7 @@ if (out) {
           let inp = { x: 0, y: 0 };
           const t = i * D, dx = P.pos.x - f.pos.x, dz = P.pos.z - f.pos.z, d = Math.hypot(dx, dz), marks = g.fx.items.filter((m) => m.kind === 'area' && m.life > 0);
           if (mode === 'smart' && t > 0.3) {     // (a third of a second to see it)
-            if (L) {                             // out of whatever is marked, by the shortest way; over the rings
+            if (L && name !== 'fires') {                             // out of whatever is marked, by the shortest way; over the rings
               const danger = [], clear = (x, z, pad) => danger.every((h) => h(x, z, pad));
               for (const m of g.fx.items) {
                 if (m.life <= 0) continue;
@@ -146,20 +148,20 @@ if (out) {
                   if (best) inp = { ...T.stick(...best), sprint: true };
                 }
               }
-            } else if (name === 'hunt') {        // strike each one as it comes
+            } else if (name === 'hunt' || name === 'fires') {        // strike each one as it comes
               const near = g.hunters.map((o) => [Math.hypot(o.pos.x - P.pos.x, o.pos.z - P.pos.z), o]).sort((a, b) => a[0] - b[0])[0];
               if (near && near[0] < 3.4 && P.free) inp = { x: 0, y: 0, attack: true, aimYaw: Math.atan2(near[1].pos.x - P.pos.x, near[1].pos.z - P.pos.z) };
               else if (near && near[0] < 1.6) inp = { ...T.stick(near[1].pos.x - P.pos.x, near[1].pos.z - P.pos.z), dodge: true };
             }
           }
           g.step(D, inp);
-          for (const e of g.events.splice(0)) { if (e.type === 'shoot' && name === 'hunt') res.orbs = (res.orbs || 0) + 1; if (e.type === 'hurt') { hurt++; res.taken = Math.max(res.taken, e.dmg); } if (e.type === 'evade') res.evades++; if (e.type === 'pop') res.popped++; if (e.type === 'crash') res.crash = (res.crash || 0) + 1; }
+          for (const e of g.events.splice(0)) { if (e.type === 'shoot' && (name === 'hunt' || name === 'fires')) res.orbs = (res.orbs || 0) + 1; if (e.type === 'hurt') { hurt++; res.taken = Math.max(res.taken, e.dmg); } if (e.type === 'evade') res.evades++; if (e.type === 'pop') res.popped++; if (e.type === 'crash') res.crash = (res.crash || 0) + 1; }
         }
         res[mode] += hurt;
       }
       return res;
     }, [name, rage, LORD[name]]);
-    const ok = r.still >= 5 && r.smart <= (name === 'hunt' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath'].includes(name) ? (rage ? 5 : 3) : 1);
+    const ok = r.still >= 5 && r.smart <= (name === 'hunt' || name === 'fires' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath', 'stars', 'dash', 'gale'].includes(name) ? (rage ? 5 : 3) : 1);
     if (!ok) bad++;
     console.log(boss, level, name + (rage ? ' enraged' : ''), ok ? 'ok' : 'BAD', JSON.stringify(r));
   }

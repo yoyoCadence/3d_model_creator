@@ -9,7 +9,7 @@
 //   pounce  the hero is out of reach (across the lava): it flies over and comes down on the marked circle
 //   rain    (enraged) it calls the mountain's fire down all round the hero
 import * as THREE from 'three';
-import { perform, wait, windUp, face, fwd, turn, strike, wreck, over, landing, burning, Jet } from './lordkit.js';
+import { perform, wait, windUp, face, fwd, turn, strike, wreck, over, landing, burning, bombard, Jet } from './lordkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const size = (f) => f.a.model.scale.x;
@@ -374,32 +374,11 @@ function* cry(g, f) {
 }
 
 function* rain(g, f) {
-  const P = g.player, spots = [];
   f.a.anim.play('Wave', { speed: 1.15, fade: 0.2, hold: true });
   g._cast(f, '隕火天降');
   yield* wait(0.5);
   roar(g, f, 1);
-  for (let k = 0; k < 9; k++) {
-    const a = k * 2.4 + Math.random(), r = k ? 1.8 + Math.random() * 5 : 0, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
-    if (Math.hypot(x, z) > g.level.boundsR - 2 || spots.some((s) => Math.hypot(s.x - x, s.z - z) < 2)) continue;
-    spots.push(V(x, over(g, x, z, P.pos.y), z));
-  }
-  spots.forEach((to, i) => g.later(i * 0.15, () => {
-    if (!f.alive || g.mode !== 'play') return;
-    const R = 1.5, T = 1.25, at = to.clone().setY(to.y + 0.05), mark = g.fx.target(at, R, T);
-    g.later(T - 0.45, () => g.fx.fall(at, 0.45, '#ff7a2a'));
-    g.later(T, () => {
-      mark.life = 0;
-      if (!f.alive || g.mode !== 'play') return;
-      g.fx.shockwave(at, R + 0.3, 0.32, '#ff9a4a');
-      g.fx.sparks(at.clone().setY(at.y + 0.3), '#ff8a3d', 34, 1.6);
-      g.events.push({ type: 'shell', at });
-      g.shake(at, 0.16);
-      wreck(g, at, R);
-      strike(g, f, 14, (H) => Math.hypot(H.pos.x - at.x, H.pos.z - at.z) < R + H.a.radius * 0.5 && Math.abs(H.pos.y - at.y) < 1.4, at);
-      if (i % 2 === 0 && !g.level.isLava(at.x, at.z, at.y)) burning(g, at, 0.95, 2.4);
-    });
-  }));
+  bombard(g, f, { color: '#ff7a2a', spark: '#ff9a4a' });
   yield* wait(1.5);
 }
 
