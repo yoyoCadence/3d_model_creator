@@ -951,11 +951,12 @@ export class Game {
       return;
     }
     if (soft) {
-      t.hp = Math.max(0, t.hp - amount);
+      const dmg = Math.round(amount * (t.open || 1));
+      t.hp = Math.max(0, t.hp - dmg);
       t.a.flash.value = Math.max(t.a.flash.value, 0.35);
       const at = t.a.bonePos('chest', 0.6);
       this.fx.sparks(at, '#ffd27a', 10, 0.6);
-      this.events.push({ type: 'hit', dmg: amount, at, big: false, soft: true });
+      this.events.push({ type: 'hit', dmg, at, big: false, soft: true, weak: !!t.open });
       this._phase(t, at);
       if (t.hp <= 0) this._kill(t, dir, at);
     } else {
@@ -1045,7 +1046,7 @@ export class Game {
 
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
-    let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : 1));
+    let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : t.open || 1));   // (open: a lord's weak moment, colossus.js)
     if (t.shield?.hp > 0) {  // a skill's shield soaks the blow first (cocoa)
       const soak = Math.min(dmg, t.shield.hp);
       t.shield.hp -= soak;
@@ -1077,7 +1078,7 @@ export class Game {
     this._phase(t, at);
     if (t.hp <= 0) this._kill(t, dir, at);
     else t.hurt(dir, t === this.player ? 4.5 : big ? 7 : 2);  // short shoves keep a combo in reach; the finisher launches
-    this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone(), big });
+    this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone(), big, weak: !!t.open });
   }
 
   // the boss's second phase: enraged below half health, calls in help

@@ -4,6 +4,7 @@
 //   body     [[metres ahead of the middle, radius], ...]: circles along the spine - what a blow has to reach
 //   gait     its own walk and run { walk, run (m/s), walkStride, runStride (m) } at scale 1
 //   turn     how fast it can come about (rad/s): slowly enough to get round behind it
+//   (a move may set me.open while it leaves itself open: blows then count that many times over; main.js _damage)
 //   lies     how long it lies there once felled (s)
 //   enter    the move it arrives with; roar: the one it answers half health with
 //   moves    name -> { run(g, f), w (how often), cool (s before it may come again), rest (s of quiet after it),
@@ -14,8 +15,9 @@ import { Brain } from './ai.js';
 import { turn } from './lordkit.js';
 import { DRAGON } from './dragon.js';
 import { TENKO } from './tenko.js';
+import { STAG } from './stag.js';
 
-export const LORDS = { magma: DRAGON, sky: TENKO };
+export const LORDS = { magma: DRAGON, sky: TENKO, frost: STAG };
 
 export class LordBrain extends Brain {
   constructor(me, game) {
