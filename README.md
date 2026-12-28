@@ -52,6 +52,7 @@ node lab/tools/serve.mjs
   ![爆發](assets/renders/game/burst.png)
   ![難度選擇](assets/renders/game/difficulty.png)
   ![無盡模式](assets/renders/game/endless.png)
+  ![遠征模式：四張場景、七場首領連戰](assets/renders/game/voyage.jpg)
   ![設定](assets/renders/game/settings.png)
   ![畫面外對手箭頭](assets/renders/game/offscreen.png)
   ![蓄力攻擊](assets/renders/game/heavy.png)

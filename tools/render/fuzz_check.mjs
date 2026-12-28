@@ -1,6 +1,7 @@
 // Play the game badly: random sticks and buttons, changes of character in the middle of anything, endless waves with both bosses, and after
 // every step the things that must always hold. Exit 1 with a list of what did not. One level per process, side by side:
-//   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma] [seed] [seconds of machine time = 45]
+//   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma|sky|voyage] [seed] [seconds of machine time = 45]
+// (voyage: the expedition from boss to boss through all four, instead of endless waves in one)
 // Checked: no exceptions; every body finite, inside the level, not under the ground nor inside something solid, in no state for too long, its
 // clips' weights adding up to 1; waves that go on; and after a reset nothing left in the scene or on the GPU that was not there before.
 import { spawn } from 'node:child_process';
@@ -19,11 +20,11 @@ page.on('pageerror', (e) => errors.push(e.stack.split('\n').slice(0, 4).join(' |
 await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({
   path: path.join(process.env.THREE_DIR, r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript' }));
 await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
-await page.addInitScript((l) => { localStorage.setItem('ember.level', l); localStorage.setItem('ember.prefs', '{"quality":"low"}'); }, level);
+await page.addInitScript((l) => { localStorage.setItem('ember.level', l); localStorage.setItem('ember.prefs', '{"quality":"low"}'); }, level === 'voyage' ? 'ember' : level);
 await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
 
-const out = await page.evaluate(async ([seed, seconds]) => {
+const out = await page.evaluate(async ([seed, seconds, voyage]) => {
   let s = (seed * 7919 + 17) % 2147483647;
   const rnd = (Math.random = () => ((s = (s * 48271) % 2147483647) - 1) / 2147483646);
   const g = window.__game, L = () => g.level, D = 1 / 60, tick = () => new Promise((r) => setTimeout(r, 0)), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -48,14 +49,14 @@ const out = await page.evaluate(async ([seed, seconds]) => {
   };
   // (the arc the hero's weapon draws is theirs: some heroes have one, some not)
   const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.filter((o) => !g.fx.items.some((i) => i.obj === o)).length - (g.player.a.trail ? 1 : 0), geometries: m.geometries, textures: m.textures, bars: document.querySelectorAll('#bars > :not(.num)').length }; };
-  g.stop(); g.setChoice?.('mode', 'endless'); g.runMode = 'endless';
+  g.stop(); g.setChoice?.('mode', 'endless'); g.runMode = voyage ? 'voyage' : 'endless';
   let base = null;
   while (performance.now() - start < seconds * 1000) {
     hero = pick(ROSTER).id; res.heroes++;
-    await g.setCharacter(hero, () => {}); g.reset(); g.step(0, { x: 0, y: 0 });
+    await g.setCharacter(hero, () => {}); if (voyage) await g.setLevel('ember'); g.reset(); g.step(0, { x: 0, y: 0 });
     g.newRun(); let t = 0, wait = 0, inp = { x: 0, y: 0 }, next = 0, wave = -1, waveT = 0;
     const until = 30 + rnd() * 40;
-    const first = rnd() < 0.5 ? 3 : 0;      // half of the runs start just before a boss
+    const first = voyage ? pick([0, 1, 3, 5]) : rnd() < 0.5 ? 3 : 0;      // half of the runs start just before a boss
     if (first) { g.wave = first - 1; g.nextSpecs = null; g.pending = null; g.run++; g._queueWave(); }
     while (t < until && performance.now() - start < seconds * 1000) {
       if ((next -= D) <= 0) {
@@ -78,7 +79,8 @@ const out = await page.evaluate(async ([seed, seconds]) => {
       if (g.running) { bad('started by itself', ''); g.stop(); }
       for (const f of [g.player, ...g.enemies]) body(f);
       if (g.wave !== wave) { wave = g.wave; waveT = 0; res.waves++; if (g.waveAt(wave)?.boss) res.bosses++; }
-      if ((waveT += D) > 22) for (const e of g.enemies) if (e.alive) { if (rnd() < 0.01) g._damage(e, g.player, g.player.pos.clone().sub(e.pos).setY(0).normalize(), 400, true); }
+      if (g.travelling) { waveT = 0; await tick(); }
+      if ((waveT += D) > (voyage ? 9 : 22)) for (const e of g.enemies) if (e.alive) { if (rnd() < 0.01) g._damage(e, g.player, g.player.pos.clone().sub(e.pos).setY(0).normalize(), 400, true); }
       if (waveT > 60 && !g.pending) { bad('the wave does not end', g.enemies.map((e) => `${e.a.spec.id} ${e.state} ${e.hp}`).join(', ')); break; }
       if (g.pending && !g.pending.actors) await tick();
       if (rnd() < 0.0012) {
@@ -87,16 +89,17 @@ const out = await page.evaluate(async ([seed, seconds]) => {
         if (Math.abs(g.player.hp - hp) > 1e-6) bad('health after a change', `${hp} -> ${g.player.hp}`);
       }
       if (g.mode === 'lost') { res.deaths++; break; }
+      if (g.mode === 'won') { res.won = (res.won || 0) + 1; break; }
       if (res.steps % 60 === 0) await tick();
       if (res.steps % 240 === 0) g.render();
     }
-    g.reset(); g.step(0, { x: 0, y: 0 }); g.hud?.(g); await tick();
+    g.reset(); if (voyage) await g.setLevel('ember'); g.step(0, { x: 0, y: 0 }); g.hud?.(g); await tick();
     const n = things(), kids = g.scene.children.map((o) => `${o.type}:${o.name || o.geometry?.type || ''}:${o.material?.type || ''}:${o.children.length}`); (res.after ||= []).push(Object.values(n).join('/'));
     if (base && n.objects > base.objects) { const left = [...base.kids]; for (const k of kids) { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); else (res.left ||= []).push(k); } }
     if (!base) base = { ...n, kids }; else for (const k of ['objects', 'bars']) if (n[k] > base[k] + (k === 'bars' ? 12 : 0)) bad(`${k} left after a reset`, `${base[k]} -> ${n[k]}`);
   }
   return res;
-}, [+seed, +seconds]);
+}, [+seed, +seconds, level === 'voyage']);
 console.log(JSON.stringify({ ...out, errors }, null, 1));
 await browser.close(); srv.kill();
 process.exit(Object.keys(out.bad).length || errors.length ? 1 : 0);

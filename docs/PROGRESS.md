@@ -1309,10 +1309,15 @@ Artifact 發布狀態（2026-12-02）：
     - 新音效 4 種（吼聲、鐵門、煙囪、落石），只用量測，沒有人耳試聽
     - 完整版 19.5 萬面、遊戲版 4 萬面（打包 3.8 MB）；比較頁展示台「場景首領」四隻同台（`assets/renders/lords/four_lords.jpg`），相機前的柱子會自動略過（`viewer.clearFront`），直式視窗自動退後
     - 檢查：`boss_check.mjs lord ember`（九招一般＋暴怒）、`level_check story ember`、`fuzz_check ember`、`ui_check`、`perf_check`、`compare_check`、`validate_gltf`（78 個，0 錯誤）
+103. [x] 段落 132：**「遠征」模式：四張場景、七場首領連戰**（圖：`assets/renders/game/voyage.jpg`）→ 機甲與巫后在關卡模式又有戲份了
+    - 順序寫在 `VOYAGE`（main.js）：鐵鷹→熔爐巨像→（霜月）巫后→鹿王→（熔淵）夜梟→飛龍→（雲海）九尾天狐；沒有小兵，血量與爆發帶到下一場，每場之間回血是關卡的 1.5 倍
+    - 換場 `Game._travel(id)`：黑幕（game.html `#veil`，顯示地名與已下載 MB）→ 換場景 → 回到大門 → 下一場。黑幕期間不受傷也不能動；下載失敗會自動重試；中途回選單就作廢
+    - 紀錄分開存（鍵尾 `@voyage`），結算寫「撐到第幾戰、倒在哪張場景」；開局一律從餘燼遺跡開始，切回關卡會回到原本選的場景
+    - 新工具 `tools/render/voyage_check.mjs <run|page>`；`fuzz_check.mjs voyage <種子>` 亂按整趟遠征
+    - 檢查：上述兩項、`ui_check`、`pad_check`（34）、`level_check story frost|magma`、`boss_check witch frost`
 
 待辦（下一步建議）：
 - 其他角色也可啟用新的 UV 排法：貼圖可減半大小而清晰度不變（下載量）
-- **首領連戰**模式：六位首領（機甲、巫后、四隻場景首領）依序上場，讓機甲與巫后在無盡以外也有戲份
 - 怪物圖鑑（選角畫面旁可以轉著看怪物、讀弱點）；怪物的精英版
 - 第五張場景可仿 `build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）
