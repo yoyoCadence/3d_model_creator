@@ -937,6 +937,38 @@ def get_clip_extras(path):
     return {a["name"]: a["extras"] for a in doc.get("animations", []) if a.get("extras")}
 
 
+def _write_glb(path, doc, rest):
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)  # JSON chunk is space-padded to 4 bytes
+    head = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack("<II", len(js), 0x4E4F534A)
+    with open(path, "wb") as f:
+        f.write(head + js + rest)
+
+
+def set_scene_extras(path, extras):
+    """Notes on the whole figure (three.js: gltf.scene.userData)."""
+    doc, rest = _read_glb(path)
+    doc["scenes"][doc.get("scene", 0)].setdefault("extras", {}).update(extras)
+    _write_glb(path, doc, rest)
+
+
+def strip_rig(path):
+    """A thing the game moves by itself (a tentacle by its shader): mesh and material only, no bones, no clips."""
+    doc, rest = _read_glb(path)
+    at = [i for i, n in enumerate(doc["nodes"]) if "mesh" in n]
+    for i in at:
+        doc["nodes"][i].pop("skin", None)
+    for m in doc["meshes"]:
+        for q in m["primitives"]:
+            for k in ("JOINTS_0", "WEIGHTS_0"):
+                q["attributes"].pop(k, None)
+    doc.pop("skins", None)
+    doc.pop("animations", None)
+    doc["nodes"] = [doc["nodes"][i] for i in at]
+    doc["scenes"][doc.get("scene", 0)]["nodes"] = list(range(len(at)))
+    _write_glb(path, doc, rest)
+
+
 def set_clip_extras(path, extras):
     """Write per-clip metadata into a GLB's animations[].extras in place. Blender 4.0 only exports action
     properties together with every other custom property (export_extras) and its importer drops them,
@@ -947,11 +979,7 @@ def set_clip_extras(path, extras):
     for a in doc.get("animations", []):
         if a["name"] in extras:
             a.setdefault("extras", {}).update(extras[a["name"]])
-    js = json.dumps(doc, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)  # JSON chunk is space-padded to 4 bytes
-    head = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack("<II", len(js), 0x4E4F534A)
-    with open(path, "wb") as f:
-        f.write(head + js + rest)
+    _write_glb(path, doc, rest)
 
 
 # ----------------------------------------------------------------------------------------
@@ -1632,6 +1660,10 @@ def main():
                               export_skins=True, export_yup=True, export_image_format="AUTO" if STYLE.get("lossless") else "JPEG", export_jpeg_quality=90, export_tangents=has_normal_map, export_morph_normal=not exact,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
+    if STYLE.get("still"):
+        strip_rig(out_glb)
+    if STYLE.get("origin"):                                # (its rest pose hangs in the air: the origin is the floor, viewer.js)
+        set_scene_extras(out_glb, {"origin": True})
     print(f"[{args.char}] tangents repaired: {fix_glb_tangents(out_glb)}")
     stats["hits"] = clip_extras(actions)
     stats["glb_bytes"] = os.path.getsize(out_glb)

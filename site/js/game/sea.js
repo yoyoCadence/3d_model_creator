@@ -285,7 +285,7 @@ function shafts(sun, n = 18) {
       void main() {
         float t = uSea.x, n = texture2D(uMap, vec2(vQ.x * 0.21 + vS * 5.0 + t * 0.006, t * 0.013 + vS)).r;
         float k = pow(1.0 - vQ.x * vQ.x, 1.5) * smoothstep(0.0, 0.16, vQ.y) * (0.35 + 0.65 * vQ.y) * smoothstep(1.0, 0.62, vQ.y) * smoothstep(0.34, 0.72, n + 0.12 * sin(t * 0.33 + vS * 40.0));
-        gl_FragColor = vec4(vec3(0.42, 0.88, 0.80) * k * 0.20 * vNear, 1.0);
+        gl_FragColor = vec4(vec3(0.42, 0.88, 0.80) * k * 0.20 * vNear * uSea.y * uSea.y, 1.0);
         #include <colorspace_fragment>
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -393,10 +393,11 @@ export class SeaLife {
     SEA.uSea.value.set(0, 1, 1, 1);
   }
 
-  update(dt, time) {
+  update(dt, time, ink = 0) {                                // ink: how black the water is just now (tentacles.js: Dusk)
     const u = SEA.uSea.value;
     u.x = time % 7200;
-    u.z = 1 + 0.10 * Math.sin(time * 0.9) + 0.05 * Math.sin(time * 2.3);
+    u.y = 1 - 0.85 * ink;
+    u.z = (1 + 0.10 * Math.sin(time * 0.9) + 0.05 * Math.sin(time * 2.3)) * (1 - 0.72 * ink);
   }
 
   dispose() {

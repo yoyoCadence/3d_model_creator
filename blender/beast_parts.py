@@ -82,7 +82,7 @@ class Pose:
         self.clear()
 
     def clear(self):
-        self.D, self.shift = {}, {}
+        self.D, self.shift, self.size = {}, {}, {}
 
     def of(self, name):
         """The bone's turn as posed so far (its own, or carried along by what it hangs on)."""
@@ -146,6 +146,9 @@ class Pose:
             if n in self.shift or self.up[n] is None:
                 pb.location = Vector(M.T @ up.T @ np.asarray(self.shift.get(n, (0, 0, 0)), dtype=float))
                 pb.keyframe_insert("location", frame=f)
+            if n in self.size:                                # (swells: along the bone's own axes; what hangs on it goes along)
+                pb.scale = self.size[n]
+                pb.keyframe_insert("scale", frame=f)
 
 
 # ---- moves ---------------------------------------------------------------------------------------------------------------------------------------------------

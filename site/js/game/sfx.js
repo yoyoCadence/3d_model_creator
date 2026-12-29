@@ -4,7 +4,8 @@
 
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
-  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7 };
+  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
+  deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1 };
 
 export class Sfx {
   constructor() {
@@ -288,6 +289,10 @@ export class Sfx {
           this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 62, f1: 44, vol: 0.34 * v, attack: 0.12, lp: 360 });
           this._tone(t, { dur: 0.7, type: 'sawtooth', f0: 67, f1: 46, vol: 0.26 * v, attack: 0.12, lp: 300 });
           this._noise(t, { dur: 0.7, type: 'lowpass', f0: 300, f1: 180, vol: 0.4 * v, attack: 0.15 });
+        } else if (kind === 'kraken') {  // water shut up in something very large
+          [0, 0.13, 0.24, 0.38].forEach((d, i) => this._tone(t + d, { dur: 0.17, type: 'sine', f0: 92 + 26 * (i % 2), f1: 178 + 40 * (i % 3), vol: 0.34 * v, attack: 0.03 }));
+          this._tone(t, { dur: 0.75, type: 'sawtooth', f0: 41, f1: 58, vol: 0.30 * v, attack: 0.2, lp: 240 });
+          this._noise(t + 0.1, { dur: 0.6, f0: 380, f1: 900, q: 4, vol: 0.20 * v, attack: 0.2 });
         } else if (kind === 'stag') {  // a snort, and ice creaking
           [0, 0.22].forEach((d) => this._noise(t + d, { dur: 0.2, f0: 520, f1: 260, q: 0.9, vol: 0.85 * v, attack: 0.02 }));
           this._tone(t + 0.1, { dur: 0.45, type: 'triangle', f0: 1650, f1: 1240, vol: 0.05 * v, attack: 0.1 });
@@ -336,6 +341,51 @@ export class Sfx {
         this._noise(t, { dur: 1.7, type: 'lowpass', f0: 420, f1: 240, vol: 0.5 * v, attack: 0.25 });
         this._noise(t + 1.2, { dur: 0.8, f0: 2400, f1: 5200, q: 0.8, vol: 0.12 * v, attack: 0.1 });
         break;
+      case 'deep':  // the kraken calling: whale song from the bottom of a well, and the water shaking with it
+        [[46, 88, 39], [46.5, 89, 39.3], [69, 131, 58]].forEach(([a, b, c], i) => {
+          this._tone(t, { dur: 0.55, type: 'sawtooth', f0: a, f1: b, vol: (i > 1 ? 0.2 : 0.34) * v, attack: 0.18, lp: 460 });
+          this._tone(t + 0.45, { dur: 1.35, type: 'sawtooth', f0: b, f1: c, vol: (i > 1 ? 0.22 : 0.36) * v, attack: 0.08, lp: 620 });
+        });
+        [[210, 392, 262], [213, 398, 259]].forEach(([a, b, c]) => { this._tone(t + 0.1, { dur: 0.6, type: 'sine', f0: a, f1: b, vol: 0.15 * v, attack: 0.15 }); this._tone(t + 0.62, { dur: 1.3, type: 'sine', f0: b, f1: c, vol: 0.15 * v, attack: 0.08 }); });
+        this._noise(t, { dur: 1.8, type: 'lowpass', f0: 300, f1: 180, vol: 0.45 * v, attack: 0.3 });
+        break;
+      case 'anchor':  // a ship's anchor on stone
+        this._tone(t, { dur: 0.42, f0: 105, f1: 30, vol: 0.7 * v });
+        this._noise(t, { dur: 0.3, type: 'lowpass', f0: 1700, f1: 160, vol: 0.5 * v });
+        [147, 391, 613, 1048, 1571].forEach((f, i) => this._tone(t, { dur: 1.1 - i * 0.17, type: 'triangle', f0: f, f1: f * 0.995, vol: (0.20 - i * 0.032) * v }));
+        [0.07, 0.13, 0.17, 0.24].forEach((d, i) => this._tone(t + d, { dur: 0.09, type: 'square', f0: 900 + 260 * (i % 3), f1: 700, vol: 0.035 * v, lp: 3200 }));   // (its chain)
+        break;
+      case 'slap':  // an arm, wet, whole length
+        this._noise(t, { dur: 0.13, type: 'lowpass', f0: 2300, f1: 380, vol: 0.62 * v });
+        this._tone(t, { dur: 0.32, f0: 130, f1: 38, vol: 0.6 * v });
+        this._noise(t + 0.08, { dur: 0.35, f0: 700, f1: 240, q: 1.2, vol: 0.25 * v, attack: 0.03 });
+        break;
+      case 'clasp':  // all of them together, and the water that was in between
+        this._noise(t, { dur: 0.16, type: 'lowpass', f0: 1500, f1: 260, vol: 0.7 * v });
+        this._tone(t, { dur: 0.5, f0: 120, f1: 26, vol: 0.8 * v });
+        this._noise(t + 0.1, { dur: 0.8, f0: 600, f1: 1900, q: 1.1, vol: 0.28 * v, attack: 0.05 });
+        break;
+      case 'erupt':  // the floor breaks and something comes out of it
+        [0, 0.05, 0.11].forEach((d, i) => this._noise(t + d, { dur: 0.12, f0: 1000 - i * 200, f1: 260, q: 1, vol: 0.42 * v }));
+        this._tone(t, { dur: 0.34, f0: 62, f1: 150, vol: 0.6 * v, attack: 0.02 });
+        this._noise(t + 0.08, { dur: 0.4, f0: 420, f1: 1500, q: 1.4, vol: 0.26 * v, attack: 0.05 });
+        break;
+      case 'ink':  // let go into the water
+        this._noise(t, { dur: 1.1, type: 'lowpass', f0: 900, f1: 140, vol: 0.6 * v, attack: 0.05 });
+        [0, 0.08, 0.15, 0.25, 0.34, 0.47].forEach((d, i) => this._tone(t + d, { dur: 0.12, type: 'sine', f0: 130 + 50 * (i % 3), f1: 280 + 70 * (i % 2), vol: 0.2 * v, attack: 0.02 }));
+        break;
+      case 'surge':  // it shoots through the water
+        this._noise(t, { dur: 0.65, f0: 240, f1: 1300, q: 0.9, vol: 0.55 * v, attack: 0.06 });
+        this._tone(t, { dur: 0.45, f0: 48, f1: 105, vol: 0.45 * v, attack: 0.05 });
+        break;
+      case 'maelstrom': {  // the sea going round (kind: how long, s), quicker and quicker
+        const T = +kind || 3.6;
+        this._noise(t, { dur: T, type: 'lowpass', f0: 240, f1: 900, vol: 0.62 * v, attack: T * 0.4 });
+        this._noise(t, { dur: T, f0: 320, f1: 1900, q: 2.6, vol: 0.24 * v, attack: T * 0.7 });
+        this._tone(t, { dur: T, type: 'sawtooth', f0: 34, f1: 72, vol: 0.24 * v, attack: T * 0.5, lp: 260 });
+        for (let k = 0, d = 0; d < T - 0.3; k++) { this._noise(t + d, { dur: 0.42, f0: 380, f1: 760, q: 1.6, vol: 0.18 * v, attack: 0.16 }); d += 0.62 - 0.4 * (d / T); }
+        break;
+      }
       case 'gate':  // iron doors thrown open (or falling to): a groan of hinges, two leaves striking home
         this._tone(t, { dur: 0.3, type: 'sawtooth', f0: 210, f1: 330, vol: 0.07 * v, attack: 0.08, lp: 1400 });
         [0.22, 0.27].forEach((d) => {

@@ -17,8 +17,9 @@ import { DRAGON } from './dragon.js';
 import { TENKO } from './tenko.js';
 import { STAG } from './stag.js';
 import { COLOSSUS } from './colossus.js';
+import { KRAKEN } from './kraken.js';
 
-export const LORDS = { magma: DRAGON, sky: TENKO, frost: STAG, ember: COLOSSUS };
+export const LORDS = { magma: DRAGON, sky: TENKO, frost: STAG, ember: COLOSSUS, deep: KRAKEN };
 
 export class LordBrain extends Brain {
   constructor(me, game) {

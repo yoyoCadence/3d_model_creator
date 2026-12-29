@@ -762,7 +762,8 @@ export class Viewer {
     root.updateMatrixWorld(true);
     box = new THREE.Box3().setFromObject(root);
     const c = box.getCenter(new THREE.Vector3());
-    root.position.set(-c.x, -box.min.y, -c.z);
+    if (model.userData.origin) box.min.y = 0;   // (made about its origin: an octopus at rest hangs in the air, blender/build_kraken.py)
+    else root.position.set(-c.x, -box.min.y, -c.z);
     this.scene.add(root);
     this.model = root;
     this.gltf = gltf;

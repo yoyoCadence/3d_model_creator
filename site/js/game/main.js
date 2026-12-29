@@ -684,7 +684,7 @@ export class Game {
 
   // the currents of 沉珠海宮 (tide.js): the first touch of one costs a little and staggers, then it carries off whoever stays in it
   _tide(dt) {
-    this.life?.update(dt, this.time);
+    this.life?.update(dt, this.time, this.inked);
     if (!this.tide) return;
     const p = this.player, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
     const said = this.tide.update(dt, { calm, hero: p, fighters: [p, ...this.enemies], strike: (f, dir) => this._swept(f, dir) });
@@ -1498,7 +1498,7 @@ export class Game {
     fetchThem(1);
     // download the following wave while this one is fought
     this.nextSpecs = k + 1 < this.waveTotal ? this._pickWave(k + 1) : null;
-    for (const c of this.nextSpecs || []) loadModel(c.lod || c.url).catch(() => {});
+    for (const c of [...specs, ...this.nextSpecs || []]) for (const u of [c.lod || c.url, ...c.needs || []]) loadModel(u).catch(() => {});
   }
 
   _spawnWave(W) {

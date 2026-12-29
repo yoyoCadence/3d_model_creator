@@ -199,6 +199,14 @@
       "team": "ember",
       "height": 3.05,
       "group": "monsters"
+    },
+    {
+      "id": "kraken",
+      "name": "碧環海魔",
+      "role": "沉珠海宮首領",
+      "team": "sky",
+      "height": 3.12,
+      "group": "monsters"
     }
   ],
   "tools": [
@@ -1279,9 +1287,23 @@
             {
               "glb": "assets/models/monsters/golem_elite_lod1.glb",
               "triangles": 27920,
-              "bytes": 13010668
+              "bytes": 13010668,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "reaper_elite": {
           "glb": "assets/models/monsters/reaper_elite.glb",
@@ -1300,9 +1322,23 @@
             {
               "glb": "assets/models/monsters/reaper_elite_lod1.glb",
               "triangles": 27904,
-              "bytes": 11993572
+              "bytes": 11993572,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "imp_elite": {
           "glb": "assets/models/monsters/imp_elite.glb",
@@ -1321,9 +1357,23 @@
             {
               "glb": "assets/models/monsters/imp_elite_lod1.glb",
               "triangles": 27939,
-              "bytes": 10877200
+              "bytes": 10877200,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         },
         "fox_elite": {
           "glb": "assets/models/monsters/fox_elite.glb",
@@ -1342,9 +1392,23 @@
             {
               "glb": "assets/models/monsters/fox_elite_lod1.glb",
               "triangles": 39944,
-              "bytes": 13273864
+              "bytes": 13273864,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
-          ]
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -1366,7 +1430,8 @@
         "動作不是一根根骨頭調，而是只寫「身體在哪、腳踩哪、翼尖指哪」，再用反向運動學解出每一格：腳不會滑",
         "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；各 12–13 個動作：走、跑、咬或抓、甩尾、跳躍、怒吼、倒下",
         "九尾天狐：全身毛髮是一束束有方向的毛片（貼著身體、毛尖微翹）＋毛流紋理；九條尾巴各有自己的彈簧骨，甩尾時像扇子打開；霜冕鹿王的鬃毛同一套做法，披掛是貼著身體量出來的布；熔爐巨像的身體是一塊塊砌出來的（每塊石磚都沿表面切齊、上下錯縫），爐門與鐵太陽可以打開",
-        "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,stag,colossus,lords}.js"
+        "碧環海魔：八條腕足各 10 節骨頭，動作寫成「這條腕足經過哪四個點、尖端怎麼捲」，再把曲線解成每節的角度；裙膜跟著兩側的腕足開合；豹紋環是程式畫的發光貼圖，出招前整圈亮起",
+        "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,stag,colossus,kraken,lords}.js"
       ],
       "scores": {
         "shape": 5,
@@ -1526,6 +1591,28 @@
               "NODE_SKINNED_MESH_NON_ROOT": 1
             }
           }
+        },
+        "kraken": {
+          "glb": "assets/models/monsters/kraken.glb",
+          "seconds": 238.9,
+          "triangles": 129983,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "88 骨＋ 5 條彈簧鏈（珠鏈、海草）＋ Cast/Combo2/Daze/Fall/Hit/Idle/Jump/Lunge/Maw/Pounce/Run/Slam/Spin/Walk/Wave",
+          "renders": {
+            "studio_three_quarter": "assets/renders/lords/kraken_studio_three_quarter.png",
+            "studio_front": "assets/renders/lords/kraken_studio_front.png",
+            "studio_back": "assets/renders/lords/kraken_studio_back.png",
+            "flat_front": "assets/renders/lords/kraken_flat_front.png",
+            "sunset_three_quarter": "assets/renders/lords/kraken_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/kraken_lod1.glb",
+              "triangles": 44140,
+              "bytes": 14862508
+            }
+          ],
+          "zoom": 1.5
         }
       }
     },
@@ -2303,6 +2390,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 78
+    "checked": 86
   }
 }

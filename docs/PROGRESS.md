@@ -1344,9 +1344,20 @@ Artifact 發布狀態（2026-12-02）：
     - 還沒有自己的怪物與首領：小兵與精英先借用霜骨鐮衛，第 4 波是機甲或巫后；遠征維持四張場景
     - 新檢查 `level_check.mjs tide deep`（四條水道：站中間、邊緣、旁邊、石頭後面各試一次；對手被沖走的比例；選角畫面不會發動）
     - 檢查：`level_check` tide／chase／story（deep）、story（ember、magma）、`fuzz_check deep` 兩個種子、`ui_check`、`pad_check`、`music_check`、`codex_check ui`、`voyage_check page`、`monster_check deep`、`perf_check`（畫面 56 萬面，雲海 49 萬）；換場景來回七次，顯示卡資源沒有累積
+107. [x] 段落 136：**沉珠海宮的專屬首領「碧環海魔」**（圖：`assets/renders/game/kraken_boss.jpg`、五隻同台 `assets/renders/lords/five_lords.jpg`）
+    - 模型（`blender/build_kraken.py`，`--char kraken`）：把海王的金冠戴在頭上、右腕纏著沉船鐵錨的大章魚。頭與外套膜是一體的距離場（眉骨、眼袋、上下眼皮、水管、外套膜的縱摺）；八條腕足各 10 節骨頭、兩排吸盤、裙膜跟著兩側腕足開合；身上的藍環是發光貼圖；喙、一圈鉤齒、珠鏈、藤壺、海草
+      - 13 萬面、88 骨；遊戲版 4.4 萬面（打包 2.6 MB）。動作 15 個，寫成「腕足的曲線經過哪四個點、尖端捲多少」（`solve`），外套膜會呼吸縮放（`Pose.size`）
+      - 比較頁：會離地或縮到很低的模型以自己的原點落地（場景附註 `origin`，`viewer.js`），不再用綁定姿勢的外框
+    - 遊戲（`site/js/game/kraken.js`）九招：沉錨、腕鞭、八腕合抱、**旋錨**（錨貼地繞圈，每圈跳一次）、**海觸**（腕足從腳下鑽出來）、**墨潮**（全場變黑，只看得見藍環，沿跑道衝撞）、**歸墟**（整片海轉成漩渦把人吸過去，合攏）、喚潮（叫來場景的暗流）、覆海
+      - **弱點**：歸墟之後會癱著喘氣約 4 秒，傷害 ×1.8；所有招式出手前藍環都會整身亮起
+      - 登場：地上漫開墨池，腕足先出來；倒下：藍環閃爍熄滅，外套膜洩氣，墨雲散開
+    - 新檔 `site/js/game/tentacles.js`：在頂點著色器裡彎曲的實例化腕足（一次最多 24 條）、漩渦水面、墨暗（同時調暗陽光、環境光、霧、水光）
+    - 音效 8 種（鯨鳴般的吼聲、鐵錨、拍擊、合抱、破土、墨、衝刺、漩渦），只用量測，沒有人耳試聽
+    - 圖鑑 15 頁（示範時場景的暗流不會自己跑出來）；比較頁多一個條目
+    - 檢查：`boss_check lord deep`（九招一般＋暴怒：站著會中、照提示躲不會中）、`level_check` story／chase／tide（deep）、`fuzz_check deep` 三個種子、`codex_check` kraken／ui、`ui_check`、`perf_check deep`、`validate_gltf`（86 個，0 錯誤）
 
 待辦（下一步建議）：
-- 沉珠海宮的專屬怪物、精英與首領（做好後遠征延長為五張場景）：`MONSTERS`／`CHIEFS`／`LORDS` 各加 `deep`，再拿掉 `LEVELS.deep.guest`
+- 沉珠海宮的專屬怪物與精英（做好後遠征延長為五張場景）：`MONSTERS`／`CHIEFS` 各加 `deep`，再拿掉 `LEVELS.deep.guest`；`VOYAGE` 加 `['deep','lord']`
 - 其他角色也可啟用新的 UV 排法（配方的 `STYLE` 加 `pack=True` 後重建）：貼圖可減半大小而清晰度不變（下載量）
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）
