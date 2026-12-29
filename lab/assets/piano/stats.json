@@ -1,0 +1,399 @@
+{
+ "triangles": 208800,
+ "meshes": 100,
+ "materials": 23,
+ "parts": 45,
+ "buildMs": 2111,
+ "glbKB": 3082,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "action.js",
+  "case.js",
+  "harp.js",
+  "keys.js",
+  "music.js",
+  "parts.js",
+  "scale.js"
+ ],
+ "codeChars": 95436,
+ "iou": {
+  "front": 0.942,
+  "side": 0.971,
+  "top": 0.985
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Play",
+   "zh": "自動彈一首",
+   "period": 33.6,
+   "loop": false,
+   "runs": 2
+  },
+  {
+   "name": "Scale",
+   "zh": "八十八鍵跑一遍",
+   "period": 9.6,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Slow",
+   "zh": "單鍵慢動作",
+   "period": 8.68,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Lid",
+   "zh": "琴蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Fallboard",
+   "zh": "鍵盤蓋",
+   "kind": "toggle"
+  },
+  {
+   "name": "Pull",
+   "zh": "抽出擊弦機",
+   "kind": "toggle"
+  },
+  {
+   "name": "Sustain",
+   "zh": "延音踏板",
+   "kind": "press"
+  },
+  {
+   "name": "Sostenuto",
+   "zh": "持音踏板",
+   "kind": "press"
+  },
+  {
+   "name": "Soft",
+   "zh": "柔音踏板",
+   "kind": "press"
+  }
+ ],
+ "live": "用電腦鍵盤彈：Z 到 / 是中央 C 起的一個八度多，Q 到 P 高八度，S D G H J 與 2 3 5 6 7 是黑鍵，空白鍵踩延音踏板",
+ "partList": [
+  {
+   "name": "Rim",
+   "zh": "琴緣",
+   "step": "form",
+   "tech": "沿弦列彎邊放樣",
+   "note": "彎邊跟著琴弦的長短走"
+  },
+  {
+   "name": "InnerRim",
+   "zh": "內緣貼木",
+   "step": "detail",
+   "tech": "沿內緣放樣",
+   "note": ""
+  },
+  {
+   "name": "KeyBed",
+   "zh": "鍵床與底樑",
+   "step": "part",
+   "tech": "木板與斜樑",
+   "note": ""
+  },
+  {
+   "name": "Stretcher",
+   "zh": "前橫板",
+   "step": "part",
+   "tech": "倒角木板",
+   "note": ""
+  },
+  {
+   "name": "Lid",
+   "zh": "琴蓋",
+   "step": "form",
+   "tech": "同一條邊線外擴 7 公釐",
+   "note": ""
+  },
+  {
+   "name": "LidPins",
+   "zh": "鉸鏈座",
+   "step": "detail",
+   "tech": "黃銅片",
+   "note": ""
+  },
+  {
+   "name": "LidProp",
+   "zh": "支桿",
+   "step": "part",
+   "tech": "車削木桿",
+   "note": ""
+  },
+  {
+   "name": "PropRest",
+   "zh": "支桿掛鉤",
+   "step": "detail",
+   "tech": "黃銅座與絨墊",
+   "note": ""
+  },
+  {
+   "name": "PropFoot",
+   "zh": "支桿座",
+   "step": "detail",
+   "tech": "黃銅座",
+   "note": ""
+  },
+  {
+   "name": "DeskFrame",
+   "zh": "譜架座",
+   "step": "part",
+   "tech": "木框",
+   "note": ""
+  },
+  {
+   "name": "Desk",
+   "zh": "譜架板",
+   "step": "part",
+   "tech": "圓角木板",
+   "note": ""
+  },
+  {
+   "name": "FallBoard",
+   "zh": "鍵盤蓋",
+   "step": "part",
+   "tech": "帶唇邊的長板",
+   "note": ""
+  },
+  {
+   "name": "KeySlip",
+   "zh": "鍵前板",
+   "step": "part",
+   "tech": "倒角木板",
+   "note": ""
+  },
+  {
+   "name": "CheekBlocks",
+   "zh": "鍵側木塊",
+   "step": "part",
+   "tech": "倒角木塊",
+   "note": ""
+  },
+  {
+   "name": "NameFelt",
+   "zh": "紅絨條",
+   "step": "detail",
+   "tech": "細長條",
+   "note": ""
+  },
+  {
+   "name": "Legs",
+   "zh": "琴腳",
+   "step": "form",
+   "tech": "方錐放樣",
+   "note": ""
+  },
+  {
+   "name": "Casters",
+   "zh": "黃銅腳輪",
+   "step": "detail",
+   "tech": "車削雙輪",
+   "note": ""
+  },
+  {
+   "name": "Lyre",
+   "zh": "踏板架",
+   "step": "part",
+   "tech": "掃掠彎柱",
+   "note": ""
+  },
+  {
+   "name": "SoftPedal",
+   "zh": "左踏板（柔音）",
+   "step": "detail",
+   "tech": "放樣黃銅",
+   "note": ""
+  },
+  {
+   "name": "SostenutoPedal",
+   "zh": "中踏板（持音）",
+   "step": "detail",
+   "tech": "放樣黃銅",
+   "note": ""
+  },
+  {
+   "name": "SustainPedal",
+   "zh": "右踏板（延音）",
+   "step": "detail",
+   "tech": "放樣黃銅",
+   "note": ""
+  },
+  {
+   "name": "Bench",
+   "zh": "琴椅",
+   "step": "part",
+   "tech": "方錐腳與軟墊",
+   "note": ""
+  },
+  {
+   "name": "SoundBoard",
+   "zh": "雲杉響板",
+   "step": "form",
+   "tech": "沿內緣切出，底面加肋",
+   "note": "弦太細推不動空氣，聲音靠這塊板放大"
+  },
+  {
+   "name": "Bridges",
+   "zh": "長弦碼與低音弦碼",
+   "step": "part",
+   "tech": "沿發聲點連線放樣",
+   "note": ""
+  },
+  {
+   "name": "Strings",
+   "zh": "鋼弦",
+   "step": "part",
+   "tech": "每根一條細管，共 228 根",
+   "note": "線徑由弦長、音高與拉力算出"
+  },
+  {
+   "name": "BassStrings",
+   "zh": "繞銅低音弦",
+   "step": "part",
+   "tech": "鋼弦外包銅線",
+   "note": "加重才不必加長"
+  },
+  {
+   "name": "BridgePins",
+   "zh": "弦碼釘",
+   "step": "detail",
+   "tech": "實例化細釘",
+   "note": ""
+  },
+  {
+   "name": "Plate",
+   "zh": "鑄鐵骨架",
+   "step": "form",
+   "tech": "挖洞的板加加強筋",
+   "note": "獨力頂住十六公噸的拉力"
+  },
+  {
+   "name": "PlateBolts",
+   "zh": "骨架螺絲",
+   "step": "detail",
+   "tech": "實例化圓頭",
+   "note": ""
+  },
+  {
+   "name": "PinBlock",
+   "zh": "弦軸板",
+   "step": "part",
+   "tech": "多層楓木",
+   "note": ""
+  },
+  {
+   "name": "TuningPins",
+   "zh": "弦軸（調音釘）",
+   "step": "detail",
+   "tech": "實例化，三排錯開",
+   "note": ""
+  },
+  {
+   "name": "Agraffes",
+   "zh": "穿弦銅座",
+   "step": "detail",
+   "tech": "實例化銅件",
+   "note": ""
+  },
+  {
+   "name": "HitchPins",
+   "zh": "掛弦釘",
+   "step": "detail",
+   "tech": "實例化細釘",
+   "note": ""
+  },
+  {
+   "name": "StringFelt",
+   "zh": "墊弦紅絨",
+   "step": "detail",
+   "tech": "沿弦端切條",
+   "note": ""
+  },
+  {
+   "name": "Dampers",
+   "zh": "制音器",
+   "step": "part",
+   "tech": "每鍵一節骨頭，共用三次繪製",
+   "note": "放開鍵就落回弦上"
+  },
+  {
+   "name": "Underlevers",
+   "zh": "制音器抬桿",
+   "step": "part",
+   "tech": "骨頭轉動的木桿",
+   "note": ""
+  },
+  {
+   "name": "DamperRail",
+   "zh": "制音器導軌",
+   "step": "detail",
+   "tech": "有導孔的木條",
+   "note": ""
+  },
+  {
+   "name": "Keys",
+   "zh": "八十八個琴鍵",
+   "step": "part",
+   "tech": "骨頭轉動的剛體",
+   "note": "後半段斜著接到各自的琴槌"
+  },
+  {
+   "name": "Wippens",
+   "zh": "聯動桿、頂桿與震奏桿",
+   "step": "part",
+   "tech": "三層骨頭",
+   "note": "雙重擒縱就在這一層"
+  },
+  {
+   "name": "Hammers",
+   "zh": "琴槌",
+   "step": "part",
+   "tech": "骨頭轉動，槌頭隨弦斜放",
+   "note": "低音大、高音小"
+  },
+  {
+   "name": "ActionFrame",
+   "zh": "鍵盤底框與支架",
+   "step": "part",
+   "tech": "橫條與鑄件",
+   "note": "整組可以抽出來"
+  },
+  {
+   "name": "ActionRails",
+   "zh": "轉軸座與調整鈕",
+   "step": "detail",
+   "tech": "橫桿與八十八組小件",
+   "note": ""
+  },
+  {
+   "name": "ActionPins",
+   "zh": "軸針與鍵銷",
+   "step": "detail",
+   "tech": "每鍵三根細軸",
+   "note": ""
+  },
+  {
+   "name": "DemoModel",
+   "zh": "單鍵示範模型",
+   "step": "part",
+   "tech": "同一套形狀再組一次",
+   "note": "實物大小，能慢慢看雙重擒縱"
+  },
+  {
+   "name": "Waves",
+   "zh": "振動中的弦",
+   "step": "final",
+   "tech": "半透明紡錘面",
+   "note": "振幅放大了數倍"
+  }
+ ]
+}
