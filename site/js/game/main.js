@@ -74,9 +74,9 @@ export function endlessWave(k) {
     elites: k < 1 ? 0 : Math.min(3, 1 + Math.floor((k - 1) / 5)), chief: k > 1 && k % 2 === 0 };
 }
 
-// expedition: through the four scenes one after the other, and nothing in them but bosses - the two mechas, the witch queen and each
-// scene's own lord. A little lighter than at the end of a story, for there are seven in a row; more health is given back in between
-export const VOYAGE = [['ember', 'mecha'], ['ember', 'lord'], ['frost', 'witch'], ['frost', 'lord'], ['magma', 'mecha'], ['magma', 'lord'], ['sky', 'lord']]
+// expedition: through the five scenes one after the other, and nothing in them but bosses - the two mechas, the witch queen and each
+// scene's own lord. A little lighter than at the end of a story, for there are eight in a row; more health is given back in between
+export const VOYAGE = [['ember', 'mecha'], ['ember', 'lord'], ['frost', 'witch'], ['frost', 'lord'], ['magma', 'mecha'], ['magma', 'lord'], ['sky', 'lord'], ['deep', 'lord']]
   .map(([level, who], k) => ({ n: 1, hp: 360 + 25 * k, speed: 0.8, boss: true, scale: 1.75, level, who, alt: k > 3 }));
 const VOYAGE_HEAL = 1.5, FADE = 0.65;   // (seconds for the page to go dark before the scene is changed)
 

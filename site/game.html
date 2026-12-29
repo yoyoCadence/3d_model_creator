@@ -471,18 +471,26 @@ let mode = ['endless', 'voyage'].includes(store.get('ember.mode')) ? store.get('
 let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
 const LEVEL_HURT = { lava: '熔岩', cloud: '墜落', tide: '暗流' };
 const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵', sky: '雲海', deep: '海宮' };
+// the expedition in numbers: how many scenes, how many fights
+const HAN = '零一二三四五六七八九十', FIGHTS = HAN[VOYAGE.length], SCENES = HAN[new Set(VOYAGE.map((v) => v.level)).size];
 const MODES = { story: '關卡', endless: '無盡', voyage: '遠征' };
 const LEAD = {
   story: '對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
   endless: '無盡模式：對手一波比一波多、一波比一波強，每五波登場一次首領，看你能撐到第幾波。波與波之間會回一些血，陶罐、木箱和火盆也會補回來。',
-  voyage: '遠征：從餘燼遺跡一路打到雲海神苑，四張場景、七場首領戰，沒有小兵。血量和爆發會帶到下一場，每擊倒一位首領會回一些血。',
+  voyage: `遠征：從${LEVELS[VOYAGE[0].level].name}一路打到${LEVELS[VOYAGE.at(-1).level].name}，${SCENES}張場景、${FIGHTS}場首領戰，沒有小兵。血量和爆發會帶到下一場，每擊倒一位首領會回一些血。`,
 };
 // where a run of this mode begins
 const home = () => (mode === 'voyage' ? VOYAGE[0].level : levelId);
 // normal story keeps the older, plain keys; others add @difficulty and @endless
 const bestKey = (id, d = diff, m = mode) => (d === 'normal' ? id : `${id}@${d}`) + (m === 'story' ? '' : `@${m}`);
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const loadBest = () => { try { return JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; } };
+const loadBest = () => {
+  let all;
+  try { all = JSON.parse(store.get('ember.best') || '{}'); } catch { return {}; }
+  // an expedition won when it was shorter is a long way now, not a victory
+  for (const k in all) if (k.endsWith('@voyage') && all[k].won && all[k].wave < VOYAGE.length) all[k] = { ...all[k], won: false };
+  return all;
+};
 let best = loadBest();
 const beats = (a, b) => !b || (a.won !== b.won ? a.won
   : a.won ? a.time < b.time : a.wave > b.wave || (a.wave === b.wave && a.kills > b.kills));
@@ -937,7 +945,7 @@ function openCard(kind) {
 function showResult(won, st) {
   const endless = st.mode === 'endless', voyage = st.mode === 'voyage';
   $('resultText').textContent = `【${endless || voyage ? `${MODES[st.mode]}・` : ''}${DIFFS[st.diff || 'normal'].name}】`
-    + (won && voyage ? '走完四張場景，七場首領戰全勝。' : voyage ? `你在第 ${st.wave} 戰倒下（${LEVELS[game.levelId].name}）。換個角色、調整難度，或再試一次。` : won ? '三波對手與首領全數擊退，遺跡重歸平靜。'
+    + (won && voyage ? `走完${SCENES}張場景，${FIGHTS}場首領戰全勝。` : voyage ? `你在第 ${st.wave} 戰倒下（${LEVELS[game.levelId].name}）。換個角色、調整難度，或再試一次。` : won ? '三波對手與首領全數擊退，遺跡重歸平靜。'
       : endless ? `你撐到第 ${st.wave} 波，擊倒 ${st.kills} 名對手。` : '你倒下了。換個角色、調整難度，或再試一次。')
     + (st.maxCombo >= 2 ? ` 最高 ${st.maxCombo} 連擊。` : '');
   $('stKills').textContent = st.kills;
