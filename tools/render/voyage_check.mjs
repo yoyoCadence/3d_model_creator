@@ -1,9 +1,9 @@
-// The expedition (seven bosses, four scenes) headless; exit 1 with a list of what went wrong. Two parts, side by side:
+// The expedition (eight bosses, five scenes) headless; exit 1 with a list of what went wrong. Two parts, side by side:
 //   THREE_DIR=/tmp/web/node_modules/three node tools/render/voyage_check.mjs [run|page] [hero]
-//   run   all seven: the right boss in the right scene, a few seconds of each fight, health and burst kept on the way to the next (and some given
+//   run   all eight: the right boss in the right scene, a few seconds of each fight, health and burst kept on the way to the next (and some given
 //         back), nothing left over from the scene before, a run given up while it travels stays given up, the end is a victory
 //   page  the buttons: the mode is chosen, no scene to choose with it, the curtain falls and rises, the second try begins where it all begins,
-//         and going back to the story brings back the scene that had been chosen
+//         going back to the story brings back the scene that had been chosen, and a victory from when it was shorter is one no longer
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -18,7 +18,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({
   path: path.join(process.env.THREE_DIR, r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript' }));
 await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
-await page.addInitScript((h) => { if (!localStorage.getItem('ember.char')) { localStorage.setItem('ember.char', h); localStorage.setItem('ember.level', 'frost'); localStorage.setItem('ember.prefs', '{"quality":"low"}'); } }, hero);
+await page.addInitScript((h) => { if (!localStorage.getItem('ember.char')) { localStorage.setItem('ember.best', JSON.stringify({ [`${h}@voyage`]: { won: true, time: 600, wave: 7, kills: 7 }, rinne: { won: true, time: 60, wave: 4, kills: 12 } })); localStorage.setItem('ember.char', h); localStorage.setItem('ember.level', 'frost'); localStorage.setItem('ember.prefs', '{"quality":"low"}'); } }, hero);
 await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true && !document.getElementById('go').disabled, null, { timeout: 120000 });
 // (both parts) one step at a time; the boss that is up is beaten with one blow
@@ -42,7 +42,7 @@ if (part === 'run') {
     await new Promise((r) => setTimeout(r, 1500)); T.step(120);
     if (g.levelId !== 'ember' || g.enemies.length || g.pending || g.mode !== 'idle' || g.travelling) res.bad.push(['a run given up went on', g.levelId, g.enemies.length, g.mode, g.travelling]);
     T.log.length = 0;
-    const plan = ['ember mecha', 'ember lord', 'frost witch', 'frost lord', 'magma mecha', 'magma lord', 'sky lord'];
+    const plan = ['ember mecha', 'ember lord', 'frost witch', 'frost lord', 'magma mecha', 'magma lord', 'sky lord', 'deep lord'];
     g.newRun();
     for (let k = 0; k < plan.length; k++) {
       if (!await T.till(() => { p().invuln = 1; return g.wave === k && g.enemies.some((e) => e.alive); })) { res.bad.push([k, 'nobody came', g.mode, g.wave, g.travelling]); break; }
@@ -62,7 +62,7 @@ if (part === 'run') {
     }
     res.end = g.mode; res.stats = { ...g.stats };
     const n = {}; for (const e of T.log) n[e.type] = (n[e.type] || 0) + 1; res.travel = [n.travel, n.arrive, n.won, n.error || 0];
-    if (g.mode !== 'won' || res.travel.join() !== '3,3,1,0') res.bad.push(['the end', g.mode, res.travel]);
+    if (g.mode !== 'won' || res.travel.join() !== '4,4,1,0') res.bad.push(['the end', g.mode, res.travel]);
     // and a story afterwards is a story again
     g.runMode = 'story'; g.newRun(); if (!await T.till(() => g.enemies.length)) res.bad.push('no story afterwards'); else if (g.voyage || g.enemies.some((e) => e.boss)) res.bad.push('the story began with a boss');
     return res;
@@ -75,6 +75,9 @@ if (part === 'run') {
   await ask(() => { window.T.live = true; });
   await page.click('#mode [data-k=voyage]'); await idle();
   ok('the expedition begins at the first scene', await ask(() => window.__game.levelId === 'ember'), await ask(() => window.__game.levelId));
+  const card = await ask(() => document.querySelector('.card')?.textContent || document.getElementById('card').textContent);
+  ok('it says how long it is', card.includes('五張場景、八場首領戰') && card.includes('沉珠海宮'), card.slice(0, 200));
+  ok('won when it was shorter: a long way, not a victory', card.includes('最佳：撐到第 7 戰'), card.slice(0, 900));
   ok('no scene to choose', await ask(() => document.getElementById('level').hidden));
   await page.click('#go');
   await page.waitForFunction(() => window.__game.enemies.length, null, { timeout: 30000 });

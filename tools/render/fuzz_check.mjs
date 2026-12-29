@@ -1,7 +1,7 @@
 // Play the game badly: random sticks and buttons, changes of character in the middle of anything, endless waves with both bosses, and after
 // every step the things that must always hold. Exit 1 with a list of what did not. One level per process, side by side:
 //   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma|sky|deep|voyage] [seed] [seconds of machine time = 45]
-// (voyage: the expedition from boss to boss through all four, instead of endless waves in one)
+// (voyage: the expedition from boss to boss through all five, instead of endless waves in one)
 // Checked: no exceptions; every body finite, inside the level, not under the ground nor inside something solid, in no state for too long, its
 // clips' weights adding up to 1; waves that go on; and after a reset nothing left in the scene or on the GPU that was not there before.
 import { spawn } from 'node:child_process';
@@ -56,7 +56,7 @@ const out = await page.evaluate(async ([seed, seconds, voyage]) => {
     await g.setCharacter(hero, () => {}); if (voyage) await g.setLevel('ember'); g.reset(); g.step(0, { x: 0, y: 0 });
     g.newRun(); let t = 0, wait = 0, inp = { x: 0, y: 0 }, next = 0, wave = -1, waveT = 0;
     const until = 30 + rnd() * 40;
-    const first = voyage ? pick([0, 1, 3, 5]) : rnd() < 0.5 ? 3 : 0;      // half of the runs start just before a boss
+    const first = voyage ? pick([0, 1, 3, 5, 6]) : rnd() < 0.5 ? 3 : 0;      // half of the runs start just before a boss
     if (first) { g.wave = first - 1; g.nextSpecs = null; g.pending = null; g.run++; g._queueWave(); }
     while (t < until && performance.now() - start < seconds * 1000) {
       if ((next -= D) <= 0) {

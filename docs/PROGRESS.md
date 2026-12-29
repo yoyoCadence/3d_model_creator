@@ -1367,9 +1367,12 @@ Artifact 發布狀態（2026-12-02）：
     - 修好：減面偶爾留下「同三個角、兩面背對背」的三角形，Blender 算法線時會無限迴圈、吃光記憶體 → `sdf.no_fins()` 在減面後清掉；比較頁在手機寬度會被長路徑撐寬
     - `monster_check.mjs` 支援 `deep`、旋螺與盾；測試時停掉暗流（對手會優先讓開水道，招式就不出手）
     - 檢查：`monster_check deep`（蟹衛兩位主角、蟹王四位主角）、`monster_check ember`、`level_check` story／chase／tide（deep）、`fuzz_check deep`、`codex_check` crab,crab_elite／ui、`ui_check`、`perf_check deep`、`validate_gltf`（92 個，0 錯誤）
+109. [x] 段落 138：**遠征延長為五張場景、八場首領戰**（圖：`assets/renders/game/voyage.jpg`）
+    - 最後一站是沉珠海宮的碧環海魔；頁面上的「幾張場景、幾場首領戰」改由 `VOYAGE` 算出，之後再加場景不必改文字
+    - 舊紀錄：以前走完七場的通關紀錄，現在顯示為「撐到第 7 戰」（少打一場的時間不該和新的比）
+    - 檢查：`voyage_check` run（八場：對的首領、對的場景，血量與爆發帶過去）與 page（12 項）、`fuzz_check voyage` 兩個種子
 
 待辦（下一步建議）：
-- 遠征延長為五張場景：`VOYAGE` 加 `['deep','lord']`，說明文字與 `voyage_check` 一起改
 - 其他角色也可啟用新的 UV 排法（配方的 `STYLE` 加 `pack=True` 後重建）：貼圖可減半大小而清晰度不變（下載量）
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）
