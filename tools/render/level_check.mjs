@@ -5,6 +5,8 @@
 //   chase  two opponents walk to a hero standing still in five places: each must be there (or, waiting
 //          their turn, near) within 18 s, unburnt (sky: not at the end of the bridge, where the second keeps to the court)
 //   lava   the hero is dropped on lava all over the level, with a random "last dry place": out again in <= 3 leaps
+//   tide   the currents of 沉珠海宮, each of the four ways: who stands in one is struck once and carried off, who stands beside
+//          it or behind a stone is not; most opponents step aside; none wakes on the select screen
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -59,14 +61,46 @@ const out = await page.evaluate(async ([mode, hero, boss]) => {
       if (k % 20 === 0) await tick();
     }
   }
+  if (mode === 'tide') {
+    const T = g.tide, bad = (...x) => res.bad.push(x), run = (k, n = 60 * 9) => { T.reset(); T.start(k); let i = 0; for (; i < n && T.state !== 'calm'; i++) step(still()); return i; };
+    for (let i = 0; i < 60 * 40; i++) step(still());
+    if (T.state !== 'calm') bad('one woke on the select screen');
+    await wave(); g.pending = {}; for (const e of g.enemies) e.spawn(0, 0, -16, 0);
+    res.ways = [];
+    for (let k = 0; k < 4; k++) {
+      const [dx, dz] = T.ways[k], put = (s, q) => { p.spawn(dx * s + dz * q, 0.1, dz * s - dx * q, 0); p.invuln = 0; p.hp = p.maxHp; };
+      const hold = g.enemies.map((e) => [e, e.brain.think]);
+      for (const [e] of hold) { e.brain.think = () => still(); e.pos.set(0, 0, -16); }
+      const say = [];
+      for (const [name, s, q, hit] of [['middle', 3, 0.4, 1], ['edge', -4, 1.9, 1], ['beside', 3, 3.2, 0], ['behind a stone', T.keel - 1.7, 0.2, 0], ['behind the far stone', -T.keel - 1.7, 0, 0]]) {
+        put(s, q); const n = ev['scald:hero'] || 0, at = p.pos.clone(), len = run(k), struck = (ev['scald:hero'] || 0) - n, went = (at.x - p.pos.x) * dx + (at.z - p.pos.z) * dz;
+        say.push(`${name}: ${struck}x ${went.toFixed(1)} m`);
+        if (struck !== hit || (hit ? went < 3 : Math.abs(went) > 0.3)) bad(k, name, { struck, went, hp: p.hp });
+        if (T.state !== 'calm') bad(k, 'does not end', len);
+        if (Math.hypot(p.pos.x, p.pos.z) > 24.6 || L.solidAt(p.pos.x, p.pos.y + 0.7, p.pos.z, 0.2)) bad(k, name, 'ended inside something', p.pos.toArray());
+        await tick();
+      }
+      for (const [e, t] of hold) e.brain.think = t;
+      res.ways.push(say.join(', '));
+    }
+    let stood = 0, swept = 0;                                // opponents: in it as it wakes, coming after the hero, who stands in it too or well beside it
+    for (let n = 0; n < 24; n++) {
+      const [dx, dz] = T.ways[n % 4]; g.enemies.forEach((e, i) => { e.hp = e.maxHp = 1e6; e.spawn(dx * (4 * i - 3) + dz * 0.8, 0, dz * (4 * i - 3) - dx * 0.8, 0); e._set('move'); });
+      p.spawn(-dx * 12 + dz * (n % 2 ? 4 : 0), 0, -dz * 12 - dx * (n % 2 ? 4 : 0), 0); const b = ev['scald:foe'] || 0; T.reset(); T.start(n % 4);
+      for (let i = 0; i < 60 * 8 && T.state !== 'calm'; i++) { p.hp = 100; p.invuln = 1; step(still()); }
+      stood += g.enemies.length; swept += (ev['scald:foe'] || 0) - b; await tick();
+    }
+    res.foes = `${swept} of ${stood} swept`;
+    if (swept > stood * 0.75 || !swept) bad('opponents', res.foes);
+  }
   if (mode === 'chase') {
     await wave(); res.reached = [];
-    for (const [hx, hz] of [[0, 3], [-17, 2], [17, -6], g.levelId === 'sky' ? [2.4, -17.2] : [0, -15], [3, 17]]) {
+    for (const [hx, hz] of [[0, 3], g.levelId === 'deep' ? [-14.5, 0] : [-17, 2], [17, -6], g.levelId === 'sky' ? [2.4, -17.2] : [0, -15], [3, 17]]) {
       const at = L.drySpot(hx, hz), got = {}, burnt = ev['scald:foe'] || 0;
       p.spawn(at[0], 1, at[1], 0);
       g.enemies.forEach((e, i) => { const s = L.spawns.enemies[i % 4], q = L.drySpot(s[0] * 0.72, s[2] * 0.72, 1); e.spawn(q[0], 0, q[1], 0); e.dryAt = null; e.hp = e.maxHp = 1e6; });
       for (let i = 0; i < 60 * 18; i++) {
-        p.hp = 100; p.invuln = 1; step(still());
+        p.hp = 100; p.invuln = 1; if (g.tide) g.tide.reset(); step(still());   // (no current here: 'tide' looks at those)
         g.enemies.forEach((e, j) => { if (got[j] == null && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < (e.brain.ranged ? 13.5 : g.reach(e) + (e.a.spec.monster ? 3.4 : 2.6))) got[j] = +(i * D).toFixed(1); });
         if (i % 120 === 0) await tick();
       }

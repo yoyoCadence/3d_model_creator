@@ -22,6 +22,9 @@ import { Flames } from './flames.js';
 import { Ice } from './ice.js';
 import { Grass } from './grass.js';
 import { Nav } from './nav.js';
+import { SeaLife, seaProp } from './sea.js';
+import { Tide, TIDE } from './tide.js';
+import { noiseTexture } from './lava.js';
 import { Vents } from './clouds.js';
 import { Pad } from './gamepad.js';
 import { sweep, rush, star, hunt, popHunters } from './boss.js';
@@ -133,6 +136,7 @@ export const LEVELS = {
   frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
   magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
   sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
+  deep: { name: '沉珠海宮', file: 'assets/game/level/deep', guest: 'frost', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面；對手一樣會被沖走', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -151,11 +155,11 @@ function skyDome() {
     uniforms: {
       zenith: { value: new THREE.Color(SKY.zenith) }, horizon: { value: new THREE.Color(SKY.horizon) },
       ground: { value: new THREE.Color(SKY.ground) }, sun: { value: new THREE.Color(SKY.sun) }, sunDir: { value: SUN_DIR },
-      ash: { value: 0 }, clouds: { value: 0 }, stars: { value: 0 }, cloud: { value: new THREE.Color('#ffffff') }, glow: { value: new THREE.Color('#000000') }, time: { value: 0 },  // ash clouds lit from below (theme.sky.ash)
+      sea: { value: 0 }, map: { value: noiseTexture() }, ash: { value: 0 }, clouds: { value: 0 }, stars: { value: 0 }, cloud: { value: new THREE.Color('#ffffff') }, glow: { value: new THREE.Color('#000000') }, time: { value: 0 },  // ash clouds lit from below (theme.sky.ash)
     },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 zenith, horizon, ground, sun, sunDir, glow, cloud; uniform float ash, clouds, stars, time; varying vec3 vDir;
+    fragmentShader: `uniform vec3 zenith, horizon, ground, sun, sunDir, glow, cloud; uniform float ash, clouds, stars, sea, time; uniform sampler2D map; varying vec3 vDir;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -167,6 +171,14 @@ function skyDome() {
         float h = d.y;
         vec3 c = h > 0.0 ? mix(horizon, zenith, pow(h, 0.55)) : mix(horizon, ground, pow(min(1.0, -h * 3.0), 0.7));
         float s = max(dot(d, normalize(sunDir)), 0.0);
+        if (sea > 0.0) {  // from below: the surface far up, a web of light on it, brightest under the sun
+          c = h > 0.0 ? mix(horizon, zenith, pow(h, 1.25)) : mix(horizon, ground, min(1.0, -h * 2.5));
+          vec2 q = d.xz / max(h, 0.10) * 0.55; q += 0.10 * (texture2D(map, q * 0.21 + time * 0.004).rr - 0.5);
+          float web = pow(1.0 - min(texture2D(map, q * 0.33 + time * vec2(0.006, 0.004)).g, texture2D(map, q.yx * 0.47 - time * vec2(0.005, 0.007)).g), 6.0);
+          float up = smoothstep(0.22, 0.85, h);
+          c += sun * (web * up * (0.10 + 0.60 * pow(s, 5.0)) + pow(s, 7.0) * 0.42 * smoothstep(0.0, 0.5, h));
+          s = 0.0;
+        }
         if (ash > 0.0) {  // a cloud deck overhead; its underside glows toward the volcano (north, -z)
           vec2 q = d.xz / (max(h, 0.0) + 0.16);
           float n = fbm(q * 1.1 + time * 0.012), m = fbm(q * 2.9 - time * 0.02);
@@ -514,6 +526,8 @@ export class Game {
       this.scene.remove(this.level.scene);
       this.level.glow?.dispose();
       this.wind?.dispose();
+      this.life?.dispose();
+      this.tide?.dispose();
       this.level.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry.dispose();
@@ -523,14 +537,17 @@ export class Game {
     }
     this.level = level;
     this.levelId = id in LEVELS ? id : 'ember';
-    this.nav = level.lavaY === null ? null : new Nav(level);
+    this.nav = level.lavaY === null && !level.sea ? null : new Nav(level);   // (much stands about down there)
     this.scene.add(level.scene);
     this.wind = level.vents.length ? new Vents(this.scene, level.vents) : null;
+    this.life = level.sea ? new SeaLife(this.scene, level) : null;
+    this.tide = level.theme?.tide ? new Tide(this.scene, level, this.fx) : null;
     this.fx.ground = (x, z) => level.terrain(x, z);
     this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
     this.braziers = new Braziers(this.scene, level, this.fx, this.flicker, this.flames);
     this.flames.setLevel(level);
+    if (level.sea) for (const k of [this.props, this.braziers]) for (const it of k.items) (it.outer || it.obj || it.mesh)?.traverse((o) => seaProp(o.material));
     this._plant();
     if (this.cam) this.cam.level = level;
     if (this.player) this.player.level = level;
@@ -551,6 +568,7 @@ export class Game {
   _look(theme) {
     const L = { ...LOOK, ...theme }, u = this.sky.material.uniforms;
     for (const k of ['zenith', 'horizon', 'ground', 'sun']) u[k].value.set(L.sky[k]);
+    u.sea.value = L.sea ? 1 : 0;
     u.ash.value = L.sky.ash || 0;
     u.clouds.value = L.sky.clouds || 0;
     u.stars.value = L.sky.stars || 0;
@@ -584,6 +602,7 @@ export class Game {
     }
     const A = { snow: { n: 900, fall: [0.6, 0.8], sway: 0.25, color: '#f4f8ff', size: 0.09, opacity: 0.9 },
       embers: { n: 420, fall: [-0.5, -0.9], sway: 0.6, color: '#ff8a3a', size: 0.07, opacity: 0.95, glow: true },
+      motes: { n: 520, fall: [-0.05, -0.22], sway: 0.28, color: '#c4efe6', size: 0.045, opacity: 0.55 },
       petals: { n: 300, fall: [0.45, 0.55], sway: 0.9, wind: [0.75, -0.25], color: '#ffd9e4', size: 0.105, opacity: 0.95, petal: true } }[kind];
     if (!A) return;
     const n = A.n, pos = new Float32Array(n * 3), sp = new Float32Array(n);
@@ -661,6 +680,41 @@ export class Game {
       this.fx.sparks(at, '#ffffff', 18, 1.2, { dust: true });
       this.events.push({ type: 'gust', team: f.team, at });
     }
+  }
+
+  // the currents of 沉珠海宮 (tide.js): the first touch of one costs a little and staggers, then it carries off whoever stays in it
+  _tide(dt) {
+    this.life?.update(dt, this.time);
+    if (!this.tide) return;
+    const p = this.player, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
+    const said = this.tide.update(dt, { calm, hero: p, fighters: [p, ...this.enemies], strike: (f, dir) => this._swept(f, dir) });
+    if (!said) return;
+    const [dx, dz] = this.tide.way, at = new THREE.Vector3(dx * 9, 1, dz * 9);
+    this.events.push({ type: 'tide', phase: said, at });
+    if (said === 'run') this.cam.shake = Math.max(this.cam.shake, 0.16);
+  }
+
+  _swept(f, dir) {
+    const hero = f === this.player, at = f.a.bonePos('chest', 0.6);
+    this.fx.sparks(at, '#eafffb', 26, 1.3, { dust: true });
+    if (hero && (f.state === 'dodge' || f.invuln > 0 || this.show)) return;
+    const dmg = hero ? Math.max(1, Math.round(TIDE.hero * this.RD.dmg)) : f.boss ? TIDE.boss : TIDE.foe;
+    if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
+    f.a.flash.value = 0.4;
+    this.events.push({ type: 'scald', team: f.team, dmg, at });
+    if (hero) {
+      this.cam.shake = 0.26;
+      this.combo.n = 0;
+      if (this.mode === 'play') this.stats.taken += dmg;
+      if (f.hp <= 0) return f.die(dir, 6);
+      f.hurt(dir, 4.5);
+      return;
+    }
+    this.stats.swept = (this.stats.swept || 0) + 1;
+    if (f.mark) { f.mark.life = 0; f.mark = null; }
+    this._phase(f, at);
+    if (f.hp <= 0) return this._kill(f, dir, at);
+    f.hurt(dir, 6);
   }
 
   // whoever stands in lava is burnt and leaps back to where they last stood dry; a body in it sinks fast
@@ -1311,6 +1365,7 @@ export class Game {
     this.combo = { n: 0, t: 0 };
     this.props?.reset();
     this.braziers?.reset();
+    this.tide?.reset();
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
     this.mode = 'idle';
@@ -1398,7 +1453,7 @@ export class Game {
 
   // the monsters for n places in a wave: this scene's own kind (stray: another scene's)
   _mobs(n, stray = false) {
-    const own = MONSTERS[this.levelId] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
+    const own = MONSTERS[this.levelId] || MONSTERS[LEVELS[this.levelId].guest] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
     const m = stray ? others[Math.floor(Math.random() * others.length)] : own;
     return Array(Math.min(4, Math.round(n * (m.swarm || 1)))).fill(m);
   }
@@ -1849,7 +1904,8 @@ export class Game {
         e.stunFx = 0;
         this.fx.sparks(e.a.bonePos('head', 1.0).setY(e.pos.y + e.a.height * 1.05), e.stunColor || '#fff2a0', 3, 0.25);
       }
-      const think = e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt);
+      let think = e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt);
+      if (this.tide) think = this.tide.aside(e, think);
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
       e.a.update(dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
@@ -1866,6 +1922,7 @@ export class Game {
     this._separate();
     this._lava(dt);
     this._wind(dt);
+    this._tide(dt);
     this._aimLines();
     this._shocks(dt);
     this._shells(dt);

@@ -41,7 +41,7 @@ async function pad() {
   await frames(page);
   ok('starts on 開始戰鬥', (await at()) === 'go', await at());
   await press(page, B.up);
-  ok('up: to the row above', ['easy', 'normal', 'hard', 'story', 'endless', 'ember', 'frost', 'magma', 'sky'].includes(await at()), await at());
+  ok('up: to the row above', ['easy', 'normal', 'hard', 'story', 'endless', 'ember', 'frost', 'magma', 'sky', 'deep'].includes(await at()), await at());
   for (let i = 0; i < 6; i++) await press(page, B.up);
   ok('up again: among the characters', await ask(page, () => document.activeElement.classList.contains('pick')), await at());
   const c0 = await at(); await press(page, B.right); const c1 = await at();
