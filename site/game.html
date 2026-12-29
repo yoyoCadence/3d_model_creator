@@ -664,10 +664,10 @@ const hud = (game) => {
     else if (e.type === 'barrage') hear(game, 'barrage', e.at);
     else if (e.type === 'blast') hear(game, 'boom', e.at, '', 0.8);
     else if (e.type === 'growl') hear(game, 'growl', e.at, e.kind);
-    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom', 'inhale', 'flap', 'sweep', 'lash', 'gale', 'aurora', 'cough', 'crumble'].includes(e.type)) hear(game, e.type, e.at);
+    else if (['stomp', 'shatter', 'spit', 'splat', 'bloom', 'inhale', 'flap', 'sweep', 'lash', 'gale', 'aurora', 'cough', 'crumble', 'anchor', 'slap', 'clasp', 'erupt', 'ink', 'surge'].includes(e.type)) hear(game, e.type, e.at);
     else if (e.type === 'roar') hear(game, 'roar', e.at, '', e.k);
-    else if (['cry', 'bugle', 'bellow', 'gate'].includes(e.type)) hear(game, e.type, e.at, '', e.k);
-    else if (e.type === 'breath') hear(game, 'breath', e.at, String(e.dur));
+    else if (['cry', 'bugle', 'bellow', 'gate', 'deep'].includes(e.type)) hear(game, e.type, e.at, '', e.k);
+    else if (e.type === 'breath' || e.type === 'maelstrom') hear(game, e.type, e.at, String(e.dur));
     else if (e.type === 'charge') hear(game, 'charge', e.at, '', 0.9);
     else if (e.type === 'slam') hear(game, 'slam', e.at, '', 1.2);
     else if (e.type === 'skill' && e.team === 'foe') { floatNumber(game, e.at, `${e.name}！`, 'ouch'); hear(game, 'skill', e.at, '', 0.8); }

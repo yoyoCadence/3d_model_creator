@@ -197,7 +197,7 @@ export class Tide {
     if (!run) return said;
     this._spray(dt, front, tail);
     for (const f of fighters) {
-      if (!f.alive || f.gone) continue;
+      if (!f.alive || f.gone || f.a.spec.seaborn) continue;     // (the kraken is at home in it)
       const [s, q] = this.on(f.pos.x, f.pos.z), along = -s;
       if (Math.abs(q) > this.half + f.a.radius * 0.3 || along > front || along < tail || Math.abs(s) > this.gate + 1 || this.sheltered(s, q)) continue;
       if (f.pos.y - this.level.groundAt(f.pos.x, f.pos.z, f.pos.y, 0.3, 0) > TIDE.top) continue;

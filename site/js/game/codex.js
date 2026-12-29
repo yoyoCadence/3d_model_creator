@@ -152,6 +152,21 @@ export const CODEX = [
       ['gale', '神風', '會把你吹下雲海。逆風跑，或躲到石頭後面。', { d: 6, rage: true }],
       ['stars', '九星墜', '九顆星落在你四周，一直移動。', { d: 7, rage: true }],
       FALL] },
+  { key: 'kraken', home: 'deep', spec: LORDS.deep, boss: true, span: 5.2,
+    about: '海宮沉下來之後才搬進來的大章魚，把沉船的錨和海王的金冠都據為己有。身上的藍環越亮，牠越生氣。',
+    fury: '沉錨後左臂跟著砸、旋錨多轉一圈、觸手更多、墨潮多衝一次。',
+    moves: [
+      ['enter', '登場', '地上漫開一攤墨，八隻腳先伸出來，接著整隻鑽出來。', { d: 8 }],
+      ['slam', '沉錨', '船錨砸在前方的長條上，往旁邊跨一步就好。', { d: 4.2 }],
+      ['whip', '腕鞭', '左臂直直打下來，比錨快，範圍比較窄。', { d: 3.6 }],
+      ['clasp', '八腕合抱', '貼在牠身上太久，八隻腳會一起收攏：離開紅圈，或閃避。', { d: 2.4 }],
+      ['whirl', '旋錨', '錨貼著地面繞圈，每次掃到面前就跳過去。', { d: 4.4 }],
+      ['reach', '海觸', '觸手從你腳下的紅圈鑽出來，一直移動；這時牠自己動不了。', { d: 7 }],
+      ['ink', '墨潮', '四周變黑，只看得見藍環。離開地上標出的跑道。', { d: 7 }],
+      ['maelstrom', '歸墟', '整片海往牠嘴裡轉，往外跑、用閃避掙脫。合攏之後牠會喘氣，傷害加倍。', { d: 5 }],
+      ['tide', '喚潮', '叫來一道暗流，離開地上發亮的水道。', { d: 6 }],
+      ['leap', '覆海', '離得太遠牠就會游到你頭上再落下，離開紅圈。', { d: 11 }],
+      FALL] },
 ];
 for (const E of CODEX) {
   E.spec ??= ROSTER.find((c) => c.id === E.id);
@@ -230,6 +245,7 @@ export class Codex {
     f.came = true;
     this.base = S.yaw;
     g.fx.clear();
+    if (g.tide) { g.tide.reset(); g.tide.t = 1e4; }          // (no current but the one it calls)
     for (let i = 0; i < 3; i++) g.step(1 / 60, STILL);
     g.events.length = 0;
     this._aim(0, true);

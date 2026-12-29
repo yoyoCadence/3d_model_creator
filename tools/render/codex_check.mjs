@@ -18,7 +18,7 @@ page.on('pageerror', (e) => bad.push(['exception', e.message]));
 await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({
   path: path.join(process.env.THREE_DIR, r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript' }));
 await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
-const home = { golem: 'ember', mecha: 'ember', colossus: 'ember', reaper: 'frost', witch: 'frost', stag: 'frost', imp: 'magma', dragon: 'magma', fox: 'sky', tenko: 'sky', golem_elite: 'ember', reaper_elite: 'frost', imp_elite: 'magma', fox_elite: 'sky' };
+const home = { golem: 'ember', mecha: 'ember', colossus: 'ember', reaper: 'frost', witch: 'frost', stag: 'frost', imp: 'magma', dragon: 'magma', fox: 'sky', tenko: 'sky', golem_elite: 'ember', reaper_elite: 'frost', imp_elite: 'magma', fox_elite: 'sky', kraken: 'deep' };
 await page.addInitScript((l) => { if (!localStorage.getItem('ember.char')) { localStorage.setItem('ember.char', 'rinne'); localStorage.setItem('ember.level', l); localStorage.setItem('ember.prefs', '{"quality":"low"}'); } }, home[what.split(',')[0]] || 'ember');
 await page.goto(`${url}game.html`);
 await page.waitForFunction(() => window.__ready === true && !document.getElementById('go').disabled, null, { timeout: 120000 });
