@@ -1,0 +1,332 @@
+{
+ "triangles": 238868,
+ "meshes": 79,
+ "materials": 42,
+ "parts": 36,
+ "buildMs": 2160,
+ "glbKB": 3146,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "body.js",
+  "flight.js",
+  "green.js",
+  "plant.js",
+  "plumage.js",
+  "pose.js",
+  "size.js",
+  "wing.js"
+ ],
+ "codeChars": 103717,
+ "iou": {
+  "front": 0.943,
+  "side": 0.953,
+  "top": 0.983
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Hover",
+   "zh": "懸停（慢 80 倍）",
+   "period": 3.2,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Drink",
+   "zh": "吸花蜜（真實速度）",
+   "period": 10,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Perch",
+   "zh": "停到細枝上",
+   "period": 11,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Coat",
+   "zh": "拿下左半身羽衣",
+   "kind": "step"
+  },
+  {
+   "name": "Flower",
+   "zh": "剖開花",
+   "kind": "toggle"
+  },
+  {
+   "name": "Arrows",
+   "zh": "力的箭頭",
+   "kind": "toggle"
+  },
+  {
+   "name": "Beat",
+   "zh": "翅膀在一拍裡的位置",
+   "kind": "slide"
+  },
+  {
+   "name": "Fan",
+   "zh": "張開尾羽",
+   "kind": "slide"
+  }
+ ],
+ "live": null,
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "胡桃木底座",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Moss",
+   "zh": "苔與卵石",
+   "step": "detail",
+   "tech": "起伏面＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Branch",
+   "zh": "枯枝與停棲的細枝",
+   "step": "form",
+   "tech": "掃掠＋雜訊",
+   "note": ""
+  },
+  {
+   "name": "Shoot",
+   "zh": "攀緣莖與氣根",
+   "step": "part",
+   "tech": "掃掠：繞著枯枝走",
+   "note": "凌霄靠莖上的小氣根抓住樹皮，自己站不起來"
+  },
+  {
+   "name": "Leaves",
+   "zh": "羽狀複葉",
+   "step": "part",
+   "tech": "曲面：鋸齒是輪廓函數",
+   "note": ""
+  },
+  {
+   "name": "FlowerFar",
+   "zh": "花冠（後半）",
+   "step": "form",
+   "tech": "曲面：筒＋五片反捲的裂片",
+   "note": ""
+  },
+  {
+   "name": "FlowerNear",
+   "zh": "花冠（前半，可以拿下）",
+   "step": "form",
+   "tech": "曲面：筒＋五片反捲的裂片",
+   "note": ""
+  },
+  {
+   "name": "Stamens",
+   "zh": "雄蕊與雌蕊",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": "兩長兩短貼著上側花冠壁；鳥把頭伸進來時，花粉正好沾在頭頂"
+  },
+  {
+   "name": "Nectar",
+   "zh": "花蜜",
+   "step": "detail",
+   "tech": "曲面",
+   "note": ""
+  },
+  {
+   "name": "Calyx",
+   "zh": "花萼與花梗",
+   "step": "part",
+   "tech": "曲面＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Flowers",
+   "zh": "其他的花與花苞",
+   "step": "part",
+   "tech": "同一套曲面換框架",
+   "note": ""
+  },
+  {
+   "name": "Joints",
+   "zh": "關節",
+   "step": "form",
+   "tech": "87 支骨頭",
+   "note": ""
+  },
+  {
+   "name": "Skull",
+   "zh": "頭骨",
+   "step": "form",
+   "tech": "距離場",
+   "note": "眼窩佔掉頭的一大半"
+  },
+  {
+   "name": "Spine",
+   "zh": "頸椎、背椎與骨盆",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Chest",
+   "zh": "龍骨突、肋骨與叉骨",
+   "step": "form",
+   "tech": "擠出＋掃掠",
+   "note": "胸骨下緣那片深板就是龍骨突，飛行肌全掛在上面"
+  },
+  {
+   "name": "Organs",
+   "zh": "腦、心臟、肝與胃",
+   "step": "part",
+   "tech": "橢球",
+   "note": ""
+  },
+  {
+   "name": "PectoralL",
+   "zh": "胸大肌（左，可以拿下）",
+   "step": "form",
+   "tech": "距離場",
+   "note": "把翅膀往前拉；連同下面那塊，飛行肌佔體重約四分之一"
+  },
+  {
+   "name": "PectoralR",
+   "zh": "胸大肌（右）",
+   "step": "form",
+   "tech": "距離場",
+   "note": "把翅膀往前拉；連同下面那塊，飛行肌佔體重約四分之一"
+  },
+  {
+   "name": "Lifters",
+   "zh": "喙上肌與它的肌腱",
+   "step": "part",
+   "tech": "距離場＋掃掠",
+   "note": "長在下面卻負責把翅膀抬起來：肌腱穿過肩膀繞到上臂頂面，像繞過滑輪的繩子"
+  },
+  {
+   "name": "ArmBones",
+   "zh": "上臂、前臂與手的骨頭",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "上臂只有 3 mm，手比上臂加前臂還長：整片翅膀幾乎都掛在手上"
+  },
+  {
+   "name": "Tongue",
+   "zh": "分叉的舌頭",
+   "step": "detail",
+   "tech": "掃掠＋薄片",
+   "note": "舌尖兩側的穗邊在花蜜裡張開，抽出來時捲起，把花蜜關在裡面"
+  },
+  {
+   "name": "Horns",
+   "zh": "舌骨的兩支角",
+   "step": "detail",
+   "tech": "掃掠：十四節的繩子",
+   "note": "從喉嚨繞過頭骨後面、越過頭頂到額前；往前滑，舌頭就伸出去"
+  },
+  {
+   "name": "Bill",
+   "zh": "喙",
+   "step": "form",
+   "tech": "曲面：上下兩半的薄殼",
+   "note": ""
+  },
+  {
+   "name": "Eyes",
+   "zh": "眼睛",
+   "step": "detail",
+   "tech": "球＋眼圈",
+   "note": ""
+  },
+  {
+   "name": "Legs",
+   "zh": "腳",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": "腳只夠抓住細枝：蜂鳥不走路，連在枝上挪一步也要飛起來"
+  },
+  {
+   "name": "PlumageL",
+   "zh": "羽衣（左半，可以拿下）",
+   "step": "part",
+   "tech": "羽片沿曲面一列疊一列",
+   "note": "近八百片羽毛各自彎曲；喉部的紅只有對著光才亮"
+  },
+  {
+   "name": "PlumageR",
+   "zh": "羽衣（右半）",
+   "step": "part",
+   "tech": "羽片沿曲面一列疊一列",
+   "note": ""
+  },
+  {
+   "name": "PrimariesL",
+   "zh": "左翅初級飛羽 ×10",
+   "step": "form",
+   "tech": "羽片曲面，一根一支關節",
+   "note": "長在手上，是翅膀的推進面；最外一根彎成刀形"
+  },
+  {
+   "name": "SecondariesL",
+   "zh": "左翅次級飛羽 ×6",
+   "step": "part",
+   "tech": "羽片曲面",
+   "note": ""
+  },
+  {
+   "name": "CovertsL",
+   "zh": "左翅覆羽",
+   "step": "detail",
+   "tech": "羽片曲面＋羽片陣列",
+   "note": ""
+  },
+  {
+   "name": "PrimariesR",
+   "zh": "右翅初級飛羽 ×10",
+   "step": "form",
+   "tech": "羽片曲面，一根一支關節",
+   "note": ""
+  },
+  {
+   "name": "SecondariesR",
+   "zh": "右翅次級飛羽 ×6",
+   "step": "part",
+   "tech": "羽片曲面",
+   "note": ""
+  },
+  {
+   "name": "CovertsR",
+   "zh": "右翅覆羽",
+   "step": "detail",
+   "tech": "羽片曲面＋羽片陣列",
+   "note": ""
+  },
+  {
+   "name": "Tail",
+   "zh": "尾羽 ×10",
+   "step": "form",
+   "tech": "羽片曲面",
+   "note": "雄鳥的尾分叉，外側的羽毛尖"
+  },
+  {
+   "name": "Veil",
+   "zh": "眼睛看到的翅膀",
+   "step": "final",
+   "tech": "曲面：濃淡由揮翅計算",
+   "note": "每個位置的濃淡＝一拍裡翅膀遮住它的時間"
+  },
+  {
+   "name": "Forces",
+   "zh": "力的箭頭與翼尖的路線",
+   "step": "final",
+   "tech": "由計算驅動",
+   "note": "綠箭頭是這一刻的升力，紅箭頭是體重，同一個比例；路線的顏色越黃，翅膀那時出的力越大"
+  }
+ ]
+}
