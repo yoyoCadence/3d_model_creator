@@ -124,7 +124,7 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 `asset.json` 多一段 `engineering`，頁面會顯示成規格表與 P&ID 符號：
 ```jsonc
 "engineering": {
- "code": "CV", "tag": "FCV-101",             // code：PT TT TW CV XV FE FT，決定 P&ID 符號
+ "code": "CV", "tag": "FCV-101",             // code：PT TT TW CV XV FE FT LT CMF（科氏） PSV P（泵），決定 P&ID 符號
  "reference": "Emerson Fisher easy-e ED＋667 同級（外形參考，非原廠圖）",
  "specs": [["口徑／等級", "NPS 4，Class 300 RF"], ["失效位置", "FC"]],
  "dims": [{ "name": "面對面", "value": "368 mm", "basis": "標準", "source": "ISA-75.08.01" }],   // basis：標準｜查證｜估計
