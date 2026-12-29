@@ -9,6 +9,7 @@ import { LORDS } from './lords.js';
 import { DIFFS, ROSTER, WITCH } from './main.js';
 
 // moves: [what to do, its name, the way out of it, { d: how far off the hero stands, away: it has its back to them, rage: only when enraged }]
+//   sec: it goes on for at least so long
 //   a monster's or its chief's: a name in its `strikes`; a lord's: a name in its `moves`; the mecha's and the witch's: see DO below
 // span: how much room it takes sideways (m); fury: what changes below half health
 const FALL = ['fall', '倒下', '看它最後一刻。', { d: 4.5 }];
@@ -152,6 +153,23 @@ export const CODEX = [
       ['gale', '神風', '會把你吹下雲海。逆風跑，或躲到石頭後面。', { d: 6, rage: true }],
       ['stars', '九星墜', '九顆星落在你四周，一直移動。', { d: 7, rage: true }],
       FALL] },
+  { key: 'crab', home: 'deep', spec: MONSTERS.deep, span: 2.6,
+    about: '宮門的衛士走了以後，寄居蟹撿了他們的三叉戟，也撿了他們的差事。背上的海螺是自己挑的，門口還掛著一顆珍珠當燈。',
+    moves: [
+      ['guard', '盾螯', '正面的輕擊大多會被擋下。用重擊打破它（連段第三擊、蓄力、下落），或繞到側面和背後。', { d: 2.1, sec: 2.5 }],
+      ['Smash', '盾螯重砸', '離開紅圈。盾會卡在地上一下子，這時打它更痛。', { d: 1.9 }],
+      ['Combo2', '三叉突刺', '沿著地上標出的長條刺過來，往旁邊跨一步。', { d: 4.0 }],
+      ['Combo3', '吐泡', '泡泡飄得慢，揮一下就破，也可以繞開。', { d: 6 }],
+      FALL] },
+  { key: 'crab_elite', home: 'deep', spec: CHIEFS.deep, span: 3.4,
+    about: '最大的那顆海螺、最後一位海后的珠冠，都歸了牠。盾上的金貝是宮裡的徽章，敲一下，整條長廊都聽得見。',
+    moves: [
+      ['guard', '盾螯', '和蟹衛一樣：重擊破盾，或繞到側面和背後。', { d: 2.4, sec: 2.5 }],
+      ['Smash', '金貝重砸', '離開紅圈，再跳過往外推的水波。', { d: 2.2 }],
+      ['Combo2', '三叉突刺', '衝得更遠、長條更寬，往旁邊跨一大步。', { d: 4.8 }],
+      ['Combo3', '珠沫', '一大片泡泡：揮開正面的幾顆，從缺口走過去。', { d: 6 }],
+      ['Spin', '旋螺', '縮進殼裡轉著追人，撞牆會彈回來。側身讓開就好，等牠轉暈了再打，傷害將近兩倍。', { d: 6 }],
+      FALL] },
   { key: 'kraken', home: 'deep', spec: LORDS.deep, boss: true, span: 5.2,
     about: '海宮沉下來之後才搬進來的大章魚，把沉船的錨和海王的金冠都據為己有。身上的藍環越亮，牠越生氣。',
     fury: '沉錨後左臂跟著砸、旋錨多轉一圈、觸手更多、墨潮多衝一次。',
@@ -180,6 +198,15 @@ export const pageOf = (f) => (f.a.spec.monster ? f.a.spec.id : f.witch ? 'witch'
 const STILL = { x: 0, y: 0, face: null, aimYaw: null };
 const DO = {
   slam: (g, f) => g.bossSlam(f, g.player.pos.x, g.player.pos.z), barrage: (g, f) => g.bossBarrage(f),
+  // the shield: two light blows of the hero's glance off it, the third is a heavy one
+  guard(g, f) {
+    const P = g.player, yaw = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z), dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), run = g.run;
+    [0.2, 0.85, 1.5].forEach((t, i) => g.later(t, () => {
+      if (!g.show || !f.alive || g.run !== run) return;
+      P._attack(null, yaw);
+      g.later(P.atk.hitT / P.atk.speed * 0.95, () => { if (g.show && f.alive) g._damage(f, P, dir, 8 + 16 * (i > 1), i > 1); });
+    }));
+  },
   ring: (g, f) => g.witchRing(f), pools: (g, f) => g.witchPools(f),
   blink: (g, f) => (f.witch ? g.witchBlink(f) : g.blink(f, { color: f.a.spec.wisp || '#8fc4ff', r0: 5, r1: 3 })),
 };
@@ -343,7 +370,7 @@ export class Codex {
         A.t += dt;
         A.idle = f.alive && f.state === 'move' && f.grounded ? A.idle + dt : 0;
         if (f.gone || !g.enemies.includes(f) || A.t > 16) { this.act = null; this.f = null; this._stage(this.entry.moves[0][3].d).catch(() => {}); this.onchange?.(); return; }
-        if (f.alive && A.t > 0.4 && A.idle > 1.4) { this.act = null; f.rage = !!this.entry.boss && this.rage; this.onchange?.(); }
+        if (f.alive && A.t > (this.entry.moves[A.i][3].sec ?? 0.4) && A.idle > 1.4) { this.act = null; f.rage = !!this.entry.boss && this.rage; this.onchange?.(); }
       }
       this._aim(dt);
     }

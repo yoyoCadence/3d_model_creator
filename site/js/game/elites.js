@@ -3,14 +3,15 @@
 //   ember  炎冠石將  Rite  hauls up the ground: three lanes of fire run out from it - stand between them
 //   frost  霜冕死王  Hurl  sends its scythe spinning down a lane and back - keep out of the lane until it has come home
 //   magma  熔渣鬼王  Dive  up on its wings, down on the hero fists first - and there it sticks: hit it now, it hurts it half as much again
+//   deep   珠冠蟹王  Spin  goes indoors and comes spinning after the hero, off the walls - it ends up giddy: that is the time
 //   sky    緋面狐姬  Seal  a ring of paper charms closes on the hero - leave by the gap, or cut one of them down and leave there
 // Fields besides a monster's (monsters.js): chief, scale (x the model), live(g, f): what goes on while it is up and about
 import * as THREE from 'three';
 import { NO_OUTLINE } from '../viewer.js';
 import { shardMaterial } from './fx.js';
 import { seeker } from './boss.js';
-import { MONSTERS, blast, cleave, fwd, gob, lotus, on, power, toHero, unmark } from './monsters.js';
-import { blaze, burning, strike, wait, windUp } from './lordkit.js';
+import { MONSTERS, blast, cleave, froth, fwd, gob, lotus, on, power, reel, stuck, thrust, toHero, unmark } from './monsters.js';
+import { blaze, burning, strike, turn, wait, windUp, wreck } from './lordkit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (u) => u * u * (3 - 2 * u);
@@ -284,8 +285,94 @@ function ring(g, f, close) {
   });
 }
 
+// ---- 珠冠蟹王 -------------------------------------------------------------------------------------------------------------------------
+const SPIN = { lead: 1.15, time: 3.6, v: 7.4, turn: 0.95, R: 1.15, dmg: 13, again: 0.85, bounces: 4, open: 1.8, dizzy: 2.1 };
+const F24 = 1 / 24;
+
+// may the shell be at (x, z)? no wall, no ledge, nothing deadly
+function free(g, x, z, y, r) {
+  const h = g.ground(x, z, y + 0.6);
+  if (Math.hypot(x, z) > g.level.boundsR - 1.2 || Math.abs(h - y) > 0.75 || g.level.isLava(x, z, h)) return false;
+  for (let k = 0; k < 8; k++) if (g.level.solidAt(x + Math.sin(k * 0.785) * r, h + 0.95, z + Math.cos(k * 0.785) * r, 0.05)) return false;
+  return true;
+}
+
+function* spin(g, f) {
+  const T = SPIN.lead * g.RD.lead, P = g.player, s = f.a.model.scale.x;
+  let mark = null, disc = null;
+  growl(g, f);
+  f.warning = true;
+  try {
+    const shot = yield* windUp(g, f, 'Spin', T, { track: 0.8, rate: 3, each: (dt, u) => {
+      if (u > 0.35 && !mark) mark = g.fx.fan(f.pos.clone(), T * 0.65, [f.yaw], 0.4, 5.5, SPIN.R * 0.8, above(g, f.pos.y));
+      if (u > 0.5 && Math.random() < 0.5) g.fx.sparks(on(g, f.pos.clone(), 0.15), '#d8cbb0', 5, 1.0, { dust: true });
+    } });
+    mark.life = 0;
+    mark = null;
+    f.takeWing();
+    f.spinning = f.loose = true;                             // (the trident sticks out of the door, and cuts)
+    let way = f.yaw, t = 0, hits = 0, cool = 0, k = 0, y = f.pos.y, wall = 0;
+    disc = g.fx.decal(on(g, f.pos.clone(), 0.05), SPIN.R, SPIN.time + 1, '#5fe0ff', { ring: true, opacity: 0.55 });
+    g.events.push({ type: 'spin', at: f.pos.clone(), dur: SPIN.time });
+    while (t < SPIN.time && hits < SPIN.bounces) {
+      const dt = yield;
+      t += dt;
+      wall -= dt;
+      if (shot.t > 80 * F24) shot.t -= 360 / 38 * 5 * F24;    // (the same five times round, again)
+      const home = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), q = turn(home - way), v = SPIN.v * Math.min(1, 0.3 + t * 2.2) * Math.min(1, 0.35 + (SPIN.time - t) * 1.4);
+      way += Math.sign(q) * Math.min(Math.abs(q), SPIN.turn * dt);
+      let nx = f.pos.x + Math.sin(way) * v * dt, nz = f.pos.z + Math.cos(way) * v * dt;
+      if (!free(g, nx, nz, y, 0.62 * s)) {                    // off the wall: the nearest way to the hero that is open for a stretch
+        let best = null, score = Infinity;
+        for (let i = 0; i < 16; i++) {
+          const a = home + i * 0.3927, off = Math.abs(turn(a - home));
+          let L = 0;
+          while (L < 2.4 && free(g, f.pos.x + Math.sin(a) * (L + 0.3), f.pos.z + Math.cos(a) * (L + 0.3), y, 0.62 * s)) L += 0.3;
+          const c = off + (2.4 - L) * 1.6;
+          if (c < score) { score = c; best = a; }
+        }
+        way = best;
+        [nx, nz] = [f.pos.x, f.pos.z];
+        if (wall <= 0) {
+          wall = 0.35;
+          hits++;
+          const at = f.pos.clone().setY(y + 0.8);
+          g.events.push({ type: 'ward', at, wall: true });
+          g.fx.sparks(at, '#fff0c8', 34, 1.6);
+          g.shake(at, 0.2);
+        }
+      }
+      y = THREE.MathUtils.lerp(y, g.ground(nx, nz, y + 0.6), 1 - Math.exp(-dt * 18));
+      f.fly.set((nx - f.pos.x) / dt, (y - f.pos.y) / dt, (nz - f.pos.z) / dt);
+      f.yaw += Math.sign(turn(home - f.yaw)) * Math.min(Math.abs(turn(home - f.yaw)), 3 * dt);    // (nobody can tell which way it faces; it comes out facing the hero)
+      disc.obj.position.set(nx, y + 0.06, nz);
+      if ((k += dt) > 0.05) { k = 0; g.fx.sparks(V(nx, y + 0.12, nz), '#d8cbb0', 6, 1.3, { dust: true }); g.fx.sparks(V(nx, y + 0.7, nz), '#bff4ff', 3, 0.9); }
+      wreck(g, V(nx, y, nz), SPIN.R * 0.9);
+      cool -= dt;
+      if (cool <= 0 && strike(g, f, SPIN.dmg, (H) => Math.hypot(H.pos.x - nx, H.pos.z - nz) < SPIN.R + H.a.radius * 0.5 && Math.abs(H.pos.y - y) < 1.3, f.pos)) cool = SPIN.again;
+    }
+    // it runs down, falls back on its feet and does not know where it is
+    f.touchDown();
+    f.spinning = f.loose = f.warning = false;
+    disc.life = 0;
+    disc = null;
+    shot.t = 88 * F24;
+    yield* wait(0.62);
+    g.events.push({ type: 'slap', at: on(g, f.pos.clone()) });
+    f.open = SPIN.open;
+    yield* wait(0.7);
+    yield* reel(g, f, { open: SPIN.open, sec: SPIN.dizzy - 0.7 });
+  } finally {
+    f.warning = f.spinning = f.loose = false;
+    f.open = 0;
+    if (mark) mark.life = 0;
+    if (disc) disc.life = 0;
+    if (f.state === 'fly' && f.alive) f.touchDown();
+  }
+}
+
 // ---- who they are -----------------------------------------------------------------------------------------------------------------------
-const { ember, frost, magma, sky } = MONSTERS;
+const { deep, ember, frost, magma, sky } = MONSTERS;
 
 export const CHIEFS = {
   ember: {
@@ -425,6 +512,52 @@ export const CHIEFS = {
         g.fx.sparks(at, '#ffb070', 80, 1.6);
         g.events.push({ type: 'blink', at });
       });
+    },
+  },
+
+  deep: {
+    ...deep, ...files('crab_elite'), name: '珠冠蟹王', role: '海宮禁衛長', scale: 1.22, stands: 1.75, radius: 0.72, hp: 1.75, speed: 1.05, hold: 1.95, rest: 0.95, lies: 2.4, ring: '#ffd27a',
+    hint: '「旋螺」時打不動它：側身讓開，等它轉暈再打；平常一樣要用重擊破盾',
+    ward: (f, dir, big) => (f.spinning ? { k: 0 } : deep.ward(f, dir, big)),
+    warded(g, f, dir, ward) {
+      if (ward.k) return deep.warded(g, f, dir, ward);
+      if (g.time - (f.rang ?? -1) < 0.18) return;
+      f.rang = g.time;
+      const at = f.a.bonePos('chest', 0.6);
+      g.events.push({ type: 'ward', at });
+      g.fx.sparks(at, '#fff0c8', 18, 1.2);
+    },
+    strikes: {
+      // the shell on its shield rings the floor: a wave runs out from it
+      Smash: { ...deep.strikes.Smash, max: 1.9,
+        start(g, f) { f.mark = g.fx.target(on(g, f.pos.clone().addScaledVector(fwd(f.faceTo ?? f.yaw), 1.5)), 1.5, 0.95 * g.RD.lead); },
+        run(g, f) {
+          const at = on(g, f.pos.clone().addScaledVector(fwd(f.yaw), 1.5));
+          unmark(f);
+          g.fx.shockwave(at.clone(), 1.7, 0.3, '#ffe2a0');
+          g.fx.sparks(at.clone().setY(at.y + 0.1), '#d8cbb0', 34, 1.4, { dust: true });
+          g.shake(at, 0.32);
+          g.events.push({ type: 'slap', at });
+          for (const kind of g.props.blast(at.x, at.y, at.z, 1.3)) g._broke(kind);
+          blast(g, f, at, 1.5, 16);
+          g.later(0.12, () => { if (f.alive && g.mode === 'play') g.quake(f, at.clone().setY(at.y - 0.05), { R: 4.8, time: 0.8, dmg: power(f, 10), color: '#7fe6ff' }); });
+          stuck(g, f, 1.4, 0.7);
+        } },
+      Combo2: { ...deep.strikes.Combo2, max: 5.2, lead: 0.8,
+        start(g, f) {
+          const h = toHero(g, f), T = 0.8 * g.RD.lead, go = Math.min(3.8, Math.max(0, h.d - 2.0));
+          f.carry = { t0: T * 0.60, t1: T * 0.98, x: (h.x * go) / (T * 0.38), z: (h.z * go) / (T * 0.38) };
+          f.mark = g.fx.fan(f.pos.clone(), T, [Math.atan2(h.x, h.z)], 0.6, go + 3.2, 0.5, above(g, f.pos.y));
+        },
+        run(g, f) { unmark(f); thrust(g, f, { L: 3.1, W: 0.5, dmg: 14, color: '#ffe2a0' }); } },
+      Combo3: { ...deep.strikes.Combo3, name: '珠沫', run: (g, f) => froth(g, f, { n: 9, gap: 0.085, wide: 0.7, speed: 3.1, r: 0.27, dmg: 6 }) },
+      Spin: { min: 1.0, max: 12, lead: SPIN.lead, cool: 12, w: 5, name: '旋螺', play: spin },
+    },
+    // the strings break: pearls all over the floor
+    fall(g, f) {
+      deep.fall(g, f);
+      const pearl = shardMaterial('#fbf4f2', '#6a5a66');
+      for (const [t, n] of [[0.1, 12], [0.7, 12], [1.55, 18]]) g.later(t, () => { const at = f.a.bonePos('chest', 0.6); g.fx.debris(at, pearl, n, 0.16); g.fx.sparks(at, '#fff0d8', 14, 1.0); });
     },
   },
 };

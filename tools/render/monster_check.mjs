@@ -1,7 +1,7 @@
 // Headless check of a scene's monster (site/js/game/monsters.js) inside the real game: every move of its own lands on a
 // hero who stands still, misses one who dodges as it falls, leaves no mark on the ground when it is cut short, and the
 // monster goes its own way at the end (golem: the blast fells the one next to it; imp: lava does it no harm).
-//   THREE_DIR=.../node_modules/three node tools/render/monster_check.mjs <outdir> <ember|frost|magma|sky> [hero] [chief]
+//   THREE_DIR=.../node_modules/three node tools/render/monster_check.mjs <outdir> <ember|frost|magma|sky|deep> [hero] [chief]
 // `chief`: the kind's elite instead (elites.js). Its plays: a hero who stands still is hit, one who does as the bestiary says is not.
 // Pictures: <outdir>/<monster>_<clip>.png - half-way through the wind-up, at the blow, 0.18 s after; <monster>_fall.png. Exit code 1 if anything fails.
 import { spawn } from 'node:child_process';
@@ -42,6 +42,7 @@ const spec = await page.evaluate(async ([hero, chief]) => {
   window.__setup = (gap, hp = 1e4) => {
     for (const z of g.zones) z.dispose?.();           // (what the last move left in the air)
     g.zones = []; g.timers = [];
+    if (g.tide) { g.tide.reset(); g.tide.t = 1e4; }   // (no current: they would step out of its way instead)
     p.hp = p.maxHp; p.invuln = 0; p.dodgeCd = 0; p.vel.set(0, 0, 0); p.a.anim.loco(0); p._set('move');
     p.pos.set(c[0], g.level.groundAt(c[0], c[1], 50, 0, 0), c[1]); p.yaw = Math.PI;
     g.enemies.forEach((e, i) => {
@@ -88,6 +89,13 @@ async function staged(n, gap, lead) {
         mem.out = [Math.sin(mid), Math.cos(mid)];
         return walk(home.x + mem.out[0] * 5.5 - p.pos.x, home.z + mem.out[1] * 5.5 - p.pos.z);
       },
+      Spin: () => {                                     // across its way as it comes, a dodge if it is close
+        if (!e.spinning) { mem.s = 0; return { x: 0, y: 0 }; }
+        const x = p.pos.x - e.pos.x, z = p.pos.z - e.pos.z, d = Math.hypot(x, z), v = e.fly, side = Math.sign(v.x * z - v.z * x) || 1;
+        if (d > 5.5 || (v.x * x + v.z * z) < 0) return { x: 0, y: 0 };
+        const l = Math.hypot(v.x, v.z) || 1;
+        return walk((-v.z / l) * side, (v.x / l) * side, { dodge: d < 2.4 });
+      },
     };
     window.__staged = (k) => { for (let i = 0; i < k; i++) {
       window.__step(way === 'out' ? WAY[n]() : { x: 0, y: 0 });
@@ -103,7 +111,7 @@ async function staged(n, gap, lead) {
   if (!r.start) return fail(spec.id, n, 'did not start');
   await shot(`${spec.id}_${n}_0`);
   for (const [i, s] of [lead * 0.4 + 0.12, 0.35, 0.4, 0.45, 0.6].entries()) { r = await more(s); await shot(`${spec.id}_${n}_${i + 1}`); }
-  r = await more(3.2);
+  r = await more(n === 'Spin' ? 5.4 : 3.2);
   if (!r.hurt) fail(spec.id, n, `at ${gap.toFixed(1)} m: a hero standing still was not hit`);
   if (!r.over) fail(spec.id, n, 'does not end');
   if (!r.warned) fail(spec.id, n, 'no warning');
@@ -151,6 +159,26 @@ for (const { n, gap, play } of spec.strikes) {
   if (stray) fail(spec.id, n, `${stray} marks left after it was cut short`);
   console.log(`${spec.id} ${n}: ${gap.toFixed(1)} m, blow after ${T.toFixed(2)} s, ${hurt} hits (hp left ${left}); dodging: ${dodged.hurt} hits, ${dodged.evade} evades`);
   if (dodged.hurt > 0 && !['Foxfire', 'Combo3'].includes(n) && !(n === 'Smash' && dodged.evade && who)) fail(spec.id, n, 'hits through a dodge');
+}
+// a shield (the crab): light blows from the front glance off, a heavy one breaks it and leaves it open, from behind they all land
+if (await page.evaluate(() => !!window.__game.enemies[0].a.spec.ward)) {
+  const W = await page.evaluate(() => {
+    const g = window.__game, e = g.enemies[0], p = g.player, res = {};
+    const blow = (from, big) => { const h = e.hp, d = e.pos.clone().sub(p.pos).setY(0).normalize().multiplyScalar(from); g._damage(e, p, d, 20, big); return h - e.hp; };
+    window.__setup(2.2);
+    res.front = blow(1, false); res.state = e.state;
+    for (let i = 0; i < 30; i++) window.__step();
+    res.behind = blow(-1, false);
+    window.__setup(2.2);
+    res.heavy = blow(1, true);
+    for (let i = 0; i < 20; i++) window.__step();
+    res.open = e.open; res.clip = e.a.anim.shot?.clip.name; res.after = blow(1, false);
+    return res;
+  });
+  await shot(`${spec.id}_ward`);
+  const up = await page.evaluate(() => { for (let i = 0; i < 240; i++) window.__step(); const e = window.__game.enemies[0]; return { state: e.state, open: e.open || 0 }; });
+  if (!(W.front > 0 && W.front < 10 && W.state === 'move' && W.behind === 20 && W.heavy === 20 && W.open > 1 && W.clip === 'Reel' && W.after > 20) || up.state !== 'move' || up.open) fail(spec.id, 'shield', JSON.stringify({ ...W, up }));
+  else console.log(`${spec.id} shield: 20 from the front does ${W.front}, from behind ${W.behind}; broken by a heavy blow, then ${W.after}`);
 }
 // felled: a neighbour stands 1.2 m from it
 const fall = await page.evaluate(() => {

@@ -6,6 +6,7 @@ neck runs into a jaw and a sleeve into a shoulder without the ball-and-tube join
 """
 from __future__ import annotations
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -249,10 +250,28 @@ def mesh(name, f, lo, hi, h, mat, keep=None, tris=None, rounds=4):
         m = obj.modifiers.new("dec", "DECIMATE")
         m.ratio = tris / (2 * len(quads))
         bc.apply_modifiers(obj)
+        no_fins(obj)
     bc.shade(obj, True, 180)
     if bc.STYLE.get("field_normals"):                    # (see bc.true_normals)
         obj.data.attributes.new("field_normal", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", normals(f, points(obj)).ravel())
     return obj
+
+
+def no_fins(obj):
+    """Thin places can be reduced to two faces back to back on the same corners. One of the two left alone (as validate() does) sends
+    Blender's shading normals round in circles for ever: take both away."""
+    me = obj.data
+    at = {}
+    for p in me.polygons:
+        at.setdefault(tuple(sorted(p.vertices)), []).append(p.index)
+    twice = [i for f in at.values() if len(f) > 1 for i in f]
+    if twice:
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in twice], context="FACES")
+        bm.to_mesh(me)
+        bm.free()
 
 
 def points(obj):
