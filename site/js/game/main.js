@@ -136,7 +136,7 @@ export const LEVELS = {
   frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑（起步、煞車、轉彎都會滑）', calm: '古城重歸寧靜', warn: '小心結冰的水窪' },
   magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重', calm: '熔淵重歸沉寂', warn: '別掉進熔岩' },
   sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
-  deep: { name: '沉珠海宮', file: 'assets/game/level/deep', guest: 'frost', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面；對手一樣會被沖走', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
+  deep: { name: '沉珠海宮', file: 'assets/game/level/deep', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面；對手一樣會被沖走', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -859,6 +859,7 @@ export class Game {
   // the signature move's hit frame: melee checks reach + arc in front, ranged launches a projectile
   _onHit(att, clip) {
     if (att.strike) return att.strike.run(this, att);  // a monster's own move (monsters.js)
+    if (this.show && att === this.player) return;       // (the bestiary: only for show, codex.js)
     const A = att.a, fwd = A.forward();
     const ranged = RANGED[A.move.name];
     const hand = A.bonePos('handR', 0.6);
@@ -1019,6 +1020,7 @@ export class Game {
       return;
     }
     if (soft) {
+      if (t.a.spec.ward?.(t, dir, true)?.k === 0) return;   // (spinning: nothing gets in)
       const dmg = Math.round(amount * (t.open || 1));
       t.hp = Math.max(0, t.hp - dmg);
       t.a.flash.value = Math.max(t.a.flash.value, 0.35);
@@ -1115,6 +1117,11 @@ export class Game {
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
     let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : t.open || 1));   // (open: a lord's weak moment, colossus.js)
+    const ward = t.a.spec.ward?.(t, dir, big);           // (a shield held up: monsters.js, the crab)
+    if (ward?.k < 1) {
+      dmg = Math.ceil(dmg * ward.k);
+      if (!ward.k) return void t.a.spec.warded(this, t, dir, ward);
+    }
     if (t.shield?.hp > 0) {  // a skill's shield soaks the blow first (cocoa)
       const soak = Math.min(dmg, t.shield.hp);
       t.shield.hp -= soak;
@@ -1127,7 +1134,7 @@ export class Game {
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
     this.fx.sparks(at, color, 44);
     this.fx.pop(at, color);
-    t.a.flash.value = 0.55;
+    t.a.flash.value = ward?.k < 1 ? 0.15 : 0.55;
     t.a.anim.freeze = att.a.anim.freeze = big ? 0.13 : 0.075;  // hit-stop: both fighters hold for a few frames
     if (t === this.player) {
       this.cam.shake = 0.28;
@@ -1145,6 +1152,7 @@ export class Game {
     if (big) this.fx.sparks(at, '#fff2c0', 30, 1.6);
     this._phase(t, at);
     if (t.hp <= 0) this._kill(t, dir, at);
+    else if (ward) t.a.spec.warded(this, t, dir, ward);
     else t.hurt(dir, t === this.player ? 4.5 : big ? 7 : 2);  // short shoves keep a combo in reach; the finisher launches
     this.events.push({ type: t === this.player ? 'hurt' : 'hit', dmg, at: at.clone(), big, weak: !!t.open });
   }
@@ -1453,7 +1461,7 @@ export class Game {
 
   // the monsters for n places in a wave: this scene's own kind (stray: another scene's)
   _mobs(n, stray = false) {
-    const own = MONSTERS[this.levelId] || MONSTERS[LEVELS[this.levelId].guest] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
+    const own = MONSTERS[this.levelId] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
     const m = stray ? others[Math.floor(Math.random() * others.length)] : own;
     return Array(Math.min(4, Math.round(n * (m.swarm || 1)))).fill(m);
   }

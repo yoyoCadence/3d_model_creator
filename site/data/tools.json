@@ -137,6 +137,14 @@
       "group": "monsters"
     },
     {
+      "id": "crab",
+      "name": "螺甲蟹衛",
+      "role": "海宮門衛（怪物）",
+      "team": "sky",
+      "height": 1.75,
+      "group": "monsters"
+    },
+    {
       "id": "golem_elite",
       "name": "炎冠石將",
       "role": "石衛統領（精英）",
@@ -166,6 +174,14 @@
       "role": "怨火狐靈（精英）",
       "team": "violet",
       "height": 1.99,
+      "group": "monsters"
+    },
+    {
+      "id": "crab_elite",
+      "name": "珠冠蟹王",
+      "role": "海宮禁衛長（精英）",
+      "team": "sky",
+      "height": 2.13,
       "group": "monsters"
     },
     {
@@ -1105,14 +1121,15 @@
       "native_scale": true,
       "pose": "Idle",
       "pipeline": [
-        "每張場景先定一種守在那裡的東西：遺跡的石像、古城的骸骨、熔淵的小鬼、神苑的狐靈",
+        "每張場景先定一種守在那裡的東西：遺跡的石像、古城的骸骨、熔淵的小鬼、神苑的狐靈、海宮的寄居蟹",
         "身體用距離場雕成一體（石塊的風化缺角、頭骨、眼窩、肋骨、狐面都是），再重新鋪成乾淨的網格",
         "裂縫裡的火：先在頂點記下「離火心多近」，再疊上會彎曲分岔的裂紋，一起烘進發光貼圖",
         "破布與斗篷由程式撕開：下緣長短不一、掛霜；鬃毛與三條尾巴是一束束的毛簇",
+        "海螺是一條會變大的螺線：同一個公式算出殼壁、縫合線、突瘤、火焰紋的位置，珠鍊和冠冕也沿著它排",
         "烘焙成一張材質：顏色、法線（含石面、毛絲）、ORM、發光，各 2048",
-        "骨架＋彈簧骨；每隻自己的走法（石衛拖著腳、熔渣鬼四肢著地、狐靈飄著）與三招",
+        "骨架＋彈簧骨；每隻自己的走法（石衛拖著腳、熔渣鬼四肢著地、狐靈飄著、蟹衛八隻腳輪流踏）與三招",
         "遠景版 2 萬面；遊戲裡各有自己的腦袋、弱點和倒下的方式（site/js/game/monsters.js）",
-        "精英版沿用同一副骨架與動作，外觀重做：換材質色盤、加冠冕與武器，各多一個獨門招式的動作（炎柱祭、死鐮迴旋、墜焰、緋符陣）"
+        "精英版沿用同一副骨架與動作，外觀重做：換材質色盤、加冠冕與武器，各多一個獨門招式的動作（炎柱祭、死鐮迴旋、墜焰、緋符陣、旋螺）"
       ],
       "scores": {
         "shape": 5,
@@ -1121,7 +1138,7 @@
         "game_ready": 5
       },
       "pros": [
-        "四種怪物和牠們的四位精英共用一套工具（blender/monster_parts.py：石塊、裂火、冰晶、破布、毛尾、刀刃）",
+        "五種怪物和牠們的五位精英共用一套工具（blender/monster_parts.py：石塊、裂火、冰晶、破布、毛尾、刀刃）",
         "單一材質、單一網格，遊戲包裝後每隻不到 2 MB",
         "每隻都有自己的剪影，遠看就分得出來"
       ],
@@ -1270,6 +1287,42 @@
             }
           }
         },
+        "crab": {
+          "glb": "assets/models/monsters/crab.glb",
+          "zoom": 1.32,
+          "seconds": 120.7,
+          "triangles": 58658,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "38 骨（八條腿各自著地、兩支不同的螯、眼柄、螺殼）、9 條彈簧鏈（觸鬚、槍纓、海草、門口的珍珠燈）＋ Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3/Reel/Fall",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/crab_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/crab_studio_front.png",
+            "studio_back": "assets/renders/monsters/crab_studio_back.png",
+            "flat_front": "assets/renders/monsters/crab_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/crab_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/crab_lod1.glb",
+              "triangles": 20152,
+              "bytes": 6084108,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
         "golem_elite": {
           "glb": "assets/models/monsters/golem_elite.glb",
           "seconds": 206.7,
@@ -1393,6 +1446,42 @@
               "glb": "assets/models/monsters/fox_elite_lod1.glb",
               "triangles": 39944,
               "bytes": 13273864,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
+            }
+          ],
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
+        },
+        "crab_elite": {
+          "glb": "assets/models/monsters/crab_elite.glb",
+          "zoom": 1.32,
+          "seconds": 289.4,
+          "triangles": 74509,
+          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "rig": "38 骨、9 條彈簧鏈（觸鬚、槍纓、絲帶）＋ Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3/Reel/Fall/Spin",
+          "renders": {
+            "studio_three_quarter": "assets/renders/monsters/crab_elite_studio_three_quarter.png",
+            "studio_front": "assets/renders/monsters/crab_elite_studio_front.png",
+            "studio_back": "assets/renders/monsters/crab_elite_studio_back.png",
+            "flat_front": "assets/renders/monsters/crab_elite_flat_front.png",
+            "sunset_three_quarter": "assets/renders/monsters/crab_elite_sunset_three_quarter.png"
+          },
+          "lods": [
+            {
+              "glb": "assets/models/monsters/crab_elite_lod1.glb",
+              "triangles": 36092,
+              "bytes": 12783176,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -1609,10 +1698,24 @@
             {
               "glb": "assets/models/monsters/kraken_lod1.glb",
               "triangles": 44140,
-              "bytes": 14862508
+              "bytes": 14862508,
+              "validation": {
+                "errors": 0,
+                "warnings": 1,
+                "codes": {
+                  "NODE_SKINNED_MESH_NON_ROOT": 1
+                }
+              }
             }
           ],
-          "zoom": 1.5
+          "zoom": 1.5,
+          "validation": {
+            "errors": 0,
+            "warnings": 1,
+            "codes": {
+              "NODE_SKINNED_MESH_NON_ROOT": 1
+            }
+          }
         }
       }
     },
@@ -2390,6 +2493,6 @@
   "validator": {
     "name": "Khronos glTF Validator",
     "version": "2.0.0-dev.3.10",
-    "checked": 86
+    "checked": 92
   }
 }

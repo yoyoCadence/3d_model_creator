@@ -1,0 +1,43 @@
+{
+  "character": "crab_elite",
+  "vertices": 37807,
+  "triangles": 74509,
+  "bones": 38,
+  "spring_chains": 9,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Smash",
+    "Combo2",
+    "Combo3",
+    "Reel",
+    "Fall",
+    "Spin"
+  ],
+  "height_m": 1.771,
+  "build_seconds": 289.4,
+  "hits": {
+    "Wave": {
+      "hit": 0.5833
+    },
+    "Smash": {
+      "hit": 0.8333
+    },
+    "Combo2": {
+      "hit": 0.6667
+    },
+    "Combo3": {
+      "hit": 0.75
+    },
+    "Spin": {
+      "hit": 1.0833
+    }
+  },
+  "glb_bytes": 14036372
+}

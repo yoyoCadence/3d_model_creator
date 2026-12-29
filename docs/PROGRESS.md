@@ -1355,9 +1355,20 @@ Artifact 發布狀態（2026-12-02）：
     - 音效 8 種（鯨鳴般的吼聲、鐵錨、拍擊、合抱、破土、墨、衝刺、漩渦），只用量測，沒有人耳試聽
     - 圖鑑 15 頁（示範時場景的暗流不會自己跑出來）；比較頁多一個條目
     - 檢查：`boss_check lord deep`（九招一般＋暴怒：站著會中、照提示躲不會中）、`level_check` story／chase／tide（deep）、`fuzz_check deep` 三個種子、`codex_check` kraken／ui、`ui_check`、`perf_check deep`、`validate_gltf`（86 個，0 錯誤）
+108. [x] 段落 137：**沉珠海宮的怪物「螺甲蟹衛」與精英「珠冠蟹王」**（圖：`assets/renders/game/crabs.jpg`、群像 `assets/renders/monsters/{monsters,chiefs}.jpg`）
+    - 蟹衛（`blender/build_crab.py`）：背著海螺的寄居蟹，右邊是當盾牌用的大螯，左邊小螯拿著撿來的三叉戟，門口掛一顆珍珠燈。5.9 萬面、38 骨（八隻腳各自著地）、11 個動作；遠景版 2 萬面
+      - 海螺是一條會變大的螺線（`Conch`）：殼壁、縫合線、突瘤、火焰紋、金邊、藤壺的位置全由同一個公式算出；倒下時縮進殼裡、殼滾到一邊
+    - 蟹王（`blender/build_crab_elite.py`）：寶藍與金，殼上長出金刺，最後一位海后的珠冠架在門口上方，珍珠沿著縫合線一路排到殼尖的大珍珠，盾上嵌金貝。7.5 萬面，遊戲版 3.6 萬面（打包 1.9 MB）
+    - 新機制 **盾**：正面約 130 度內的輕擊只剩四分之一、不會退縮；**重擊**（連段第三擊、蓄力、下落、技能）會破盾，牠暈 1.75 秒，受到的傷害 ×1.5。側面、背後、牠出招時都沒有盾。寫法是怪物規格的 `ward`／`warded`（`main.js` `_damage` 的掛鉤），別的怪物也能用
+    - 招式：盾螯重砸（盾會卡在地上 0.7 秒，傷害 ×1.4）、三叉突刺（地上標出長條）、吐泡（六顆飄得很慢的泡泡，揮一下就破）
+    - 蟹王加強三招（重砸多一圈水波、突刺更遠更寬、九顆泡泡），獨門招式 **旋螺**：縮進殼裡旋轉追人，撞牆會彈回來（最多四次），期間打不動；停下來會頭暈兩秒多，傷害 ×1.8
+    - 圖鑑 17 頁，多一種示範「盾螯」（主角真的揮三下給你看）；比較頁兩個條目、兩組群像各多一位；音效三種（盾、泡泡、旋轉）＋兩種低吼，只用量測，沒有人耳試聽
+    - 修好：減面偶爾留下「同三個角、兩面背對背」的三角形，Blender 算法線時會無限迴圈、吃光記憶體 → `sdf.no_fins()` 在減面後清掉；比較頁在手機寬度會被長路徑撐寬
+    - `monster_check.mjs` 支援 `deep`、旋螺與盾；測試時停掉暗流（對手會優先讓開水道，招式就不出手）
+    - 檢查：`monster_check deep`（蟹衛兩位主角、蟹王四位主角）、`monster_check ember`、`level_check` story／chase／tide（deep）、`fuzz_check deep`、`codex_check` crab,crab_elite／ui、`ui_check`、`perf_check deep`、`validate_gltf`（92 個，0 錯誤）
 
 待辦（下一步建議）：
-- 沉珠海宮的專屬怪物與精英（做好後遠征延長為五張場景）：`MONSTERS`／`CHIEFS` 各加 `deep`，再拿掉 `LEVELS.deep.guest`；`VOYAGE` 加 `['deep','lord']`
+- 遠征延長為五張場景：`VOYAGE` 加 `['deep','lord']`，說明文字與 `voyage_check` 一起改
 - 其他角色也可啟用新的 UV 排法（配方的 `STYLE` 加 `pack=True` 後重建）：貼圖可減半大小而清晰度不變（下載量）
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：更多場景互動（會倒的柱子：環形牆就在柱子間，倒下會穿模或卡住，要先重建場景把柱子做成分段）

@@ -109,7 +109,7 @@ td.num { text-align: right; white-space: nowrap; }
 .card .meta dt { color: var(--muted); }
 .card .meta dd { margin: 0; }
 .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
-.flow span { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.flow span { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; min-width: 0; overflow-wrap: anywhere; }
 .flow i { color: var(--muted); font-style: normal; }
 .scores { display: grid; gap: 7px; }
 .score { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2em; gap: 10px; align-items: center; font-size: 13px; }
@@ -460,12 +460,14 @@ try {
       { url: 'assets/models/monsters/golem.glb', pos: [-0.65, 0.07, -0.7], yaw: 8 },
       { url: 'assets/models/monsters/reaper.glb', pos: [0.9, 0.07, -0.35], yaw: -10 },
       { url: 'assets/models/monsters/imp.glb', pos: [-1.85, 0.07, 0.75], yaw: 26 },
-      { url: 'assets/models/monsters/fox.glb', pos: [2.05, 0.07, 0.55], yaw: -24 }] },
+      { url: 'assets/models/monsters/fox.glb', pos: [2.05, 0.07, 0.55], yaw: -24 },
+      { url: 'assets/models/monsters/crab.glb', pos: [0.15, 0.07, 1.30], yaw: 14 }] },
     chiefs: { label: '怪物的精英', shading: 'pbr', cam: [1.2, 10.2], wide: 1.12, chars: [
       { url: 'assets/models/monsters/golem_elite.glb', pos: [-0.7, 0.07, -0.95], yaw: 8 },
       { url: 'assets/models/monsters/reaper_elite.glb', pos: [1.0, 0.07, -0.55], yaw: -10 },
       { url: 'assets/models/monsters/imp_elite.glb', pos: [-2.0, 0.07, 0.85], yaw: 28, scale: 1.3 },
-      { url: 'assets/models/monsters/fox_elite.glb', pos: [2.25, 0.07, 0.75], yaw: -26 }] },
+      { url: 'assets/models/monsters/fox_elite.glb', pos: [2.25, 0.07, 0.75], yaw: -26 },
+      { url: 'assets/models/monsters/crab_elite.glb', pos: [0.15, 0.07, 1.40], yaw: 14, scale: 1.15 }] },
     lords: { label: '場景首領', shading: 'pbr', cam: [1.55, 13.5], wide: 1.35, chars: [
       { url: 'assets/models/monsters/dragon.glb', pos: [-2.6, 0.07, 1.0], yaw: 34 },
       { url: 'assets/models/monsters/tenko.glb', pos: [2.75, 0.07, 1.3], yaw: -38 },

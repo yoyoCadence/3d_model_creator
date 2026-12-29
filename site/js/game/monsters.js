@@ -9,11 +9,14 @@
 // Others: hp and speed (x the wave's), radius, stands (as in ROSTER), hold (how near it comes, m), rest (x the pause
 // between blows), guard (only heavy blows stagger it), fireproof (lava and spilled coals do nothing to it), swarm
 // (how many come for each place in the wave), blink (steps out of the world when crowded), fall(g, f): how it goes.
+//   ward(f, dir, big)  a shield held up: what a blow going `dir` does to it: undefined (it lands) or { k: x its damage, broken }
+//   warded(g, f, dir, ward)  and what then happens instead of the usual stagger (main.js _damage)
 import * as THREE from 'three';
+import { NO_OUTLINE } from '../viewer.js';
 import { shardMaterial } from './fx.js';
 import { lob } from './skills.js';
 import { seeker } from './boss.js';
-import { blaze } from './lordkit.js';
+import { blaze, perform, wait } from './lordkit.js';
 
 // (elites.js: each kind's chief, with moves of its own besides these)
 export const fwd = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -101,6 +104,78 @@ export function lotus({ rings = [[4, 2.15]], r = 1.05, dmg = 11, gap = 0.13, h =
     },
   };
 }
+
+// ---- the crab guard: a shield, a trident, bubbles ------------------------------------------------------------------------------------------
+const BALL = new THREE.SphereGeometry(1, 22, 16);
+let FILM = null;
+// a bubble r across the middle: clear, with a rainbow at the rim and the light in it
+export function bubble(r) {
+  if (!FILM) {
+    FILM = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 q = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-q.xyz); gl_Position = projectionMatrix * q; }',
+      fragmentShader: `
+        varying vec3 vN; varying vec3 vV;
+        void main() {
+          vec3 n = normalize(vN); float f = 1.0 - max(0.0, dot(n, normalize(vV))), rim = pow(f, 2.4);
+          vec3 film = 0.46 + 0.46 * cos(6.2832 * (vec3(0.02, 0.36, 0.62) + f * 1.35 + n.y * 0.5));
+          float k = 0.16 + 0.78 * rim, s = smoothstep(0.955, 0.985, dot(n, normalize(vec3(-0.42, 0.58, 0.70)))) + 0.45 * smoothstep(0.975, 0.99, dot(n, normalize(vec3(0.50, -0.52, 0.69))));
+          gl_FragColor = vec4(mix(vec3(0.05, 0.40, 0.55), film, 0.25 + 0.75 * smoothstep(0.35, 0.85, f)) * k + s, k + s * 0.85);   // (it has to show against a pale floor)
+          #include <colorspace_fragment>
+        }`,
+    });
+    FILM.userData.outlineParameters = NO_OUTLINE;
+  }
+  const m = new THREE.Mesh(BALL, FILM);
+  m.scale.setScalar(r);
+  return m;
+}
+
+// n bubbles blown one after the other while the head turns from side to side: they drift after the hero, a blow or a shot pops them
+export function froth(g, f, { n = 6, gap = 0.12, wide = 0.42, speed = 2.9, turn = 0.8, life = 5.2, r = 0.24, dmg = 6 } = {}) {
+  for (let i = 0; i < n; i++) g.later(i * gap, () => {
+    if (!f.alive || g.mode !== 'play' || f.state !== 'attack') return;
+    const k = 0.8 + 0.4 * ((i * 0.618) % 1), yaw = f.yaw + wide * (1 - (2 * i) / (n - 1)), pos = f.a.bonePos('head', 0.3).addScaledVector(fwd(yaw), 0.45 * f.a.height / 1.6);
+    seeker(g, f, { pos, yaw, speed: speed * (1.15 - 0.3 * ((i * 0.38) % 1)), turn, life, r: r * k, dmg: power(f, dmg), color: '#c9f6ff', phase: i * 1.3, skin: bubble(r * k) });
+  });
+}
+
+// a thrust down the lane it is facing: from the body L long, W to each side
+export function thrust(g, f, { L, W, dmg, color }) {
+  const F = fwd(f.yaw), P = g.player, x = P.pos.x - f.pos.x, z = P.pos.z - f.pos.z, along = x * F.x + z * F.z, off = Math.abs(x * F.z - z * F.x);
+  const at = f.pos.clone().addScaledVector(F, L * 0.8).setY(f.pos.y + f.a.height * 0.45);
+  g.fx.sparks(at, color, 16, 0.8);
+  g.fx.streak?.(on(g, f.pos.clone().addScaledVector(F, 0.5)), f.yaw, L, W, 0.22, color, (px, pz) => g.ground(px, pz, f.pos.y + 0.6) + 0.06);
+  for (const kind of g.props.blast(at.x, f.pos.y, at.z, 0.6)) g._broke(kind);
+  if (!P.alive || along < -0.2 || along > L + P.a.radius || off > W + P.a.radius || P.pos.y - f.pos.y > f.a.height * 0.7 || P.pos.y - f.pos.y < -1.2) return;
+  if (P.state === 'dodge') return void g._evade(P);
+  g._damage(P, f, F, power(f, dmg), dmg >= 14);
+}
+
+// its guard is broken: the shield arm drops, it reels, and every blow counts for more until it has its feet again
+export function* reel(g, f, { open = 1.5, sec = 1.75 } = {}) {
+  f.open = open;
+  try {
+    const shot = f.a.anim.play('Reel', { fade: 0.08, speed: 1.15, hold: true });
+    let star = 0;
+    yield* wait(sec, (dt) => {
+      if (shot.t > 42 / 24) shot.t = 42 / 24;
+      if ((star -= dt) < 0) { star = 0.2; g.fx.sparks(f.a.bonePos('head', 0.6).add(new THREE.Vector3(Math.random() - 0.5, 0.35, Math.random() - 0.5)), '#fff2c0', 4, 0.35); }
+    });
+    f.open = 0;
+    shot.t = 44 / 24;
+    yield* wait(0.5);
+  } finally { f.open = 0; }
+}
+
+// after a blow that stays in the floor: open for a moment
+export function stuck(g, f, open, sec) {
+  let t = 0;
+  f.open = open;
+  g.zone({ update: (dt) => (t += dt) < sec && f.alive && f.state === 'attack', dispose: () => { f.open = 0; } });
+}
+
+export const SHIELD = { k: 0.25, cos: 0.42 };   // what gets through; how far round it covers (cos)
 
 export const MONSTERS = {
   // the ember ruins: a stone guard with a furnace for a heart
@@ -287,6 +362,70 @@ export const MONSTERS = {
         g.fx.sparks(at, '#9fd0ff', 60, 1.3);
         g.events.push({ type: 'blink', at });
       });
+    },
+  },
+
+  // the drowned palace: a hermit crab in a conch, a claw for a shield and a trident it found
+  deep: {
+    id: 'crab', name: '螺甲蟹衛', role: '海宮門衛', url: 'assets/game/monsters/crab.glb', lod: 'assets/game/monsters/crab_lod1.glb', shading: 'pbr',
+    stands: 1.75, radius: 0.58, hp: 1.05, speed: 1.0, hold: 1.7, rest: 1.05, guard: true, lies: 2.3, ring: '#5fe0ff', stun: '#ffe9b0',
+    hint: '正面有盾螯擋著：用重擊打破它，或繞到側面、背後',
+    // the big claw held up in front: light blows glance off it, a heavy one knocks it aside. From the side, from behind and while it strikes there is no shield
+    ward(f, dir, big) {
+      if (!f.alive || !['move', 'land'].includes(f.state) || f.stunT > 0) return undefined;
+      if (dir.x * Math.sin(f.yaw) + dir.z * Math.cos(f.yaw) > -SHIELD.cos) return undefined;
+      return big ? { k: 1, broken: true } : { k: SHIELD.k };
+    },
+    warded(g, f, dir, ward) {
+      const at = f.a.bonePos('handR', 0.5);
+      g.events.push({ type: 'ward', at, broken: ward.broken });
+      g.fx.sparks(at, '#fff0c8', ward.broken ? 40 : 14, ward.broken ? 1.6 : 0.8);
+      if (!ward.broken) return void f.vel.addScaledVector(dir, 1.6);
+      g.fx.debris(at, shardMaterial('#f0d9c0', '#b8663a'), 9, 0.3);
+      g.shake(at, 0.2);
+      perform(g, f, () => reel(g, f, f.elite === 'chief' ? { sec: 1.4 } : {}));
+      f.vel.set(dir.x * 5, 0, dir.z * 5);
+    },
+    strikes: {
+      // the shield comes down edge first - and stays in the floor for a moment
+      Smash: {
+        max: 1.7, lead: 0.95, w: 3, warn: true, name: '盾螯重砸',
+        start(g, f) { f.mark = g.fx.target(on(g, f.pos.clone().addScaledVector(fwd(f.faceTo ?? f.yaw), 1.3)), 1.3, 0.95 * g.RD.lead); },
+        run(g, f) {
+          const at = on(g, f.pos.clone().addScaledVector(fwd(f.yaw), 1.3));
+          unmark(f);
+          g.fx.shockwave(at.clone(), 1.5, 0.3, '#8fe9ff');
+          g.fx.sparks(at.clone().setY(at.y + 0.1), '#d8cbb0', 30, 1.3, { dust: true });
+          g.fx.sparks(at.clone().setY(at.y + 0.2), '#dffaff', 18, 1.2);
+          g.shake(at, 0.24);
+          g.events.push({ type: 'slap', at });
+          for (const kind of g.props.blast(at.x, at.y, at.z, 1.1)) g._broke(kind);
+          blast(g, f, at, 1.3, 15);
+          stuck(g, f, 1.4, 0.7);
+        },
+      },
+      // a scuttle and a thrust, down the lane on the ground
+      Combo2: {
+        min: 0.9, max: 4.4, lead: 0.85, cool: 3, w: 3, clear: true, warn: true, name: '三叉突刺',
+        start(g, f) {
+          const h = toHero(g, f), T = 0.85 * g.RD.lead, go = Math.min(3.2, Math.max(0, h.d - 1.7));
+          f.carry = { t0: T * 0.60, t1: T * 0.98, x: (h.x * go) / (T * 0.38), z: (h.z * go) / (T * 0.38) };
+          f.mark = g.fx.fan(f.pos.clone(), T, [Math.atan2(h.x, h.z)], 0.5, go + 2.7, 0.42, (x, z) => g.ground(x, z, f.pos.y + 0.6) + 0.06);
+        },
+        run(g, f) { unmark(f); thrust(g, f, { L: 2.6, W: 0.42, dmg: 12, color: '#a8f4ff' }); },
+      },
+      Combo3: { min: 2.4, max: 10, lead: 0.95, cool: 5, w: 3, clear: true, name: '吐泡', run: (g, f) => froth(g, f) },
+    },
+    // it draws in, the house rolls over; the last air goes up, and there is nobody at home
+    fall(g, f) {
+      f.a.anim.play('Fall', { fade: 0.12, speed: 1.1, hold: true });
+      let t = 0, k = 0, down = false;
+      g.zone({ update(dt) {
+        t += dt;
+        if (!down && t > 1.55) { down = true; const at = on(g, f.pos.clone(), 0.1); g.fx.sparks(at, '#d8cbb0', 34, 1.4, { dust: true }); g.events.push({ type: 'slap', at }); g.shake(at, 0.14); }
+        if (t > 0.5 && (k -= dt) < 0) { k = 0.13; g.fx.sparks(f.a.bonePos('head', 0.5), '#dffaff', 5, 0.7); }
+        return t < 3.2 && !f.gone;
+      } });
     },
   },
 };

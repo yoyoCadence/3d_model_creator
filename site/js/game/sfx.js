@@ -5,7 +5,7 @@
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
-  deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1 };
+  ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1 };
 
 export class Sfx {
   constructor() {
@@ -293,6 +293,12 @@ export class Sfx {
           [0, 0.13, 0.24, 0.38].forEach((d, i) => this._tone(t + d, { dur: 0.17, type: 'sine', f0: 92 + 26 * (i % 2), f1: 178 + 40 * (i % 3), vol: 0.34 * v, attack: 0.03 }));
           this._tone(t, { dur: 0.75, type: 'sawtooth', f0: 41, f1: 58, vol: 0.30 * v, attack: 0.2, lp: 240 });
           this._noise(t + 0.1, { dur: 0.6, f0: 380, f1: 900, q: 4, vol: 0.20 * v, attack: 0.2 });
+        } else if (kind.startsWith('crab')) {  // claws clapping, quicker and quicker (the king: with a shell for a horn behind it)
+          [0, 0.15, 0.27, 0.36, 0.43, 0.49].forEach((d, i) => {
+            this._tone(t + d, { dur: 0.05, type: 'triangle', f0: 720 + 90 * (i % 2), f1: 380, vol: 0.34 * v, attack: 0.002 });
+            this._noise(t + d, { dur: 0.035, f0: 2600, f1: 1500, q: 1.4, vol: 0.38 * v });
+          });
+          if (kind !== 'crab') [147, 220].forEach((f, i) => this._tone(t, { dur: 0.95, type: 'sawtooth', f0: f * 0.97, f1: f, vol: (0.13 - 0.04 * i) * v, attack: 0.22, lp: 700 }));
         } else if (kind === 'stag') {  // a snort, and ice creaking
           [0, 0.22].forEach((d) => this._noise(t + d, { dur: 0.2, f0: 520, f1: 260, q: 0.9, vol: 0.85 * v, attack: 0.02 }));
           this._tone(t + 0.1, { dur: 0.45, type: 'triangle', f0: 1650, f1: 1240, vol: 0.05 * v, attack: 0.1 });
@@ -341,6 +347,24 @@ export class Sfx {
         this._noise(t, { dur: 1.7, type: 'lowpass', f0: 420, f1: 240, vol: 0.5 * v, attack: 0.25 });
         this._noise(t + 1.2, { dur: 0.8, f0: 2400, f1: 5200, q: 0.8, vol: 0.12 * v, attack: 0.1 });
         break;
+      case 'ward':  // a blow on a shield of shell (kind 'broken': it gives)
+        this._tone(t, { dur: 0.10, type: 'triangle', f0: 940, f1: 610, vol: 0.30 * v, attack: 0.002 });
+        this._tone(t, { dur: 0.16, type: 'triangle', f0: 392, f1: 300, vol: 0.34 * v, attack: 0.002 });
+        this._noise(t, { dur: 0.05, f0: 3000, f1: 1700, q: 1.2, vol: 0.40 * v });
+        if (kind === 'broken') {
+          [0.03, 0.08, 0.15].forEach((d, i) => this._noise(t + d, { dur: 0.09, f0: 2300 - 500 * i, f1: 700, q: 0.9, vol: 0.55 * v }));
+          this._tone(t + 0.02, { dur: 0.42, type: 'sine', f0: 190, f1: 64, vol: 0.65 * v });
+        }
+        break;
+      case 'bubble':  // a bubble leaving the mouth
+        this._tone(t, { dur: 0.13, type: 'sine', f0: 330 + 160 * Math.random(), f1: 880, vol: 0.22 * v, attack: 0.02 });
+        break;
+      case 'spin': {  // a great shell going round on a stone floor (kind: how long)
+        const T = Number(kind) || 3, n = Math.floor(T / 0.158);
+        for (let i = 0; i < n; i++) this._noise(t + i * 0.158, { dur: 0.17, f0: 420, f1: 980, q: 1.6, vol: 0.34 * v * Math.min(1, (i + 2) / 5, (n - i) / 4), attack: 0.07 });
+        this._tone(t, { dur: T, type: 'sawtooth', f0: 78, f1: 66, vol: 0.13 * v, attack: 0.4, lp: 300 });
+        break;
+      }
       case 'deep':  // the kraken calling: whale song from the bottom of a well, and the water shaking with it
         [[46, 88, 39], [46.5, 89, 39.3], [69, 131, 58]].forEach(([a, b, c], i) => {
           this._tone(t, { dur: 0.55, type: 'sawtooth', f0: a, f1: b, vol: (i > 1 ? 0.2 : 0.34) * v, attack: 0.18, lp: 460 });
