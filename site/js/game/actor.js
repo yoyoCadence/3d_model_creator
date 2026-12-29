@@ -1,5 +1,6 @@
 // A playable character: the GLB, its materials (PBR / toon / ink like the comparison page), spring bones,
 // and a small animation controller (locomotion blend space + one-shot moves with cross-fades).
+import { seaLit } from './sea.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF, SpringBones, makeFaceRig, updateFaceRig, toonMaterial, inkMaterial, withFlash, legLength,
@@ -12,10 +13,12 @@ function withTint(mat, u) {
   mat.onBeforeCompile = function (sh, renderer) {
     prev.call(this, sh, renderer);
     sh.uniforms.uTint = u;
+    seaLit(sh, true);  // (the light under water: nothing on dry land)
     sh.fragmentShader = 'uniform vec4 uTint;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
       'outgoingLight = mix(outgoingLight, uTint.rgb, uTint.a);\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => key;
+  mat.userData.sea = true;
   mat.needsUpdate = true;
 }
 
