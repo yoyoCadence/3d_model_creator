@@ -1,0 +1,55 @@
+{
+  "character": "kraken",
+  "vertices": 68757,
+  "triangles": 129983,
+  "bones": 93,
+  "spring_chains": 5,
+  "materials": 1,
+  "texture_size": 2048,
+  "animations": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Jump",
+    "Wave",
+    "Hit",
+    "Slam",
+    "Combo2",
+    "Spin",
+    "Cast",
+    "Maw",
+    "Lunge",
+    "Pounce",
+    "Daze",
+    "Fall"
+  ],
+  "height_m": 3.115,
+  "build_seconds": 238.9,
+  "hits": {
+    "Wave": {
+      "hit": 0.5833
+    },
+    "Slam": {
+      "hit": 0.6667
+    },
+    "Combo2": {
+      "hit": 0.5833
+    },
+    "Spin": {
+      "hit": 0.5
+    },
+    "Cast": {
+      "hit": 0.625
+    },
+    "Maw": {
+      "hit": 1.0
+    },
+    "Pounce": {
+      "hit": 0.5
+    },
+    "Fall": {
+      "hit": 0.5833
+    }
+  },
+  "glb_bytes": 20586172
+}

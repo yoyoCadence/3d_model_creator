@@ -75,7 +75,10 @@ const LORD = { bite: [3.6, 2.4, [0.5, 0.85, 1.2]], tail: [3.4, 2.6, [0.5, 0.9, 1
   gore: [2.7, 3, [0.7, 1.2, 1.4]], kick: [3.0, 2.6, [0.4, 0.65, 0.85], true], stomp: [6, 4, [0.9, 1.6, 1.9, 2.3]], charge: [6.5, 7, [1.2, 1.9, 2.2, 3.0]], lances: [7, 5.5, [0.6, 1.3, 1.7, 2.4]],
   aurora: [7, 9, [1.4, 2.2, 3.2, 4.4]], smash: [2.5, 3, [0.6, 0.95, 1.2]], sweep: [2.8, 3.2, [0.8, 1.15, 1.3]], quake: [4.6, 4.6, [0.9, 1.45, 1.9, 2.4]],
   blast: [5.5, 5, [1.3, 2.2, 2.7, 4.2]], hurl: [7.5, 4.2, [0.9, 1.5, 1.85, 2.1]], mortar: [7, 5.5, [0.9, 1.6, 2.2, 2.8]], sun: [5, 10, [1.2, 2.4, 4.0, 6.0]],
-  nova: [3.4, 3.6, [0.8, 1.35, 1.6]], blizzard: [6.5, 7, [1.0, 1.8, 2.6, 3.6]] };
+  nova: [3.4, 3.6, [0.8, 1.35, 1.6]], blizzard: [6.5, 7, [1.0, 1.8, 2.6, 3.6]], whip: [3.0, 2.8, [0.6, 0.95, 1.15]], clasp: [2.0, 3, [0.6, 1.0, 1.15]], whirl: [4.0, 7, [1.0, 1.7, 2.1, 2.6]],
+  reach: [7, 7, [0.8, 2.0, 2.5, 3.2]], ink: [7, 9, [0.5, 1.6, 2.6, 2.95, 4.2]], maelstrom: [4.6, 9, [1.2, 2.6, 3.85, 5.2]], tide: [6, 7, [0.7, 1.3, 3.6, 4.4]] };
+// (the scenes have moves of the same name that are not the same)
+if (level === 'deep') Object.assign(LORD, { slam: [3.6, 3.6, [0.7, 1.25, 1.5]], leap: [11, 5, [0.8, 1.4, 1.75, 2.1]] });
 let bad = 0;
 if (out) {
   fs.mkdirSync(out, { recursive: true });
@@ -96,6 +99,7 @@ if (out) {
       const g = window.__game, T = window.T, D = 1 / 60, N = 6, res = { still: 0, smart: 0, taken: 0, evades: 0, popped: 0 };
       for (const mode of ['still', 'smart']) for (let k = 0; k < N; k++) {
         await T.set(rage, L ? L[0] + (k % 3) * 0.3 : 6 + (k % 3), !!L?.[3]);
+        if (name === 'tide') { const [x, z] = g.tide.ways[k % g.tide.ways.length], q = k % 2 ? 5 : 7; g.player.spawn(x * q, 0, z * q, 0); }      // (somewhere a current runs)
         const P = g.player, f = T.f, c = P.pos.clone(), F = f.pos.clone(), hp = P.hp;
         if (!T.cast(name)) { res.none = (res.none || 0) + 1; continue; }
         let hurt = 0; const seen = new Map();  // star: every lane marked so far -> when it stops burning
@@ -115,14 +119,22 @@ if (out) {
                 }
               }
               const ring = g.shocks.find((w) => !w.done && (() => { const u = w.t / w.T, R = w.R * (1 - (1 - Math.min(1, u)) ** 2), D = Math.hypot(P.pos.x - w.x, P.pos.z - w.z); return R < D && D - R < 2.4; })());
-              const going = name !== 'charge' && f.state === 'fly' && f.vel.length() > 12 && d < 5;
+              const going = !['charge', 'ink'].includes(name) && f.state === 'fly' && f.vel.length() > 12 && d < 5;
               // the next wall of light on its way: over to where it is parted
               const wall = name === 'aurora' && g.scene.children.filter((o) => o.visible && o.material?.uniforms?.gap).map((o) => { const s = Math.sin(o.rotation.y), c = Math.cos(o.rotation.y), x = P.pos.x - o.position.x, z = P.pos.z - o.position.z, u = o.material.uniforms; return { al: x * s + z * c, off: x * c - z * s - u.mid.value, c, s }; }).filter((w) => w.al > -0.3).sort((a, b) => a.al - b.al)[0];
-              if (wall) { if (Math.abs(wall.off) > 0.35) inp = { ...T.stick(-Math.sign(wall.off) * wall.c, Math.sign(wall.off) * wall.s), sprint: Math.abs(wall.off) > 1.2 }; }
+              if (name === 'tide') {                         // off the way, by the nearer side
+                const [wx, wz] = g.tide.way || [0, 1], o = P.pos.x * wz - P.pos.z * wx >= 0 ? 1 : -1;
+                if (g.tide.inWay(P.pos.x, P.pos.z, 0.6)) inp = { ...T.stick(wz * o, -wx * o), sprint: true };
+              }
+              else if (wall) { if (Math.abs(wall.off) > 0.35) inp = { ...T.stick(-Math.sign(wall.off) * wall.c, Math.sign(wall.off) * wall.s), sprint: Math.abs(wall.off) > 1.2 }; }
               else if (f.wheel) {                            // spokes of fire going round: between two of them, along with them
                 const w = f.wheel, s = (2 * Math.PI) / w.n, b = Math.atan2(P.pos.x - w.o.x, P.pos.z - w.o.z), q = (((b - w.a) % s) + s) % s - s / 2, r = Math.hypot(P.pos.x - w.o.x, P.pos.z - w.o.z);
                 const go = Math.abs(q) > 0.12 ? -Math.sign(q) : 0, out = r < 4 ? 1 : r > 5.5 ? -1 : 0;
                 if (go || out) inp = { ...T.stick(Math.cos(b) * go + Math.sin(b) * out * 0.6, -Math.sin(b) * go + Math.cos(b) * out * 0.6), sprint: Math.abs(q) > 0.5 };
+              }
+              else if (f.whirl && P.grounded) {              // the anchor coming round: a hop as it is about to arrive
+                const w = f.whirl, q = (((Math.atan2(P.pos.x - w.o.x, P.pos.z - w.o.z) - w.a) % 6.2832) + 6.2832) % 6.2832;
+                if (w.rate && q / w.rate < 0.24) inp = { x: 0, y: 0, jump: true };
               }
               else if (ring && P.grounded) inp = { x: 0, y: 0, jump: true };
               else if (name === 'breath' && !danger.length && f.state === 'channel') {   // caught in it: roll out by the nearer side; else keep ahead of it
@@ -167,13 +179,13 @@ if (out) {
             }
           }
           g.step(D, inp);
-          for (const e of g.events.splice(0)) { if (e.type === 'shoot' && (name === 'hunt' || name === 'fires')) res.orbs = (res.orbs || 0) + 1; if (e.type === 'hurt') { hurt++; res.taken = Math.max(res.taken, e.dmg); } if (e.type === 'evade') res.evades++; if (e.type === 'pop') res.popped++; if (e.type === 'crash') res.crash = (res.crash || 0) + 1; }
+          for (const e of g.events.splice(0)) { if (e.type === 'shoot' && (name === 'hunt' || name === 'fires')) res.orbs = (res.orbs || 0) + 1; if (e.type === 'hurt' || (name === 'tide' && e.type === 'scald' && e.team === 'hero')) { hurt++; res.taken = Math.max(res.taken, e.dmg); } if (e.type === 'evade') res.evades++; if (e.type === 'pop') res.popped++; if (e.type === 'crash') res.crash = (res.crash || 0) + 1; }
         }
         res[mode] += hurt;
       }
       return res;
     }, [name, rage, LORD[name]]);
-    const ok = r.still >= 5 && r.smart <= (name === 'hunt' || name === 'fires' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath', 'stars', 'dash', 'gale', 'charge', 'lances', 'aurora', 'blizzard', 'mortar', 'quake', 'sun', 'blast'].includes(name) ? (rage ? 5 : 3) : 1);
+    const ok = r.still >= 5 && r.smart <= (name === 'hunt' || name === 'fires' ? r.orbs / 2 * 0.25 : ['swoop', 'rain', 'breath', 'stars', 'dash', 'gale', 'charge', 'lances', 'aurora', 'blizzard', 'mortar', 'quake', 'sun', 'blast', 'reach', 'ink', 'whirl', 'tide', 'maelstrom'].includes(name) ? (rage ? 5 : 3) : 1);
     if (!ok) bad++;
     console.log(boss, level, name + (rage ? ' enraged' : ''), ok ? 'ok' : 'BAD', JSON.stringify(r));
   }

@@ -1,4 +1,4 @@
-"""The monsters of the game's four scenes, one to a file, all from the toolbox monster_parts.py:
+"""The monsters of the game's scenes, one to a file, all from the toolbox monster_parts.py:
 
     golem    燼石衛   (build_golem.py)    the ember ruins
     reaper   霜骨鐮衛 (build_reaper.py)   the frozen old city
@@ -18,6 +18,7 @@ and the lords of the scenes, great beasts built with beast_parts.py besides:
     tenko    九尾天狐 (build_tenko.py)    the shrine above the clouds
     stag     霜冕鹿王 (build_stag.py)     the old city under the frost moon
     colossus 熔爐巨像 (build_colossus.py) the ember ruins
+    kraken   碧環海魔 (build_kraken.py)   the drowned palace (and `tentacle`, one arm of it alone)
 
     blender -b --factory-startup -P blender/build_monsters.py -- --char golem --out assets/models/monsters/golem.glb --tex 2048
     ... --detail 0.45 --tris 20000 --tex 1024                # for a distance (a chief: 0.6, 28000, 2048 - the game shows only this one)
@@ -37,13 +38,14 @@ from build_golem import recipe_golem  # noqa: E402
 from build_golem_elite import recipe_golem_elite  # noqa: E402
 from build_imp import recipe_imp  # noqa: E402
 from build_imp_elite import recipe_imp_elite  # noqa: E402
+from build_kraken import recipe_kraken, recipe_tentacle  # noqa: E402
 from build_reaper import recipe_reaper  # noqa: E402
 from build_reaper_elite import recipe_reaper_elite  # noqa: E402
 from build_stag import recipe_stag  # noqa: E402
 from build_tenko import recipe_tenko  # noqa: E402
 
 bc.STYLE.update(gradient=(0.90, 1.06), ao_in_albedo=0.55, normal_map=True, coat=0.0, field_normals=True, lossless=True, pack=True)
-bc.RECIPES.update(golem=recipe_golem, golem_elite=recipe_golem_elite, reaper=recipe_reaper, reaper_elite=recipe_reaper_elite, imp=recipe_imp, imp_elite=recipe_imp_elite, fox=recipe_fox, fox_elite=recipe_fox_elite, dragon=recipe_dragon, tenko=recipe_tenko, stag=recipe_stag, colossus=recipe_colossus)
+bc.RECIPES.update(golem=recipe_golem, golem_elite=recipe_golem_elite, reaper=recipe_reaper, reaper_elite=recipe_reaper_elite, imp=recipe_imp, imp_elite=recipe_imp_elite, fox=recipe_fox, fox_elite=recipe_fox_elite, dragon=recipe_dragon, tenko=recipe_tenko, stag=recipe_stag, colossus=recipe_colossus, kraken=recipe_kraken, tentacle=recipe_tentacle)
 
 if __name__ == "__main__":
     bc.main()
