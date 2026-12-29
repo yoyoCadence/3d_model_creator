@@ -4,7 +4,7 @@
 
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
-  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2 };
+  slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7 };
 
 export class Sfx {
   constructor() {
@@ -224,6 +224,22 @@ export class Sfx {
         this._noise(t, { dur: 0.6, f0: 380, f1: 2300, q: 1.1, vol: 0.34 * v, attack: 0.05 });
         this._noise(t, { dur: 0.35, type: 'lowpass', f0: 700, f1: 160, vol: 0.30 * v, attack: 0.01 });
         this._tone(t + 0.03, { dur: 0.42, type: 'sine', f0: 392, f1: 784, vol: 0.07 * v, attack: 0.08 });
+        break;
+      case 'tidewarn':  // a current is about to wake: a shell horn far off, the runes ticking alight, the water drawing breath
+        this._tone(t, { dur: 1.7, type: 'triangle', f0: this.tonic * 0.5, f1: this.tonic * 0.75, vol: 0.30 * v, attack: 0.35, lp: 700 });
+        this._tone(t + 0.05, { dur: 1.6, type: 'sine', f0: this.tonic, f1: this.tonic * 1.5, vol: 0.12 * v, attack: 0.5 });
+        [0, 0.16, 0.31, 0.45, 0.58, 0.70].forEach((d, i) => this._tone(t + d, { dur: 0.22, type: 'sine', f0: this.tonic * 4 * [1, 1.125, 1.25, 1.5, 1.6667, 2][i], f1: this.tonic * 4 * [1, 1.125, 1.25, 1.5, 1.6667, 2][i], vol: 0.09 * v }));
+        this._noise(t + 0.6, { dur: 2.2, f0: 160, f1: 900, q: 1.2, vol: 0.26 * v, attack: 1.9 });
+        break;
+      case 'tide':  // ...and it comes: a weight of water through a stone mouth, near four seconds of it
+        this._tone(t, { dur: 0.9, f0: 78, f1: 30, vol: 0.7 * v, attack: 0.02 });
+        this._noise(t, { dur: 4.2, type: 'lowpass', f0: 900, f1: 380, vol: 0.62 * v, attack: 0.18 });
+        this._noise(t + 0.1, { dur: 3.6, f0: 700, f1: 1500, q: 0.8, vol: 0.20 * v, attack: 0.8 });
+        break;
+      case 'swept':  // taken by it: a slap of water, then bubbles
+        this._noise(t, { dur: 0.32, type: 'lowpass', f0: 1500, f1: 260, vol: 0.5 * v, attack: 0.01 });
+        this._tone(t, { dur: 0.26, f0: 170, f1: 60, vol: 0.4 * v });
+        for (let i = 0; i < 7; i++) { const f = 320 + 90 * ((i * 5) % 7); this._tone(t + 0.12 + i * 0.075, { dur: 0.07, type: 'sine', f0: f, f1: f * 1.9, vol: 0.13 * v, attack: 0.01 }); }
         break;
       case 'ready':  // burst meter full: a rising shimmer
         [659, 880, 1319].forEach((f, i) => this._tone(t + i * 0.07, { dur: 0.45, type: 'sine', f0: f, f1: f * 1.01, vol: 0.12 * v }));

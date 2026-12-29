@@ -6,6 +6,7 @@ import { loadGLTF, NO_OUTLINE } from '../viewer.js';
 import { lavaMaterial } from './lava.js';
 import { breathing, lavaGlow } from './glow.js';
 import { cloudSeaMaterial, cumulusMaterial, leafMaterial, waterMaterial } from './clouds.js';
+import { seaMaterials } from './sea.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
@@ -89,6 +90,8 @@ export class Level {
     this.hazard = this.lavaY === null ? null : this.theme.lava.kind || 'lava';
     this.brink = this.theme?.lava?.brink ?? null;   // ground lower than this is no ground: the edge is sheer
     this.open = !!this.theme?.open;                 // no cliffs round it: the camera may look in from outside
+    this.sea = this.theme?.sea || null;             // it lies under water (sea.js; its currents: theme.tide, tide.js)
+    this.braziers = data.braziers || null;          // where they stand, if not at the usual four corners: [x, z]
     this.vents = data.vents || [];                  // wind from below: [x, y, z, r] (clouds.js Vents, main.js _wind)
     this.lavaMats = [];
     this.flames = data.flames || [];  // fires for flames.js: [x, y, z, height]
@@ -118,10 +121,11 @@ export class Level {
       o.material.userData.outlineParameters = NO_OUTLINE;
       if (this.lavaY !== null && /rune|_fire/.test(o.material.name)) this.lavaMats.push(breathing(o.material));
       o.receiveShadow = !/far|fire/.test(o.material.name);
-      if (/^far/.test(o.material.name)) o.material.fog = false;  // (their haze is painted on: three ranges, each paler)
+      if (/^far/.test(o.material.name) && !this.sea) o.material.fog = false;  // (their haze is painted on: three ranges, each paler)
       // ground, sky-line mountains and flames cast nothing (and the shadow map stays sharp near the player)
-      o.castShadow = !/ground|far|fire|rim|rune|petal/.test(o.material.name);
+      o.castShadow = !/ground|far|fire|rim|rune|petal/.test(o.material.name) && !(this.sea && /glow_|lamp|weed|brass|slate|rose|shellwork|pearl|mantle|gate/.test(o.material.name));   // (inlays and small shells: 90 000 triangles nobody would miss)
     });
+    if (this.sea) seaMaterials(this);
     if (this.hazard === 'lava') this.glow = lavaGlow(this);  // its light on the rock
     // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
     this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));

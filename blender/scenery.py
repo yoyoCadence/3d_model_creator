@@ -530,13 +530,16 @@ class Stage:
         U = V[used] + np.c_[N[used, :2] * 0.012 * w[used, None], w[used] * self.snow * size * (0.75 + 0.5 * noise3(V[used] * 2.3, 32)) - 0.012]
         self.heaps["snow"].append(dict(V=U, L=U, F=[[at[i] for i in q] for q in keep], C=np.ones((len(U), 3)), soil=0.0, uv=None, shift=self.rng.uniform(0, 1, 2), shade=False))
 
-    def _uv(self, h, tile):
-        """Box projection in the piece's own frame, per corner."""
-        out = []
+    def _uv(self, h, tile, grain=False):
+        """Box projection in the piece's own frame, per corner. grain: the texture's grain (v) runs along the piece's longest side."""
+        out, g = [], int(np.argmax(np.ptp(h["L"], axis=0))) if grain else None
         for q in h["F"]:
             P = h["L"][q]
             n = np.abs(np.cross(P[1] - P[0], P[2] - P[0]) if len(q) == 3 else np.cross(P[2] - P[0], P[3] - P[1]))
             a = int(np.argmax(n * (1.0, 1.0, 1.05)))
+            if grain and a != g:
+                out.append(P[:, (3 - a - g, g)] / tile + h["shift"])
+                continue
             out.append((P[:, (1, 2)] if a == 0 else P[:, (0, 2)] if a == 1 else P[:, (0, 1)]) / tile + h["shift"])
         return np.concatenate(out)
 
@@ -559,7 +562,7 @@ class Stage:
             if data:
                 n.image.colorspace_settings.name = "Non-Color"
             return n
-        path = c.get("image") or (c.get("tex") and f"{TEXTURES}/{c['tex']}_d.jpg")
+        path = c.get("image") or (c.get("tex") and not c.get("bare") and f"{TEXTURES}/{c['tex']}_d.jpg")     # (bare: only the bumps of the texture)
         if path:
             level = 1.0 if c.get("image") else lin(LEVELS[c["tex"]])
             mix = nt.nodes.new("ShaderNodeMix")
@@ -622,7 +625,7 @@ class Stage:
                 F += [[i + n for i in q] for q in h["F"]]
                 C.append(h["C"])
                 S.append(np.full(len(h["V"]), h["soil"]))
-                UV.append(self._uv(h, c.get("tile", 1.5)) if h["uv"] is None else np.asarray(h["uv"])[np.concatenate(h["F"]).astype(int)])
+                UV.append(self._uv(h, c.get("tile", 1.5), c.get("grain", False)) if h["uv"] is None else np.asarray(h["uv"])[np.concatenate(h["F"]).astype(int)])
                 casts += [h["shade"]] * len(h["F"])
                 n += len(h["V"])
             me = bpy.data.meshes.new(prefix + name)

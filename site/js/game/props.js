@@ -72,6 +72,7 @@ export class Props {
       const x = a.x + Math.cos(ang) * off, z = a.z + Math.sin(ang) * off;
       const g = L.groundAt(x, z, 10, 0, 0);
       if (!L.isDry(x, z, 0.6) || L.vents.some(([vx, , vz, r]) => Math.hypot(vx - x, vz - z) < r + 0.7)) continue;
+      if (L.theme?.tide?.ways.some(([dx, dz]) => Math.abs(x * dz - z * dx) < L.theme.tide.half + 0.5)) continue;   // (the currents would take it)
       if (Math.hypot(x, z) > 21 || Math.abs(g - L.terrain(x, z)) > 0.12) continue;          // on the ground, not a ledge
       if (Math.abs(L.terrain(x + 0.4, z) - L.terrain(x - 0.4, z)) > 0.15) continue;          // flat enough
       if (L.solidAt(x, g + 0.5, z, 0.4)) continue;                                            // room to stand

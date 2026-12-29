@@ -469,8 +469,8 @@ const progress = (k, n) => {
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
 let mode = ['endless', 'voyage'].includes(store.get('ember.mode')) ? store.get('ember.mode') : 'story';
 let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
-const LEVEL_HURT = { lava: '熔岩', cloud: '墜落' };
-const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵', sky: '雲海' };
+const LEVEL_HURT = { lava: '熔岩', cloud: '墜落', tide: '暗流' };
+const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵', sky: '雲海', deep: '海宮' };
 const MODES = { story: '關卡', endless: '無盡', voyage: '遠征' };
 const LEAD = {
   story: '對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
@@ -686,13 +686,14 @@ const hud = (game) => {
     else if (e.type === 'burst') { floatNumber(game, e.at, '爆發！', 'big'); sfx.play('burst'); }
     else if (e.type === 'topple') hear(game, 'topple', e.at);
     else if (e.type === 'scald') {
-      if (e.dmg) floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `${LEVEL_HURT[game.level.hazard] || ''} ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
-      hear(game, game.level.hazard === 'cloud' ? 'plummet' : 'scald', e.at);
+      if (e.dmg) floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `${LEVEL_HURT[game.level.hazard || (game.tide && 'tide')] || ''} ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
+      hear(game, game.level.hazard === 'cloud' ? 'plummet' : game.tide ? 'swept' : 'scald', e.at);
     }
     else if (e.type === 'lock') {
       sfx.play('click');
       if (e.on) { lockEl.classList.remove('pop'); void lockEl.offsetWidth; lockEl.classList.add('pop'); }
     }
+    else if (e.type === 'tide') hear(game, e.phase === 'warn' ? 'tidewarn' : 'tide', e.at, '', 1.3);
     else if (e.type === 'gust') hear(game, 'gust', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'burn') { floatNumber(game, e.at, e.dmg, 'burn'); hear(game, 'sizzle', e.at, '', 0.6); }
     else if (e.type === 'pickup') {
@@ -857,7 +858,7 @@ function setChoice(group, k) {
 }
 for (const [group, opts] of [['level', LEVEL_SHORT], ['mode', MODES], ['diff', Object.fromEntries(Object.entries(DIFFS).map(([k, D]) => [k, D.name]))]]) {
   for (const [k, name] of Object.entries(opts)) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? `${LEVELS[k].name}：${LEVELS[k].tip}。這裡的怪物：${MONSTERS[k].name}（${MONSTERS[k].hint}）` : '' });
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name, title: group === 'level' ? `${LEVELS[k].name}：${LEVELS[k].tip}。這裡的怪物：${(MONSTERS[k] || MONSTERS[LEVELS[k].guest]).name}（${(MONSTERS[k] || MONSTERS[LEVELS[k].guest]).hint}）` : '' });
     b.setAttribute('role', 'radio');
     b.dataset.k = k;
     b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice(group, k); });

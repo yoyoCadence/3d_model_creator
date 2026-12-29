@@ -231,6 +231,14 @@ export const SONGS = {
     voice: 'flute', arp: 'harp', arpAt: [0, 3, 4, 5, null, 6, 5, 3], horn: 'brass',
     ost: '0.2.03.20.2.4.3.', drums: { taiko: '9...5.7.8.....65', tom: '....4......5..4.', rim: '..3...3...4...3.', sleigh: '5.......4.......' },
   },
+  // a drowned palace: voices and a harp that rolls like the swell, wide open chords
+  deep: {
+    tonic: 3, bpm: 76, chords: 'Ebmaj7 Cm7 Abmaj7 Bbsus Ebmaj7 Gm7 Abmaj7 Bb',
+    lead: ['67:6 70:2 74:8', '75:4 74:4 70:8', '72:6 75:2 79:8', '77:8 75:4 70:4', '79:6 77:2 74:4 70:4', '77:4 74:4 70:8', '72:4 75:4 77:4 75:4', '74:12 70:4'],
+    under: ['58:16', '60:10 58:6', '60:8 63:8', '58:8 63:8', '62:8 58:8', '58:16', '60:8 56:8', '58:8 62:8'],
+    voice: 'choir', arp: 'harp', arpAt: [0, 3, 5, 6, 7, 6, 5, 3], horn: 'brass',
+    ost: '0.2.0.3.4.3.2.3.', drums: { taiko: '9.....7...6...5.', tom: '...5..4...5...65', sleigh: '4.......3.......', rim: '......2.......3.' },
+  },
   // whoever waits in the last wave
   boss: {
     tonic: 2, bpm: 138, chords: 'Dm Dm Bb C Gm Dm Eb A',
@@ -379,17 +387,17 @@ export class Music {
     if (was === 'fight' && this.state === 'calm') this.play('hits', 'swell', 0, t, 0, 0.35);
   }
 
-  /** The arena's own air: wind, high wind, or the mountain's rumble. */
+  /** The arena's own air: wind, high wind, the mountain's rumble, or the weight of the sea. */
   _place(t) {
     for (const n of this.airNodes || []) { try { n.stop(t + 1.5); } catch { /* never started */ } }
-    const c = this.ctx, A = { ember: [420, 0.8, 0.050, 0.30, 0.10], frost: [760, 2.6, 0.070, 0.42, 0.13], magma: [95, 0.7, 0.24, 0.20, 0.07], sky: [900, 1.1, 0.062, 0.50, 0.09] }[this.place] || [420, 0.8, 0.05, 0.3, 0.1];
+    const c = this.ctx, A = { ember: [420, 0.8, 0.050, 0.30, 0.10], frost: [760, 2.6, 0.070, 0.42, 0.13], magma: [95, 0.7, 0.24, 0.20, 0.07], sky: [900, 1.1, 0.062, 0.50, 0.09], deep: [230, 1.4, 0.15, 0.45, 0.06] }[this.place] || [420, 0.8, 0.05, 0.3, 0.1];
     this.airNodes = [];
     for (let k = 0; k < 2; k++) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), a = c.createGain(), b = c.createGain();
       s.buffer = this.I.air[0].buf;
       s.loop = true;
       s.playbackRate.value = 0.9 + 0.17 * k;
-      f.type = this.place === 'magma' ? 'lowpass' : 'bandpass';
+      f.type = this.place === 'magma' || this.place === 'deep' ? 'lowpass' : 'bandpass';
       f.frequency.value = A[0] * (1 + 0.55 * k);
       f.frequency.automationRate = 'k-rate';
       f.Q.value = A[1];

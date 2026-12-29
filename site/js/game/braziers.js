@@ -13,7 +13,7 @@ const LIE = 1.45;      // final tilt (rad): the rim rests on the floor
 const PIVOT = 0.3;     // tips over the leading feet, 0.3 m out
 const FLOOR = 0.06;    // arena tile top
 
-export const brazierSpots = () => [0, 1, 2, 3].map((k) => {
+export const brazierSpots = (level) => level?.braziers?.map(([x, z]) => ({ x, z })) || [0, 1, 2, 3].map((k) => {
   const a = (Math.PI / 2) * k + Math.PI / 4;
   return { x: RING * Math.cos(a), z: -RING * Math.sin(a) };
 });
@@ -27,13 +27,14 @@ export class Braziers {
     this.flames = flames;
     this.scorch = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
     this.fires = [];
-    this.items = brazierSpots().map((s, k) => this._build(s, lights[k]));
+    this.cold = level.theme?.fire?.cold ? 1 : 0;   // (fire that burns under water is blue)
+    this.items = brazierSpots(level).map((s, k) => this._build(s, lights[k]));
     this._strip(level.scene);
   }
 
   // drop the static braziers' triangles from the merged level meshes
   _strip(root) {
-    const spots = brazierSpots(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const spots = brazierSpots(this.level), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh || !/iron|brass|fire/.test(o.material.name)) return;
@@ -51,6 +52,9 @@ export class Braziers {
   }
 
   _build(s, light) {
+    light.L.position.set(s.x, 1.55, s.z);
+    light.L.color.set(this.cold ? '#4fb4ff' : '#ff8a3d');
+    light.base = 6;
     const outer = new THREE.Group(), inner = kitPiece('brazier');
     outer.position.set(s.x, 0, s.z);
     outer.add(inner);
@@ -64,7 +68,11 @@ export class Braziers {
     return { ...s, outer, inner, flame, light, col, up: true, t: 0, dir: null, axis: null };
   }
 
-  _flame(h, w) { return this.flames.add({ on: new THREE.Object3D(), h, w }); }
+  _flame(h, w) {
+    const f = this.flames.add({ on: new THREE.Object3D(), h, w });
+    f.seed += this.cold;
+    return f;
+  }
 
   // knocked over toward dir (a unit vector on the ground)
   topple(it, dir) {
@@ -141,7 +149,7 @@ export class Braziers {
     this.scene.add(obj);
     it.light.L.position.set(x, y + 0.7, z);
     it.light.base = 7;
-    this.fx.sparks(new THREE.Vector3(x, y + 0.3, z), '#ff8a3d', 40, 1.1);
+    this.fx.sparks(new THREE.Vector3(x, y + 0.3, z), this.cold ? '#6ac8ff' : '#ff8a3d', 40, 1.1);
     this.fires.push({ x, y, z, R: FIRE.R, t: 0, tickT: 0, obj, tongues, it });
   }
 
@@ -178,7 +186,7 @@ export class Braziers {
       if ((f.emberT = (f.emberT || 0) + dt) > 0.12 && fade > 0) {
         f.emberT = 0;
         const a = Math.random() * Math.PI * 2, r = Math.random() * f.R * 0.8;
-        this.fx.sparks(new THREE.Vector3(f.x + Math.cos(a) * r, f.y + 0.4, f.z + Math.sin(a) * r), '#ff8a3d', 3, 0.4);
+        this.fx.sparks(new THREE.Vector3(f.x + Math.cos(a) * r, f.y + 0.4, f.z + Math.sin(a) * r), this.cold ? '#6ac8ff' : '#ff8a3d', 3, 0.4);
       }
       if (f.t > FIRE.time) continue;
       if ((f.tickT += dt) < FIRE.tick) continue;

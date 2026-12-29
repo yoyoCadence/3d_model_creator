@@ -1,6 +1,6 @@
 // Play the game badly: random sticks and buttons, changes of character in the middle of anything, endless waves with both bosses, and after
 // every step the things that must always hold. Exit 1 with a list of what did not. One level per process, side by side:
-//   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma|sky|voyage] [seed] [seconds of machine time = 45]
+//   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma|sky|deep|voyage] [seed] [seconds of machine time = 45]
 // (voyage: the expedition from boss to boss through all four, instead of endless waves in one)
 // Checked: no exceptions; every body finite, inside the level, not under the ground nor inside something solid, in no state for too long, its
 // clips' weights adding up to 1; waves that go on; and after a reset nothing left in the scene or on the GPU that was not there before.
