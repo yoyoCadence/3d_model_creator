@@ -1,23 +1,24 @@
 {
- "triangles": 254322,
- "meshes": 298,
- "materials": 58,
- "parts": 55,
- "buildMs": 2574,
- "glbKB": 3026,
+ "triangles": 248782,
+ "meshes": 286,
+ "materials": 59,
+ "parts": 57,
+ "buildMs": 1197,
+ "glbKB": 3114,
  "files": [
   "sheet.js",
   "model.js",
+  "case.js",
   "parts.js",
   "physics.js",
   "screens.js",
   "tube.js"
  ],
- "codeChars": 105701,
+ "codeChars": 118503,
  "iou": {
-  "front": 0.973,
-  "side": 0.941,
-  "top": 0.96
+  "front": 0.98,
+  "side": 0.98,
+  "top": 0.968
  },
  "audit": [],
  "motions": [
@@ -44,8 +45,13 @@
   },
   {
    "name": "Flow",
-   "zh": "流量",
+   "zh": "加大流量",
    "kind": "slide"
+  },
+  {
+   "name": "Reg",
+   "zh": "調節閥",
+   "kind": "toggle"
   },
   {
    "name": "Valve",
@@ -63,11 +69,6 @@
    "kind": "press"
   },
   {
-   "name": "Fluid",
-   "zh": "換流體",
-   "kind": "step"
-  },
-  {
    "name": "Temp",
    "zh": "溫度",
    "kind": "slide"
@@ -76,6 +77,11 @@
    "name": "Gas",
    "zh": "氣泡",
    "kind": "slide"
+  },
+  {
+   "name": "Fluid",
+   "zh": "換流體",
+   "kind": "step"
   }
  ],
  "live": "先拆前殼看管子，再拉流量；關掉截止閥才校零",
@@ -99,7 +105,7 @@
    "zh": "外殼前半（展示用可拆）",
    "step": "form",
    "tech": "高度場殼：環形半圓＋中間淺凹腹板",
-   "note": "實機整圈焊死，不能拆；外殼是防護，也是管子破裂時的第二道容器"
+   "note": "實機整圈焊死，不能拆，這裡只為了看裡面；外殼是防護，也是管子破裂時的第二道容器"
   },
   {
    "name": "CaseRear",
@@ -452,11 +458,25 @@
    "note": ""
   },
   {
+   "name": "Water",
+   "zh": "管內液體（切開才看得到）",
+   "step": "part",
+   "tech": "流道的內部體積，小半毫米；量測管內的那段跟著骨架彎",
+   "note": "一股進來，在岐管分成兩股；空管時不顯示"
+  },
+  {
    "name": "FlowMarks",
-   "zh": "管內的水流（示意）",
+   "zh": "前管的水流箭頭（示意）",
    "step": "detail",
    "tech": "箭頭沿流道走，速度是真實的 1/120",
-   "note": "拆下前殼後，管壁畫成透得過去：看水流怎麼分成兩股"
+   "note": "拆下前殼後，箭頭畫成透得過管壁：看水流怎麼分成兩股"
+  },
+  {
+   "name": "FlowMarksBack",
+   "zh": "後管的水流箭頭（示意）",
+   "step": "detail",
+   "tech": "箭頭沿流道走，速度是真實的 1/120",
+   "note": "拆下前殼後，箭頭畫成透得過管壁：看水流怎麼分成兩股"
   },
   {
    "name": "ForceArrows",

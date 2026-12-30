@@ -58,9 +58,9 @@ function dice(seed) { let s = seed >>> 0; const r = () => { s = (Math.imul(s, 16
 
 /** The running meter. step(dt, hands) moves it on; hands: { valve 0..1, flow 0..1, fluid 0..3, temp °C, gas 0..1 }. zeroNow() starts a zero calibration, factory() restores the factory zero. */
 export function createMeter(seed = 7) {
-  const n = dice(seed), S = { flow: 0, gas: 0, theta: 0, run: 0, zero: 0, dt: 0, tau: K2, shown: { flow: 0, rho: WATER, T: T0 }, gain: GAIN0, amp: 1, zeroing: null, note: null, noise: 0, first: true, fluid: 0 };
+  const n = dice(seed), S = { flow: 0, gas: 0, theta: 0, run: 0, zero: 0, dt: 0, tau: K2, shown: { flow: 0, rho: WATER, T: T0 }, gain: GAIN0, amp: 1, zeroing: null, note: null, zeroAt: null, noise: 0, first: true, fluid: 0 };
   const out = () => S;
-  S.zeroNow = () => { if (!S.zeroing) S.zeroing = { t: 0, sum: 0, sq: 0, n: 0 }; }; S.factory = () => { S.zeroing = null; S.zero = 0; S.note = { kind: 'factory', left: 6 }; };
+  S.zeroNow = () => { if (!S.zeroing) S.zeroing = { t: 0, sum: 0, sq: 0, n: 0, flow: 0, gas: 0 }; }; S.factory = () => { S.zeroing = null; S.zeroAt = null; S.zero = 0; S.note = { kind: 'factory', left: 6 }; };
   S.step = (dt, h) => {
     const T = h.temp ?? T0, liquid = FLUIDS[h.fluid], rhoL = liquid.rho(T), empty = liquid.id === 'empty', open = portOpen(h.valve);
     // the pump holds the pressure, so mass flow goes with the square root of density at a given valve opening
@@ -75,7 +75,7 @@ export function createMeter(seed = 7) {
     // decoupled bubbles also make the meter read low in mass flow: (F - 1) a / (1 - a)
     S.seen = S.flow * (1 - (F - 1) * S.gas / (1 - S.gas)); S.offset = OFFSET * (0.55 + 0.45 * S.rho / WATER); // the zero belongs to the fluid it was taken with
     S.dt = shift(S.seen, T) + S.offset + S.noise * (0.0015 + 0.9 * dirt * (0.15 + S.flow / NOMINAL)); // µs, what the two pickoffs really show
-    if (S.zeroing) { const z = S.zeroing; z.t += dt; z.sum += S.dt; z.sq += S.dt ** 2; z.n++; if (z.t >= ZERO_TIME) { S.zero = z.sum / z.n; const sd = Math.sqrt(Math.max(0, z.sq / z.n - S.zero ** 2)); S.note = { kind: sd > 0.03 ? 'noisy' : Math.abs(S.zero) > 0.5 ? 'high' : empty ? 'empty' : 'ok', left: 9, sd }; S.zeroing = null; } }
+    if (S.zeroing) { const z = S.zeroing; z.t += dt; z.sum += S.dt; z.sq += S.dt ** 2; z.flow += S.flow; z.gas += S.gas; z.n++; if (z.t >= ZERO_TIME) { S.zero = z.sum / z.n; const sd = Math.sqrt(Math.max(0, z.sq / z.n - S.zero ** 2)); S.note = { kind: sd > 0.03 ? 'noisy' : Math.abs(S.zero) > 0.5 ? 'high' : empty ? 'empty' : 'ok', left: 9, sd }; S.zeroAt = { flow: z.flow / z.n, gas: z.gas / z.n, empty }; S.zeroing = null; } }
     else if (S.note && (S.note.left -= dt) <= 0) S.note = null;
     const mass = massFlow(S.dt - S.zero, T), a = k(0.4); S.shown.flow += (mass - S.shown.flow) * a; S.shown.rho += (density(S.tau, T) - S.shown.rho) * k(0.5); S.shown.T += (T - S.shown.T) * k(0.5);
     S.theta += 2 * Math.PI * S.f / SLOW * dt; S.run += S.flow / S.rho / KGH / SLOW * dt; // m³ that has gone by, on the slowed clock

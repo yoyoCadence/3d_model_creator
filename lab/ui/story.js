@@ -27,9 +27,11 @@ function engineering(e) {
   return [el('h2', {}, `工程資料：${e.tag ?? e.code}`), el('div.cols', {},
     el('div', {}, el('table', {}, el('tbody', {}, (e.specs ?? []).map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, k), el('td', {}, v))))), el('h3', { style: 'margin:28px 0 8px' }, '尺寸與依據'),
       el('table.dims', {}, el('thead', {}, el('tr', {}, ['項目', '數值', '依據', '出處'].map((t) => el('th', {}, t)))), el('tbody', {}, (e.dims ?? []).map((d) => el('tr', {}, el('td', {}, d.name), el('td', {}, d.value), el('td', {}, el(`span.tag.${BASIS[d.basis] ?? 'est'}`, {}, d.basis)), el('td', {}, source(d.source))))))),
-    el('div', {}, sym, el('p.quiet', { style: 'margin:8px 0 20px' }, 'P&ID 符號（ISA-5.1 畫法）'), el('p', { style: 'margin-bottom:20px' }, e.reference), el('h3', { style: 'margin-bottom:8px' }, '選型與安裝要注意'), dots(e.notes), el('h3', { style: 'margin:20px 0 8px' }, '依據的標準'), dots(e.standards), el('p.quiet', { style: 'margin-top:20px' }, '用於展示、教學與配置示意，不能當製造或採購圖。'))),
+    el('div', {}, sym, el('p.quiet', { style: 'margin:8px 0 20px' }, 'P&ID 符號（ISA-5.1 畫法）'), el('p', { style: 'margin-bottom:20px' }, e.reference), el('h3', { style: 'margin-bottom:8px' }, '選型與安裝要注意'), dots((e.notes ?? []).map(linked)), el('h3', { style: 'margin:20px 0 8px' }, '依據的標準'), dots(e.standards), el('p.quiet', { style: 'margin-top:20px' }, '用於展示、教學與配置示意，不能當製造或採購圖。'))),
   ];
 }
+/** A note with its web addresses turned into short links: a raw address is wider than a phone. */
+function linked(s) { const out = []; let i = 0; for (const m of s.matchAll(/https?:\/\/[^\s)）]+/g)) { out.push(s.slice(i, m.index), el('a', { href: m[0], rel: 'noreferrer' }, new URL(m[0]).hostname.replace(/^www\./, ''))); i = m.index + m[0].length; } return el('span', {}, ...out, s.slice(i)); }
 function source(s) { const m = /https?:\/\/[^\s)）]+/.exec(s ?? ''); if (!m) return s ?? ''; const rest = s.replace(m[0], '').replace(/[（(]\s*[)）]/, '').trim(); return el('a', { href: m[0], rel: 'noreferrer' }, rest || new URL(m[0]).hostname); }
 
 function code(id, stats) {

@@ -2,6 +2,7 @@
 // Unit mm. The pipe runs along x, flow from -x to +x. Heights in D.tube, D.case, D.body are measured from the pipe centre line D.cl.
 import { defineSheet } from '../../kit/sheet.js';
 import { halfPath } from './tube.js';
+import { caseShape } from './case.js';
 
 export const D = {
   cl: 560,
@@ -13,12 +14,12 @@ export const D = {
   brace: { at: [70.4, 153.1], t: 5, w: 38, hold: 25 },                       // distance along the leg from the manifold; plate across the leg; metal beyond each tube axis
   drive: { up: 39, kg: 0.292, cup: [19, 15.5, 42, 4], pole: 7, bob: [13, 9, 45], plate: 16, saddle: 22 },   // axis above the tube; cup: outer r, inner r, length, bottom; bobbin: outer r, inner r, length
   pick: { up: 33, kg: 0.09, cup: [13, 10.4, 34, 3], pole: 4.4, bob: [8.4, 6.2, 45], plate: 11.5, saddle: 14 },
-  hoop: { r: 87.5, t: 2, web: 24, lap: 44 },                               // case: a round hoop round both tubes, two pressed halves, flat web between the legs
-  body: { x: 184, y: 62, z: 75, wall: 7.5, r: 24 },                            // manifolds and spacer: half length, half height, half depth
+  hoop: { r: 87.5, t: 2, web: 40, foot: 30, top: -150, lap: 44, ledge: 60, slope: 0.3 }, // case: round hoop round both tubes, two pressed halves; web: height of the flat recess, foot: corner radius of its edge, top: its upper edge; lap: edge of the collar on the body, ledge: where the collar turns out into the hoop
+  body: { x: 184, y: 62, z: 66, wall: 7.5, r: 24 },                            // manifolds and spacer: half length, half height, half depth
   head: { r: 50, half: 36, neck: [24, 74], boss: 70 },
   run: { left: 125, spool: 110, stub: 35, stand: 61 },                       // free pipe lengths; stand: distance of the pipe support from the hub end
   valve: { f2f: 178, ball: 38, port: 25, r: 56, stem: 102, lever: 188 },     // NPS 2 class 150 ball valve, short pattern
-  scope: { x: 640, y: 262, z: 46, w: 250, h: 172, d: 46, tilt: 12 },         // teaching panel on a stand
+  scope: { x: 606, y: 262, z: 46, w: 316, h: 214, d: 46, tilt: 12 },         // teaching panel on a stand
 };
 /** Places along the run, derived once. */
 export const X = (() => {
@@ -28,11 +29,9 @@ export const X = (() => {
 const P = halfPath(D.tube);
 /** Centre line of a tube, inlet to outlet, n points: [x, y above the floor]. */
 export const tubeLine = (n = 80) => Array.from({ length: n }, (_, i) => { const s = (2 * i / (n - 1) - 1) * P.L, q = P.at(Math.abs(s)); return [Math.sign(s) * q.x, D.cl + q.y]; });
-/** Outline of the case seen from the front (its welded seam), right half from the lap at the body down and round to the middle: [x, y from the centre line]. */
-export function caseHalf(n = 60) {
-  const r = D.hoop.r, o = [[D.body.x + 3, -D.hoop.lap], [D.body.x + 3.2, -58], [D.body.x + 7, -66], [D.body.x + 16, -73], [D.body.x + 30, -78.5]], leg = P.L - 90; // shoulder below the body, then parallel to the tube
-  for (let i = 0; i <= n; i++) { const s = leg * (1 - i / n), q = P.at(s); o.push([q.x + q.ty * r, q.y - q.tx * r]); } return o;
-}
+export const CASE = caseShape(D, P);
+/** Outline of the case seen from the front (its welded seam), right half from the collar at the body down and round to the middle: [x, y from the centre line]. */
+export const caseHalf = CASE.half;
 export const caseOutline = (n = 60) => { const h = caseHalf(n); return [...h, ...h.slice(0, -1).reverse().map(([x, y]) => [-x, y])]; };
 
 // ------------------------------------------------------------------------------------------------ drawing helpers (h, v)
@@ -78,33 +77,34 @@ export default defineSheet({
       // case with the tubes behind it, dashed
       const out = up(caseOutline()); g.shape(out, { f: 'case', w: 2 }); g.curve(up(caseOutline(40)).map(([x, y]) => [x * 0.985, CL - 270 + (y - CL + 270) * 0.985]), { s: '#8c959a', w: 1.2 });
       const T = tubeLine(90), off = (d) => T.map((p, i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(T.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
-      const web = off(76).filter(([x, y]) => y < CL - 172); g.shape(web, { f: '#a7afb3', s: '#8c959a', w: 1.4, sil: false });
+      const web = CASE.recess(10); g.shape(up([...web, ...web.slice(1, -1).reverse().map(([x, y]) => [-x, y])]), { f: '#a7afb3', s: '#8c959a', w: 1.4, sil: false });
       g.shape([...off(D.tube.od / 2), ...off(-D.tube.od / 2).reverse()], { f: 'tube', s: '#56616b', w: 1.1, dash: '7 5', o: 0.92, sil: false });
       for (const b of D.brace.at) for (const s of [-1, 1]) { const q = P.at(P.L - b), a = Math.atan2(q.ty, q.tx) * 180 / Math.PI; g.at(s * q.x, CL + q.y, { rot: s > 0 ? a : 180 - a }, (k) => k.rect(-D.brace.t / 2, -D.brace.w / 2, D.brace.t / 2, D.brace.w / 2, { f: 'brace', w: 1, sil: false })); }
       const dy = CL + D.tube.bottom + D.drive.up; g.circle(0, dy, D.drive.cup[0], { f: 'copper', w: 1.2, sil: false }); g.circle(0, dy, D.drive.pole, { f: 'tube', w: 1, sil: false }); g.rect(-22, dy - 27, 22, dy + 20, { s: '#56616b', w: 1, dash: '4 4' }, 4);
       for (const s of [-1, 1]) { const q = P.at(P.flat + D.tube.R * Math.PI / 2), x = s * (q.x - D.pick.up); g.circle(x, CL + q.y, D.pick.cup[0], { f: 'copper', w: 1.2, sil: false }); g.circle(x, CL + q.y, D.pick.pole, { f: 'tube', w: 1, sil: false }); }
       // body, purge plugs, arrow, plate
       const B = D.body; g.shape(up([[-B.x, 40], [-B.x + 22, B.y], [B.x - 22, B.y], [B.x, 40], [X.face - F.len, D.pipe.od / 2], [X.face - F.len, -D.pipe.od / 2], [B.x, -40], [B.x, -B.y + 8], [-B.x, -B.y + 8], [-B.x, -40], [-X.face + F.len, -D.pipe.od / 2], [-X.face + F.len, D.pipe.od / 2]]), { f: 'body', w: 2 });
-      g.line([[-B.x, CL - D.hoop.lap], [B.x, CL - D.hoop.lap]], { w: 1.6, s: '#6d777d' });
+      g.line([[-B.x - 3, CL - D.hoop.lap], [B.x + 3, CL - D.hoop.lap]], { w: 2.4, s: '#6d777d' }); g.line([[-B.x - 3, CL - D.hoop.ledge], [B.x + 3, CL - D.hoop.ledge]], { w: 1.2, s: '#8c959a' });
       g.shape(up([[-150, 6], [-112, 6], [-112, 17], [-84, 0], [-112, -17], [-112, -6], [-150, -6]]), { f: 'accent', sil: false }); for (const x of [-46, 46]) { g.circle(x, CL + 4, 15, { f: 'case', sil: false }); g.shape(Array.from({ length: 6 }, (_, i) => [x + 10 * Math.cos(i * Math.PI / 3), CL + 4 + 10 * Math.sin(i * Math.PI / 3)]), { f: 'bolt', w: 1, sil: false }); }
       g.rect(78, CL - 22, 152, CL + 24, { f: '#d8dbdb', w: 1.2, sil: false }, 2); for (const y of [12, 3, -6, -14]) g.line([[86, CL + y], [142, CL + y]], { w: 1.2, s: '#56616b' });
       // neck and head
       const hy = CL + D.neck + D.head.neck[1]; g.shape(up([[-34, B.y], [34, B.y], [30, B.y + 6], [27, B.y + 14], [27, D.neck - 16], [38, D.neck - 14], [38, D.neck], [-38, D.neck], [-38, D.neck - 14], [-27, D.neck - 16], [-27, B.y + 14], [-30, B.y + 6]]), { f: 'case' });
       g.shape([[-25, CL + D.neck], [25, CL + D.neck], [32, hy - 34], [-32, hy - 34]], { f: 'head' }); g.rect(-D.head.boss, hy - 21, D.head.boss, hy + 13, { f: 'head' }, 5);
       g.rect(-D.head.boss - 12, hy - 15, -D.head.boss, hy + 7, { f: 'bolt' }, 2); g.rect(D.head.boss, hy - 17, D.head.boss + 28, hy + 9, { f: 'bolt' }, 3);
-      g.curve([[D.head.boss + 28, hy - 4], [150, hy - 14], [208, hy - 74], [232, 640], [270, 590]], { t: 9, s: '#22262a' });
+      g.curve([[D.head.boss + 28, hy - 4], [130, hy - 12], [170, hy - 44], [226, CL + 118], [268, CL + 80], [330, CL + 58], [372, CL + 32], [386, CL + 26], [446, CL + 26], [478, CL + 4], [512, CL - 96], [D.scope.x - 84, D.scope.y + 90]], { t: 9, s: '#22262a' });
       g.circle(0, hy, D.head.r + 6, { f: 'cover', w: 2 }); g.circle(0, hy, D.head.r - 9, { f: '#2a3034', w: 1.2, sil: false }); lcd(g, 0, hy + 1);
       // teaching panel
-      g.rect(S.x - 80, 0, S.x + 80, 8, { f: 'stand' }); g.rect(S.x - 14, 8, S.x + 14, S.y - 60, { f: 'stand' }); const c = Math.cos(S.tilt * Math.PI / 180); g.rect(S.x - S.w / 2, S.y - S.h / 2 * c - 4, S.x + S.w / 2, S.y + S.h / 2 * c + 4, { f: 'cover', w: 2 }, 12); g.rect(S.x - S.w / 2 + 14, S.y - 62, S.x + S.w / 2 - 14, S.y + 70, { f: 'screen', w: 1, sil: false }, 4);
-      const wave = (ph, y0, a) => Array.from({ length: 44 }, (_, i) => [S.x - 98 + i * 196 / 43, y0 + a * Math.sin(i / 43 * 12.6 + ph)]); g.curve(wave(0, S.y + 36, 22), { s: '#ffb14a', w: 2 }); g.curve(wave(0.35, S.y + 36, 22), { s: '#56c7ff', w: 2 }); g.line([[S.x - 70, S.y - 52], [S.x + 40, S.y + 2]], { s: '#ffb14a', w: 2 }); g.line([[S.x - 38, S.y - 52], [S.x + 72, S.y + 2]], { s: '#56c7ff', w: 2 });
+      g.rect(S.x - 80, 0, S.x + 80, 8, { f: 'stand' }); g.rect(S.x - 14, 8, S.x + 14, S.y - 60, { f: 'stand' }); const c = Math.cos(S.tilt * Math.PI / 180); g.rect(S.x - S.w / 2, S.y - S.h / 2 * c - 4, S.x + S.w / 2, S.y + S.h / 2 * c + 4, { f: 'cover', w: 2 }, 12); g.rect(S.x - S.w / 2 + 14, S.y - 80, S.x + S.w / 2 - 14, S.y + 92, { f: 'screen', w: 1, sil: false }, 4);
+      const wave = (ph, y0, a) => Array.from({ length: 44 }, (_, i) => [S.x - 128 + i * 160 / 43, y0 + a * Math.sin(i / 43 * 12.6 + ph)]); g.curve(wave(0, S.y + 48, 28), { s: '#ffb14a', w: 2 }); g.curve(wave(0.35, S.y + 48, 28), { s: '#56c7ff', w: 2 }); g.line([[S.x - 118, S.y - 66], [S.x + 4, S.y]], { s: '#ffb14a', w: 2 }); g.line([[S.x - 96, S.y - 66], [S.x + 26, S.y]], { s: '#56c7ff', w: 2 }); for (const [y, w] of [[62, 5], [30, 5], [-4, 8], [-44, 6]]) g.line([[S.x + 62, S.y + y], [S.x + 130, S.y + y]], { s: '#cfe3ec', w });
       g.dim([-X.face, CL + F.od / 2], [X.face, CL + F.od / 2], '面對面 581', 26).dim([-D.width / 2, CL - 330], [D.width / 2, CL - 330], '外殼寬 726', -262).dim([-D.width / 2, CL - D.drop], [-D.width / 2, CL], '管中心下 498', 150).dim([X.v0, CL + F.od / 2], [X.v1, CL + F.od / 2], '178', 60);
       g.note([X.stand[0], 90], [-330, 32], '管架夾配管').note([0, dy], [-150, 300], '驅動線圈').note([-242, CL - 322], [-330, 420], '拾振器').note([vx, CL + 40], [vx + 60, 740], '截止球閥').note([-46, CL + 4], [-190, 690], '吹淨塞').note([S.x + 60, S.y - 40], [S.x + 90, 90], '示波器畫面');
     },
     side(g) { // seen from the inlet (-x): the front points right
       const B = D.body, S = D.scope, hy = CL + D.neck + D.head.neck[1], r = D.hoop.r, H = D.head, tl = S.tilt * Math.PI / 180;
-      g.rect(S.z - 70, 0, S.z + 60, 8, { f: 'stand' }); g.at(S.z, S.y, { rot: S.tilt }, (k) => { k.rect(-S.d / 2, -S.h / 2 - 4, S.d / 2, S.h / 2 + 4, { f: 'cover' }, 8); });
-      // case: straight sides, round bottom, shoulder at the lap
-      const bot = CL - D.drop + r; g.path([['M', -B.z - 3, CL - D.hoop.lap], ['L', B.z + 3, CL - D.hoop.lap], ['C', B.z + 3, CL - 70, r, CL - 74, r, CL - 100], ['L', r, bot], ['C', r, bot - r * 0.5523, r * 0.5523, bot - r, 0, bot - r], ['C', -r * 0.5523, bot - r, -r, bot - r * 0.5523, -r, bot], ['L', -r, CL - 100], ['C', -r, CL - 74, -B.z - 3, CL - 70, -B.z - 3, CL - D.hoop.lap], ['Z']], { f: 'case', w: 2 }); g.line([[0, CL - 60], [0, CL - D.drop]], { w: 2, s: '#8c959a' });
+      g.curve([[0, hy - 4], [-2, hy - 12], [-26, hy - 44], [-72, CL + 118], [-92, CL + 80], [-86, CL + 58], [-44, CL + 32]], { t: 9, s: '#22262a' }); for (const k of [-1, 1]) g.shape([[k * 48, 8], [k * 22, 8], [k * 22, 60]], { f: 'stand', w: 1 });
+      g.rect(S.z - 70, 0, S.z + 60, 8, { f: 'stand' }); g.rect(S.z - 14, 8, S.z + 14, S.y - 90, { f: 'stand' }); g.at(S.z, S.y, { rot: S.tilt }, (k) => { k.rect(-S.d / 2, -S.h / 2 - 4, S.d / 2, S.h / 2 + 4, { f: 'cover' }, 8); });
+      // case: collar on the body, ledge, straight sides, round bottom
+      const bot = CL - D.drop + r, c = B.z + 3, le = CL - D.hoop.ledge; g.path([['M', -c, CL - D.hoop.lap], ['L', c, CL - D.hoop.lap], ['L', c, le], ['C', r - 4, le - 6, r, le - 9, r, le - 16], ['L', r, bot], ['C', r, bot - r * 0.5523, r * 0.5523, bot - r, 0, bot - r], ['C', -r * 0.5523, bot - r, -r, bot - r * 0.5523, -r, bot], ['L', -r, le - 16], ['C', -r, le - 9, -r + 4, le - 6, -c, le], ['Z']], { f: 'case', w: 2 }); g.line([[0, CL - 60], [0, CL - D.drop]], { w: 2, s: '#8c959a' });
       g.rect(-B.z, CL - D.hoop.lap, B.z, CL + B.y, { f: 'body', w: 2 }, 20); g.rect(-60, 0, 60, 8, { f: 'stand' }); g.rect(-22, 8, 22, CL - 44, { f: 'stand' }); g.rect(-55, CL - 44, 55, CL - 36, { f: 'stand' });
       for (const z of [-1, 1]) g.circle(z * D.tube.z, CL + D.tube.bottom, D.tube.od / 2, { s: '#56616b', w: 1.2, dash: '5 4' });
       g.shape([[-34, CL + B.y], [34, CL + B.y], [27, CL + B.y + 14], [27, CL + D.neck - 16], [38, CL + D.neck - 14], [38, CL + D.neck], [-38, CL + D.neck], [-38, CL + D.neck - 14], [-27, CL + D.neck - 16], [-27, CL + B.y + 14]], { f: 'case' });
@@ -117,7 +117,7 @@ export default defineSheet({
       const B = D.body, S = D.scope, V = D.valve, vx = X.valve, r = D.hoop.r, H = D.head, fl = (x, d, f) => { const k = (q) => x + d * q, p = D.pipe.od / 2, h = F.hub / 2; g.shape([[k(1.6), F.od / 2], [k(F.t), F.od / 2], [k(F.t), h + 3], [k(F.t + 4), h], [k(F.len - 16), p + 1.5], [k(F.len), p], [k(F.len), -p], [k(F.len - 16), -p - 1.5], [k(F.t + 4), -h], [k(F.t), -h - 3], [k(F.t), -F.od / 2], [k(1.6), -F.od / 2]], { f }); };
       for (const x of X.stand) g.rect(x - 60, -60, x + 60, 60, { f: 'stand' }, 4); g.rect(S.x - 80, -S.z - 60, S.x + 80, -S.z + 70, { f: 'stand' }, 6);
       g.rect(S.x - S.w / 2, -S.z - 42, S.x + S.w / 2, -S.z + 40, { f: 'cover' }, 9);
-      g.rect(-D.width / 2, -r, D.width / 2, r, { f: 'case', w: 2 }, 62);
+      g.rect(-D.width / 2, -r, D.width / 2, r, { f: 'case', w: 2 }, r - 0.5);
       for (const [a, b] of [[X.left, -X.hub], [X.hub, X.hub + D.run.spool], [X.out, X.right]]) g.rect(a, -30.2, b, 30.2, { f: 'pipe' });
       for (const x of X.stand) { g.rect(x - 28, -55, x + 28, 55, { f: 'stand', w: 1 }); g.rect(x - 20, -30, x + 20, 30, { f: 'pipe', s: 'none' }); g.rect(x - 5, -40, x + 5, 40, { f: 'bolt', w: 1 }, 5); }
       fl(-X.mate, -1, 'pipe'); fl(X.mate, 1, 'pipe'); fl(X.spoolFace, -1, 'pipe'); fl(X.v1 + D.gasket, 1, 'pipe'); fl(-X.face, 1, 'body'); fl(X.face, -1, 'body');

@@ -1,7 +1,7 @@
 // Bodies that need more than a lathe or an extrusion: tubes that bend with the beam model, the hooped case, the manifold casting, the ball valve.
 import * as K from '../../kit/index.js';
 import { castMesh } from '../../kit/cast.js';
-import { D, X, caseHalf } from './sheet.js';
+import { D, X, CASE, caseHalf } from './sheet.js';
 import { PATH, L } from './physics.js';
 const { THREE, eng, merge, lathe, xf, range, clamp, smooth, lerp, TAU, RAD } = K;
 
@@ -11,11 +11,12 @@ export function axis(s) { const q = PATH.at(Math.abs(s)), k = s < 0 ? -1 : 1; re
 /** Stations along the tube, closer together in the bends. */
 export const stations = (n) => { const w = (s) => (Math.abs(s) > PATH.flat && Math.abs(s) < PATH.flat + PATH.arc ? 2 : 1), M = 2000, c = [0]; for (let i = 1; i <= M; i++) c.push(c[i - 1] + w((2 * (i - 0.5) / M - 1) * L)); let j = 0; return range(n, (i) => { const x = c[M] * i / (n - 1); while (j < M - 1 && c[j + 1] < x) j++; return (2 * (j + (x - c[j]) / (c[j + 1] - c[j])) / M - 1) * L; }); };
 
-/** Pipe wall along the tube axis as one closed solid. Returns { g, s }: s[i] is the station of vertex i, for the bones. */
+/** Pipe wall along the tube axis as one closed solid (ri = 0: a full rod, the water in it). Returns { g, s }: s[i] is the station of vertex i, for the bones. */
 export function tubeSolid(z, ro, ri, S, ring) {
   const skin = (r, flip) => K.grid(S.map((s) => { const { p, n } = axis(s); return range(ring, (j) => { const a = j / ring * TAU; return [p[0] + n[0] * r * Math.cos(a), p[1] + n[1] * r * Math.cos(a), z + r * Math.sin(a)]; }); }), { closeV: true, flip });
   const end = (s, flip) => { const { p, n } = axis(s), row = (r) => range(ring, (j) => { const a = j / ring * TAU; return [p[0] + n[0] * r * Math.cos(a), p[1] + n[1] * r * Math.cos(a), z + r * Math.sin(a)]; }); return K.grid([row(ro), row(ri)], { closeV: true, flip }); };
-  const g = merge(skin(ro, false), skin(ri, true), end(S[0], true), end(S[S.length - 1], false)), W = ring + 1;
+  const W = ring + 1, two = (x) => Array(2 * W).fill(x); if (!ri) return { g: merge(skin(ro, false), end(S[0], true), end(S[S.length - 1], false)), s: [...S.flatMap((s) => Array(W).fill(s)), ...two(S[0]), ...two(S[S.length - 1])] };
+  const g = merge(skin(ro, false), skin(ri, true), end(S[0], true), end(S[S.length - 1], false));
   return { g, s: [...S.flatMap((s) => Array(W).fill(s)), ...S.flatMap((s) => Array(W).fill(s)), ...Array(2 * W).fill(S[0]), ...Array(2 * W).fill(S[S.length - 1])] };
 }
 /** A wire that runs along the tube at distance d from its axis, turned by angle a (0 = outside of the loop, 90 = front). path: [[s, d, a], …]; then loose points [x, y, z] may follow. */
@@ -39,46 +40,57 @@ export function onBones({ g, s }, material, B, name) {
 }
 
 // ------------------------------------------------------------------------------------------------ the case
-const HR = D.hoop.r, line = range(90, (i) => { const s = (L + 0) * i / 89, q = PATH.at(s); return [q.x, q.y]; }); line.push([line[89][0] - 0.57 * 130, line[89][1] + 0.82 * 130]);
-/** Distance to the tube axis (right half) and on which side of it: inside the loop or outside. */
-function toLine(x, y) { let best = 1e9, side = 1; const X0 = Math.abs(x); for (let i = 0; i < line.length - 1; i++) { const [ax, ay] = line[i], bx = line[i + 1][0] - ax, by = line[i + 1][1] - ay, t = clamp(((X0 - ax) * bx + (y - ay) * by) / (bx * bx + by * by)), dx = X0 - ax - t * bx, dy = y - ay - t * by, d = Math.hypot(dx, dy); if (d < best) { best = d; side = bx * dy - by * dx; } } return [best, side > 0]; }
-const smax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k); return lerp(b, a, h) + k * h * (1 - h); };
-const rimPts = caseHalf(70), rimDist = (x, y) => { let b = 1e9; const X0 = Math.abs(x); for (let i = 0; i < rimPts.length - 1; i++) { const [ax, ay] = rimPts[i], bx = rimPts[i + 1][0] - ax, by = rimPts[i + 1][1] - ay, t = clamp(((X0 - ax) * bx + (y - ay) * by) / (bx * bx + by * by)); b = Math.min(b, Math.hypot(X0 - ax - t * bx, y - ay - t * by)); } return b; };
-const LAP = { x: D.body.x + 3, a: 37, z: D.body.z + 3 }; // the top edge laps over the body: straight front, elliptic ends in plan
-/** Height of the case skin above the seam plane at a point of the front view (y from the pipe centre line). Towards the middle the hoop runs out in a sloping flank: a pressed sheet has no vertical walls. */
-export function caseZ(x, y) {
-  const [d, inside] = toLine(x, y), c = Math.sqrt(Math.max(0, HR * HR - d * d)), knee = HR * 0.85, flank = HR * 0.5268 - (d - knee) * 1.614, hoop = inside ? smax(d < knee ? c : flank, D.hoop.web, 18) : c, u = clamp((LAP.x - Math.abs(x)) / LAP.a), lap = LAP.z * Math.sqrt(1 - (1 - u) ** 2);
-  const dr = rimDist(x, y), low = smooth(-76, -150, y), edge = Math.sqrt(Math.max(0, 1 - (1 - clamp(dr / 46)) ** 2)), w = smooth(-64, -130, y); return lerp(lap * lerp(1, edge, smooth(-64, -84, y)), hoop * lerp(edge, 1, low), w);
+export const caseZ = CASE.z;
+/** Points of a polyline spread out by length, and closer together where it turns (turn: mm of length that one radian counts for). */
+function spread(pts, n, turn) {
+  const w = [0], len = (a, b) => Math.hypot(...a.map((x, k) => b[k] - x)); for (let i = 1; i < pts.length; i++) { let bend = 0; if (i > 1) { const a = pts[i - 2], b = pts[i - 1], c = pts[i], p = len(a, b), q = len(b, c); if (p > 1e-6 && q > 1e-6) bend = Math.acos(clamp(b.reduce((t, x, k) => t + (x - a[k]) * (c[k] - x), 0) / p / q, -1, 1)); } w.push(w[i - 1] + len(pts[i - 1], pts[i]) + turn * bend); }
+  let j = 0; return range(n, (i) => { const x = w[w.length - 1] * i / (n - 1); while (j < w.length - 2 && w[j + 1] < x) j++; const t = clamp((x - w[j]) / (w[j + 1] - w[j] || 1)); return [j + t, pts[j].map((a, k) => lerp(a, pts[j + 1][k], t))]; });
 }
-/** One half of the case in its own frame: seam plane z = 0, heights from the pipe centre line, bulging to +z. Points run from the rim to the middle of the web, close together at the rim where the wall is steep. */
+/** One half of the case in its own frame: seam plane z = 0, heights from the pipe centre line, bulging to +z. Two patches, so that every edge of the pressing is a line of the mesh:
+ *  1. collar and ledge, in rows down to the crest;  2. from the crest and the seam straight to the nearest point of the recess, then flat to the middle. */
 export function caseShell(nu, nv) {
-  const right = K.even(rimPts, Math.round(nu * 0.36)), side = [...right, ...right.slice(0, -1).reverse().map(([x, y]) => [-x, y])], nTop = nu - side.length;
-  const top = range(nTop, (i) => { const u = (i + 1) / (nTop + 1) * 2 - 1, a = Math.min(1, (1 - Math.abs(u)) / 0.3); /* round the elliptic corner first, then straight across */ const x = a < 1 ? LAP.x - LAP.a * (1 - Math.cos(a * Math.PI / 2)) : (LAP.x - LAP.a) * (Math.abs(u) / 0.7); return [Math.sign(u) * x, -D.hoop.lap]; });
-  const rim = [...side, ...top], C = [0, -255], at = (p, i, e) => { const x = lerp(p[0], C[0], e), y = lerp(p[1], C[1], e); return [x, y, e === 0 && i < side.length ? 0.1 : Math.max(0.1, caseZ(x, y))]; };
-  // walk from the rim to the middle and set the rows at equal steps along the skin, so the steep parts get their share; then even the steps out between neighbours, or a corner of the rim shows as a scratch
-  let E = rim.map((p, i) => { const N = 120, q = range(N + 1, (k) => at(p, i, (k / N) ** 1.6)), s = [0]; for (let k = 1; k <= N; k++) s.push(s[k - 1] + Math.hypot(...[0, 1, 2].map((a) => q[k][a] - q[k - 1][a]))); let j = 0; return range(nv + 1, (r) => { const w = s[N] * r / nv; while (j < N - 1 && s[j + 1] < w) j++; return ((j + clamp((w - s[j]) / (s[j + 1] - s[j] || 1))) / N) ** 1.6; }); });
-  for (let k = 0; k < 6; k++) E = E.map((_, i) => range(nv + 1, (r) => [-2, -1, 0, 1, 2].reduce((t, o) => t + E[(i + o + nu) % nu][r] / 5, 0)));
-  const rows = rim.map((p, i) => E[i].map((e) => at(p, i, e))), fn = (u, v) => rows[Math.round(u * nu) % nu][Math.round(v * nv)];
-  return { g: K.shell((a, b) => fn(b, a), nv, nu, D.hoop.t, { closeV: true }), side: side.map(([x, y]) => [x, y, 0]), top: [side[side.length - 1], ...top, side[0]].map(([x, y]) => [x, y, caseZ(x, y)]) };
+  const C = CASE.collar, T = D.hoop.t, nTop = Math.round(nu * 0.34), across = range(nTop, (i) => { const u = i / (nTop - 1) * 2 - 1, a = Math.min(1, (1 - Math.abs(u)) / 0.4), k = C.a / C.x; return Math.sign(u) * (a < 1 ? 1 - k * (1 - Math.cos(a * Math.PI / 2)) : (1 - k) * Math.abs(u) / 0.6); });
+  /** Outer and inner skin over a grid of [x, y]; the normals come from the height field. seam(r, i): this point lies in the seam plane. */
+  const skins = (xy, seam, closeV, flip) => {
+    const nor = xy.map((row) => row.map(([x, y]) => CASE.normal(x, y))), rows = xy.map((row, r) => row.map(([x, y], i) => [x, y, seam(r, i) ? 0.1 : Math.max(0.1, CASE.z(x, y))])), inside = rows.map((row, r) => row.map((p, i) => { const q = nor[r][i], s = seam(r, i); return [p[0] - q[0] * T, p[1] - (r || closeV ? q[1] * T : 0), s ? 0.1 : Math.max(0.1, p[2] - q[2] * T)]; }));
+    const paint = (g, sign) => { const a = g.attributes.normal, n = xy[0].length, W = closeV ? n + 1 : n; for (let r = 0; r < xy.length; r++) for (let i = 0; i < W; i++) a.setXYZ(r * W + i, ...nor[r][i % n].map((v) => sign * v)); return g; };
+    return { rows, inside, g: merge(paint(K.grid(rows, { closeV, flip }), 1), paint(K.grid(inside, { closeV, flip: !flip }), -1)) };
+  };
+  const crest = across.map((q) => CASE.crest(q)), levels = [0, 0.55, 0.85, 1], up = [0.25, 0.5, 0.75, 1], low = -D.hoop.ledge, wide = K.table(range(40, (i) => { const y = -D.hoop.lap - i; return [i, CASE.wide(y)]; }));
+  const A = skins([...levels.map((f) => across.map((q) => { const y = lerp(-D.hoop.lap, low + 1.5, f); return [q * wide(-D.hoop.lap - y), y]; })), ...up.map((f) => across.map((q, i) => { const y = lerp(low + 1.5, crest[i][1], f); return f === 1 ? crest[i] : [q * wide(-D.hoop.lap - y), y]; }))], (r, i) => i === 0 || i === nTop - 1, false, false);
+  const nSide = nu - nTop + 2, right = spread(CASE.half(160, true), (nSide + 1) >> 1, 30).map((q) => q[1]), side = [...right, ...right.slice(0, -1).reverse().map(([x, y]) => [-x, y])], rim = [...side, ...crest.slice(1, -1)], n = rim.length, inner = 9; // the last bent row lies 9 mm inside the edge of the recess
+  const ends = rim.map(([x, y]) => { const [a, b, d] = CASE.near(x, y), k = (CASE.foot - inner) / d; return [a + (x - a) * k, b + (y - b) * k]; }), N = 160, U = range(N + 1, (k) => (k / N) ** 1.5), pt = (i, e) => { const x = lerp(rim[i][0], ends[i][0], e), y = lerp(rim[i][1], ends[i][1], e); return [x, y, CASE.z(x, y)]; };
+  let E = rim.map((_, i) => spread(U.map((e) => pt(i, e)), nv, 26).map(([j]) => lerp(U[Math.floor(j)], U[Math.min(N, Math.floor(j) + 1)], j % 1)));
+  for (let k = 0; k < 3; k++) E = E.map((_, i) => range(nv, (r) => [-1, 0, 1].reduce((t, o) => t + E[(i + o + n) % n][r] / 3, 0))); // even out between neighbours
+  const B = skins([...range(nv, (r) => range(n, (i) => (r ? pt(i, E[i][r]).slice(0, 2) : rim[i]))), range(n, () => CASE.mid)], (r, i) => r === 0 && i < side.length, true, false), col = (S, i) => S.map((row) => row[i]), m = side.length;
+  const g = merge(A.g, B.g, K.grid([A.rows[0], A.inside[0]], { flip: true }), K.grid([col(A.rows, 0), col(A.inside, 0)], {}), K.grid([col(A.rows, nTop - 1), col(A.inside, nTop - 1)], { flip: true }), K.grid([B.rows[0].slice(0, m), B.inside[0].slice(0, m)], { flip: true }));
+  return { g, side: CASE.half(60).flatMap(([x, y], i, a) => [[x, y]]).concat(CASE.half(60).slice(0, -1).reverse().map(([x, y]) => [-x, y])), top: A.rows[0] };
 }
 
 // ------------------------------------------------------------------------------------------------ manifolds and spacer in one casting
 /** Axis of the passage in the right manifold, from the flange bore to the mouth of the tube. */
 export const branch = K.spline([[210, 0, 0], [184, 0, 7], [156, 0, 24], [130, -2, 34], [108, -15, D.tube.z], [102, -36, D.tube.z], [D.tube.top[0], D.tube.top[1], D.tube.z]]).points(40);
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+const near = (x, y, z) => { let m = 1e9; for (let i = 0; i < branch.length - 1; i++) { const a = branch[i], b = branch[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], t = clamp(((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz)), d = (x - a[0] - t * ux) ** 2 + (y - a[1] - t * uy) ** 2 + (z - a[2] - t * uz) ** 2; if (d < m) m = d; } return Math.sqrt(m); }, DIR = [0.57, -0.8217];
+const toMouth = (x, y) => (x - D.tube.top[0]) * DIR[0] + (y - D.tube.top[1]) * DIR[1]; // distance past the plane across the leg where the tube is welded in
+/** The Y-shaped passage of the right manifold: one bore that becomes two. */
+const passage = (x, y, z, rx = Math.hypot(y, z), q = near(x, y, z)) => smin(q - D.tube.id / 2, Math.max(rx - D.pipe.id / 2, 176 - x), 10);
+/** What fills that passage, 1.3 mm smaller than the bore because its mesh is coarser, up to the flange face. */
+export const manifoldWater = (cell) => castMesh((p) => Math.max(passage(p[0], p[1], Math.abs(p[2])) + 1.3, Math.min(toMouth(p[0], p[1]) + 0.3, 150 - p[0]), p[0] - X.face), [[86, X.face + cell], [-90, 32], [-56, 56]], cell);
 export function bodyGeo(cell) {
-  const B = D.body, w = B.wall, ex = 34, flat = B.x - ex, dir = [0.57, -0.8217], rb = D.tube.id / 2, bore = D.pipe.id / 2, neck = D.pipe.od / 2, end = X.face - D.fl.len;
+  const B = D.body, w = B.wall, ex = 34, flat = B.x - ex, rb = D.tube.id / 2, bore = D.pipe.id / 2, end = X.face - D.fl.len - 15, stub = 37;
   const S = K.sdf, plan = (x, z, o, ox) => { const a = ex - ox, b = B.z - o; if (x <= flat) return z - b; const X1 = (x - flat) / a, Z1 = z / b, q = Math.hypot(X1, Z1); return q < 1e-6 ? -a : (q - 1) * q / Math.hypot(X1 / a, Z1 / b) * 1; };
   const block = (p, o, r, ox = o) => { const a = plan(p[0], Math.abs(p[2]), o, ox) + r, b = Math.abs(p[1]) * (p[1] < 0 ? 0 : 1) - (B.y - o) + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
-  const near = (x, y, z) => { let m = 1e9; for (let i = 0; i < branch.length - 1; i++) { const a = branch[i], b = branch[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], t = clamp(((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz)), d = (x - a[0] - t * ux) ** 2 + (y - a[1] - t * uy) ** 2 + (z - a[2] - t * uz) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
-  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
   const f = (p) => {
-    const [x, y] = p, z = Math.abs(p[2]), rx = Math.hypot(y, z), q = near(x, y, z), cut = (x - D.tube.top[0]) * dir[0] + (y - D.tube.top[1]) * dir[1]; // plane across the leg at the mouth
-    const cone = Math.max(rx - lerp(50, neck, smooth(172, end - 6, x)), 150 - x), outer = smin(block(p, 0, B.r), cone, 14), cavity = block(p, w, B.r - w, 18), /* the ends are thicker: the wall must stay wider than a cell of the mesh */ box = Math.max(outer, -cavity, -B.y - y), boss = Math.max(Math.hypot(x - 46, y - 4) - 16, 52 - p[2], p[2] - 70); // threaded bosses for the purge plugs
-    const pipes = smin(Math.max(q - rb - 7.5, cut), Math.max(rx - bore - 7, 158 - x, x - end), 12), metal = Math.max(smin(smin(box, boss, 5), pipes, 5), x - end);
-    const flow = smin(q - rb, Math.max(rx - bore, 176 - x), 10), top = Math.max(Math.hypot(x, z) - 17, 20 - y), purge = Math.max(Math.hypot(x - 46, y - 4) - 10.3, 40 - p[2]);
+    const [x, y] = p, z = Math.abs(p[2]), rx = Math.hypot(y, z), q = near(x, y, z), cut = toMouth(x, y);
+    const cone = Math.max(rx - lerp(50, stub, smooth(170, end, x)), 150 - x), outer = smin(block(p, 0, B.r), cone, 14), cavity = block(p, w, B.r - w, 18), /* the ends are thicker: the wall must stay wider than a cell of the mesh */ box = Math.max(outer, -cavity, -B.y - y), boss = Math.max(Math.hypot(x - 46, y - 4) - 19, B.z - 23 - p[2], p[2] - B.z + 5); // threaded bosses for the purge plugs
+    const pipes = smin(Math.max(q - rb - 9, cut), Math.max(rx - bore - 7, 158 - x, x - end), 12), metal = Math.max(smin(smin(box, boss, 5), pipes, 5), x - end);
+    const flow = passage(x, y, z, rx, q), top = Math.max(Math.hypot(x, z) - 17, 20 - y), purge = Math.max(Math.hypot(x - 46, y - 4) - 10.3, 40 - p[2]);
     return Math.max(metal, -flow, -top, -purge, -x);
   };
-  const g = castMesh(f, [[-cell, end + cell], [-90, B.y + 4], [-B.z - 4, B.z + 4]], cell, { keep: (x) => x > 0.3 }), q = g.attributes.position; for (let i = 0; i < q.count; i++) if (q.getX(i) < 0.3) q.setX(i, 0); return merge(g, K.mirrorX(g)); // the cut at x = 0 is left open and closed by the mirror image
+  const g = castMesh(f, [[-cell, end + cell], [-90, B.y + 4], [-B.z - 4, B.z + 4]], cell, { keep: (x) => x > 0.3 }), q = g.attributes.position; for (let i = 0; i < q.count; i++) if (q.getX(i) < 0.3) q.setX(i, 0); // the cut at x = 0 is left open and closed by the mirror image
+  const prep = xf(lathe([[bore, 0.1], [stub, 0.1], ...range(8, (i) => [lerp(stub, D.pipe.od / 2, smooth(0, 1, i / 7)), 0.6 + i / 7 * 13.4]), [D.pipe.od / 2, 14.9], [bore, 14.9], [bore, 0.1]], { seg: 44, crease: 60 }), { r: [0, 0, -90], p: [end, 0, 0] }); // turned down to the pipe size: 3.9 mm of wall is too thin for the cells of the casting
+  return K.both(merge(g, prep));
 }
 
 // ------------------------------------------------------------------------------------------------ ball valve, bore along x, stem up
