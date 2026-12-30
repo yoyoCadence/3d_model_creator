@@ -1,0 +1,8 @@
+{
+ "name": "指南車",
+ "en": "South-pointing chariot",
+ "category": "機械",
+ "kind": "差動齒輪",
+ "order": 60,
+ "backdrop": "paper"
+}
