@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C%E7%A5%9D%E7%A6%8F%E7%83%88%E7%A0%B4%E9%80%A3%E7%8D%B5%E7%94%9F%E7%A3%90%E9%A3%B2%E7%99%92%E5%87%B0%E8%BF%85%E8%A8%A3%E6%B9%A7%E8%BF%94%E9%9B%B7%E5%80%9F&display=swap">
 <style>
 /* Layout: a full-bleed 3D view; HUD pieces float in the corners on smoked-glass plates, one centre card
    for loading / character select / pause / results. Single dark look on purpose (a game screen). */
@@ -196,6 +196,36 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .stats b { font: 700 22px var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12px; color: var(--dust); }
 
+/* blessings: the three to choose from between two waves; the small medals under the hero's bars, and with their words on the cards */
+.medal { position: relative; display: grid; place-items: center; width: var(--d, 64px); height: var(--d, 64px); color: var(--c); }
+.medal::before { content: ''; position: absolute; inset: 14%; rotate: 45deg; border-radius: 12%; border: max(1px, calc(var(--d, 64px) * 0.028)) solid currentColor;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 34%, #1a120d), #1a120d 78%); box-shadow: 0 0 calc(var(--d, 64px) * 0.28) color-mix(in srgb, var(--c) 45%, transparent); }
+.medal b { position: relative; font: 900 calc(var(--d, 64px) * 0.4)/1 var(--f-title); color: #fff4e2; letter-spacing: 0; }
+.boon-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.boon { --d: 78px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 14px 12px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, transparent), rgba(255, 255, 255, 0.03) 55%); color: var(--ash); font: 500 13.5px/1.6 var(--f-ui); text-align: center; cursor: pointer;
+  animation: boon 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; transition: border-color 0.15s, translate 0.15s, box-shadow 0.15s; }
+.boon:nth-child(2) { animation-delay: 0.08s; } .boon:nth-child(3) { animation-delay: 0.16s; }
+@keyframes boon { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+.boon h3 { margin: 0; font: 900 21px/1.2 var(--f-title); letter-spacing: 0.12em; color: #fff0da; }
+.boon p { font-size: 13.5px; line-height: 1.6; min-height: 4.8em; text-wrap: pretty; }
+.boon:hover, .boon:focus-visible { border-color: var(--c); translate: 0 -3px; box-shadow: 0 6px 22px color-mix(in srgb, var(--c) 28%, transparent); outline: none; }
+.boon-row.wait { pointer-events: none; }
+.pips { display: flex; gap: 5px; align-items: center; min-height: 10px; }
+.pips i { width: 7px; height: 7px; rotate: 45deg; border: 1px solid var(--c); opacity: 0.55; }
+.pips i.on { background: var(--c); opacity: 1; }
+.pips i.new { background: #fff4e2; border-color: #fff4e2; opacity: 1; box-shadow: 0 0 8px var(--c); }
+.boon kbd { justify-self: center; }
+.owned:empty { display: none; }
+.owned { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.owned > span { --d: 26px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); font: 500 12.5px var(--f-ui); color: var(--ash); }
+.owned .medal { flex: none; }
+.owned small { color: var(--dust); font-size: 12px; }
+.boons { --d: 25px; display: flex; flex-wrap: wrap; gap: 1px 2px; width: 200px; margin: 5px 0 -2px -3px; }
+.boons .medal i { position: absolute; right: 0; bottom: 0; min-width: 11px; font: 700 9.5px/11px var(--f-ui); text-align: center; color: #1b0f06; background: var(--gold); border-radius: 6px; }
+.boons .medal.pop { animation: pop 0.4s ease-out; }
+.num.bless { color: #ffe9c4; font-size: 22px; letter-spacing: 0.12em; }
+
 /* touch controls */
 #stick { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(240, 195, 142, 0.45);
   background: rgba(22, 16, 12, 0.25); pointer-events: none; }
@@ -276,9 +306,15 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 @media (max-height: 480px) and (min-aspect-ratio: 1) { #codex { grid-template-columns: 168px minmax(0, 1fr) min(300px, 40vw); } .cx-info { padding: 10px 12px; gap: 7px; } .cx-info h3 { font-size: 20px; } }
 @media (pointer: fine) { .pad, .touch-hint { display: none; } }
 @media (max-height: 820px) { .pick img { aspect-ratio: 1; } .card h2 { font-size: 28px; } }
+@media (max-width: 640px) {
+  .boon-row { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .boon { --d: 58px; grid-template-columns: auto minmax(0, 1fr); justify-items: start; gap: 1px 12px; padding: 9px 12px 9px 8px; text-align: left; }
+  .boon .medal { grid-row: 1 / span 3; align-self: center; } .boon h3 { font-size: 18px; } .boon p { min-height: 0; } .boon kbd { display: none; }
+}
+@media (max-height: 480px) { .boon { --d: 52px; padding: 8px 10px; gap: 4px; } .boon p { min-height: 0; line-height: 1.45; } .boon h3 { font-size: 17px; } }
 @media (max-width: 640px) { .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } .card h2 { font-size: 28px; } .howto { grid-template-columns: auto 1fr; } }
 @media (max-width: 520px) {
-  .brand h1 { font-size: 18px; } .hp, .power, .burst { width: 140px; }
+  .brand h1 { font-size: 18px; } .hp, .power, .burst { width: 140px; } .boons { width: 146px; }
   .combo { top: 44%; } .combo b { font-size: 34px; }
   /* stacked under the title plate, whose height (--brand-h, kept by the HUD) grows with the burst / burning bars */
   .wave { top: calc(env(safe-area-inset-top, 0px) + 20px + var(--brand-h, 100px)); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
@@ -288,7 +324,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage, .edge.warn { animation: none; } .edge.warn { scale: 1.4; } .banner, .num { animation-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage, .edge.warn { animation: none; } .edge.warn { scale: 1.4; } .banner, .num { animation-duration: 0.01s; } .boon { animation: none; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -306,6 +342,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   <div class="power" id="power" hidden><div class="track"><i id="powerFill"></i></div><span>燃燒</span></div>
   <div class="burst" id="burst" hidden><div class="track"><i id="burstFill"></i></div><span id="burstText">爆發</span></div>
   <div class="burst skill" id="skill" hidden><div class="track"><i id="skillFill"></i></div><span id="skillText">技能</span></div>
+  <div class="boons" id="boons" hidden></div>
 </div>
 
 <div class="tools plate" id="tools" hidden>
@@ -349,6 +386,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
       <p id="pickLead">對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。</p>
       <div class="roster" id="roster" role="group" aria-label="選擇角色"></div>
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
+      <div class="owned" id="pauseBoons" hidden></div>
       <div class="howto" id="howto"></div>
       <div class="actions">
         <div class="diff" id="level" role="radiogroup" aria-label="場景"><span>場景</span></div>
@@ -391,9 +429,15 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <div class="cx-foot"><button id="cxRage" type="button" aria-pressed="false">暴怒狀態</button><button class="btn primary" id="cxDone" type="button">返回</button></div>
       </div>
     </section>
+    <section id="boon" hidden>
+      <div class="boon-row" id="boonRow" role="group" aria-label="選一道祝福"></div>
+      <div class="owned" id="boonHave"></div>
+      <div class="actions"><button class="btn" id="reroll" type="button">換三個</button></div>
+    </section>
     <section id="result" hidden>
       <p id="resultText"></p>
       <div class="best" id="bestLine"></div>
+      <div class="owned" id="resultBoons"></div>
       <div class="stats">
         <div><b id="stKills">0</b><span>擊倒</span></div>
         <div><b id="stTaken">0</b><span>受到傷害</span></div>
@@ -411,6 +455,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <script type="module">
 import { Game, ROSTER, WAVES, VOYAGE, DIFFS, LEVELS } from './js/game/main.js';
 import { Codex, CODEX, pageOf } from './js/game/codex.js';
+import { BOONS, KINDS } from './js/game/boons.js';
 import { MONSTERS } from './js/game/monsters.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
@@ -656,7 +701,7 @@ const hud = (game) => {
   if (hp !== lastHp) {
     lastHp = hp;
     $('hpFill').style.transform = `scaleX(${p.hp / p.maxHp})`;
-    $('hpText').textContent = hp;
+    $('hpText').textContent = p.maxHp === 100 ? hp : `${hp}/${p.maxHp}`;
   }
   for (const e of game.events.splice(0)) {
     rumble(e);
@@ -672,6 +717,11 @@ const hud = (game) => {
       banner((!game.endless && WAVE_NAME[e.k - 1]) || `第 ${e.k} 波`, `${who} 來襲${e.k === 1 && LEVELS[game.levelId]?.warn ? `・${LEVELS[game.levelId].warn}` : ''}`, fresh ? fresh.hint : '');
       sfx.play('wave');
     }
+    else if (e.type === 'boons') { sfx.play('boons'); openCard('boon'); }
+    else if (e.type === 'blessed') { floatNumber(game, e.at, `${BOONS[e.id].name}`, 'bless'); sfx.play('blessed'); showBoons(e.id); }
+    else if (e.type === 'riposte') { floatNumber(game, e.at, '返照', 'evade'); hear(game, 'riposte', e.at); }
+    else if (e.type === 'thunder') hear(game, 'thunder', e.at, '', e.k);
+    else if (e.type === 'phoenix') { banner('不滅', '從餘燼裡再站起來'); sfx.play('phoenix'); showBoons(); }
     else if (e.type === 'enrage') { banner('暴怒', `${e.name} 召來增援，攻勢加劇`); sfx.play('enrage'); }
     else if (e.type === 'cast') floatNumber(game, e.at, e.name, 'ouch');  // a boss special's name
     else if (e.type === 'crash') { floatNumber(game, e.at, '撞暈！', 'big'); hear(game, 'crash', e.at, '', 1.2); }
@@ -781,7 +831,7 @@ const hud = (game) => {
   const bh = brandEl.offsetHeight;  // phones stack the wave plate and the boss bar under the title plate
   if (bh !== lastBrandH) { lastBrandH = bh; document.documentElement.style.setProperty('--brand-h', `${bh}px`); }
   // E skill: bar refilling as the cool-down runs out (and the touch button's ring); named when ready
-  const def = p.skillDef, ready = !def || p.skillCd <= 0, sk = def ? Math.floor(100 * (1 - p.skillCd / def.cd)) : 100;
+  const def = p.skillDef, ready = !def || p.skillCd <= 0, sk = def ? Math.max(0, Math.floor(100 * (1 - p.skillCd / (def.cd * p.coolK)))) : 100;
   if (`${def?.name}${sk}` !== lastSkill) {  // (keyed by name too: a character swap mid-pause relabels it)
     lastSkill = `${def?.name}${sk}`;
     $('skillFill').style.transform = `scaleX(${sk / 100})`;
@@ -942,12 +992,16 @@ function openCard(kind) {
   $('loading').hidden = true;
   $('settings').hidden = true;
   $('codexBtn').hidden = kind !== 'select';
-  $('pick').hidden = kind === 'result';
+  $('pick').hidden = kind === 'result' || kind === 'boon';
+  $('boon').hidden = kind !== 'boon';
   $('result').hidden = kind !== 'result';
   $('restart').hidden = kind !== 'pause';
   $('go').textContent = kind === 'pause' ? '繼續' : '開始戰鬥';
-  $('cardTitle').textContent = kind === 'pause' ? '暫停' : '餘燼遺跡';
-  $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : 'EMBER RUINS';
+  $('cardTitle').textContent = kind === 'pause' ? '暫停' : kind === 'boon' ? '祝福' : '餘燼遺跡';
+  $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : kind === 'boon' ? '選一道，效果留到這一輪結束' : 'EMBER RUINS';
+  $('pauseBoons').hidden = kind !== 'pause';
+  if (kind === 'pause') owned($('pauseBoons'));
+  if (kind === 'boon') dealBoons();
   $('pickLead').hidden = kind === 'pause';
   $('diff').hidden = $('mode').hidden = kind === 'pause';
   $('level').hidden = kind === 'pause' || mode === 'voyage';  // fixed for the run under way; 重新開始 uses the current choice
@@ -956,7 +1010,63 @@ function openCard(kind) {
   score();
   if (document.pointerLockElement) document.exitPointerLock?.();
   $('card').firstElementChild.scrollTop = 0;
-  (kind === 'result' ? $('again') : $('go')).focus({ preventScroll: true });
+  if (kind === 'boon') document.activeElement?.blur?.();   // (somebody still hammering a key must not choose with it)
+  else (kind === 'result' ? $('again') : $('go')).focus({ preventScroll: true });
+}
+
+// ---- blessings (boons.js) -----------------------------------------------------------------------------
+const medal = (id) => Object.assign(document.createElement('span'), { className: 'medal', innerHTML: `<b>${BOONS[id].glyph}</b>`, style: `--c: ${KINDS[BOONS[id].kind].color}` });
+let boonAt = 0, boonTurn = null;
+function dealBoons() {
+  const B = game.boons, row = $('boonRow');
+  // a click meant for an opponent is not a choice: they count from 0.45 s after the card has come up on the screen
+  const turn = (boonTurn = {});
+  boonAt = Infinity;
+  row.classList.add('wait');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (turn !== boonTurn) return;
+    boonAt = performance.now() + 450;
+    setTimeout(() => { if (turn === boonTurn) row.classList.remove('wait'); }, 450);
+  }));
+  row.replaceChildren(...B.choice.map((id, i) => {
+    const D = BOONS[id], n = B.n(id), b = Object.assign(document.createElement('button'), { type: 'button', className: 'boon', style: `--c: ${KINDS[D.kind].color}` });
+    b.dataset.id = id;
+    b.append(medal(id), Object.assign(document.createElement('h3'), { textContent: D.name }), Object.assign(document.createElement('p'), { textContent: D.say(n + 1) }),
+      Object.assign(document.createElement('div'), { className: 'pips', innerHTML: Array.from({ length: D.max }, (_, k) => `<i class="${k < n ? 'on' : k === n ? 'new' : ''}"></i>`).join('') }));
+    b.querySelector('.pips').setAttribute('aria-label', n ? `已有 ${n} 層，最多 ${D.max} 層` : `最多 ${D.max} 層`);
+    if (!touch) b.append(Object.assign(document.createElement('kbd'), { textContent: i + 1 }));
+    b.addEventListener('click', () => choose3(i));
+    return b;
+  }));
+  owned($('boonHave'));
+  $('reroll').disabled = !B.rerolls;
+  $('reroll').textContent = B.rerolls ? `換三個${touch ? '' : ' R'}（剩 ${B.rerolls} 次）` : '換三個（用完了）';
+}
+function choose3(i) {
+  const id = game.boons.choice?.[i];
+  if (!id || cardKind !== 'boon' || $('card').hidden || performance.now() < boonAt) return;
+  game.bless(id);
+  play(false);
+}
+$('reroll').addEventListener('click', () => { if (game.boons.reroll()) { sfx.play('boons'); dealBoons(); } });
+// the ones taken so far, with what they do
+function owned(el) {
+  el.replaceChildren(...game.boons.list().map((b) => {
+    const s = document.createElement('span');
+    s.append(medal(b.id), `${b.name}${b.n > 1 ? ` ×${b.n}` : ''}`, Object.assign(document.createElement('small'), { textContent: b.say(b.n) }));
+    return s;
+  }));
+}
+// ...and as medals under the hero's bars
+function showBoons(fresh = null) {
+  const list = game.boons.list();
+  $('boons').hidden = !list.length;
+  $('boons').replaceChildren(...list.map((b) => {
+    const m = medal(b.id);
+    if (b.n > 1) m.append(Object.assign(document.createElement('i'), { textContent: b.n }));
+    if (b.id === fresh) m.classList.add('pop');
+    return m;
+  }));
 }
 
 function showResult(won, st) {
@@ -979,6 +1089,7 @@ function showResult(won, st) {
   $('bestLine').textContent = record ? `新紀錄！${bestText(run, st.mode).replace('最佳：', '')}` : bestText(best[id], st.mode);
   $('bestLine').classList.toggle('new', record);
   openCard('result');
+  owned($('resultBoons'));
   $('cardTitle').textContent = won ? '勝利' : '倒下了';
   $('cardSub').textContent = won ? 'VICTORY' : 'DEFEATED';
 }
@@ -991,6 +1102,7 @@ function play(fresh) {
   if (fresh || game.mode !== 'play') {
     if (game.levelId !== home()) return void toHome().then(() => { if (game.levelId === home()) play(true); });   // (an expedition ends far from where it began)
     game.newRun();
+    showBoons();
   }
   $('veil').classList.toggle('on', !!game.travelling);
   playing = true;
@@ -1015,6 +1127,7 @@ function toSelect() {
   game.step(0, { x: 0, y: 0 });
   game.render();
   hud(game);
+  showBoons();
   $('wave').hidden = true;
   openCard('select');
 }
@@ -1026,6 +1139,8 @@ document.addEventListener('pointerlockchange', () => {
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMute();
+  else if (cardKind === 'boon' && !$('card').hidden && !e.repeat && /^(Digit|Numpad)[123]$/.test(e.code)) choose3(+e.code.slice(-1) - 1);
+  else if (cardKind === 'boon' && !$('card').hidden && !e.repeat && e.code === 'KeyR') $('reroll').click();
   else if (e.code === 'Escape' && playing && $('card').hidden && game.mode === 'play') openCard('pause');
   else if (e.code === 'Escape' && !$('settings').hidden) closePrefs();
   else if (e.code === 'Escape' && codex.on) closeCodex();

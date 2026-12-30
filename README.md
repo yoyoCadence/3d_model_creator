@@ -51,6 +51,7 @@ node lab/tools/serve.mjs
   ![打翻火盆](assets/renders/game/brazier.png)
   ![會倒的石柱](assets/renders/game/pillars.jpg)
   ![熔岩泉與大硨磲](assets/renders/game/traps.jpg)
+  ![每波之間三選一的祝福](assets/renders/game/boons.jpg)
   ![爆發](assets/renders/game/burst.png)
   ![難度選擇](assets/renders/game/difficulty.png)
   ![無盡模式](assets/renders/game/endless.png)

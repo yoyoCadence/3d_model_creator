@@ -20,6 +20,7 @@ import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { PILLAR, Pillars } from './pillars.js';
 import { CLAM, GEYSER, Traps } from './traps.js';
+import { Boons } from './boons.js';
 import { Flames } from './flames.js';
 import { Ice } from './ice.js';
 import { Grass } from './grass.js';
@@ -481,6 +482,7 @@ export class Game {
     this.zones = [];       // skills' lingering effects: { update(dt) -> keep?, dispose() }
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
+    this.boons = new Boons(this);
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
     this.runMode = 'story';        // 'story' (three waves + boss), 'endless' or 'voyage'; copied to this.endless / this.voyage likewise
     this.endless = this.voyage = false;
@@ -710,7 +712,7 @@ export class Game {
   _nature(f, dir, K, push, say = 'scald') {
     const hero = f === this.player, at = f.a.bonePos('chest', 0.6);
     if (hero && (f.state === 'dodge' || f.invuln > 0 || this.show)) return false;
-    const dmg = hero ? Math.max(1, Math.round(K.hero * this.RD.dmg)) : f.boss ? K.boss : K.foe;
+    const dmg = hero ? Math.max(1, Math.round(K.hero * this.RD.dmg * this.boons.sheltered)) : Math.round((f.boss ? K.boss : K.foe) * this.boons.nature);
     if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
     f.a.flash.value = 0.4;
     this.events.push({ type: say, team: f.team, dmg, at });
@@ -718,6 +720,7 @@ export class Game {
       this.cam.shake = 0.26;
       this.combo.n = 0;
       if (this.mode === 'play') this.stats.taken += dmg;
+      this.boons.saved();
       if (f.hp <= 0) f.die(dir, 6);
       else f.hurt(dir, push.hero);
       return true;
@@ -740,7 +743,7 @@ export class Game {
         if (f.state === 'dodge') { this._evade(f); continue; }
         if (f === p && p.wardT > 0) { this.events.push({ type: 'block', at: p.a.bonePos('chest', 0.6) }); continue; }
         this.fx.sparks(f.a.bonePos('chest', 0.6), '#ff8a3d', 30, 1.3);
-        if (mine) this.skillHit(p, f, dir, f.boss ? GEYSER.boss : GEYSER.foe, { stun: 0.5 });
+        if (mine) this.skillHit(p, f, dir, (f.boss ? GEYSER.boss : GEYSER.foe) * this.boons.nature, { stun: 0.5 });
         else if (!this._nature(f, dir, GEYSER, { hero: 3, foe: 4 })) continue;
         if (f !== p) this.stats.spouted = (this.stats.spouted || 0) + 1;
         if (!f.alive || f.boss || f.armor || (f !== p && f.a.spec.mob && f.a.height > 2.2)) continue;
@@ -757,7 +760,7 @@ export class Game {
             if (p.wardT > 0 || !this._nature(p, back, CLAM, { hero: 0 }, 'hurt') || !p.alive) continue;
             p.clamT = CLAM.hold;
           } else {
-            this.skillHit(p, f, back, f.boss ? CLAM.boss : CLAM.foe, { stun: CLAM.stun });
+            this.skillHit(p, f, back, (f.boss ? CLAM.boss : CLAM.foe) * this.boons.nature, { stun: CLAM.stun });
             if (!f.boss) { f.clamT = CLAM.stun; this.stats.clammed = (this.stats.clammed || 0) + 1; }
           }
           got.push(f.team);
@@ -816,7 +819,7 @@ export class Game {
     // time after that right through whatever is in the way: nobody may be stuck here
     const again = (f.scaldN = f.scaldT < 2 ? (f.scaldN || 0) + 1 : 0);
     const cloud = this.level.hazard === 'cloud', H = cloud ? CLOUD : LAVA, hero = f === this.player, at = f.pos.clone(), [x, z] = f.dryAt && !again ? [f.dryAt.x, f.dryAt.z] : this.level.drySpot(at.x, at.z);
-    const dmg = hero && (this.travelling || this.show) ? 0 : hero ? Math.max(1, Math.round(H.hero * this.RD.dmg)) : f.boss ? H.boss : H.foe;
+    const dmg = hero && (this.travelling || this.show) ? 0 : hero ? Math.max(1, Math.round(H.hero * this.RD.dmg * this.boons.sheltered)) : Math.round((f.boss ? H.boss : H.foe) * this.boons.nature);
     const away = new THREE.Vector3(x - at.x, 0, z - at.z).normalize();
     const top = cloud ? this.level.theme.lava.sea : at.y;   // (seen where the cloud closes over them)
     this.fx.sparks(at.clone().setY(top + 0.2), H.bolt, cloud ? 12 : 34, 1.5);
@@ -839,6 +842,7 @@ export class Game {
       f.invuln = Math.max(f.invuln, 0.9);
       this.combo.n = 0;
       if (this.mode === 'play') this.stats.taken += dmg;
+      this.boons.saved();
       if (f.hp <= 0) { f.molten = true; return f.die(away, 0); }
     } else {
       this.stats.scalded = (this.stats.scalded || 0) + 1;
@@ -1012,7 +1016,7 @@ export class Game {
   _evade(t) {
     if (!t.evaded) {
       t.evaded = true;
-      if (t === this.player) this.stats.evades++;
+      if (t === this.player) { this.stats.evades++; this.boons.evaded(); }
       this.events.push({ type: 'evade', team: t.team, at: t.a.bonePos('chest', 0.6) });
     }
     return null;
@@ -1078,13 +1082,15 @@ export class Game {
       this.combo.n = 0;
       t.a.flash.value = Math.max(t.a.flash.value, 0.3);
       this.events.push({ type: 'hurt', dmg: d, at: t.a.bonePos('chest', 0.6) });
+      this.boons.saved();
       if (t.hp <= 0) t.die(dir, 3);
       return;
     }
     if (soft) {
       if (t.a.spec.ward?.(t, dir, true)?.k === 0) return;   // (spinning: nothing gets in)
-      const dmg = Math.round(amount * (t.open || 1));
+      const dmg = Math.round((f === this.player ? this.boons.deal(t, amount, true) : amount) * (t.open || 1)), real = Math.min(dmg, t.hp);
       t.hp = Math.max(0, t.hp - dmg);
+      if (f === this.player) this.boons.landed(t, real, true);
       t.a.flash.value = Math.max(t.a.flash.value, 0.35);
       const at = t.a.bonePos('chest', 0.6);
       this.fx.sparks(at, '#ffd27a', 10, 0.6);
@@ -1139,7 +1145,7 @@ export class Game {
     const big = !!att.atk?.finisher || !!kind;
     // (a shooter's dash fires three arrows that can all land on one close target: 0.9x each)
     const mult = kind === 'dash' && att.ranged ? 0.9 : HEAVY_HIT[kind]?.mult ?? (att.atk?.finisher ? 1.6 : 1);
-    return { amount: Math.round(DAMAGE.hero * mult * (att.power > 0 ? 1.5 : 1)), big };
+    return { amount: Math.round(DAMAGE.hero * mult * (att.power > 0 ? 1.5 : 1) * (big ? this.boons.heavy : 1)), big };
   }
 
   // a shot struck a pot / crate (smashed), a brazier (knocked over) or a cracked column
@@ -1210,7 +1216,7 @@ export class Game {
         if (!d) continue;
         if (t.state === 'dodge') { this._evade(t); continue; }
         this.stats.crushed = (this.stats.crushed || 0) + 1;
-        this.skillHit(P, t, d, PILLAR.dmg, K.ice || { stun: PILLAR.stun });
+        this.skillHit(P, t, d, PILLAR.dmg * this.boons.nature, K.ice || { stun: PILLAR.stun });
       }
       return;
     }
@@ -1218,7 +1224,7 @@ export class Game {
     if (!d || !att) return;
     if (P.state === 'dodge') this._evade(P);
     else if (P.wardT > 0) this.events.push({ type: 'block', at: P.a.bonePos('chest', 0.6) });
-    else this._damage(P, att, d, PILLAR.hurt, true);
+    else this._damage(P, att, d, PILLAR.hurt * this.boons.sheltered, true);
   }
 
   _smash(it, dir) {
@@ -1232,6 +1238,7 @@ export class Game {
 
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
+    if (att === this.player) amount = this.boons.deal(t, amount ?? DAMAGE.hero);
     let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : t.open || 1));   // (open: a lord's weak moment, colossus.js)
     const ward = t.a.spec.ward?.(t, dir, big);           // (a shield held up: monsters.js, the crab)
     if (ward?.k < 1) {
@@ -1245,6 +1252,7 @@ export class Game {
       this.events.push({ type: 'block', at: t.a.bonePos('chest', 0.8) });
       if (dmg <= 0) { this.fx.sparks(t.a.bonePos('chest', 0.6), '#ffcf8a', 20, 0.8); return; }
     }
+    if (att === this.player) this.boons.landed(t, Math.min(dmg, t.hp));
     t.hp = Math.max(0, t.hp - dmg);
     const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
@@ -1267,6 +1275,7 @@ export class Game {
     if (t === this.player) this._gain(dmg * ULT.hurt);
     if (big) this.fx.sparks(at, '#fff2c0', 30, 1.6);
     this._phase(t, at);
+    if (t === this.player) this.boons.saved();
     if (t.hp <= 0) this._kill(t, dir, at);
     else if (ward) t.a.spec.warded(this, t, dir, ward);
     else t.hurt(dir, t === this.player ? 4.5 : big ? 7 : 2);  // short shoves keep a combo in reach; the finisher launches
@@ -1308,7 +1317,7 @@ export class Game {
   _gain(n) {
     const p = this.player;
     if (!p || p.burst >= BURST.full) return;
-    p.burst = Math.min(BURST.full, p.burst + n);
+    p.burst = Math.min(BURST.full, p.burst + n * this.boons.gain);
     if (p.burst >= BURST.full) this.events.push({ type: 'ready' });
   }
 
@@ -1341,6 +1350,7 @@ export class Game {
   // a spilled brazier's fire: small ticks, no stagger, no hit-stop (opponents only)
   _burn(t, dmg, f) {
     if (!t.alive || t.fireproof) return;
+    dmg = Math.round(dmg * this.boons.nature);
     t.hp = Math.max(0, t.hp - dmg);
     t.a.flash.value = Math.max(t.a.flash.value, 0.2);
     const at = t.a.bonePos('chest', 0.6);
@@ -1450,7 +1460,7 @@ export class Game {
   // ------------------------------------------------------------------------------------------------
   newRun() {
     this.reset();
-    this.RD = DIFFS[this.diff] || DIFFS.normal;
+    this.RD = this.baseRD = DIFFS[this.diff] || DIFFS.normal;
     this.stats.diff = this.diff in DIFFS ? this.diff : 'normal';
     this.endless = this.runMode === 'endless';
     this.voyage = this.runMode === 'voyage';
@@ -1497,6 +1507,7 @@ export class Game {
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
     this.mode = 'idle';
     const p = this.player;
+    this.boons.reset();
     p.hp = p.maxHp;
     p.invuln = 0;
     p.power = 0;
@@ -1583,6 +1594,20 @@ export class Game {
     const own = MONSTERS[this.levelId] || MONSTERS.ember, others = Object.values(MONSTERS).filter((m) => m !== own);
     const m = stray ? others[Math.floor(Math.random() * others.length)] : own;
     return Array(Math.min(4, Math.round(n * (m.swarm || 1)))).fill(m);
+  }
+
+  // between two waves: a blessing to choose (boons.js). The page asks for it and answers with bless(id); without a page at the
+  // wheel (the checks step the game by themselves) one is taken at random. askBoon = true / false decides it outright
+  _bless() {
+    if (this.wave < 0 || this.wave + 1 >= this.waveTotal || !this.boons.offer(this.wave)) return this._queueWave();
+    if (this.askBoon ?? this.running) this.events.push({ type: 'boons' });
+    else this.bless(this.boons.choice[Math.floor(Math.random() * this.boons.choice.length)]);
+  }
+
+  bless(id) {
+    if (!this.boons.choice?.includes(id)) return;
+    this.boons.take(id);
+    this._queueWave();
   }
 
   _queueWave() {
@@ -1773,6 +1798,7 @@ export class Game {
     this.stats.taken += d;
     t.a.flash.value = Math.max(t.a.flash.value, 0.3);
     this.events.push({ type: 'hurt', dmg: d, at: t.a.bonePos('chest', 0.6) });
+    this.boons.saved();
     if (t.hp <= 0) t.die(new THREE.Vector3(0, 0, 1), 1);
   }
 
@@ -2042,6 +2068,7 @@ export class Game {
       if (e.mark && (!e.alive || !['charge', 'attack'].includes(e.state) && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }
     p.wardT = Math.max(0, (p.wardT || 0) - dt);
+    this.boons.update(dt);
     for (const c of [p, ...this.enemies]) this._skid(c, dt);
     for (const T of this.timers) if (!T.done && (T.t -= dt) <= 0) { T.done = true; if (T.run === this.run) T.fn(); }
     this.timers = this.timers.filter((T) => !T.done);
@@ -2124,7 +2151,7 @@ export class Game {
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
       if (p.alive && !this.pending && !this.travelling && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
         this.clearT += dt;
-        if (this.clearT > 1.4) { this.clearT = 0; this._queueWave(); }
+        if (this.clearT > 1.4 && !this.boons.choice) { this.clearT = 0; this._bless(); }
       }
       if (!p.alive && p.stateT > 1.8) {
         this.mode = 'lost';
