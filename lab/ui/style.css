@@ -73,7 +73,10 @@ button{cursor:pointer}
 #sheet-view.near{cursor:zoom-out}#sheet-view.near img{width:max(1800px,100%);max-width:none;height:auto}
 .stage[data-step=sheet] #sheet-view{display:block}
 #note{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:6px 12px;background:#141413;color:#fff;font-size:15px;pointer-events:none}
-#note:empty{display:none}
+#note:empty,#tell:empty,.stage[data-step=sheet] #tell,.stage[data-view=aligned] #tell{display:none}
+#tell{position:absolute;left:12px;top:12px;max-width:min(440px,calc(100% - 132px));padding:8px 12px;background:#141413;color:#fff;font-size:15px;line-height:1.4;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;pointer-events:none}
+@media(max-width:600px){#tell{font-size:13px;padding:6px 10px}}
+#tell::first-line{font-weight:700}#tell[data-tone=ok]::first-line{color:#7fd69a}#tell[data-tone=warn]::first-line{color:#ffbf5e}#tell[data-tone=bad]::first-line{color:#ff8f7d}
 .round{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;background:#141413;color:#fff;display:grid;place-items:center}
 #mute{right:60px}.round svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mute[aria-pressed=false] .on{display:none}
@@ -128,7 +131,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}td,th{text-align:left;p
 .stage:fullscreen{height:100%}
 
 @media(max-width:1000px){
-  .desk{grid-template:auto auto/minmax(0,1fr);height:auto}.stage{position:sticky;top:0;z-index:3;height:min(50vh,92vw)}.panel{height:auto;max-height:none}.pane{max-height:max(240px,calc(100vh - min(50vh,92vw) - 50px))}
+  .desk{grid-template:auto auto/minmax(0,1fr);height:auto}.stage{position:sticky;top:0;z-index:3;height:min(50vh,92vw)}.pane button,.pane input{scroll-margin-top:calc(min(50vh,92vw) + 60px)}.panel{height:auto;max-height:none}.pane{max-height:max(240px,calc(100vh - min(50vh,92vw) - 50px))}
   .lead{grid-template-columns:minmax(0,1fr);min-height:0}.wipe a{min-height:min(64vw,440px)}
   .bar{grid-template-columns:minmax(0,1fr)}#facts{grid-row:auto;grid-column:1;text-align:left;margin-top:8px}
   .cols,.round-row{grid-template-columns:minmax(0,1fr)}

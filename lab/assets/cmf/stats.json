@@ -1,0 +1,489 @@
+{
+ "triangles": 248782,
+ "meshes": 286,
+ "materials": 59,
+ "parts": 57,
+ "buildMs": 1197,
+ "glbKB": 3114,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "case.js",
+  "parts.js",
+  "physics.js",
+  "screens.js",
+  "tube.js"
+ ],
+ "codeChars": 118503,
+ "iou": {
+  "front": 0.98,
+  "side": 0.98,
+  "top": 0.968
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "FlowUp",
+   "zh": "從停流到滿流",
+   "period": 16,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "ZeroRoutine",
+   "zh": "校零程序",
+   "period": 18,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Case",
+   "zh": "前殼",
+   "kind": "toggle"
+  },
+  {
+   "name": "Flow",
+   "zh": "加大流量",
+   "kind": "slide"
+  },
+  {
+   "name": "Reg",
+   "zh": "調節閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Valve",
+   "zh": "截止閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Zero",
+   "zh": "校零",
+   "kind": "press"
+  },
+  {
+   "name": "Factory",
+   "zh": "原廠零點",
+   "kind": "press"
+  },
+  {
+   "name": "Temp",
+   "zh": "溫度",
+   "kind": "slide"
+  },
+  {
+   "name": "Gas",
+   "zh": "氣泡",
+   "kind": "slide"
+  },
+  {
+   "name": "Fluid",
+   "zh": "換流體",
+   "kind": "step"
+  }
+ ],
+ "live": "先拆前殼看管子，再拉流量；關掉截止閥才校零",
+ "partList": [
+  {
+   "name": "Body",
+   "zh": "岐管與撐距體（分流、匯流）",
+   "step": "form",
+   "tech": "距離場＋雙重等值面：一體鑄件，內有兩個 Y 形流道",
+   "note": "進口分成兩股，出口再合起來；它又厚又重，振動才不會傳到配管"
+  },
+  {
+   "name": "SensorFlanges",
+   "zh": "流量計法蘭（NPS 2，Class 150 RF）",
+   "step": "form",
+   "tech": "車削＋真的螺孔（工具箱 eng.flange）",
+   "note": "面對面 581 mm"
+  },
+  {
+   "name": "CaseFront",
+   "zh": "外殼前半（展示用可拆）",
+   "step": "form",
+   "tech": "高度場殼：環形半圓＋中間淺凹腹板",
+   "note": "實機整圈焊死，不能拆，這裡只為了看裡面；外殼是防護，也是管子破裂時的第二道容器"
+  },
+  {
+   "name": "CaseRear",
+   "zh": "外殼後半",
+   "step": "form",
+   "tech": "同一個高度場鏡射",
+   "note": ""
+  },
+  {
+   "name": "CaseWelds",
+   "zh": "外殼焊道",
+   "step": "detail",
+   "tech": "沿外形線掃掠",
+   "note": ""
+  },
+  {
+   "name": "TubeFront",
+   "zh": "前量測管",
+   "step": "form",
+   "tech": "沿管線掃掠的厚壁管＋25 節骨架，位移由梁模型給",
+   "note": "外徑 29.5、壁厚 1.3 mm，兩支永遠反方向振動"
+  },
+  {
+   "name": "TubeBack",
+   "zh": "後量測管",
+   "step": "form",
+   "tech": "沿管線掃掠的厚壁管＋25 節骨架，位移由梁模型給",
+   "note": "外徑 29.5、壁厚 1.3 mm，兩支永遠反方向振動"
+  },
+  {
+   "name": "BraceBars",
+   "zh": "支撐板（四片）",
+   "step": "part",
+   "tech": "擠出，雙孔套在兩支管上",
+   "note": "把兩支管鎖在一起：管子從這裡以下才振動，所以它決定頻率，也擋住應力"
+  },
+  {
+   "name": "TubeWelds",
+   "zh": "管子的焊道",
+   "step": "detail",
+   "tech": "陣列圓環",
+   "note": ""
+  },
+  {
+   "name": "DriveCoil",
+   "zh": "驅動器線圈（前管）",
+   "step": "part",
+   "tech": "車削線圈架＋繞線，焊在前管支架上",
+   "note": "通交流電，把兩支管推開、拉回，剛好維持在自然頻率"
+  },
+  {
+   "name": "DriveMagnet",
+   "zh": "驅動器磁鐵（後管）",
+   "step": "part",
+   "tech": "車削：軟鐵杯、磁鐵、極片",
+   "note": "杯子套住線圈，前後左右都留間隙，不會碰到"
+  },
+  {
+   "name": "PickInCoil",
+   "zh": "入口拾振器線圈（前管）",
+   "step": "part",
+   "tech": "車削線圈架＋繞線，焊在前管支架上",
+   "note": "磁鐵和線圈相對移動就生電壓；這一側落後"
+  },
+  {
+   "name": "PickInMagnet",
+   "zh": "入口拾振器磁鐵（後管）",
+   "step": "part",
+   "tech": "車削：軟鐵杯、磁鐵、極片",
+   "note": "杯子套住線圈，前後左右都留間隙，不會碰到"
+  },
+  {
+   "name": "PickOutCoil",
+   "zh": "出口拾振器線圈（前管）",
+   "step": "part",
+   "tech": "車削線圈架＋繞線，焊在前管支架上",
+   "note": "構造和入口側一樣；這一側領先"
+  },
+  {
+   "name": "PickOutMagnet",
+   "zh": "出口拾振器磁鐵（後管）",
+   "step": "part",
+   "tech": "車削：軟鐵杯、磁鐵、極片",
+   "note": "杯子套住線圈，前後左右都留間隙，不會碰到"
+  },
+  {
+   "name": "Wires",
+   "zh": "線圈與測溫引線（九芯）",
+   "step": "detail",
+   "tech": "沿管面掃掠，跟著同一組骨架彎曲",
+   "note": "棕紅＝驅動、綠白＝入口拾振、藍灰＝出口拾振、黃紫橘＝測溫；不能拉緊，否則會改變振動"
+  },
+  {
+   "name": "WireBands",
+   "zh": "束線帶與線圈接線",
+   "step": "detail",
+   "tech": "車削薄環＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Rtd",
+   "zh": "測溫元件（RTD，貼管壁）",
+   "step": "detail",
+   "tech": "方塊＋束帶",
+   "note": "管子變熱會變軟，頻率與扭轉都要用溫度修正"
+  },
+  {
+   "name": "FeedThrough",
+   "zh": "玻璃封接接線座",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": "外殼內是密閉的；導線從玻璃珠封住的插針穿出去"
+  },
+  {
+   "name": "Neck",
+   "zh": "頸管（隔熱、走線）",
+   "step": "part",
+   "tech": "車削，頂面有 O 環槽",
+   "note": "把表頭墊高，離開熱的管子"
+  },
+  {
+   "name": "HeadSeal",
+   "zh": "表頭 O 環",
+   "step": "detail",
+   "tech": "圓環",
+   "note": ""
+  },
+  {
+   "name": "TransmitterHead",
+   "zh": "傳送器表頭",
+   "step": "form",
+   "tech": "距離場鑄件（工具箱 eng.transmitterHead）",
+   "note": "量頻率得密度，量時間差得質量流量"
+  },
+  {
+   "name": "HeadCover",
+   "zh": "表頭前蓋（視窗）",
+   "step": "part",
+   "tech": "車削＋陣列凸耳",
+   "note": "校零鍵在玻璃後面，點這裡就等於按「校零」"
+  },
+  {
+   "name": "Cable",
+   "zh": "訊號電纜（接到示波器）",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": "現場是接到控制室；這裡接一台教學用示波器"
+  },
+  {
+   "name": "ConduitPlug",
+   "zh": "未用進線孔盲塞",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "PurgePlugs",
+   "zh": "吹淨塞（1/2 NPT × 2）",
+   "step": "detail",
+   "tech": "六角＋錐螺紋",
+   "note": "外殼內充氮氣防凝露；兩個口也可接偵測管，管子破裂時第一個知道"
+  },
+  {
+   "name": "FlowArrow",
+   "zh": "流向箭頭",
+   "step": "detail",
+   "tech": "擠出",
+   "note": "在箭頭上上下拖曳，改變流量"
+  },
+  {
+   "name": "Nameplate",
+   "zh": "校正銘牌",
+   "step": "detail",
+   "tech": "程式畫的貼圖",
+   "note": "K1、K2 是空氣與水的管週期，FCF 是流量校正係數：都是這個模型自己算出來的"
+  },
+  {
+   "name": "TagPlate",
+   "zh": "位號牌 FT-105",
+   "step": "detail",
+   "tech": "程式畫的貼圖＋鋼絲環",
+   "note": ""
+  },
+  {
+   "name": "Earth",
+   "zh": "等電位接地螺絲",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "PipeIn",
+   "zh": "上游配管",
+   "step": "form",
+   "tech": "車削",
+   "note": "不需要直管段：上游彎頭不影響讀數。點它換流體"
+  },
+  {
+   "name": "PipeSpool",
+   "zh": "下游短管",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "PipeOut",
+   "zh": "閥後配管",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Gaskets",
+   "zh": "纏繞墊片（四片）",
+   "step": "part",
+   "tech": "車削：纏繞帶＋定位環",
+   "note": "定位環剛好卡在螺樁內側，自己對中"
+  },
+  {
+   "name": "BoltingIn",
+   "zh": "入口螺樁與螺帽（5/8 吋 × 4）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BoltingOut",
+   "zh": "出口螺樁與螺帽（5/8 吋 × 4）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BoltingValve1",
+   "zh": "閥前螺樁與螺帽（5/8 吋 × 4）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BoltingValve2",
+   "zh": "閥後螺樁與螺帽（5/8 吋 × 4）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "StandIn",
+   "zh": "上游管架",
+   "step": "form",
+   "tech": "擠出鈑件與方管",
+   "note": "夾在配管上、靠近法蘭；外殼不碰任何東西"
+  },
+  {
+   "name": "UBoltIn",
+   "zh": "上游 U 形螺栓與地腳螺栓",
+   "step": "detail",
+   "tech": "掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "StandOut",
+   "zh": "下游管架",
+   "step": "form",
+   "tech": "擠出鈑件與方管",
+   "note": "夾在配管上、靠近法蘭；外殼不碰任何東西"
+  },
+  {
+   "name": "UBoltOut",
+   "zh": "下游 U 形螺栓與地腳螺栓",
+   "step": "detail",
+   "tech": "掃掠＋陣列",
+   "note": ""
+  },
+  {
+   "name": "CableStraps",
+   "zh": "電纜束帶",
+   "step": "detail",
+   "tech": "兩圓外切包絡線擠出",
+   "note": ""
+  },
+  {
+   "name": "ValveBody",
+   "zh": "截止球閥本體（NPS 2）",
+   "step": "form",
+   "tech": "距離場＋雙重等值面",
+   "note": "校零要靠它：關到底，流體真的停住"
+  },
+  {
+   "name": "ValveJoint",
+   "zh": "閥體接合環與螺絲",
+   "step": "detail",
+   "tech": "車削＋陣列",
+   "note": "兩件式閥體：從這裡拆開換閥座"
+  },
+  {
+   "name": "ValveSeats",
+   "zh": "閥座與填料（PTFE）",
+   "step": "part",
+   "tech": "車削，內緣是球面",
+   "note": ""
+  },
+  {
+   "name": "Ball",
+   "zh": "閥球與閥桿",
+   "step": "part",
+   "tech": "車削＋貫通孔",
+   "note": "轉 90° 就全開或全關"
+  },
+  {
+   "name": "ValveBonnet",
+   "zh": "填料壓蓋與擋銷",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": ""
+  },
+  {
+   "name": "ValveLever",
+   "zh": "閥柄（順管＝開）",
+   "step": "part",
+   "tech": "擠出＋圓角握套",
+   "note": "點它開關球閥；橫過來就是關"
+  },
+  {
+   "name": "ScopeStand",
+   "zh": "示波器立架",
+   "step": "form",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Scope",
+   "zh": "教學示波器",
+   "step": "form",
+   "tech": "圓角盒＋挖空面框",
+   "note": "兩條正弦波就是兩個拾振器的電壓；中間差的時間就是 Δt"
+  },
+  {
+   "name": "ScopeScreen",
+   "zh": "示波器畫面",
+   "step": "detail",
+   "tech": "即時畫布：波形、Δt、換算過程",
+   "note": ""
+  },
+  {
+   "name": "ScopeJacks",
+   "zh": "輸入插座與電源燈",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Water",
+   "zh": "管內液體（切開才看得到）",
+   "step": "part",
+   "tech": "流道的內部體積，小半毫米；量測管內的那段跟著骨架彎",
+   "note": "一股進來，在岐管分成兩股；空管時不顯示"
+  },
+  {
+   "name": "FlowMarks",
+   "zh": "前管的水流箭頭（示意）",
+   "step": "detail",
+   "tech": "箭頭沿流道走，速度是真實的 1/120",
+   "note": "拆下前殼後，箭頭畫成透得過管壁：看水流怎麼分成兩股"
+  },
+  {
+   "name": "FlowMarksBack",
+   "zh": "後管的水流箭頭（示意）",
+   "step": "detail",
+   "tech": "箭頭沿流道走，速度是真實的 1/120",
+   "note": "拆下前殼後，箭頭畫成透得過管壁：看水流怎麼分成兩股"
+  },
+  {
+   "name": "ForceArrows",
+   "zh": "科氏力（示意）",
+   "step": "detail",
+   "tech": "箭頭長度＝流量 × 當下的擺動速度",
+   "note": "水流過擺動的管子，入口側與出口側受力相反，把管子扭歪"
+  }
+ ]
+}
