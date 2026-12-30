@@ -25,17 +25,17 @@ export async function build({ detail = 1 } = {}) {
 
   // ---------------------------------------------------------------- the case
   const KEY = toWorld([0, W.BARREL[1], W.BARREL[2]]), hole = K.circlePts(4, 28, KEY[2], KEY[1]).reverse();
-  const door = piece('Door', { zh: '左側板', step: 'form', tech: '擠出、貼到斜面', explode: [-95, 0, 0], note: '這裡做成門，才看得到機芯；真的節拍器側板是黏死的' }, mesh(P.sideWall(-1), L.case));
-  piece('SideKey', { zh: '右側板', step: 'form', tech: '擠出、貼到斜面', explode: [80, 0, 0] }, mesh(P.sideWall(1, [hole]), L.case));
-  piece('Back', { zh: '背板與出聲孔', step: 'form', tech: '擠出', explode: [0, 0, -95] }, mesh(P.backWall(), L.case));
+  const door = piece('Door', { zh: '左側板', step: 'form', tech: '擠出、貼到斜面', explode: [-95, 0, 0], note: '這裡做成門，才看得到機芯；真的節拍器側板是黏死的' }, mesh(P.sideWall(-1, [], 1.2), L.case), mesh(P.lining(-1), L.bare));
+  piece('SideKey', { zh: '右側板', step: 'form', tech: '擠出、貼到斜面', explode: [80, 0, 0] }, mesh(P.sideWall(1, [hole]), L.case), mesh(P.lining(1, [hole]), L.bare));
+  piece('Back', { zh: '背板與出聲孔', step: 'form', tech: '擠出', explode: [0, 0, -95] }, mesh(P.backWall(), L.case), mesh(P.lining(0, P.HOLES()), L.bare));
   piece('FrontPanel', { zh: '下前板', step: 'form', tech: '擠出', explode: [0, -8, 85], board: true }, mesh(P.frontPanel(), L.case));
-  piece('ScaleBoard', { zh: '面板（也是共鳴板）', step: 'form', tech: '擠出', explode: [0, 14, 22], board: true, note: '機芯鎖在它背後，滴答聲靠它放大' }, mesh(P.scaleBoard(), L.case));
+  piece('ScaleBoard', { zh: '面板（也是共鳴板）', step: 'form', tech: '擠出', explode: [0, 14, 22], board: true, note: '機芯鎖在它背後，滴答聲靠它放大' }, mesh(P.scaleBoard(), L.case), mesh(P.lining(2), L.bare));
   piece('Plinth', { zh: '底座', step: 'form', tech: '線腳', explode: [0, -50, 0] }, mesh(P.plinth(), L.case));
   piece('Cap', { zh: '頂蓋', step: 'form', tech: '線腳', explode: [0, 40, 0] }, mesh(P.cap(), L.case));
   { const f = P.foot(), at = range(4, (i) => K.mat4({ p: [(i & 1 ? 1 : -1) * D.feet.at, 0, (i & 2 ? 1 : -1) * D.feet.at] })); piece('Feet', { zh: '黃銅腳與毛氈', step: 'part', tech: '車削', explode: [0, -72, 0] }, K.instances(f.bun, L.brass, at, 'Buns'), K.instances(f.felt, L.felt, at, 'Felts')); }
-  piece('Inlay', { zh: '嵌銅線', step: 'detail', tech: '擠出、貼到斜面', explode: [0, 0, 0], note: '銅線嵌進木頭裡，只露出一點點' }, mesh(P.sideLine(1), L.brass)).own = 'side';
-  const doorLine = piece('InlayDoor', { zh: '嵌銅線（左側板）', step: 'detail', tech: '擠出、貼到斜面', explode: [-95, 0, 0] }, mesh(P.sideLine(-1), L.brass));
-  { const w = (y) => P.wide(y, Z.face); piece('InlayFront', { zh: '嵌銅線（下前板）', step: 'detail', tech: '擠出', explode: [0, -8, 85], board: true }, mesh(lines(P.frame((y) => w(y) - 7, -40.5, D.lower - 7, Z.face), P.frame((y) => w(y) - 9.4, -38.1, D.lower - 9.4, Z.face, 0.35)), L.brass)); }
+  piece('Inlay', { zh: '嵌銅線', step: 'detail', tech: '擠出、貼到斜面', explode: [0, 0, 0], note: '銅線嵌進木頭裡，只露出一點點' }, mesh(P.sideLine(1), L.line));
+  const doorLine = piece('InlayDoor', { zh: '嵌銅線（左側板）', step: 'detail', tech: '擠出、貼到斜面', explode: [-95, 0, 0] }, mesh(P.sideLine(-1), L.line));
+  { const w = (y) => P.wide(y, Z.face); piece('InlayFront', { zh: '嵌銅線（下前板）', step: 'detail', tech: '擠出', explode: [0, -8, 85], board: true }, mesh(lines(P.frame((y) => w(y) - 7, -40.5, D.lower - 7, Z.face), P.frame((y) => w(y) - 9.4, -38.1, D.lower - 9.4, Z.face, 0.35)), L.line)); }
   piece('Finial', { zh: '頂鈕', step: 'detail', tech: '車削', explode: [0, 58, 0] }, mesh(P.finial(), L.brass));
   { const q = P.plaque(), g = q.plate, uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 50 + 0.5, p.getY(i) / 22 + 0.5); const pins = q.pins.map(([x, y, z]) => P.screwZ(x, y, z, 1.1, x)), at = [0, -18.5, Z.face]; piece('Plaque', { zh: '銅牌', step: 'detail', tech: '擠出、程式貼圖', explode: [0, -8, 105], board: true }, mesh(put(g, at), L.plate), mesh(put(q.rim, at), L.brass), mesh(put(join(pins.map((s) => s.head)), at), L.brass), mesh(put(join(pins.map((s) => s.slot)), at), L.dark)); }
   { const s = D.scale, g = K.extrude([[-s.a0, s.y0], [s.a0, s.y0], [s.a1, s.y1], [-s.a1, s.y1]], 0.8, { bevel: 0.15, center: false }).translate(0, 0, Z.board), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / s.a0 / 2 + 0.5, (p.getY(i) - s.y0) / (s.y1 - s.y0)); const pins = [[-s.a0 + 2.6, s.y0 + 2.4], [s.a0 - 2.6, s.y0 + 2.4]].map(([x, y]) => P.screwZ(x, y, Z.board + 0.8, 0.95, x)); piece('Scale', { zh: '刻度板', step: 'part', tech: '程式貼圖', explode: [0, 14, 40], board: true, note: '每一格的位置都由公式與模擬算出，不是等分' }, mesh(g, L.scale), mesh(join(pins.map((q) => q.head)), L.brass), mesh(join(pins.map((q) => q.slot)), L.dark)); }
@@ -43,21 +43,23 @@ export async function build({ detail = 1 } = {}) {
   { const leaf = [0.24, 0.76].map((u) => { const y = lerp(B.y0, B.y1, u), a = half(y); return put(K.cyl(1.5, 13, { seg: 16, bevel: 0.3 }).translate(0, -6.5, 0), [-a - 0.4, y, -a - 0.4], [9.8, 0, -9.8]); }); piece('Hinges', { zh: '側板鉸鏈', step: 'detail', tech: '車削', explode: [-60, 0, -60] }, mesh(join(leaf), L.brass)); }
 
   // ---------------------------------------------------------------- cover and strip: they stand on the table
-  const c = P.cover(), lid = m.part('Cover', { zh: '前蓋', step: 'part', tech: '擠出、放樣', explode: [0, 10, -150] }, mesh(c.shell, L.case), mesh(c.line, L.brass), mesh(c.knob, L.brass));
+  const c = P.cover(), lid = m.part('Cover', { zh: '前蓋', step: 'part', tech: '擠出、放樣', explode: [0, 10, -150] }, mesh(c.shell, L.case), mesh(c.line, L.line), mesh(c.knob, L.brass));
   const strip = m.part('Strip', { zh: '墊腳木條', step: 'detail', tech: '擠出', explode: [45, 0, 0], at: [S.x, 0, 0], note: '塞到腳下，桌子就像不平' }, mesh(P.grain(K.box(S.w, S.h, S.l, 0.5, 2).translate(0, S.h / 2, 0), (q) => q[2], (q) => q[0] + q[1], [0.4, 0.2]), L.pale));
 
   // ---------------------------------------------------------------- the pendulum
   const swing = (name, o, ...a) => piece(name, { ...o, board: true, whole: true }, ...a), rod = swing('Rod', { zh: '擺桿', step: 'part', tech: '擠出', explode: [0, 14, 74], note: '兩側每一格有一個小缺口，滑塊的彈片會卡住' }, mesh(P.rod(W.PLACES), L.steel));
   const bobG = P.bob(), bob = swing('Bob', { zh: '固定錘', step: 'part', tech: '車削', explode: [0, -10, 60], note: '藏在下前板後面，比滑塊重四倍多' }, mesh(bobG.shell, L.satin), mesh(bobG.rings, L.brass));
   const sl = P.slider(), slider = swing('Slider', { zh: '滑塊', step: 'part', tech: '擠出、車削', explode: [0, 14, 96], note: '上緣對準的數字就是每分鐘拍數' }, mesh(sl.front, L.satin), mesh(sl.ribs, L.brass), mesh(sl.clip, L.steel), mesh(sl.groove, L.dark));
-  const ax = P.axle(), axle = swing('Axle', { zh: '擺軸', step: 'part', tech: '車削', explode: [0, 0, -30] }, mesh(ax.steel, L.steel), mesh(ax.boss, L.brass)), disc = swing('Disc', { zh: '缺口圓盤', step: 'part', tech: '放樣', explode: [0, 0, -30], note: '缺口兩邊各有一片往後彎的斜唇，齒從斜唇滑過去，就推擺桿一把' }, mesh(P.disc(detail), L.steel));
+  const ax = P.axle(), axle = swing('Axle', { zh: '擺軸', step: 'part', tech: '車削', explode: [0, 0, -30] }, mesh(ax.steel, L.steel), mesh(ax.boss, L.brass)), disc = swing('Disc', { zh: '缺口圓盤', step: 'part', tech: '放樣', explode: [0, 0, -30], note: '缺口兩邊各有一片往後彎的斜唇，齒從斜唇滑過去，就推擺桿一把' }, mesh(P.disc(detail), L.lip));
+
+  piece('Bush', { zh: '擺軸銅套', step: 'detail', tech: '車削', explode: [0, 14, 30], board: true, note: '只留下一點點空隙，擺軸在裡面幾乎不費力' }, mesh(P.bush(), L.brass));
 
   // ---------------------------------------------------------------- the movement behind the board
   const EX = [-60, 20, -20], cock = P.cocks(), PL = P.PLATE, posts = Object.values(P.POST), xs = PL.left - PL.t;
   { const heads = posts.map(([y, z], i) => P.screwX(y, z, xs, -1, 2.5, 0.5 + i * 1.3)), tail = posts.map(([y, z], i) => P.screwX(y, z, PL.right + PL.t, 1, 2.5, 1.1 + i)), nut = P.screwZ(0, 0, E(), 2.3, 0.9), b = P.feet();
-    piece('Plate', { zh: '機芯夾板', step: 'part', tech: '擠出', explode: [70, 20, -20], board: true }, mesh(P.backPlate(), L.satin), mesh(P.barrelCock(), L.satin), mesh(join(b), L.satin));
+    piece('Plate', { zh: '機芯夾板', step: 'part', tech: '擠出', explode: [70, 20, -20], board: true }, mesh(P.backPlate(), L.nickel), mesh(P.barrelCock(), L.nickel), mesh(join(b), L.nickel));
     piece('Pillars', { zh: '支柱', step: 'part', tech: '車削', explode: [30, 20, -20], board: true, whole: true }, mesh(join(P.pillars()), L.brass));
-    piece('Cocks', { zh: '擒縱輪與發條盒的壓板', step: 'part', tech: '擠出', explode: [-88, 20, -20], board: true }, mesh(join(cock.wheel, cock.barrel), L.satin)); piece('AxleCock', { zh: '擺軸後軸承', step: 'part', tech: '擠出', explode: [0, 0, -52], board: true }, mesh(cock.axle, L.satin));
+    piece('Cocks', { zh: '擒縱輪與發條盒的壓板', step: 'part', tech: '擠出', explode: [-88, 20, -20], board: true }, mesh(join(cock.wheel, cock.barrel), L.nickel)); piece('AxleCock', { zh: '擺軸後軸承', step: 'part', tech: '擠出', explode: [0, 0, -52], board: true }, mesh(cock.axle, L.nickel));
     piece('Screws', { zh: '燒藍螺絲', step: 'detail', tech: '車削', explode: [-104, 20, -20], board: true, whole: true }, mesh(join(heads.map((q) => q.head), tail.map((q) => q.head)), L.blue), mesh(join(heads.map((q) => q.slot), tail.map((q) => q.slot)), L.dark)); void nut; }
   const arb = P.arbors(), wheel = piece('EscapeWheel', { zh: `擒縱輪，兩排各 ${W.E.teeth} 齒`, step: 'part', tech: '擠出、車削', explode: EX, board: true, whole: true }, mesh(P.escapeWheel(), L.brass), mesh(P.pinion(), L.steel), mesh(arb.wheel, L.steel));
   const barrel = piece('Barrel', { zh: `發條盒 ${W.T.barrel} 齒`, step: 'part', tech: '漸開線、車削', explode: [20, 20, -60], board: true }, mesh(P.barrel(), L.brass));
@@ -79,7 +81,7 @@ export async function build({ detail = 1 } = {}) {
   const edge0 = new THREE.Vector3(-B.a0, B.y0, -B.a0), edge = new THREE.Vector3(B.a0 - B.a1, B.y1 - B.y0, B.a0 - B.a1).normalize();
   // the cover: from the back wall, over the top, down in front, in
   const leanQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(...LEAN.up), new THREE.Vector3(...LEAN.out))), frameQ = new THREE.Quaternion().setFromAxisAngle(X, -TILT), n = [0, sin(TILT), cos(TILT)], off = (k, up = 0) => [0, A[1] + n[1] * k + up, A[2] + n[2] * k];
-  const PATH = [[0, LEAN.at, leanQ], [0.16, [0, LEAN.at[1] + 4, LEAN.at[2] - 26], leanQ], [0.42, [0, 262, -70], q1.clone().slerpQuaternions(leanQ, frameQ, 0.3)], [0.6, [0, 262, 78], q1.clone().slerpQuaternions(leanQ, frameQ, 0.85)], [0.82, off(46), frameQ], [1, off(0.02), frameQ]];
+  const PATH = [[0, LEAN.at, leanQ], [0.16, [0, LEAN.at[1] + 4, LEAN.at[2] - 26], leanQ], [0.42, [0, 216, -78], q1.clone().slerpQuaternions(leanQ, frameQ, 0.3)], [0.6, [0, 216, 84], q1.clone().slerpQuaternions(leanQ, frameQ, 0.85)], [0.82, off(46), frameQ], [1, off(0.02), frameQ]];
   const lidPath = K.spline(PATH.map((p) => p[1]));
   function placeLid(u) { let i = 0; while (i < PATH.length - 2 && u > PATH[i + 1][0]) i++; const t = clamp((u - PATH[i][0]) / (PATH[i + 1][0] - PATH[i][0])); lid.position.set(...(i === 0 || i === PATH.length - 2 ? PATH[i][1].map((a, k) => lerp(a, PATH[i + 1][1][k], t)) : lidPath((i + t) / (PATH.length - 1)))); lid.quaternion.slerpQuaternions(PATH[i][2], PATH[i + 1][2], t); }
   /** Radii of the two packs of coils with w turns wound (area of the strip stays the same). */
@@ -91,7 +93,7 @@ export async function build({ detail = 1 } = {}) {
     const wa = W.wheelAngle(s), ba = W.barrelAngle(s), ka = -(HALFWAY + s.turned) * 2 * PI; turnAt(wheel, W.WHEEL, X, wa); turnAt(barrel, W.BARREL, X, ba); turnAt(arbor, W.BARREL, X, ka); turnAt(key, W.BARREL, X, ka); turnAt(spring, [P.SPRINGX, W.BARREL[1], W.BARREL[2]], X, ka);
     const [ri, ro] = packs(s.wound), n1 = (ri - W.SPRING.in) / TH; coils.forEach((g, i) => { const j = COILS - 1 - i, inn = W.SPRING.in + TH * (i + 0.5), out = max(ro + TH * 0.5, W.SPRING.out - TH * (j + 0.5)), r = lerp(out, inn, smooth(-0.5, 0.5, n1 - i - 0.5)); g.scale.set(1, r, r); }); spiral[0].scale.set(1, ri, ri); spiral[1].scale.set(1, ro, ro);
     turnAt(click, [P.CLICK.x, ...P.CLICK.at], X, P.clickLift(ka)); turnAt(hook, P.HOOK.at, Y, -P.HOOK.open * s.hook);
-    q1.setFromAxisAngle(edge, -108 * RAD * s.door); door.local.makeTranslation(edge0).multiply(M.makeRotationFromQuaternion(q1)).multiply(M2.makeTranslation(-edge0.x, -edge0.y, -edge0.z)); doorLine.local.copy(door.local);
+    q1.setFromAxisAngle(edge, -160 * RAD * s.door); door.local.makeTranslation(edge0).multiply(M.makeRotationFromQuaternion(q1)).multiply(M2.makeTranslation(-edge0.x, -edge0.y, -edge0.z)); doorLine.local.copy(door.local);
     for (const it of body) { M.multiplyMatrices(tip, it.base).multiply(it.local); M.decompose(it.g.position, it.g.quaternion, v2); }
     placeLid(s.cover);
   }
@@ -106,12 +108,12 @@ export async function build({ detail = 1 } = {}) {
   const at = (b) => W.PLACES[MARKS.indexOf(b)], ease = (a, b, t0, t1, t) => lerp(a, b, smooth(t0, t1, t));
   /** The hand that opens the hook, draws the rod aside and lets go at t1; catches it at t2 and hooks it up again. */
   const hand = (t, t0, t1, t2 = 1e9, from = 0) => (t < t0 ? 0 : t < t1 ? GRIP * smooth(t0 + 0.45, t1 - 0.15, t) : t < t2 ? null : from * (1 - smooth(t2, t2 + 0.5, t))), hooked = (t, t0, t2 = 1e9) => smooth(t0, t0 + 0.45, t) * (1 - smooth(t2 + 0.55, t2 + 1, t));
-  /** Catching by hand must begin where the rod happens to be: run the script once without the catch, and take the last crossing of the middle before t2. */
-  function caught(T, t2, cue, o) { let c = t2; const f = film(T, (t) => cue(t, 1e9), o); for (let t = t2; t > t2 - 3; t -= 0.01) if (f.at(t).a * f.at(t - 0.01).a <= 0) { c = t; break; } return film(T, (t) => cue(t, c), o); }
-  const show = caught(27, 23.6, (t, t2) => ({ x: t < 6 ? ease(BOTTOM, at(60), 0.2, 1.7, t) : t < 20 ? ease(at(60), at(120), 12.2, 13.6, t) : ease(at(120), BOTTOM, 25.2, 26.6, t), hold: hand(t, 1.9, 3.4, t2), hook: hooked(t, 1.9, t2) }));
+  /** A hand stops the rod as it comes through the middle: run the script without the catch, find the crossing nearest before each of the times, and run it again. */
+  function caught(T, stops, cue, o) { const c = stops.map(() => 1e9); stops.forEach((t2, i) => { const f = film(T, (t) => cue(t, ...c), o); c[i] = t2; for (let t = t2; t > t2 - 3; t -= 0.01) if (f.at(t).a * f.at(t - 0.01).a <= 0) { c[i] = t; break; } }); return film(T, (t) => cue(t, ...c), o); }
+  const show = caught(27, [23.6], (t, t2) => ({ x: t < 6 ? ease(BOTTOM, at(60), 0.2, 1.7, t) : t < 20 ? ease(at(60), at(120), 12.2, 13.6, t) : ease(at(120), BOTTOM, 25.2, 26.6, t), hold: hand(t, 1.9, 3.4, t2), hook: hooked(t, 1.9, t2) }));
   const SLOW = 1 / 14, slow = film(27, (t) => ({ x: at(120), hold: t < 3.4 ? GRIP * smooth(1.2, 3.2, t) : t < 24 ? null : 0, hook: 1, door: 1 }), { speed: SLOW });
   const slowly = (t) => { const s = slow.at(min(t, 23.4)), k = smooth(23.4, 25, t), d = smooth(0, 1.6, t) * (1 - smooth(25.2, 27, t)); return { ...s, a: s.a * (1 - k), x: ease(BOTTOM, at(120), 0, 1.1, t) + ease(0, BOTTOM - at(120), 23.6, 25, t), door: d, hook: smooth(0.6, 1.1, t) * (1 - smooth(25, 25.6, t)) }; };
-  const dying = caught(31, 28.6, (t, t2) => ({ x: ease(BOTTOM, at(100), 0.2, 1.4, t) + ease(0, BOTTOM - at(100), 29.8, 30.9, t), hold: t > 14.6 && t < 21 ? 0 + (t < 19 ? 0 : GRIP * smooth(19.2, 20.6, t)) : hand(t, 1.5, 2.9, t2), hook: hooked(t, 1.5, t2), wind: 1.5 * (smooth(15, 16, t) + smooth(16.6, 17.6, t)) }), { wound: 0.0165 });
+  const dying = caught(31, [14.8, 28.6], (t, t1, t2) => ({ x: ease(BOTTOM, at(100), 0.2, 1.4, t) + ease(0, BOTTOM - at(100), 29.8, 30.9, t), hold: t > t1 && t < 20.8 ? GRIP * smooth(19.2, 20.6, t) : hand(t, 1.5, 2.9, t2), hook: hooked(t, 1.5, t2), wind: 1.5 * (smooth(15, 16, t) + smooth(16.6, 17.6, t)) }), { wound: 0.0165 });
   m.motion('Show', { zh: '示範：從 60 拍調到 120 拍', period: 27, loop: false, hint: '滑塊往下移，擺桿就變快', sounds: show.sounds }, (t) => play(show.at(t)));
   m.motion('Slow', { zh: '慢動作看擒縱', period: 27, loop: false, hint: '放慢 14 倍：齒滑過斜唇，推圓盤一把', sounds: slow.sounds.filter((s) => s.t < 23.4) }, (t) => play(slowly(t)));
   m.motion('Dying', { zh: '發條走完再上緊', period: 31, loop: false, hint: '越擺越小，推不動了就停；轉鑰匙再開始', sounds: [...dying.sounds, ...[15, 16.6].flatMap((t) => range(4, (i) => ({ t: t + 0.12 + i * 0.22, kind: 'ratchet', gain: 0.5 })))] }, (t) => { const s = dying.at(t); play({ ...s, wound: s.wound, turned: s.turned }); });

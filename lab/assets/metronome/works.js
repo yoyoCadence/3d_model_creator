@@ -9,7 +9,7 @@ const { sin, atan2, hypot, abs, sign, sqrt, min, max, PI } = Math;
 
 // ---- the escapement
 export const E = {
-  teeth: 18, R: 12.5, row: 3, w: 1.4, disc: 11, t: 0.7, dip: 2.6, z: -27,   // teeth in a row, tip radius of the wheel, distance of a row from the middle, width of a tooth, radius and thickness of the disc, how far the tips reach over its edge, where the disc sits on the axle
+  teeth: 18, R: 12.5, row: 3, w: 1.4, disc: 11, t: 0.4, dip: 2.6, z: -27,   // teeth in a row, tip radius of the wheel, distance of a row from the middle, width of a tooth, radius and thickness of the disc, how far the tips reach over its edge, where the disc sits on the axle
   dead: 7, slope: 6, drop: 1.05,                                            // degrees of swing before a tooth may leave the dead face; degrees the slope lasts; depth of the slope
 };
 export const WHEEL = [0, E.R + E.disc - E.dip, E.z], PITCH = TAU / E.teeth, STEP = PITCH / 2;   // centre of the escape wheel in the board frame; one beat turns it by STEP

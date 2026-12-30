@@ -14,7 +14,7 @@ export const D = {
   rod: { up: 138, down: 30, w: 3.6, t: 0.7 },
   bob: { L: 33, r: 12.5, t: 8.2, rho: 10.6e-3 },                            // fixed weight below the axle: lead in a brass shell
   slider: { m: 9, h: 17, top: 21, foot: 14, t: 3.1, clip: 1.1 },            // sliding weight, wider at the top; its upper edge is the pointer
-  scale: { a0: 19, a1: 13.4, y0: 25, y1: 135 },                             // the printed plate: half widths, from and to (up the board)
+  scale: { a0: 19, a1: 13.4, y0: 25, y1: 134.5 },                             // the printed plate: half widths, from and to (up the board)
   strip: { w: 11, h: 6, l: 104, x: 69 },                                    // a strip of wood lying ready beside the case; pushed under two feet it makes the table uneven
 };
 export const SLOPE = (D.body.a0 - D.body.a1) / (D.body.y1 - D.body.y0), TILT = atan(SLOPE);
@@ -49,7 +49,7 @@ export const TERMS = [['Largo', 40, 60], ['Larghetto', 60, 66], ['Adagio', 66, 7
 
 // ---- things that stand beside the case, in the world
 /** The cover leans on the back wall, face outwards. up: direction of its height, out: of its face, at: where its origin (the axle, were it closed) lies. */
-export const LEAN = (() => { const cheek = Z.board + 0.3, y0 = D.lower + 0.3, z0 = -D.base / 2 - 1.6, L = D.rod.up + 2 - y0; let a = 0.2; for (let i = 0; i < 40; i++) a = atan((-half(L * cos(a)) - 0.4 - z0) / (L * cos(a))); const c = cos(a), s = sin(a); return { a, up: [0, c, s], out: [0, s, -c], at: [0, -y0 * c - cheek * s, z0 - y0 * s + cheek * c] }; })();
+export const LEAN = (() => { const cheek = Z.board + 0.3, y0 = D.lower + 0.3, z0 = -D.base / 2 - 2.6, L = D.rod.up + 2 - y0; let a = 0.2; for (let i = 0; i < 40; i++) a = atan((-half(L * cos(a)) - 0.4 - z0) / (L * cos(a))); const c = cos(a), s = sin(a); return { a, up: [0, c, s], out: [0, s, -c], at: [0, -y0 * c - cheek * s, z0 - y0 * s + cheek * c] }; })();
 export const leaned = ([x, y, z]) => [-x, LEAN.at[1] + y * LEAN.up[1] + z * LEAN.out[1], LEAN.at[2] + y * LEAN.up[2] + z * LEAN.out[2]];
 /** With the strip under the feet on the left (+x) the case turns about the outer edge of the other two by this much. */
 export const TIP = { x: -D.feet.at - 5.2, a: Math.asin(D.strip.h / (2 * D.feet.at)) };

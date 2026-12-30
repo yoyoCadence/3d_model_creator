@@ -10,7 +10,7 @@ export default defineSheet({
   id: 'metronome', title: '機械節拍器', sub: '發條推動，四十到二百零八拍；刻度的位置由擺錘的公式與擒縱的模擬算出', unit: 'mm', grid: 20,
   bounds: { x: [-D.base / 2, X1], y: [0, H], z: [leaned([0, D.lower, Z.face])[2] - 0.5, D.base / 2] },
   palette: [
-    { key: 'case', name: '桃花心木、亮光漆', hex: '#6d2c17' }, { key: 'deep', name: '木料暗處', hex: '#45190d' }, { key: 'brass', name: '黃銅', hex: '#d6a448' }, { key: 'ivory', name: '米白刻度板', hex: '#efe6d0' },
+    { key: 'case', name: '桃花心木、亮光漆', hex: '#653019' }, { key: 'deep', name: '木料暗處', hex: '#3f1c10' }, { key: 'brass', name: '黃銅', hex: '#d6a448' }, { key: 'ivory', name: '米白刻度板', hex: '#efe6d0' },
     { key: 'ink', name: '印刷黑', hex: '#2a211b' }, { key: 'steel', name: '彈簧鋼', hex: '#b9bec4' }, { key: 'blue', name: '燒藍螺絲', hex: '#27408f' }, { key: 'pale', name: '淺色木條', hex: '#d3ab70' },
   ],
   notes: ['滑塊往上移，擺得慢：40 拍在最上面，208 拍在最下面', `正面向後傾 ${(TILT * 180 / Math.PI).toFixed(1)} 度，擺桿在同一個斜面裡擺`, `擒縱輪兩排各 ${E.teeth} 齒，錯開半齒，輪流穿過圓盤的缺口`, '前蓋拿下來，靠在背後', '木條塞到腳下，左右兩拍就不一樣長'],
