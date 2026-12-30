@@ -27,14 +27,14 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 ## 免費工具清單（本機 CPU、不需帳號）
 | 工具 | 腳本 | 備註 |
 |---|---|---|
-| Blender 程序化 | `blender/build_fantasy.py`（鐵砧在 `build_anvil.py`、翠羽在 `build_verdant.py`；甲片、鉚釘、包邊在 `forge_parts.py`） | 骨架／烘焙／匯出的共用管線在 `build_character.py`；`STYLE` 的 `field_normals`（金屬法線）、`own_uv`（布件自帶 UV）、`drop_covered`（遠景版不破洞）；大片布料用 `bump="wool"`（`cloth` 的織紋遠看會起條紋）；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
+| Blender 程序化 | `blender/build_fantasy.py`（鐵砧在 `build_anvil.py`、翠羽在 `build_verdant.py`；甲片、鉚釘、包邊在 `forge_parts.py`） | 骨架／烘焙／匯出的共用管線在 `build_character.py`；`STYLE` 的 `field_normals`（金屬法線）、`own_uv`（布件自帶 UV）、`drop_covered`（遠景版不破洞）；大片布料用 `bump="wool"`（`cloth` 的織紋遠看會起條紋）；LOD 用 `--detail 0.45 --tris 20000 --tex 1024 --color 2048` 直接重建 |
 | LCM-Dreamshaper（概念圖） | `tools/free_ai/lcm_concept_local.py` | ~40 秒/張 |
 | TripoSR | `tools/free_ai/triposr_local.py` | 需 `TRIPOSR_DIR`（git clone VAST-AI-Research/TripoSR） |
 | Hunyuan3D-2mini | `tools/free_ai/hunyuan3d_local.py` | 需 `HY3D_DIR`（git clone Tencent/Hunyuan3D-2）；吃 ~12 GB RAM |
 | Shap-E（文生 3D） | `tools/free_ai/shap_e_local.py` | `pip install git+https://github.com/openai/shap-e` |
 | AI 模型後處理 | `blender/postprocess_ai.py` | 減面 + UV + 高模→低模烘焙 + 骨架（`--pose` 用 ViTPose 關節） |
 | 姿勢偵測 | `tools/free_ai/pose_keypoints.py` | ViTPose（Apache-2.0）→ `<char>_pose.json` |
-| 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
+| 動漫角色（程序化） | `blender/build_anime.py`（蒼嵐在 `build_sora.py`、緋槍在 `build_kai.py`，共用工具 `anime_parts.py`） | `--char sora|kai`；卡通渲染在 viewer（`setShading('toon')`），描邊在 `site/js/outline.js`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024 --color 2048` 直接重建 |
 | glTF 驗證 | `tools/render/validate_gltf.mjs` | Khronos glTF Validator；`VALIDATOR_DIR=/tmp/web`（先 `npm i gltf-validator@2.0.0-dev.3.10`），結果寫進 `tools.json` |
 | 遊戲場景 | `blender/build_level.py`（工具箱 `scenery.py`） | `--out assets/level/level.glb`（＋ `level.json` 高度圖／碰撞／平台／出生點／`flames`／`grass`）；`--theme frost --out assets/level/frost.glb` 是第二張「霜月古城」（同地形／碰撞，換材質配色＋積雪＋雪松＋冰晶，`theme` 寫進 JSON）；`--fast` 跳過環境陰影。細節貼圖與旗幟圖案由 `tools/scene/*.py` 產生 → `blender/textures/` |
 | 可破壞物與火盆 | `blender/build_props.py` | `--out assets/level/props.glb`，所有場景共用；打包名稱 `props` |
@@ -44,9 +44,9 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 | LOD | `blender/make_lod.py` | `--tris 15000 --tex 1024`；硬表面加 `--planar 12 --smooth 35 --min-ratio 0.15` |
 | Muse 狂三遊戲版 | `blender/muse_alt.py`（＋`muse_moves.py` 狂三與璃音的全部身體動作） | 目前用替代製程的 `art/muse/alt/kurumi-a81/Kurumi-A81-Game.glb`；新版：`blender -b --factory-startup --python-exit-code 1 -P blender/muse_alt.py -- <新的 -Game.glb> assets/models/muse/kurumi-game.glb` → 打包 → `robe_check.py`、`combo_check.mjs`、`game_check.mjs` → `make_cards.py kurumi`。GPT 的 v 系列改用 `blender/muse_game.py`（＋`flintlock.py`）。非官方粉絲創作，僅限非營利研究（見該目錄 NOTICE） |
 | 原創女角 霜月璃音 | `blender/rinne/build_rinne.py`（＋`hair.py`、`outfit.py`、`collar.py` 翻領與斗篷上緣、`face.py` 眼睛／眉／嘴／皮膚貼圖、`springs.py` 彈簧骨、`jewel.py` 寶石零件）→ 母檔；`game.py`（＋`staff.py` 法杖與持杖手臂）→ 遊戲版，改動作後跑 `check_staff.py` | 共用 Muse 母模（狂三 v23 Pocket 的通用零件）＋原創眼／髮／服裝，分輪製作，見 `art/original/rinne/README.md`；已是遊戲第 14 位角色 |
-| 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建 |
-| Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
-| 機甲（程序化） | `blender/build_mecha.py`（鐵鷹在 `build_ironhawk.py`、夜梟在 `build_nightowl.py`，硬表面工具 `mecha_parts.py`） | `--char ironhawk|nightowl`；LOD1 用 `--detail 0.45 --tex 1024`（**不要** `--tris`，會壓壞編號）、LOD2 用 `--detail 0.22 --tris 14000 --tex 512` |
+| 有機造型工具 | `blender/sdf.py`、`blender/ink_parts.py`、`blender/ink_brush.py` | 距離場建模（一體的頭頸、上衣＋廣袖、手指）、褶裙／披帛、程式畫的水墨圖案；用法看 `build_ink.py` 的 `recipe_qinglian`、`recipe_mobai`。零件自帶權重時骨頭名寫 `"skinned"`；`obj["texel"]` 分配貼圖解析度；LOD 用 `--detail 0.45 --tris 20000 --tex 1024 --color 2048` 直接重建 |
+| Q 版公仔（程序化） | `blender/build_chibi.py`（布丁在 `build_pudding.py`、可可在 `build_cocoa.py`，共用工具 `chibi_parts.py`） | `--char pudding|cocoa`；甜點零件（草莓、馬卡龍、擠花、糖霜、蝴蝶結）都在 `chibi_parts.py`；LOD 用 `--detail 0.45 --tris 20000 --tex 1024 --color 2048` 直接重建；受擊動作用 `cp.hit_keys`（大頭後仰要小） |
+| 機甲（程序化） | `blender/build_mecha.py`（鐵鷹在 `build_ironhawk.py`、夜梟在 `build_nightowl.py`，硬表面工具 `mecha_parts.py`） | `--char ironhawk|nightowl`；LOD1 用 `--detail 0.45 --tex 1024 --color 2048`（**不要** `--tris`，會壓壞編號）、LOD2 用 `--detail 0.22 --tris 14000 --tex 512 --color 1024` |
 | 體素（程序化） | `blender/build_voxel.py`（遊俠在 `build_cuberanger.py`、魔女在 `build_witch.py`，體素工具 `voxel_parts.py`） | `--char cuberanger|witch`；遠景版加 `--lod`；每個零件一個 `Part`（自己的體素格與方向），五官用 `sprite()` 像素圖；圖集滿了就把角色的 `texels` 調小 |
 | 場景怪物（程序化） | `blender/build_monsters.py`（燼石衛 `build_golem.py`、霜骨鐮衛 `build_reaper.py`、熔渣鬼 `build_imp.py`、狐面靈 `build_fox.py`、螺甲蟹衛 `build_crab.py`（海螺＝`Conch` 螺線公式：`lift(圈角, 腰圍角)` 給殼上的點與法線，裝飾都沿它排），共用工具 `monster_parts.py`：石塊、裂火、冰晶、破布、毛簇） | `--char golem|reaper|imp|fox|crab --out assets/models/monsters/<id>.glb`；遠景版 `--detail 0.45 --tris 20000 --tex 1024`。遊戲行為（招式、弱點、倒下）在 `site/js/game/monsters.js`，腦袋是 `ai.js` 的 `MonsterBrain`；改完打包 → `tools/render/monster_check.mjs <輸出夾> <場景>`。頂點記號不能叫 `heat`（Cycles 的保留名稱，永遠讀到 0） |
 | 怪物的精英（程序化） | 同上 `blender/build_monsters.py`（炎冠石將 `build_golem_elite.py`、霜冕死王 `build_reaper_elite.py`、熔渣鬼王 `build_imp_elite.py`、緋面狐姬 `build_fox_elite.py`、珠冠蟹王 `build_crab_elite.py`；沿用原怪物的骨架與動作，材質色盤用各檔的 `LOOK`／`mats(**look)`，尖刺與刀刃 `monster_parts.py` 的 `blade`／`spike`） | `--char golem_elite|reaper_elite|imp_elite|fox_elite|crab_elite`；遊戲版 `--detail 0.6 --tris 28000 --tex 2048`（緋面狐姬 `--tris 40000`）→ 只打包 `<id>_lod1`。遊戲行為 `site/js/game/elites.js`（`CHIEFS[場景]`；獨門招式寫成 `play` 產生器，由 `lordkit.js` 的 `perform` 執行；`f.warning`＝閃紅預警、`f.open`＞1＝弱點、`f.loose`＝武器離手也有弧光；`ward`／`warded`＝舉著的盾：正面輕擊只剩 1/4、重擊破盾，main.js `_damage`）；改完跑 `monster_check.mjs <輸出夾> <場景> [角色] chief` |
@@ -58,7 +58,8 @@ cd /tmp/web && npm i three@0.170.0                 # 截圖用（THREE_DIR=/tmp/
 ## 常用指令
 ```bash
 # 程序化角色（Blender，免費、可控、含骨架+動畫+烘焙貼圖）
-blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
+blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --color 4096
+# 角色三個版本的貼圖：完整 --color 4096｜LOD1 --tex 1024 --color 2048｜LOD2 --tex 512 --color 1024（--color＝底色圖，--tex＝其餘；一次最多兩個一起建，每個約 4 GB）
 # 截圖（three.js + headless Chromium，與 HTML 頁面同一套打光）
 THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 # 統一截圖（讀 site/data/tools.json，每個模型 5 張）＋ 頁面預覽
@@ -116,9 +117,14 @@ node lab/tools/lab.mjs publish <輸出夾>                      # 打包成少�
 武器揮擊弧光在 `site/js/game/trail.js`（`WEAPON`：武器骨頭與刃的起訖點；依尖端速度自動出現）。
 招式函式加 `@bc.hit(影格)` 標註命中時間 → 建置時寫進 GLB `animations[].extras.hit`（`set_clip_extras()`），viewer 對打用它觸發受擊。
 
+## 角色貼圖
+底色先用兩倍大小烘焙再縮小（反鋸齒），UV 緊密排版。畫在漸窄布條上的圖案要給寬度：`ip.paint_at(obj, uv, wide=ip.widths(rows))`，否則直線會變鋸齒。
+頭髮、臉要更清楚就設 `obj["texel"]`（`ap.sharpen_hair` 會把前面的髮束放大）。`--pictures <夾>` 另存圖檔（平常只在 GLB 裡）。手機與低畫質只載入 2048（`viewer.js` 的 `LIMITS.texture`）；卡通與水墨角色在遊戲包裡的 ORM 縮成 512（`pack_game.mjs` 的 `FLAT`）。
+改完跑 `texel_check.py <glb>…` 與 `node tools/render/texture_check.mjs <id>…`（電腦／手機各載入多大的圖）。
+
 ## 已知陷阱
 - Blender：設定 `obj.scale/location` 後要 `view_layer.update()` 才能用 `matrix_world`。
 - Blender 4.0 Ubuntu 版沒有 OIDN → `scene.cycles.use_denoising = False`，否則 bake 全黑。
-- 貼圖上莫名的灰斑／硬邊陰影＝UV 重疊（前片外側和後片內側共用一塊）→ `STYLE` 加 `pack=True`（`split_folds()` 會拆開並重新排版）；減面後碎掉或變方的圓形零件設 `obj["least"]`。
+- 貼圖上莫名的灰斑／硬邊陰影＝UV 重疊（前片外側和後片內側共用一塊）→ `split_folds()` 會拆開，`share_texels()` 一律重新排版（`uv_pack.py`）；用 `tools/render/texel_check.py` 量排版是否重疊、每公分幾個像素；減面後碎掉或變方的圓形零件設 `obj["least"]`。
 - 無頭截圖（SwiftShader＋多重取樣）在網格邊會有規律小黑點，是軟體繪圖器的假象，不是模型破洞。
 - HF ZeroGPU 匿名額度很快用完（`exceeded your ZeroGPU runs limit`）→ 需要免費 HF token。

@@ -262,9 +262,9 @@
       "models": {
         "anvil": {
           "glb": "assets/models/blender/anvil.glb",
-          "seconds": 318.8,
+          "seconds": 662.2,
           "triangles": 123668,
-          "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
+          "texture": "4096 底色＋2048 其他：烘焙 BaseColor/ORM/Normal/Emissive",
           "rig": "20 骨（含戰錘）＋披風、前襟、帽纓彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Attack/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/anvil_studio_three_quarter.png",
@@ -277,8 +277,8 @@
             {
               "glb": "assets/models/blender/anvil_lod1.glb",
               "triangles": 20016,
-              "texture": 1024,
-              "bytes": 3613944,
+              "texture": 2048,
+              "bytes": 5867724,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -291,8 +291,8 @@
             {
               "glb": "assets/models/blender/anvil_lod2.glb",
               "triangles": 17049,
-              "texture": 512,
-              "bytes": 2898132,
+              "texture": 1024,
+              "bytes": 3736824,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -313,9 +313,9 @@
         },
         "verdant": {
           "glb": "assets/models/blender/verdant.glb",
-          "seconds": 329,
+          "seconds": 495.1,
           "triangles": 99535,
-          "texture": "2048 烘焙 BaseColor/ORM/Normal/Emissive",
+          "texture": "4096 底色＋2048 其他：烘焙 BaseColor/ORM/Normal/Emissive",
           "rig": "20 骨（含法杖）＋披風、葉裙、辮子彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Cast/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/blender/verdant_studio_three_quarter.png",
@@ -328,8 +328,8 @@
             {
               "glb": "assets/models/blender/verdant_lod1.glb",
               "triangles": 19931,
-              "texture": 1024,
-              "bytes": 3718224,
+              "texture": 2048,
+              "bytes": 6140372,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -342,8 +342,8 @@
             {
               "glb": "assets/models/blender/verdant_lod2.glb",
               "triangles": 14072,
-              "texture": 512,
-              "bytes": 2611944,
+              "texture": 1024,
+              "bytes": 3568344,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -402,9 +402,9 @@
       "models": {
         "sora": {
           "glb": "assets/models/anime-blender/sora.glb",
-          "seconds": 121,
-          "triangles": 104042,
-          "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、風紋）",
+          "seconds": 422.6,
+          "triangles": 104053,
+          "texture": "4096 底色＋2048 其他：平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、風紋）",
           "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Shoot/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/anime-blender/sora_studio_three_quarter.png",
@@ -416,9 +416,9 @@
           "lods": [
             {
               "glb": "assets/models/anime-blender/sora_lod1.glb",
-              "triangles": 19946,
-              "texture": 1024,
-              "bytes": 3844744,
+              "triangles": 19951,
+              "texture": 2048,
+              "bytes": 5914340,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -430,9 +430,9 @@
             },
             {
               "glb": "assets/models/anime-blender/sora_lod2.glb",
-              "triangles": 14075,
-              "texture": 512,
-              "bytes": 2503764,
+              "triangles": 14061,
+              "texture": 1024,
+              "bytes": 3523116,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -453,9 +453,9 @@
         },
         "kai": {
           "glb": "assets/models/anime-blender/kai.glb",
-          "seconds": 159.1,
-          "triangles": 103138,
-          "texture": "2048 平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、火焰下襬、背後火翼）",
+          "seconds": 469.8,
+          "triangles": 103171,
+          "texture": "4096 底色＋2048 其他：平塗 BaseColor/ORM/Emissive（畫好的眼睛、髮束、火焰下襬、背後火翼）",
           "rig": "20 骨 + Idle/Walk/Run/Jump/Wave/Hit/Thrust/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/anime-blender/kai_studio_three_quarter.png",
@@ -467,9 +467,9 @@
           "lods": [
             {
               "glb": "assets/models/anime-blender/kai_lod1.glb",
-              "triangles": 19915,
-              "texture": 1024,
-              "bytes": 3493300,
+              "triangles": 19913,
+              "texture": 2048,
+              "bytes": 5057776,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -481,9 +481,9 @@
             },
             {
               "glb": "assets/models/anime-blender/kai_lod2.glb",
-              "triangles": 13941,
-              "texture": 512,
-              "bytes": 2295208,
+              "triangles": 13933,
+              "texture": 1024,
+              "bytes": 3101432,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -541,9 +541,9 @@
       "models": {
         "pudding": {
           "glb": "assets/models/chibi/pudding.glb",
-          "seconds": 254,
+          "seconds": 380.4,
           "triangles": 92761,
-          "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM/Emissive + clearcoat",
           "rig": "20 骨（含糖果杖）＋雙馬尾、裙襬、蝴蝶結彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Twirl/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/pudding_studio_three_quarter.png",
@@ -556,8 +556,8 @@
             {
               "glb": "assets/models/chibi/pudding_lod1.glb",
               "triangles": 19918,
-              "texture": 1024,
-              "bytes": 4125660,
+              "texture": 2048,
+              "bytes": 5936748,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -569,9 +569,9 @@
             },
             {
               "glb": "assets/models/chibi/pudding_lod2.glb",
-              "triangles": 12780,
-              "texture": 512,
-              "bytes": 2148884,
+              "triangles": 13978,
+              "texture": 1024,
+              "bytes": 3132964,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -592,9 +592,9 @@
         },
         "cocoa": {
           "glb": "assets/models/chibi/cocoa.glb",
-          "seconds": 262.2,
+          "seconds": 409.7,
           "triangles": 89815,
-          "texture": "2048 BaseColor/ORM/Emissive + clearcoat",
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM/Emissive + clearcoat",
           "rig": "20 骨（含劍）＋披風、裙襬、糖果彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/chibi/cocoa_studio_three_quarter.png",
@@ -607,8 +607,8 @@
             {
               "glb": "assets/models/chibi/cocoa_lod1.glb",
               "triangles": 19896,
-              "texture": 1024,
-              "bytes": 4001176,
+              "texture": 2048,
+              "bytes": 5874584,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -620,9 +620,9 @@
             },
             {
               "glb": "assets/models/chibi/cocoa_lod2.glb",
-              "triangles": 11115,
-              "texture": 512,
-              "bytes": 2095104,
+              "triangles": 14029,
+              "texture": 1024,
+              "bytes": 3061520,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -674,14 +674,14 @@
       ],
       "cons": [
         "造型以多邊形切面為主，不適合流線曲面的機體",
-        "零件多，貼圖要靠緊密排版才夠清楚（2048 時約用掉一半面積）"
+        "零件多，貼圖要靠緊密排版加上 4096 的底色圖才夠清楚"
       ],
       "models": {
         "ironhawk": {
           "glb": "assets/models/mecha/ironhawk.glb",
-          "seconds": 316.8,
+          "seconds": 399.1,
           "triangles": 82300,
-          "texture": "2048 BaseColor/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM/Emissive",
           "rig": "22 骨（含步槍、雙翼）+ Idle/Walk/Run/Jump/Wave/Hit/Aim/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/ironhawk_studio_three_quarter.png",
@@ -694,8 +694,8 @@
             {
               "glb": "assets/models/mecha/ironhawk_lod1.glb",
               "triangles": 24268,
-              "texture": 1024,
-              "bytes": 3318880,
+              "texture": 2048,
+              "bytes": 5255156,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -708,8 +708,8 @@
             {
               "glb": "assets/models/mecha/ironhawk_lod2.glb",
               "triangles": 13900,
-              "texture": 512,
-              "bytes": 2133748,
+              "texture": 1024,
+              "bytes": 2721356,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -730,9 +730,9 @@
         },
         "nightowl": {
           "glb": "assets/models/mecha/nightowl.glb",
-          "seconds": 333.1,
+          "seconds": 327.3,
           "triangles": 95026,
-          "texture": "2048 BaseColor/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM/Emissive",
           "rig": "22 骨（含狙擊槍、雙翼）＋布尾彈簧骨 + Idle/Walk/Run/Jump/Wave/Hit/Snipe/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/mecha/nightowl_studio_three_quarter.png",
@@ -745,8 +745,8 @@
             {
               "glb": "assets/models/mecha/nightowl_lod1.glb",
               "triangles": 24248,
-              "texture": 1024,
-              "bytes": 3420964,
+              "texture": 2048,
+              "bytes": 4994016,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -759,8 +759,8 @@
             {
               "glb": "assets/models/mecha/nightowl_lod2.glb",
               "triangles": 14440,
-              "texture": 512,
-              "bytes": 2146632,
+              "texture": 1024,
+              "bytes": 2675076,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -931,9 +931,9 @@
       "models": {
         "mobai": {
           "glb": "assets/models/ink/mobai.glb",
-          "seconds": 84.6,
-          "triangles": 84174,
-          "texture": "2048 BaseColor/ORM（平塗＋墨竹、朱印）",
+          "seconds": 352,
+          "triangles": 84163,
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM（平塗＋墨竹、朱印）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Slash/Combo2/Combo3 + Blink",
           "shading": "ink",
           "renders": {
@@ -946,9 +946,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/mobai_lod1.glb",
-              "triangles": 20355,
-              "texture": 1024,
-              "bytes": 2899968,
+              "triangles": 20269,
+              "texture": 2048,
+              "bytes": 5821900,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -960,9 +960,9 @@
             },
             {
               "glb": "assets/models/ink/mobai_lod2.glb",
-              "triangles": 10974,
-              "texture": 512,
-              "bytes": 2165316,
+              "triangles": 10346,
+              "texture": 1024,
+              "bytes": 3384592,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -983,9 +983,9 @@
         },
         "qinglian": {
           "glb": "assets/models/ink/qinglian.glb",
-          "seconds": 117.5,
-          "triangles": 87404,
-          "texture": "2048 BaseColor/ORM（平塗＋墨荷、紅梅）",
+          "seconds": 354.6,
+          "triangles": 87424,
+          "texture": "4096 底色＋2048 其他：BaseColor/ORM（平塗＋墨荷、紅梅）",
           "rig": "19 骨 + Idle/Walk/Run/Jump/Wave/Hit/Dance/Combo2/Combo3 + Blink",
           "renders": {
             "studio_three_quarter": "assets/renders/ink/qinglian_studio_three_quarter.png",
@@ -997,9 +997,9 @@
           "lods": [
             {
               "glb": "assets/models/ink/qinglian_lod1.glb",
-              "triangles": 20481,
-              "texture": 1024,
-              "bytes": 3085664,
+              "triangles": 20271,
+              "texture": 2048,
+              "bytes": 6475544,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,
@@ -1011,9 +1011,9 @@
             },
             {
               "glb": "assets/models/ink/qinglian_lod2.glb",
-              "triangles": 12893,
-              "texture": 512,
-              "bytes": 2432612,
+              "triangles": 12413,
+              "texture": 1024,
+              "bytes": 3748404,
               "dropped_parts": 0,
               "validation": {
                 "errors": 0,

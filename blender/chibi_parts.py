@@ -444,17 +444,13 @@ def macaron(name, at, r, M, axis=(0, 0, 1), bone="head", shell="pink", fill="cre
     return out
 
 
-def icing(name, mat, point, hem, cols=120, rows=9, wall=0.006, uv=True):
-    """A coat of icing over a skirt: point(a, k) -> its surface at angle a, k = 0 the top .. 1 its hem at that angle, which runs into drops; hem(a) in metres
-    is left to `point`. The edge is a thick round lip."""
+def icing(name, mat, point, cols=120, rows=9, wall=0.006, strands=None):
+    """A coat of icing over a skirt: point(a, k) -> its surface at angle a, k = 0 the top .. 1 its hem at that angle, which runs into drops. The edge is a
+    thick round lip. strands: sugar strands strewn over it (see strewn). They are painted in metres, as if the front half were unrolled flat and the back
+    half were its mirror image: no seam, and nothing stretched where the skirt is narrow."""
     cols, rows = ip.fewer(cols, 48), ip.fewer(rows, 5)
     A = 2 * np.pi * np.arange(cols) / cols - math.pi / 2
-    G, pics = [], []
-    for j in range(rows + 1):
-        k = j / rows
-        G.append([point(a, k) for a in A])
-        pics += [((i + 0.5) / cols, 1 - 0.9 * k) for i in range(cols)]
-    G = np.array(G, float)
+    G = np.array([[point(a, j / rows) for a in A] for j in range(rows + 1)], float)
     d = G[-1] - G[-2]
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     t = np.roll(G[-1], -1, axis=0) - np.roll(G[-1], 1, axis=0)
@@ -465,29 +461,42 @@ def icing(name, mat, point, hem, cols=120, rows=9, wall=0.006, uv=True):
     lip = [G[-1] + d * wall * q + out * wall * p for q, p in ((0.55, -0.12), (0.75, -0.50), (0.45, -0.95), (-0.5, -1.0))]
     fat = [G[j] + out * wall * 0.45 * math.sin(math.pi * min(1.0, max(0.0, (j / rows - 0.55) / 0.45)) * 0.55) for j in range(rows + 1)]
     R = np.array(fat + lip)
-    pics += [((i + 0.5) / cols, 0.08 - 0.02 * q) for q in range(4) for i in range(cols)]
     o = ip.grid_mesh(name, R, mat, closed=True)
     c = max(o.data.polygons[: cols * rows], key=lambda f: f.center.y)
     if c.normal.y < 0:
         o.data.flip_normals()
-    if uv:
-        ip.paint_at(o, pics)
+    if strands:
+        r = np.linalg.norm(R[:, :, :2] - R[0, :, :2].mean(0), axis=2)
+        down = np.concatenate([np.zeros((1, cols)), np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2), axis=0)])
+        cone = (r[rows].mean() - r[0].mean()) / down[rows].mean()                # how much of a full circle the unrolled skirt takes up
+        s = r[0].mean() / cone + down
+        a = np.arcsin(np.clip(np.sin(A + math.pi / 2), -1, 1)) * cone            # 0 in front, there and back again behind
+        x, y = s * np.sin(a), -s * np.cos(a)
+        x0, x1, y0, y1 = x.min() - 0.004, x.max() + 0.004, y.min() - 0.004, y.max() + 0.004
+        ip.paint_at(o, np.stack([(x - x0) / (x1 - x0), (y - y0) / (y1 - y0)], axis=2).reshape(-1, 2))
+        front = np.argsort(a[np.cos(A + math.pi / 2) > -1e-9])
+        ways, ends = a[np.cos(A + math.pi / 2) > -1e-9][front], s[rows][np.cos(A + math.pi / 2) > -1e-9][front]
+
+        def clear(X, Y):
+            """How far a point of the picture lies inside the coat, metres."""
+            S, W = math.hypot(X + x0, Y + y0), math.atan2(X + x0, -(Y + y0))
+            return min(S - s[0].min(), S * (ways[-1] - abs(W)), *(float(np.interp(W + q, ways, ends)) - S for q in (-0.03, 0.0, 0.03)))
+        ip.painted([mat], strewn(x1 - x0, y1 - y0, clear, **strands))
     o["cloth"] = True
     bc.shade(o, True, 180)
     return o
 
 
-def sprinkles_sheet(colours, wide, high, n=2048, count=100, seed=3, size=(0.0070, 0.0026), clear=0.2, base=None):
-    """Sugar strands strewn over icing, each with its shadow. wide, high: the ground the picture covers, metres; size: half the length and half
-    the thickness of a strand; clear: how much of the lower edge stays free."""
+def strewn(wide, high, clear, colours, count=60, seed=3, size=(0.0070, 0.0026), base=None, n=2048):
+    """Sugar strands strewn over icing, each with its shadow. wide, high: the ground the picture covers, metres; clear(x, y): how far a point is from the
+    edge of the coat; size: half the length and half the thickness of a strand."""
     m = max(64, int(round(n * high / wide)))
     p, rng = ap.Picture(n, m), np.random.default_rng(seed)
-    pts, tries = [], 0
-    while len(pts) < count and tries < 20000:
-        q, tries = (rng.uniform(0.01, 0.99) * wide, rng.uniform(clear, 0.95) * high), tries + 1
-        if all(math.hypot(q[0] - a, q[1] - b) > 2.9 * size[0] for a, b in pts):
-            pts.append(q)
-    L = [(x, y, rng.uniform(0, math.pi), i % len(colours)) for i, (x, y) in enumerate(pts)]
+    L, tries = [], 0
+    while len(L) < count and tries < 20000:
+        x, y, a, tries = rng.uniform(0, wide), rng.uniform(0, high), rng.uniform(0, math.pi), tries + 1
+        if min(clear(x + s * math.cos(a) * size[0], y + s * math.sin(a) * size[0]) for s in (-1, 0, 1)) > 2.0 * size[1] and all(math.hypot(x - q[0], y - q[1]) > 2.7 * size[0] for q in L):
+            L.append((x, y, a, len(L) % len(colours)))
 
     def draw(which, dz, grow, k=3):
         px, r = n * k / wide, size[1] * grow

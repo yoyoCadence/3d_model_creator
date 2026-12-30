@@ -313,7 +313,6 @@ def armour(J, fig, M):
 
 def tunic(J, fig, M):
     """Below the belt: a short pleated skirt under a coat of chocolate glaze; shorts; the belt with its buckle and a sweet hanging from it."""
-    ip.painted([M["glaze"]], cp.sprinkles_sheet(("#F0507A", "#4FCBA8", "#FFC53D", "#FFF1DC", "#5FB7E8"), 0.72, 0.090, count=62, clear=0.38, base="#3E1F12", size=(0.0068, 0.0025)))
     chains = bc.radial_springs("skirt", WAIST - 0.018, 0.268, 0.084, 0.136, n=10, segs=2, parent="hips", yscale=0.92)
     under = grow(blend(0.016, fig.torso, *fig.legs.values()), 0.007)
     skirt = ap.pleated("tunic", M["cream"], M["caramel"], WAIST, 0.062, 0.262, 0.139, lambda d: 0.262, yscale=0.92, pleats=18, amp=0.010, rows=7, under=under, flare=0.80, wall=0.0030, start=90.0)
@@ -329,7 +328,7 @@ def tunic(J, fig, M):
         t = max(0.0, (WAIST + 0.002 - z) / (WAIST + 0.002 - 0.262))
         r = 0.062 + (0.139 - 0.062) * t ** 0.80 + 0.0085 + 0.003 * math.sin(math.pi * min(1, k))
         return (r * math.cos(a), r * math.sin(a) * 0.92, z)
-    ice = cp.icing("glaze", M["glaze"], coat, None, cols=140, rows=7, wall=0.0058)
+    ice = cp.icing("glaze", M["glaze"], coat, cols=140, rows=7, wall=0.0058, strands=dict(colours=("#F0507A", "#4FCBA8", "#FFC53D", "#FFF1DC", "#5FB7E8"), count=44, base="#3E1F12", size=(0.0068, 0.0025)))
     skirt["texel"], ice["texel"] = 1.0, 1.4
     parts = [(skirt, chains), (ice, chains)]
     shorts = lambda P: fig.lower(P) - 0.0050 - 0.0045 * np.exp(-((P[:, 2] - 0.232) / 0.022) ** 2) - 0.0010 * np.cos(np.arctan2(P[:, 1], np.abs(P[:, 0]) - 0.052) * 10) * step(-P[:, 2], -0.27, -0.23)      # noqa: E731
@@ -389,7 +388,7 @@ def cape(J, fig, M):
             pics.append((0.5 + 0.5 * u, 1 - k))
         G.append(ip.push_out(body, row, 0.0) if k < 0.5 else np.array(row))
     o = ip.grid_mesh("cape", np.array(G), M["cape"])
-    ip.paint_at(o, np.array(pics) * 0.996 + 0.002)
+    ip.paint_at(o, np.array(pics) * 0.996 + 0.002, ip.widths(G))
     ap.facing(o, (0.0, -0.05))
     o = ap.lined(o, 0.0042, M["lining"], M["cream"])
     o["texel"] = 1.5
@@ -430,7 +429,7 @@ def legs(J, fig, M):
     for s, sx in (("L", 1), ("R", -1)):
         o = fig.shell(f"sock{s}", grow(fig.legs[s], 0.0015), ((min(0, 0.13 * sx), -0.07, 0.06), (max(0, 0.13 * sx), 0.07, 0.25)), M["sock"], keep=lambda P: (P[:, 2] > 0.105) & (P[:, 2] < 0.222), step_mm=4.5, tris=700)
         P = sdf.points(o)
-        ip.paint_at(o, np.stack([np.full(len(P), 0.5), np.clip((P[:, 2] - 0.105) / 0.110, 0.004, 0.996)], axis=1))
+        ip.paint_at(o, np.stack([np.full(len(P), 0.5), (P[:, 2] - 0.105) / 0.110], axis=1))                     # (past 1 at the top: held back there, the stripes would come out ragged)
         parts.append((o, "skinned"))
         # boots
         a, x0 = V(J[f"ankle.{s}"]), 0.063 * sx

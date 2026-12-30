@@ -684,11 +684,22 @@ def still(arm, side):
             act.fcurves.remove(c)
 
 
-def paint_at(obj, uv):
-    """Where on the picture each vertex lies (u right, v up, 0..1); see painted()."""
+def widths(rows):
+    """How wide the row of each grid_mesh vertex is: `wide` for paint_at."""
+    G = np.asarray(rows, dtype=float)
+    return np.repeat(np.linalg.norm(np.diff(G, axis=1), axis=2).sum(1), G.shape[1])
+
+
+def paint_at(obj, uv, wide=None):
+    """Where on the picture each vertex lies (u right, v up, 0..1); see painted(). wide: for a grid that narrows, the width of the vertex's row;
+    without it the two triangles of a tapering quad squeeze the picture differently, and lines down it come out as zigzags."""
     a = obj.data.attributes.get("paint") or obj.data.attributes.new("paint", "FLOAT_VECTOR", "POINT")
     v = np.zeros((len(obj.data.vertices), 3), dtype=np.float32)
     v[:, :2] = uv
+    if wide is not None:                                 # u times the width, and the width: both run evenly over the quad, and so does their quotient
+        w = np.asarray(wide, float)
+        v[:, 2] = np.maximum(w / w.max(), 1e-3)
+        v[:, 0] *= v[:, 2]
     a.data.foreach_set("vector", v.ravel())
     return obj
 
@@ -698,7 +709,7 @@ def painted(mats, sheet, strength=1.0):
     import bpy
     h, w = sheet.a.shape
     px = np.concatenate([sheet.rgb, sheet.a[..., None]], axis=2)[::-1].astype(np.float32)
-    px[0, 0, 3] = 0
+    px[:3, :3] = 0
     img = bpy.data.images.new("ink_painting", w, h, alpha=True, float_buffer=True)
     img.colorspace_settings.name, img.alpha_mode = "Non-Color", "CHANNEL_PACKED"
     img.pixels.foreach_set(px.ravel())
@@ -710,14 +721,31 @@ def painted(mats, sheet, strength=1.0):
         at.attribute_name = "paint"
         tex = nodes.new("ShaderNodeTexImage")
         tex.image, tex.extension, tex.interpolation = img, "CLIP", "Cubic"
-        links.new(at.outputs["Vector"], tex.inputs["Vector"])
-        k = nodes.new("ShaderNodeMath")
-        k.operation, k.inputs[1].default_value = "MULTIPLY", strength
-        links.new(tex.outputs["Alpha"], k.inputs[0])
-        mix = nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        links.new(k.outputs[0], mix.inputs[0])
-        links.new(ch["color"], mix.inputs[6])
-        links.new(tex.outputs["Color"], mix.inputs[7])
-        ch["color"] = mix.outputs[2]
-        links.new(mix.outputs[2], nodes["Principled BSDF"].inputs["Base Color"])
+        sep, com = nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeCombineXYZ")
+        links.new(at.outputs["Vector"], sep.inputs[0])
+        none, wide, u = (nodes.new("ShaderNodeMath") for _ in range(3))                         # u = x / (z or 1), see paint_at
+        none.operation, wide.operation, u.operation = "LESS_THAN", "ADD", "DIVIDE"
+        none.inputs[1].default_value = 1e-6
+        links.new(sep.outputs[2], none.inputs[0])
+        links.new(sep.outputs[2], wide.inputs[0])
+        links.new(none.outputs[0], wide.inputs[1])
+        links.new(sep.outputs[0], u.inputs[0])
+        links.new(wide.outputs[0], u.inputs[1])
+        links.new(u.outputs[0], com.inputs[0])
+        links.new(sep.outputs[1], com.inputs[1])
+        links.new(com.outputs[0], tex.inputs["Vector"])
+        # what is painted counts as much as it covers already (Sheet.lay), so it is added to what shows through; mixed in by its cover once more, every
+        # soft edge and every thin wash would come out dirty
+        through = nodes.new("ShaderNodeMath")
+        through.operation, through.inputs[1].default_value, through.inputs[2].default_value = "MULTIPLY_ADD", -strength, 1.0
+        links.new(tex.outputs["Alpha"], through.inputs[0])
+        under, over, both = (nodes.new("ShaderNodeVectorMath") for _ in range(3))
+        under.operation, over.operation, both.operation = "SCALE", "SCALE", "ADD"
+        links.new(ch["color"], under.inputs[0])
+        links.new(through.outputs[0], under.inputs["Scale"])
+        links.new(tex.outputs["Color"], over.inputs[0])
+        over.inputs["Scale"].default_value = strength
+        links.new(under.outputs[0], both.inputs[0])
+        links.new(over.outputs[0], both.inputs[1])
+        ch["color"] = both.outputs[0]
+        links.new(both.outputs[0], nodes["Principled BSDF"].inputs["Base Color"])

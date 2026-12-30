@@ -42,7 +42,26 @@ function inkRamp() {
 // fall back to the base64 copy. Binary first so a stale .b64.txt can never shadow a fresh build.
 // signal: gives up (rejects) when aborted.
 export async function loadGLTF(url, onProgress = null, signal = null) {
-  return withClipExtras(await fetchGLTF(url, onProgress, signal));
+  return withClipExtras(await fitTextures(await fetchGLTF(url, onProgress, signal)));
+}
+
+// The largest picture a model may bring along, pixels a side. A figure's colours are 4096 wide, 90 MB on the graphics card: on a phone, whose
+// screen could not show the difference, they are halved before they get there
+export const LIMITS = { texture: globalThis.matchMedia?.('(pointer: coarse)').matches ? 2048 : 4096 };
+
+async function fitTextures(gltf) {
+  const big = new Set();
+  gltf.scene.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v?.isTexture && v.image?.width > LIMITS.texture) big.add(v); });
+  for (const t of big) {
+    const k = LIMITS.texture / t.image.width, size = { resizeWidth: LIMITS.texture, resizeHeight: Math.round(t.image.height * k), resizeQuality: 'high' };
+    const small = await createImageBitmap(t.image, { ...size, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null);
+    if (!small) continue;                                // (an old browser: then as it is)
+    for (const o of big) if (o !== t && o.source === t.source) big.delete(o);
+    t.image.close?.();
+    t.image = small;                                     // (sets it for every texture that shares the picture)
+    t.needsUpdate = true;
+  }
+  return gltf;
 }
 
 async function fetchGLTF(url, onProgress, signal) {
@@ -734,6 +753,26 @@ export class Viewer {
         this.flickers.push({ light, base: 22, seed: k * 3.1 });
       }
     }
+    this._fitShadow();
+  }
+
+  // A single model: the shadow map covers it and room for its moves, not the whole set, so the shadow of a lock of hair on a cheek has a clean edge.
+  _fitShadow() {
+    if (this.sceneMode || !this.model) return;
+    const box = new THREE.Box3().setFromObject(this.model).expandByScalar(0.42 * this.modelHeight), corner = new THREE.Vector3();
+    box.min.y = Math.max(box.min.y, -0.05);
+    for (const light of this.lightGroup.children) {
+      if (!light.isDirectionalLight || !light.castShadow) continue;
+      const cam = light.shadow.camera, seen = new THREE.Box3();
+      light.target.updateMatrixWorld();
+      cam.position.copy(light.position);
+      cam.lookAt(light.target.position);
+      cam.updateMatrixWorld();
+      for (let i = 0; i < 8; i++) seen.expandByPoint(cam.worldToLocal(corner.set(box[i & 1 ? 'max' : 'min'].x, box[i & 2 ? 'max' : 'min'].y, box[i & 4 ? 'max' : 'min'].z)));
+      Object.assign(cam, { left: seen.min.x, right: seen.max.x, bottom: seen.min.y, top: seen.max.y });
+      cam.updateProjectionMatrix();
+      light.shadow.normalBias = 0.012;
+    }
   }
 
   // the model on show stays until the new one has arrived; null = another one was asked for in the meantime (that one wins)
@@ -779,6 +818,7 @@ export class Viewer {
     this.faceRigs = [];
     this._addFaceRig(root);
     this._applyMaterials();
+    this._fitShadow();
     this.setView(this.viewKey || 'three_quarter');
     return this.stats;
   }

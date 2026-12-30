@@ -486,7 +486,7 @@ def cloak(J, fig, F, M):
     o = ip.grid_mesh("cloak", rows, M["cloak"])
     if sum(f.normal.y for f in o.data.polygons) < 0:
         o.data.flip_normals()
-    ip.paint_at(o, pics)
+    ip.paint_at(o, pics, ip.widths(rows))
     lined(o, 0.0042, M["cloak_in"], M["gold"])
     o["texel"] = 1.25
     names = []
@@ -598,7 +598,7 @@ def dress(J, fig, M):
             for j in range(m + 1):
                 rows[j] = ip.push_out(under, rows[j], 0.006 + off * (0.2 + 0.3 * min(1, 4 * j / m)))
             o = facing(ip.grid_mesh(f"leaf{layer}{i}", rows, M["leaf"]), (0.0, 0.0))
-            ip.paint_at(o, np.array(pics))
+            ip.paint_at(o, np.array(pics), ip.widths(rows))
             lined(o, 0.0030, M["skirt"], M["thread"])
             o["texel"] = 1.25
             parts.append((o, chains))

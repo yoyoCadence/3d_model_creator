@@ -153,6 +153,7 @@ def hair(head, M):
     for k, pts in enumerate(([(0.01, 0.02, 0.560), (0.0, -0.040, 0.640), (0.045, -0.030, 0.735), (0.120, 0.010, 0.745), (0.165, 0.030, 0.700)], [(0.0, 0.06, 0.560), (-0.02, 0.05, 0.630), (-0.075, 0.070, 0.690), (-0.130, 0.090, 0.680)])):
         P = ip.smooth([at(*p) for p in pts], 12)
         parts.append((ap.lock(f"ahoge{k}", P, np.array([(0, -0.6, 1.0)] * len(P)), [r(0.050) * t for t in (0.8, 1.0, 1.0, 0.8, 0.5, 0.0)], [r(0.026) * t for t in (0.9, 1.0, 1.0, 0.8, 0.5, 0.0)], M["hair"], kind=k, across=4), "head"))
+    ap.sharpen_hair(parts)
     return parts + bow_ribbon(head, M)
 
 
@@ -449,7 +450,7 @@ def sleeves(J, fig, M):
             pics.append((i / n * 0.998 + 0.001, 1 - k * 0.998))
         rows.append(row)
     o = ip.grid_mesh("bell", rows, M["sleeve"], closed=True)
-    ip.paint_at(o, np.array(pics))
+    ip.paint_at(o, np.array(pics), ip.widths(rows))
     f = o.data.polygons[len(o.data.polygons) // 2]
     if np.array(f.normal) @ (np.array(f.center) - (el + d * ((np.array(f.center) - el) @ d))) < 0:
         o.data.flip_normals()

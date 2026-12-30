@@ -552,6 +552,13 @@ async function choose(id) {
 let resultT = 0;
 const met = new Set();  // monsters already introduced (monsters.js: hint)
 const WAVE_NAME = ['第一波', '第二波', '第三波'];
+// a tall opponent up close: its health bar would lie over the plates at the top of the screen (on a phone those fill half its width); it goes below them
+const plates = { at: [], age: 0 };
+function belowPlates(x, y, elite) {
+  const half = elite ? 48 : 36, up = elite ? 24 : 4;
+  for (const r of plates.at) if (x + half > r.left && x - half < r.right && y + 10 > r.top && y - up < r.bottom) y = r.bottom + up;
+  return y;
+}
 const bars = new Map();
 let lastHp = -1, lastWave = '', lastCombo = 0, lastBurst = -1, lastBrandH = -1, lastSkill = -1;
 const brandEl = document.querySelector('.brand');
@@ -740,6 +747,7 @@ const hud = (game) => {
     $('bossFill').style.transform = `scaleX(${boss.hp / boss.maxHp})`;
     $('boss').classList.toggle('rage', !!boss.rage);
   }
+  if (plates.age++ % 20 === 0) plates.at = [brandEl, $('tools'), $('wave'), $('boss')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
   for (const f of game.enemies) {
     if (f.boss) continue;  // the boss has its own bar at the top
     let el = bars.get(f);
@@ -753,7 +761,7 @@ const hud = (game) => {
     const s = f.alive && toScreen(game, { x: f.pos.x, y: f.a.root.position.y + f.a.height * 1.12, z: f.pos.z });
     el.hidden = !s;
     if (!s) continue;
-    el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    el.style.transform = `translate(${s.x}px, ${belowPlates(s.x, s.y, f.elite)}px)`;
     el.firstElementChild.style.transform = `scaleX(${f.hp / f.maxHp})`;
   }
   score();
