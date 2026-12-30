@@ -11,7 +11,7 @@ export const D = {
   pitch: 72, x0: -396, mid: 1190, reach: 175, hang: 185, cord: { z: 58, r: 1.2, top: 1602, tie: 758 },
   crank: { r: 50, max: 44, ring: [53, 64] }, yoke: { z: 18, half: 56, h: 24, guide: 78, rod: 3.6 }, pulley: { r: 36, w: 11 },
   layer: [-20, -34, -48], wheel: 6, back: { z: -56, t: 8, h: 26 }, line: -108.6, bevel: { n: 20, r: 19 },
-  drum: { r: 118, y0: 292, y1: 648, turn: 60, wheel: 120, m: 1.25, wormR: 8, gear: 263 }, paper: { y0: 306, y1: 634, mid: 470 }, pen: { az: 55 * RAD, gap: 27, days: 1 },
+  drum: { r: 118, y0: 292, y1: 648, turn: 60, wheel: 120, m: 1.25, wormR: 8, gear: 266 }, paper: { y0: 306, y1: 634, mid: 470 }, pen: { az: 55 * RAD, gap: 27, days: 1 },
   roll: { r: 24, dx: 66, dz: -160 }, dial: { x: -10, hour: 398, year: 590, r: 80 }, hand: { x: -300, y: 480, r: 126, z: 66 }, drive: { x: -300, y: 298, w: 150 }, post: -418,
 };
 /** The eleven places where the cord hangs straight down, then the pen: strand 0 is tied, 1 to 10 go up and down between the pulleys, 11 carries the pen. */

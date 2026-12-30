@@ -1,0 +1,283 @@
+{
+ "triangles": 240534,
+ "meshes": 193,
+ "materials": 24,
+ "parts": 30,
+ "buildMs": 3252,
+ "glbKB": 4328,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "draw.js",
+  "look.js",
+  "parts.js",
+  "size.js",
+  "tide.js",
+  "train.js"
+ ],
+ "codeChars": 88319,
+ "iou": {
+  "front": 0.941,
+  "side": 0.909,
+  "top": 0.992
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Month",
+   "zh": "畫一個月的潮",
+   "period": 34,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Day",
+   "zh": "慢動作：一天",
+   "period": 16,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Add",
+   "zh": "一個一個加上去",
+   "period": 29,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Drive",
+   "zh": "快慢撥桿",
+   "kind": "step"
+  },
+  {
+   "name": "Port",
+   "zh": "換港口",
+   "kind": "step"
+  },
+  {
+   "name": "Parts",
+   "zh": "讓誰參加",
+   "kind": "step"
+  },
+  {
+   "name": "Fresh",
+   "zh": "換新紙",
+   "kind": "press"
+  }
+ ],
+ "live": "撥「快慢撥桿」讓機器自己轉，會一路畫到年底；停下來可以換港口、換成分",
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "桃花心木底座",
+   "step": "form",
+   "tech": "線板輪廓",
+   "note": ""
+  },
+  {
+   "name": "Drawers",
+   "zh": "抽屜",
+   "step": "part",
+   "tech": "倒角方塊",
+   "note": ""
+  },
+  {
+   "name": "Frame",
+   "zh": "鑄鐵側架",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Plate",
+   "zh": "黑漆鐵板",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Crown",
+   "zh": "頂板與名牌",
+   "step": "form",
+   "tech": "線板輪廓、擠出",
+   "note": ""
+  },
+  {
+   "name": "Scales",
+   "zh": "起始角刻度圈與成分牌",
+   "step": "detail",
+   "tech": "畫布刻度",
+   "note": ""
+  },
+  {
+   "name": "Guides",
+   "zh": "直滑軌",
+   "step": "part",
+   "tech": "倒角方塊、車削",
+   "note": ""
+  },
+  {
+   "name": "Unit_M2",
+   "zh": "M2：月亮拉的，一天約兩次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 12.421 小時"
+  },
+  {
+   "name": "Unit_S2",
+   "zh": "S2：太陽拉的，一天剛好兩次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 12.000 小時"
+  },
+  {
+   "name": "Unit_N2",
+   "zh": "N2：月亮忽近忽遠",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 12.658 小時"
+  },
+  {
+   "name": "Unit_K1",
+   "zh": "K1：日月偏南偏北，一天一次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 23.934 小時"
+  },
+  {
+   "name": "Unit_O1",
+   "zh": "O1：月亮偏南偏北，一天一次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 25.819 小時"
+  },
+  {
+   "name": "Unit_K2",
+   "zh": "K2：日月偏南偏北，一天兩次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 11.967 小時"
+  },
+  {
+   "name": "Unit_L2",
+   "zh": "L2：月亮忽近忽遠，另一半",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 12.192 小時"
+  },
+  {
+   "name": "Unit_P1",
+   "zh": "P1：太陽偏南偏北，一天一次",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 24.066 小時"
+  },
+  {
+   "name": "Unit_M4",
+   "zh": "M4：淺水把 M2 擠歪",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 6.210 小時"
+  },
+  {
+   "name": "Unit_MS4",
+   "zh": "MS4：淺水裡 M2 和 S2 互相影響",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": "一圈 6.103 小時"
+  },
+  {
+   "name": "Cord",
+   "zh": "一條繩子",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Trains",
+   "zh": "十組齒輪",
+   "step": "part",
+   "tech": "按齒數擠出",
+   "note": ""
+  },
+  {
+   "name": "LongShaft",
+   "zh": "長軸",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": ""
+  },
+  {
+   "name": "Drive",
+   "zh": "傳動軸",
+   "step": "part",
+   "tech": "車削、擠出",
+   "note": ""
+  },
+  {
+   "name": "DialTrain",
+   "zh": "日期齒輪",
+   "step": "part",
+   "tech": "按齒數擠出",
+   "note": ""
+  },
+  {
+   "name": "Back",
+   "zh": "後架與軸承",
+   "step": "part",
+   "tech": "倒角方塊、車削",
+   "note": ""
+  },
+  {
+   "name": "Handwheel",
+   "zh": "手輪：一圈半天",
+   "step": "part",
+   "tech": "車削、掃掠",
+   "note": ""
+  },
+  {
+   "name": "Drive_lever",
+   "zh": "快慢撥桿",
+   "step": "detail",
+   "tech": "畫布刻字、車削",
+   "note": ""
+  },
+  {
+   "name": "Dials",
+   "zh": "時刻盤與年份盤",
+   "step": "part",
+   "tech": "畫布刻度、車削",
+   "note": ""
+  },
+  {
+   "name": "PaperDrum",
+   "zh": "紙筒與記錄紙",
+   "step": "part",
+   "tech": "車削、骨架緞帶",
+   "note": ""
+  },
+  {
+   "name": "Rolls",
+   "zh": "送紙筒與收紙筒",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "PenRail",
+   "zh": "筆架",
+   "step": "part",
+   "tech": "車削、倒角方塊",
+   "note": ""
+  },
+  {
+   "name": "Cards",
+   "zh": "港口設定卡",
+   "step": "detail",
+   "tech": "畫布",
+   "note": ""
+  }
+ ]
+}
