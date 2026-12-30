@@ -22,7 +22,7 @@ export const RULES = {
 
 export function rig(m, N) {
   const names = ['Feed', 'Bleed', 'Lever', 'Gag', 'Seal', 'Cap', 'Lock', 'Bolt', 'Pin', 'Ring', 'Back', 'Tear'], zero = () => Object.fromEntries(names.map((k) => [k, 0]));
-  let hand = zero(), film = null, age = 99, drift = 0, clock = 0, key = '', hissAt = 0, last = null; const S = F.newState(), L0 = D.springTop - D.spring0, blen = D.bellows.y1 - D.bellows.y0;
+  let hand = zero(), film = null, age = 99, drift = 0, clock = 0, key = '', hissAt = 0, last = null, shown = null, refused = -9; const S = F.newState(), L0 = D.springTop - D.spring0, blen = D.bellows.y1 - D.bellows.y0;
   const popMemo = new Map(), popNow = (s) => { const k = [s.turns.toFixed(4), s.notch, s.back.toFixed(1), s.bellows].join(); if (!popMemo.has(k)) popMemo.set(k, F.popAt(s.turns, s.notch, s)); return popMemo.get(k); };
   const put = (o, x, y, z) => o.position.set(x, y, z), needle = (o, q) => { o.rotation.z = (135 - 270 * clamp(q, -0.02, 1.04)) * RAD; };
 
@@ -49,21 +49,25 @@ export function rig(m, N) {
     needle(N.needle, g(s.p1a) / D.gauge.max); needle(N.needle2, g(s.pba) / D.back.max);
     const rated = F.RATED / 3600, blow = (j, f, k = 1) => { j.inner.scale.setScalar(f < 0.002 ? 0.001 : (0.3 + 0.7 * Math.sqrt(clamp(f, 0, 1.2))) * k); j.streaks.forEach((q, i) => { if (f < 0.002) { q.position.y = 0; q.scale.y = j.L; return; } const u = ((film ? film.t ?? clock : clock) * 3.1 + i * 0.37) % 1; q.position.y = j.L * 0.75 * u; q.scale.y = j.L * Math.sin(Math.PI * Math.min(1, u + 0.12)); }); };
     blow(N.jets.out, s.W / rated); blow(N.jets.vent, h.Tear > 0.5 ? clamp((s.pba - ATM) / 2) : 0); blow(N.jets.bleed, h.Bleed * clamp(g(s.p1a) / 8));
-    screen(s, h);
+    shown = { s, h }; screen(s, h);
   }
 
   // ---------------------------------------------------------------- read-out
   const say = (s, h, set) => {
-    const p = g(s.p1a), ph = F.phase(s), W = Math.round(s.W * 360) * 10;
+    const p = g(s.p1a), ph = F.phase(s);
     if (h.Gag > 0.9) return p > P.set * 1.1 ? ['容器超壓，閥被夾住！', '#ff5a48', '馬上關進氣、開洩壓，再拆試驗夾'] : ['試驗夾裝著：閥打不開', '#ff8a5c', '試驗完一定要拆下，掛回紅牌'];
+    if (clock - refused < 4 && p < P.mayLift * set) return ['壓力太低，不可拉揚桿', '#ff8a5c', `現在是設定值的 ${Math.round(p / set * 100)} %，要 ${P.mayLift * 100} % 以上`];
     if (h.Lever > 0.3 && s.x > 0.3) return ['揚桿拉開', '#ffd166', `手的拉力約 ${Math.round(s.hand)} N，放手就回座`];
-    if (ph === 'full') return ['全揚程', '#ffd166', `排放 ${W} kg/h　額定 ${Math.round(F.RATED / 10) * 10}`]; if (ph === 'open') return ['起跳，排放中', '#ffd166', `排放 ${W} kg/h　額定 ${Math.round(F.RATED / 10) * 10}`];
+    if (ph === 'full' || ph === 'open') return [ph === 'full' ? '全揚程' : '起跳，排放中', '#ffd166', `額定排放量的 ${Math.round(s.W * 3600 / F.RATED * 100)} %，${p >= set ? `超壓 ${((p / set - 1) * 100).toFixed(0)} %` : '要降到回座壓力才關'}`];
     if (ph === 'simmer') return ['微漏（前洩）', '#9fd3ff', `已到起跳壓力的 ${Math.round(p / set * 100)} %，閥座開始鬆`];
     if (h.Tear > 0.5) return ['波紋管破裂', '#ff8a5c', s.back > 1 ? '背壓壓在閥盤上方，起跳壓力變高了' : '閥帽排氣孔冒氣就是警訊'];
     if (h.Cap > 0.05 || h.Lock > 0.5 || h.Pin > 0.5) return ['調整中', '#9fd3ff', h.Lock > 0.5 && h.Cap < 0.05 ? '鎖緊螺帽是鬆的：每跳一次，設定會跑掉' : h.Pin > 0.5 ? `環在接觸點下 ${s.notch} 齒` : `螺栓 ${turns3(s.turns)} 圈　起跳壓力 ${set.toFixed(2)} bar`];
     if (h.Seal > 0.5) return ['沒有鉛封：不算完成', '#ff8a5c', '檢查設定值，再加鉛封'];
+    if (Math.abs(set - P.set) > 0.03 * P.set) return ['設定值和銘牌不符', '#ff8a5c', `銘牌寫 ${P.set.toFixed(1)} bar，容差 ±3 %`];
     return ['關閉，待命', '#8fe3b4', s.lastShut ? `上次 ${s.lastPop.toFixed(2)} 起跳，${s.lastShut.toFixed(2)} 回座（差 ${(100 * (1 - s.lastShut / s.lastPop)).toFixed(1)} %）` : `運轉壓力是設定值的 ${Math.round(p / set * 100)} %`];
   }, turns3 = (t) => `${t > 0.004 ? '+' : t < -0.004 ? '−' : ''}${Math.abs(t).toFixed(2)}`;
+  /** The same words as the board, for the line the page writes over the stage: readable on a phone. U+2060 and U+00A0 keep label, number and unit on one line. */
+  const tell = () => { const { s, h } = shown, set = popNow(s), [state, col, more] = say(s, h, set), item = (zh, v, u) => `${[...zh].join('\u2060')}\u00a0${v}\u00a0${u}`, x = Math.max(0, s.x); return { kind: 'tell', tone: { '#8fe3b4': 'ok', '#ff5a48': 'bad' }[col] ?? 'warn', text: `${state}\n${[item('容器', g(s.p1a).toFixed(2), 'bar'), item('起跳', set.toFixed(2), 'bar'), item('揚程', x < 0.0035 ? '0' : x < 0.1 ? x.toFixed(3) : x.toFixed(1), 'mm'), item('排放', Math.round(s.W * 360) * 10, 'kg/h')].join('　')}\n${more}` }; };
   function screen(s, h) {
     const set = popNow(s), p = g(s.p1a), x = clamp(s.x, 0, 99), up = Math.max(0, F.gasForce(s.p2a, s.pba, Math.max(0, x), s.notch)), down = F.preload(s.turns) + F.RATE * x, [a, col, b] = say(s, h, set), k = [p.toFixed(2), set.toFixed(2), x.toFixed(x < 0.1 ? 3 : 1), Math.round(s.W * 360), g(s.pba).toFixed(1), Math.round(up / 4), Math.round(down / 4), a, b, h.Seal > 0.5].join(); if (k === key) return; key = k;
     const c = N.screenCv.getContext('2d'), W = N.screenCv.width, H = N.screenCv.height, font = (w, z) => { c.font = `${w} ${z}px "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", Arial, sans-serif`; }, text = (t, X, Yy, z, color = '#cfe6df', al = 'left', w = 600) => { font(w, z); c.fillStyle = color; c.textAlign = al; c.fillText(t, X, Yy); };
@@ -79,8 +83,8 @@ export function rig(m, N) {
   /** Without the running simulation (pictures, GLB) the hands alone decide: bolt, ring, back pressure, and the lever carries the disc as high as its fork reaches. */
   const still = () => { Object.assign(S, { turns: turnsOf(hand.Bolt), notch: notchOf(hand.Ring), back: 3 * hand.Back, bellows: hand.Tear > 0.5 ? 0 : 1, x: Math.max(0, hand.Cap > 0.01 ? 0 : F.forkRise(hand.Lever)) }); S.W = F.flow(S.p2a, S.x); S.pba = F.bodyA(S.W, S.back); S.hand = S.x > 0 ? F.handForce(g(S.p1a), S.turns) + F.RATE * S.x * P.fork / P.hand : 0; };
   const ctl = (name, o) => {
-    let seen = zero(); const why = () => RULES[name](seen, g(S.p1a), popNow(S)); m.control(name, { ...(RULES[name] ? { when: (v) => { seen = { ...v }; return !why(); } } : {}), ...o }, (v) => { hand[name] = v; if (!S.live) still(); pose(); });
-    if (RULES[name]) Object.defineProperty(m.controls[m.controls.length - 1], 'why', { get: why }); // the reason depends on the pressure of the moment
+    let seen = zero(); const why = () => RULES[name](seen, g(S.p1a), popNow(S)); m.control(name, { ...(RULES[name] ? { when: (v) => { seen = { ...v }; return !why(); } } : {}), ...o }, (v) => { hand[name] = v; if (!S.live) still(); if (!S.live || name === 'Tear') pose(); }); // live, every control is called every frame: one pose at the end is enough
+    if (RULES[name]) Object.defineProperty(m.controls[m.controls.length - 1], 'why', { get: () => { if (name === 'Lever') refused = clock; return why(); } }); // the reason depends on the pressure of the moment; the page asks for the lever's only when somebody pulls it
   };
   ctl('Feed', { zh: '進氣', part: ['Wheel', 'FeedValve'], kind: 'slide', time: 0.3, sound: 'whirr', hint: '開大進氣，看壓力上升、微漏、起跳；開小一點會一跳一停' });
   ctl('Bleed', { zh: '洩壓閥', part: ['BleedHandle', 'BleedValve'], time: 0.4, sound: 'click', names: ['開洩壓', '關洩壓'], hint: '手柄和管線平行＝開' });
@@ -88,7 +92,7 @@ export function rig(m, N) {
   ctl('Seal', { zh: '鉛封', part: ['Seal', 'SealPin'], time: 0.7, sound: 'snap', names: ['剪鉛封', '加鉛封'], hint: '重新加上鉛封，調整才算完成' });
   ctl('Cap', { zh: '帽', part: ['Cap', 'CapScrews'], time: 2.4, sound: 'ratchet', sound2: 'clack', names: ['拆帽', '裝帽'] });
   ctl('Lock', { zh: '鎖緊螺帽', part: 'LockNut', time: 0.8, sound: 'ratchet', names: ['鬆鎖帽', '鎖鎖帽'], hint: '真的做時用兩支扳手：一支固定螺栓' });
-  ctl('Bolt', { zh: '調整螺栓', part: 'Bolt', kind: 'step', time: 0.5, sound: 'ratchet', hint: `一次轉六分之一圈，約 ${(F.PER_TURN * FLAT).toFixed(3)} bar；＋是順時針、壓力升高` });
+  ctl('Bolt', { zh: '調整螺栓', part: 'Bolt', kind: 'step', time: 0.5, sound: 'ratchet', hint: `一次轉六分之一圈，約 ${(F.PER_TURN * FLAT).toFixed(3)} bar；＋是順時針、壓力升高。真的做時夾住閥桿，別讓閥盤跟著轉` });
   ctl('Pin', { zh: '環銷', part: 'RingPin', time: 1, sound: 'ratchet', names: ['拆環銷', '裝環銷'] });
   ctl('Ring', { zh: '調整環', part: 'Ring', kind: 'step', time: 0.4, sound: 'click', hint: '＋把環升高 2 齒：回座壓差變大；－降低' });
   ctl('Gag', { zh: '試驗夾', part: ['Gag', 'Tag', 'Plug'], time: 2.4, sound: 'slide', sound2: 'thud', names: ['裝試驗夾', '拆試驗夾'], hint: '只有水壓試驗才用；裝著時閥不會開' });
@@ -99,7 +103,7 @@ export function rig(m, N) {
   const calm = { when: (v) => !v.Cap && !v.Gag && !v.Lever && !v.Pin && !v.Lock && !v.Tear && !v.Back, why: '先復原：裝好帽、環銷、鎖帽，拆試驗夾，背壓歸零、換新波紋管' }, keepS = ({ x, p1a, p2a, pba, W, turns, notch, back, bellows, hand: hh, lastPop, lastShut }) => ({ x: Math.max(0, x), p1a, p2a, pba, W, turns, notch, back, bellows, hand: hh, lastPop, lastShut }), memo = new Map();
   const tableOf = (kind, h, make) => { const k = `${kind}|${h.Bolt}|${h.Ring}`; if (!memo.has(k)) memo.set(k, make(F.newState({ turns: turnsOf(h.Bolt), notch: notchOf(h.Ring) }))); return memo.get(k); };
   const at = (rows, u) => { const i = clamp(u, 0, rows.length - 1.001), k = Math.floor(i), a = rows[k], b = rows[k + 1], o = { ...a }; for (const q of ['x', 'p1a', 'p2a', 'pba', 'W', 'feed', 'bleed']) if (a[q] !== undefined) o[q] = lerp(a[q], b[q], i - k); return o; };
-  const play = (fn, t) => { film = fn; film.t = t; age = 0; pose(); };
+  const play = (fn, t) => { film = fn; film.t = t; age = 0; if (!S.live) pose(); };
   const T1 = 17;
   const relief = (h) => tableOf('relief', h, (s) => { // rise, simmer, pop, 10 % over, feed shut, reseat, back to the start
     const rows = [], ev = [], set = F.popAt(s.turns, s.notch); let stage = 0, f = 0, b = 0;
@@ -115,17 +119,17 @@ export function rig(m, N) {
   const T4 = 15.5; m.motion('SetAdjust', { zh: '設定壓力調整', period: T4, loop: false, trigger: ['Bolt', 'LockNut'], ...calm, hint: '剪鉛封、拆帽、鬆鎖帽、順時針半圈（＋0.19 bar）、轉回、鎖緊、裝帽、加鉛封', sounds: [{ t: 0.2, kind: 'snap' }, { t: 1, kind: 'ratchet' }, { t: 4, kind: 'ratchet' }, { t: 5.1, kind: 'ratchet' }, { t: 5.9, kind: 'ratchet' }, { t: 7.8, kind: 'ratchet' }, { t: 8.6, kind: 'ratchet' }, { t: 10, kind: 'ratchet' }, { t: 13.6, kind: 'clack' }, { t: 14.6, kind: 'snap' }] }, (t) => play((h) => {
     const w = (a, b, c, d) => ease(a, b, t) * (1 - ease(c, d, t)), turn = 3 * (ease(4.9, 5.4, t) + ease(5.4, 6.0, t) + ease(6.0, 6.6, t)) / 3 * (1 - (ease(7.6, 8.4, t) + ease(8.4, 9.2, t)) / 2), H = { ...h, Seal: Math.max(h.Seal, w(0.1, 0.8, 14.3, 15.2)), Cap: w(0.9, 3.6, 11, 13.8), Lock: w(3.9, 4.7, 9.6, 10.5), Bolt: h.Bolt + turn }; return { s: { ...S, x: 0, W: 0, turns: turnsOf(H.Bolt), notch: notchOf(h.Ring) }, h: H };
   }, t));
-  { const reset = m.reset.bind(m); m.reset = (...a) => { reset(...a); film = null; hand = zero(); }; }
+  { const reset = m.reset.bind(m); m.reset = (...a) => { reset(...a); film = null; hand = zero(); }; } // the page calls this every frame: nothing that must last belongs here
 
   // ---------------------------------------------------------------- live
   m.play({ zh: '壓力、起跳、回座全部即時計算：開進氣就會自己發生', keys: [] }, (dt, { values: v }) => {
     const out = [], now = names.map((k) => v[k]); age++; clock += dt; for (const c of m.controls) c.used = true;
-    if (age < 4 && last && now.some((q, i) => Math.abs(q - last[i]) > 1e-4)) { out.push({ kind: 'stop' }); age = 99; } last = now; if (age < 4) return out; film = null; S.live = true;
+    if (age < 4 && last && now.some((q, i) => Math.abs(q - last[i]) > 1e-4)) { out.push({ kind: 'stop' }); age = 99; } last = now; if (age < 4) return [...out, tell()]; film = null; S.live = true;
     Object.assign(S, { feed: v.Feed, bleed: v.Bleed, lever: v.Cap > 0.01 ? 0 : v.Lever, gag: v.Gag > 0.92 ? 1 : 0, back: 3 * v.Back, bellows: v.Tear > 0.5 ? 0 : 1, lock: v.Lock > 0.5 ? 0 : 1, notch: notchOf(v.Ring), turns: turnsOf(v.Bolt) + drift });
     if (v.Lock < 0.5 && Math.abs(v.Bolt - Math.round(v.Bolt)) < 1e-3 && v.Seal < 0.5 && drift && v.Cap > 0.99) drift = 0;
     const base = turnsOf(v.Bolt); for (const e of F.step(S, dt)) out.push(...(e === 'pop' ? [{ kind: 'pop', gain: 1.4 }, { kind: 'thud', gain: 1.1 }] : [{ kind: 'clack', gain: 1 }, { kind: 'thud', gain: 0.5 }])); drift = clamp(S.turns - base, -0.6, 0);
     hissAt -= dt; const f = Math.max(S.W / (F.RATED / 3600), v.Bleed * 0.12 * clamp(g(S.p1a) / 4), v.Tear > 0.5 ? 0.1 * clamp(S.pba - ATM) : 0); if (hissAt <= 0 && f > 0.004) { hissAt = 0.2; out.push({ kind: 'slide', gain: 0.15 + 1.6 * Math.sqrt(f) }); }
-    hand = Object.fromEntries(names.map((k) => [k, v[k]])); pose(); return out;
+    hand = Object.fromEntries(names.map((k) => [k, v[k]])); pose(); return [...out, tell()];
   });
   pose();
 }

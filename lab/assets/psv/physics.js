@@ -30,7 +30,7 @@ export const P = {
   V: 2.0,                  // m³, the vessel (a small receiver)
   supply: 16, bleed: 0.8,  // bar(g) of the feed; kg/s through the open vent valve at 10 bar(g)
   // lifting lever: the fork lifts the release nut, the hand pulls at the end
-  fork: 20, forkH: 4, hand: 170, play: 1.6, turn: 27, pack: 12, // mm from shaft to spindle, mm from shaft up to the nut, mm to the hand, mm of free play under the nut, degrees, N of packing friction felt at the hand
+  fork: 20, forkH: 4, hand: 170, play: 2.4, turn: 27, pack: 12, // mm from shaft to spindle, mm from shaft up to the nut, mm to the hand, mm of free play under the nut, degrees, N of packing friction felt at the hand
   mayLift: 0.75,           // ASME VIII UG-136(a)(3): the lever must work from 75 % of set upwards
   inlet: 0.25, inletBad: 4.6, // loss coefficient on ρv²/2 in the 2 in. inlet: short nozzle; a long thin line
   outlet: 1.31,            // kg/s per bar: 3 in. outlet and pipe (choked at the open end: about 1 bar in the body at rated flow)
@@ -119,7 +119,7 @@ export function step(s, dt) {
     // inlet line: loss K·ρv²/2 at the flow the valve takes; the line follows in the time a pressure wave needs
     s.W = flow(s.p2a, s.x); const rho = s.p1a * 1e5 / (P.R * P.T), loss = K * (s.W / A2) ** 2 / (2 * rho) / 1e5; s.p2a += (Math.max(ATM, s.p1a - loss) - s.p2a) * (1 - Math.exp(-h / tau)); s.pba = bodyA(s.W, s.back);
     // disc
-    const lift = Math.max(0, rise - s.x) * (s.lever > 0 ? 900 : 0), gag = s.gag > 0.5 ? 60 + Math.max(0, s.x + 0.004) * 2e4 : 0; s.Ffork = lift;
+    const lift = Math.max(0, rise - s.x) * (s.lever > 0 ? 900 : 0), gag = s.gag > 0.5 ? 400 + Math.max(0, s.x + 0.004) * 2e5 : 0; s.Ffork = lift;
     let F = gasForce(s.p2a, s.pba, s.x, s.notch) + seatForce(s.x) + lift - F0 - RATE * s.x - backForce(s) - gag; if (s.x > P.lift) F -= (s.x - P.lift) * 4000;
     const damp = s.x < P.asperity || s.x > P.lift ? cs : lift > 0 ? 1.2 : c, b = damp * h / P.mass * 1000; s.v = (s.v + F * h / P.mass * 1000) / (1 + b); s.x += s.v * h;
     // vessel, at constant temperature
