@@ -18,7 +18,7 @@ export const D = {
   bed: { y0: 40, plate: [270, 278], lane: [19, 27], lane2: [35, 43], t: 5, pinion: { n: 16, m: 2 }, level: { turn: 74, lock: 98, press: 122, axle: 146, stack: 176, sector: 212 } },
   cam: { x: 762, r: 9, base: 66, roller: 6, t: 8 },
   crank: { y: 281, r: 110, x: 902, big: 60, small: 15, m: 2.5 }, top: { plate: [698, 706], shaft: 740, big: 40, small: 20, m: 2 },
-  post: { u: 44, w: 66, r: 6 }, plate: { x0: -170, x1: 874, z0: -152, z1: 72 }, comb: [-166, 50, 150, 350, 550, 656], cheek: [-364, -156], base: { y0: 16, y1: 40 }, strip: { w: 24, z: [54, 57] },
+  post: { u: 44, w: 66, r: 6 }, plate: { x0: -170, x1: 874, z0: -152, z1: 72 }, comb: [-166, 50, 150, 350, 550, 656], cheek: [-364, -156], base: { y0: 16, y1: 40 }, strip: { x: -19.5, w: 17, z: [60, 63], frame: [8, 4.8, 18.2], open: [3.7, 6, 16.6] },
   rack: { z: 50, y: [7, 27], bar: 5 }, rod: { x: -190, step: 20, z: 37.5, r: 2.6, n: 10 }, type: { y: 752, r: 9.4, h: 10 }, paper: { w: 172, z: 26.8, row: 12, top: 880, roll: 26 }, platen: { y: 716, z: 0, arm: 36, travel: 3.62, rod: [-383, -24], bell: [-369, 148.5, 30, 14] }, roller: { y: 770, r: 24 / Math.PI, star: 14, arm: 1.3, hold: -31.5 }, card: { x: 395, y: 64, z: 92, w: 250, h: 31 }, throttle: { x: 838, z: 92 },
 };
 export const Z = (i) => D.z0 + i * D.pitch;
