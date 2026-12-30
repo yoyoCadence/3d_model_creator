@@ -10,13 +10,13 @@ export const D = {
   stop: { bottom: -154, top: 668 },                                  // spring cup, stop pin under the top flange
   flag: { pitch: 10, from: -20, n: 54, w: 36, h: 9.2, t: 1.8, z: 72 },
   guide: { r: 3, x: 31.9, z: 39.6 },                                 // two rods on the wall that keep the float in the middle
-  rail: { w: 52, z: [59.5, 86], y: [-44, 544] },
+  rail: { w: 52, z: [59.5, 86], y: [-44, 544], mounts: [-36, 536], ear: 37 },  // two clamps: saddle plate behind the channel, steel band round the chamber
   scale: { x: [27, 57], y: [-22, 522] },
   reed: { h: 450, band: 19, az: 62, len: 92 },                       // 90 %
   window: { az: [-150, -42], y: [-70, 560] },                        // piece cut out of the chamber wall so that the inside can be seen
   valve: { bore: 25, ff: 127, z: [-134, -137.2, -264.2, -267.4], lever: 128 },
   shell: { R: 450, t: 10, z: -390, half: 20, y: [-112, 625] },       // slice of the vessel wall
   tank: { z: -522, x: 150 },                                         // its clear back and sides
-  board: { x: [76, 92], z: [-388, -126], y: [-324, 772], face: 560 },  // drawn 1:1: heights on it are the real heights; above `face` the readings
+  board: { x: [76, 92], z: [-388, -158], y: [-324, 772] },           // drawn 1:1: heights on it are the real heights. Narrow enough that the chamber never covers its text from the front left
   head: { y: 907 },                                                  // axis of the transmitter housing
 };

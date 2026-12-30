@@ -105,6 +105,7 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 | `m.control(name, { zh, part, kind, time, when, why, sound, sound2, names }, (v, values) => …)` | 用手操作、狀態會留著的零件。`toggle` 開關、`press` 按住、`step` 一格一格轉（滾輪）、`slide` 推拉。`when`／`why` 是互鎖（先開蓋才能換配重） |
 | `m.play({ zh, keys }, (dt, { keys, pressed, values }) => …)` | 要一直自己跑的東西（螢幕上的遊戲、模擬）。只在頁面裡，不進 GLB |
 
+- 模型裡的小螢幕在手機上看不清。`play` 的 tick 回傳 `{ kind: 'tell', text: '狀態\n讀數', tone: 'ok'|'warn'|'bad' }`，頁面就用正常字級寫在畫面左上角（範例：`lt`）
 - `fn(0)` 一定是靜止姿勢。`control` 可以改自己材質的 `emissiveIntensity`（燈、LED），頁面看得到，GLB 不會有。
 - 要跑物理的（彈珠、落下的扭蛋、散落的積木）：在 `build()` 裡用固定步長、固定亂數種子先算好軌跡存成表，動作只查表，這樣可以倒帶、可以匯出、每次都一樣。
 - `asset.json` 寫 `"open": { "motion": "Build", "t": 0 }`，頁面會停在那個動作的開頭等人按（例：散落一桌的積木）。

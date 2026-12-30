@@ -14,7 +14,7 @@ const keys = new Set(), pressed = new Set();
 export function closeAsset() { token++; S.playing = false; if (model) { stage.show(null); model = null; } }
 
 export async function openAsset(item, list) {
-  closeAsset(); const my = token; S = fresh(); T = {}; V = {}; held = null; fly = spread = null; runs = {}; keys.clear(); letGo.clear(); able = ''; for (const u of urls) URL.revokeObjectURL(u); urls = [];
+  closeAsset(); const my = token; S = fresh(); T = {}; V = {}; held = null; fly = spread = null; runs = {}; keys.clear(); letGo.clear(); able = ''; tell(); for (const u of urls) URL.revokeObjectURL(u); urls = [];
   stageBox.dataset.state = 'loading'; stageBox.dataset.step = 'final'; stageBox.dataset.view = 'free'; $('poster').hidden = true; $('poster').alt = item.name; say('正在用程式碼生成模型…');
   $('name').textContent = item.name; $('tagline').textContent = item.tagline; const cat = CATEGORIES.find((c) => c[0] === item.category); $('back').href = `#${cat?.[1] ?? ''}`; $('back').textContent = `← ${cat?.[0] ?? '全部資產'}`;
   const iou = Object.values(item.iou); $('facts').replaceChildren(...[['三角形', wan(item.triangles)], ['最核心的做法', item.technique], ['輪廓重疊', `${Math.round(iou.reduce((a, b) => a + b, 0) / iou.length * 100)}%`]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
@@ -34,6 +34,7 @@ export async function openAsset(item, list) {
   } catch (e) { console.error(e); if (my === token) say('這台裝置無法顯示立體模型，下面的圖與說明仍可閱讀。'); }
 }
 const keep = (u) => { urls.push(u); return u; };
+const tell = (text = '', tone = '') => { const t = $('tell'); if (t.textContent !== text) t.textContent = text; if (t.dataset.tone !== tone) t.dataset.tone = tone; }; // what a live model reports about itself, readable at any size
 let sayTimer = 0; function say(text, ms = 0) { clearTimeout(sayTimer); $('note').textContent = text; if (ms) sayTimer = setTimeout(() => { $('note').textContent = ''; }, ms); }
 
 // ------------------------------------------------------------------------------------------------ frame loop
@@ -45,7 +46,7 @@ function loop(now) {
   const mo = model.motions.find((m) => m.name === S.motion);
   if (mo && S.playing) { const a = S.t; S.t += dt; beat(mo, a, S.t); if (!mo.loop && S.t >= mo.period) { S.t = mo.period; S.playing = false; if (mo.leaves) for (const [k, v] of Object.entries(mo.leaves)) V[k] = T[k] = v; buttons(); } $('time').value = (mo.loop ? S.t % mo.period : S.t) / mo.period * 1000; act = true; }
   if (spread) { const k = Math.min(1, (now - spread.t0) / 900), e = k * k * (3 - 2 * k); setSpread(spread.a + (spread.b - spread.a) * e); $('explode').value = S.explode * 100; if (k === 1) spread = null; act = true; }
-  if (model.live) { Object.assign(model.values, V); const s = model.live.tick(dt, { keys, pressed, values: V }); if (Array.isArray(s)) for (const q of s) if (q.kind !== 'stop') sound.play(q.kind, q); else if (S.motion) { S.motion = null; S.playing = false; S.t = 0; settled = true; } act = true; const may = [...model.controls, ...model.motions].map((c) => (c.when ? +!!c.when(T) : '')).join(); if (may !== able) { able = may; settled = true; } } pressed.clear();
+  if (model.live) { Object.assign(model.values, V); const s = model.live.tick(dt, { keys, pressed, values: V }); if (Array.isArray(s)) for (const q of s) if (q.kind === 'tell') tell(q.text, q.tone); else if (q.kind !== 'stop') sound.play(q.kind, q); else if (S.motion) { S.motion = null; S.playing = false; S.t = 0; settled = true; } act = true; const may = [...model.controls, ...model.motions].map((c) => (c.when ? +!!c.when(T) : '')).join(); if (may !== able) { able = may; settled = true; } } pressed.clear();
   if (act) { pose(); if (settled) buttons(); if (cutWhileMoving()) relook(); }
   if (fly) { const k = Math.min(1, (now - fly.t0) / 800), e = 1 - (1 - k) ** 3; stage.persp.position.lerpVectors(fly.p0, fly.p1, e); stage.orbit.target.lerpVectors(fly.q0, fly.q1, e); if (k === 1) fly = null; dirty = true; }
   if (S.view === 'free' && stage.orbit.update()) dirty = true;

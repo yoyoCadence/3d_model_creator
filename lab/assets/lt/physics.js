@@ -31,12 +31,19 @@ export function float(h, rho) {
   const free = h - immersion(rho), y = Math.min(D.stop.top - D.float.L, Math.max(D.stop.bottom, free));
   return { y, magnet: y + MAGNET, state: y > free + 0.01 ? 'spring' : y < free - 0.01 ? 'top' : 'free' };
 }
-/** What the flags show: one flag per 10 mm, red up to the magnet. */
-export const flagLevel = (magnet) => Math.min(SPAN, Math.max(0, Math.round(magnet / D.flag.pitch) * D.flag.pitch));
 /** Angle of flag i for a magnet at height m: 0 white, 1 red. The field turns it while the magnet passes, over ± 7 mm; before and after it is held by its neighbours. */
 export const flagAngle = (i, m) => { const t = Math.min(1, Math.max(0, (m - flagY(i)) / 14 + 0.5)); return t * t * (3 - 2 * t); };
 export const flagY = (i) => D.flag.from + (i + 0.5) * D.flag.pitch;
 export const TOO_FAST = 150;                                        // mm/s: a magnet that passes faster leaves the flags behind (estimate; makers only say "open slowly")
+
+// ---------------------------------------------------------------- does the magnet reach the flags? Two poles for every bar magnet in the float, summed
+const POLE = 1.1 / (4e-7 * Math.PI) * Math.PI * (D.magnet.r / 1000) ** 2;                                          // A·m: NdFeB, 1.1 T left at working temperature (estimate)
+/** Field in mT at height y above the magnets and z in front of the chamber's axis: [size, upward, outward]. */
+export function field(y, z) {
+  let by = 0, bz = 0; for (let i = 0; i < D.magnet.n; i++) for (const s of [1, -1]) { const a = 2 * Math.PI * i / D.magnet.n, dx = D.magnet.ring * Math.sin(a) / 1000, dy = (y - s * D.magnet.L / 2) / 1000, dz = (z - D.float.z - D.magnet.ring * Math.cos(a)) / 1000, k = s * 1e-4 * POLE / Math.hypot(dx, dy, dz) ** 3; by += k * dy; bz += k * dz; } return [Math.hypot(by, bz), by, bz];
+}
+export const REACH = D.flag.z - (D.float.z + D.magnet.ring + D.magnet.r);                                           // mm from the face of the float's magnets to the axis of the flags
+export const HOLD = 2e-7 * (0.2 / (4e-7 * Math.PI) * Math.PI * 1.5e-3 ** 2) / (D.flag.pitch / 1000) ** 2 * 1000;    // mT from one neighbour's magnet (ferrite rod Ø 3, estimate): this is what holds a flag
 
 // ---------------------------------------------------------------- the radar: a pulse on a coaxial line
 const TOP = D.top, LINE = D.probe.L;                                 // reference plane = sealing face of the top flange; length of the probe below it
@@ -96,8 +103,6 @@ export function step(s, v, dt, rho, { fill = null, rate = 60 } = {}) {
   const out = s.q * dt / AREA.vessel * 1000; s.hv = Math.max(0, s.hv - out); s.lost += (s.qDrain + s.qVent) * dt * 1000; s.rise = (s.hc - h0) / dt;                         // litres; mm/s
   return s;
 }
-/** Runs until nothing changes (at most `limit` seconds): the state a photograph of these valve positions would show. */
-export function settle(s, v, rho, limit = 400, dt = 0.02) { for (let t = 0; t < limit; t += dt) { const a = s.hc, b = s.p; step(s, v, dt, rho); if (Math.abs(s.hc - a) < 1e-6 && Math.abs(s.p - b) < 0.01) break; } return s; }
 
 /** High level switch: a latching reed. Closes when the magnet comes up past it, opens again only after the dead band below. */
 export const reed = (on, magnet) => (magnet >= D.reed.h ? true : magnet <= D.reed.h - D.reed.band ? false : on);
@@ -113,7 +118,7 @@ export function verdict(s, v, m) {
   if (lo) return [2, '上根部閥關著：讀值不可信', `氣體被封住。槽內比指示 ${sg(off)} %`];
   if (up) return Math.abs(off) > 0.4 ? [2, '下根部閥關著：讀值凍結', `槽內比指示 ${sg(off)} %，翻板與雷達都看不出來`] : [2, '下根部閥關著：讀值凍結', '槽內再怎麼變，兩個讀值都不會動'];
   if (dr) return empty ? [1, '浮筒室已排空', ve ? '可以關排放閥，準備復歸' : `沒開排氣，內壓 ${bar(s.p)} bar(g)`] : ve ? [1, '排放中', `還有 ${Math.max(0, s.hc - BOTTOM).toFixed(0)} mm`] : s.qDrain > 1e-9 ? [1, '內壓把液體推出去', `內壓 ${bar(s.p)} bar(g)，還沒洩壓就排放`] : [1, '排不乾淨', `上方形成負壓 ${bar(s.p)} bar，液體被吸住：開排氣閥`];
-  if (ve) return [1, '浮筒室已洩壓', `內壓 ${bar(s.p)} bar(g)，可以開排放閥`];
+  if (ve) return s.p - ATM > 0.02e5 ? [1, '洩壓中', `內壓還有 ${bar(s.p)} bar(g)，等它歸零再開排放閥`] : [1, '浮筒室已洩壓', '內壓歸零，可以開排放閥'];
   return [1, '浮筒室已隔離', `內壓還有 ${bar(s.p)} bar(g)，先開排氣閥洩壓`];
 }
 

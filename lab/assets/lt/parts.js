@@ -83,13 +83,14 @@ export function valveTail(n) {
   const skin = lathe([[T.pocket, T.seat[0] + 0.4], [T.cavity - 0.3, T.seat[0] + 0.4], [T.cavity - 0.3, s], [43.7, s], [44.5, s + 0.8], [44.5, s + 10], [43.5, s + 11], [31, s + 11], [28, s + 12.4], [22, s + 17], [20.5, s + 20], [20.5, h - t - 3], [21.6, h - t - 0.8], [24, h - t]], { seg }), core = lathe([[T.bore, h], [T.bore, T.seat[1] + 0.1], [T.pocket, T.seat[1] + 0.1], [T.pocket, T.seat[0] + 0.4]], { seg });
   return merge(alongZ(merge(skin, core)), xf(endPlate(24, seg), { r: [-90, 0, 0], p: [0, 0, h] }));
 }
-/** Ball with its bore along z and, on the big one, the slot for the stem on top. */
-export function ball(n, cell = 0) {
-  const { cut: X, sphere, box } = K.sdf; if (cell) return K.castMesh(X(X(sphere([0, 0, 0], T.ball), (p) => Math.hypot(p[0], p[1]) - T.bore), box([0, T.ball, 0], [40, 5.2, 3.3], 0.1)), [[-25, 25], [-25, 25], [-25, 25]], cell);
-  const e = Math.sqrt(T.ball ** 2 - T.bore ** 2), a = Math.asin(T.bore / T.ball), seg = n(36, 20); return alongZ(merge(lathe(range(19, (i) => { const q = a + (Math.PI - 2 * a) * i / 18; return [T.ball * Math.sin(q), -T.ball * Math.cos(q)]; }), { seg }), lathe([[T.bore, e], [T.bore, -e]], { seg })));
+/** Ball with its bore along z and, with slot, the groove for the stem's tang across the top: rings of the lathe at both walls of the groove, everything between them pressed down to its floor. */
+export function ball(n, slot = false) {
+  const e = Math.sqrt(T.ball ** 2 - T.bore ** 2), a = Math.asin(T.bore / T.ball), seg = n(slot ? 48 : 36, 20), on = (y) => [Math.sqrt(T.ball ** 2 - y * y), y], arc = range(19, (i) => { const q = a + (Math.PI - 2 * a) * i / 18; return -T.ball * Math.cos(q); }), wall = 3.35;
+  const rows = slot ? [...arc.filter((y) => y < -wall - 0.5), -wall - 0.01, -wall, 0, wall, wall + 0.01, ...arc.filter((y) => y > wall + 0.5)] : arc, g = alongZ(lathe([[T.bore, e], [T.bore, -e], ...rows.slice(1, -1).map(on), [T.bore, e]], { seg }));
+  return slot ? K.warp(g, ([x, y, z]) => [x, Math.abs(z) <= wall + 0.001 && y > 17.4 ? 17.4 : y, z], 30) : g;
 }
-/** Seat ring, axis z, for the +z side: it touches the ball on a narrow cone. */
-export const seat = () => { const R = T.ball + 0.12, on = (r) => Math.sqrt(R * R - r * r); return xf(lathe([[18.6, on(18.6)], [T.pocket - 0.15, on(18.6) - 0.1], [T.pocket - 0.15, T.seat[1]], [T.bore + 0.3, T.seat[1]], [T.bore + 0.3, on(T.bore + 0.5)], ...range(5, (i) => { const r = T.bore + 0.5 + (18.6 - T.bore - 0.5) * (i + 0) / 4; return [r, on(r)]; })], { seg: 40 }), { r: [90, 0, 0] }); };
+/** Seat ring, axis z, for the +z side: 0.4 mm off the ball, because the facets of the two meshes must not cross (a section shows that as specks). */
+export const seat = () => { const R = T.ball + 0.4, on = (r) => Math.sqrt(R * R - r * r); return xf(lathe([[18.6, on(18.6)], [T.pocket - 0.15, on(18.6) - 0.1], [T.pocket - 0.15, T.seat[1]], [T.bore + 0.3, T.seat[1]], [T.bore + 0.3, on(T.bore + 0.5)], ...range(5, (i) => { const r = T.bore + 0.5 + (18.6 - T.bore - 0.5) * (i + 0) / 4; return [r, on(r)]; })], { seg: 40 }), { r: [90, 0, 0] }); };
 /** Stem: tang in the ball's slot, shoulder that cannot be blown out, thread for the lever nut. */
 export const stem = () => merge(xf(K.box(15, 6.4, 6, 0.4), { p: [0, 20.7, 0] }), lathe([[0, 24], [9.6, 24], [9.6, 27.6], [T.stem, 27.9], [T.stem, 71], [T.stem - 0.8, 72], [T.stem - 1.2, 80], [T.stem - 2, 81], [0, 81]], { seg: 28 }));
 /** Packing, gland and disc springs, as separate closed rings: { soft, hard }. */
