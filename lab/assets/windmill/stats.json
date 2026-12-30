@@ -1,0 +1,565 @@
+{
+ "triangles": 114792,
+ "meshes": 165,
+ "materials": 29,
+ "parts": 69,
+ "buildMs": 4172,
+ "glbKB": 2787,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "journey.js",
+  "look.js",
+  "parts.js",
+  "size.js",
+  "wind.js"
+ ],
+ "codeChars": 110851,
+ "iou": {
+  "front": 0.966,
+  "side": 0.951,
+  "top": 0.998
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Mill",
+   "zh": "磨麵粉",
+   "period": 96,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Grist",
+   "zh": "一袋麥子變麵粉",
+   "period": 54,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Veer",
+   "zh": "風向變了",
+   "period": 42,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Release",
+   "zh": "煞車",
+   "kind": "toggle"
+  },
+  {
+   "name": "Wind",
+   "zh": "風速",
+   "kind": "slide"
+  },
+  {
+   "name": "Reef",
+   "zh": "收帆",
+   "kind": "step"
+  },
+  {
+   "name": "Turn",
+   "zh": "轉帽子",
+   "kind": "slide"
+  },
+  {
+   "name": "Pair",
+   "zh": "第二盤石磨",
+   "kind": "toggle"
+  },
+  {
+   "name": "Open",
+   "zh": "牆與帽頂",
+   "kind": "toggle"
+  }
+ ],
+ "live": "放開煞車，磨坊就照風速自己轉：帆布、轉帽、石磨都會影響快慢",
+ "partList": [
+  {
+   "name": "Yard",
+   "zh": "草地與磚路",
+   "step": "form",
+   "tech": "車削、陣列",
+   "note": ""
+  },
+  {
+   "name": "Base",
+   "zh": "磚座",
+   "step": "form",
+   "tech": "擠出、斜切",
+   "note": ""
+  },
+  {
+   "name": "Frame",
+   "zh": "八角木架",
+   "step": "form",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "Curb",
+   "zh": "轉帽軌道",
+   "step": "part",
+   "tech": "車削拼板",
+   "note": ""
+  },
+  {
+   "name": "Floors",
+   "zh": "四層樓板",
+   "step": "part",
+   "tech": "擠出開孔",
+   "note": ""
+  },
+  {
+   "name": "Stairs",
+   "zh": "樓梯",
+   "step": "detail",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "Thatch",
+   "zh": "茅草牆",
+   "step": "form",
+   "tech": "八角曲面",
+   "note": "離地越近越往外撇，雨水才不會滴在磚牆上"
+  },
+  {
+   "name": "Wall1",
+   "zh": "左前牆",
+   "step": "form",
+   "tech": "八角曲面",
+   "note": ""
+  },
+  {
+   "name": "Wall2",
+   "zh": "左牆",
+   "step": "form",
+   "tech": "八角曲面",
+   "note": ""
+  },
+  {
+   "name": "Wall3",
+   "zh": "左後牆",
+   "step": "form",
+   "tech": "八角曲面",
+   "note": ""
+  },
+  {
+   "name": "Deck",
+   "zh": "走臺",
+   "step": "form",
+   "tech": "一板一板鋪",
+   "note": ""
+  },
+  {
+   "name": "Struts",
+   "zh": "走臺斜撐",
+   "step": "part",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "Rail",
+   "zh": "欄杆",
+   "step": "detail",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "CapThatch",
+   "zh": "帽頂茅草",
+   "step": "form",
+   "tech": "船形曲面",
+   "note": ""
+  },
+  {
+   "name": "CapHood",
+   "zh": "帽頂左半",
+   "step": "form",
+   "tech": "船形曲面",
+   "note": ""
+  },
+  {
+   "name": "CapWalls",
+   "zh": "帽子前後板牆",
+   "step": "part",
+   "tech": "擠出、陣列",
+   "note": ""
+  },
+  {
+   "name": "Baard",
+   "zh": "鬍子板",
+   "step": "detail",
+   "tech": "擠出、畫布",
+   "note": "帆軸下的木板，漆上磨坊名字和年分"
+  },
+  {
+   "name": "CapFrame",
+   "zh": "帽子木架",
+   "step": "part",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "Tail",
+   "zh": "尾桿與撐木",
+   "step": "part",
+   "tech": "桁條清單",
+   "note": "人站在走臺上，靠這幾根木頭轉動整個帽子"
+  },
+  {
+   "name": "Winch",
+   "zh": "轉帽絞盤",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "GuyA",
+   "zh": "左定位鏈",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "GuyB",
+   "zh": "右定位鏈",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Windshaft",
+   "zh": "鑄鐵帆軸",
+   "step": "form",
+   "tech": "車削、方套",
+   "note": ""
+  },
+  {
+   "name": "Stocks",
+   "zh": "兩根帆桿",
+   "step": "form",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "Lattice",
+   "zh": "帆格",
+   "step": "part",
+   "tech": "扭角公式",
+   "note": "104 根橫條，每根角度都不同"
+  },
+  {
+   "name": "WindBoards",
+   "zh": "風板",
+   "step": "part",
+   "tech": "扭角公式",
+   "note": ""
+  },
+  {
+   "name": "Sailcloth",
+   "zh": "帆布",
+   "step": "part",
+   "tech": "骨架蒙皮",
+   "note": "風大就捲起來，磨坊主人一片一片爬上去收"
+  },
+  {
+   "name": "BrakeWheel",
+   "zh": "煞車輪 61 齒",
+   "step": "part",
+   "tech": "拼板、陣列",
+   "note": "帶動直立主軸，輪緣就是煞車面"
+  },
+  {
+   "name": "Brake",
+   "zh": "煞車塊",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "BrakeLever",
+   "zh": "煞車桿",
+   "step": "detail",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "BrakePole",
+   "zh": "煞車拉桿",
+   "step": "detail",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "BrakeRope",
+   "zh": "煞車繩",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "King",
+   "zh": "直立主軸",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Wallower",
+   "zh": "小齒輪 32 齒",
+   "step": "part",
+   "tech": "拼板、陣列",
+   "note": "齒數互質，每一齒輪流碰到所有的齒，磨得一樣平均"
+  },
+  {
+   "name": "Spur",
+   "zh": "大正齒輪 96 齒",
+   "step": "part",
+   "tech": "拼板、陣列",
+   "note": ""
+  },
+  {
+   "name": "QuantA",
+   "zh": "第一盤 鐵軸與籠輪",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BedA",
+   "zh": "第一盤 下石（不動）",
+   "step": "part",
+   "tech": "車削、磨紋",
+   "note": ""
+  },
+  {
+   "name": "RunnerA",
+   "zh": "第一盤 上石",
+   "step": "part",
+   "tech": "車削、磨紋",
+   "note": ""
+  },
+  {
+   "name": "TunA",
+   "zh": "第一盤 木桶",
+   "step": "part",
+   "tech": "桶板陣列",
+   "note": ""
+  },
+  {
+   "name": "HopperA",
+   "zh": "第一盤 料斗",
+   "step": "part",
+   "tech": "擠出、桁條",
+   "note": ""
+  },
+  {
+   "name": "ShoeA",
+   "zh": "第一盤 送料鞋",
+   "step": "detail",
+   "tech": "方盒",
+   "note": "方鐵軸每轉一圈敲它四下，麥子就抖下來"
+  },
+  {
+   "name": "GrainA",
+   "zh": "第一盤 落下的麥子",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "BinA",
+   "zh": "第一盤 麥倉",
+   "step": "part",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "FlourA",
+   "zh": "第一盤 落下的麵粉",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SpoutA",
+   "zh": "第一盤 出粉管",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "QuantB",
+   "zh": "第二盤 鐵軸與籠輪",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BedB",
+   "zh": "第二盤 下石（不動）",
+   "step": "part",
+   "tech": "車削、磨紋",
+   "note": ""
+  },
+  {
+   "name": "RunnerB",
+   "zh": "第二盤 上石",
+   "step": "part",
+   "tech": "車削、磨紋",
+   "note": ""
+  },
+  {
+   "name": "TunB",
+   "zh": "第二盤 木桶",
+   "step": "part",
+   "tech": "桶板陣列",
+   "note": ""
+  },
+  {
+   "name": "HopperB",
+   "zh": "第二盤 料斗",
+   "step": "part",
+   "tech": "擠出、桁條",
+   "note": ""
+  },
+  {
+   "name": "ShoeB",
+   "zh": "第二盤 送料鞋",
+   "step": "detail",
+   "tech": "方盒",
+   "note": "方鐵軸每轉一圈敲它四下，麥子就抖下來"
+  },
+  {
+   "name": "GrainB",
+   "zh": "第二盤 落下的麥子",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "BinB",
+   "zh": "第二盤 麥倉",
+   "step": "part",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "FlourB",
+   "zh": "第二盤 落下的麵粉",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SpoutB",
+   "zh": "第二盤 出粉管",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Hoist",
+   "zh": "吊麻袋的絞軸",
+   "step": "part",
+   "tech": "車削",
+   "note": "繩子一拉，摩擦輪頂住主軸上的圓盤，風就幫你把麻袋吊上去"
+  },
+  {
+   "name": "HoistFrame",
+   "zh": "絞軸架與穿繩環",
+   "step": "detail",
+   "tech": "桁條清單",
+   "note": ""
+  },
+  {
+   "name": "HoistRope",
+   "zh": "吊繩",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Traps",
+   "zh": "活門",
+   "step": "detail",
+   "tech": "方盒",
+   "note": "麻袋自己頂開，過去之後又自己關上"
+  },
+  {
+   "name": "Sack",
+   "zh": "吊著的麻袋",
+   "step": "part",
+   "tech": "車削、雜訊",
+   "note": ""
+  },
+  {
+   "name": "Sacks",
+   "zh": "麥袋與麵粉袋",
+   "step": "detail",
+   "tech": "車削、雜訊",
+   "note": ""
+  },
+  {
+   "name": "BaseWindows",
+   "zh": "磚座窗",
+   "step": "detail",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "DoorL1",
+   "zh": "左側大門",
+   "step": "detail",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "DoorL2",
+   "zh": "左側大門",
+   "step": "detail",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "DoorR1",
+   "zh": "右側大門",
+   "step": "detail",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "DoorR2",
+   "zh": "右側大門",
+   "step": "detail",
+   "tech": "方盒",
+   "note": ""
+  },
+  {
+   "name": "Props",
+   "zh": "院子裡的東西",
+   "step": "detail",
+   "tech": "車削、桁條",
+   "note": "靠牆的是磨舊了、等著重新鑿紋的上石"
+  },
+  {
+   "name": "FlagPole",
+   "zh": "風旗桿",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Flag",
+   "zh": "風旗",
+   "step": "detail",
+   "tech": "骨架蒙皮",
+   "note": ""
+  }
+ ]
+}
