@@ -1,0 +1,516 @@
+{
+ "triangles": 210428,
+ "meshes": 122,
+ "materials": 34,
+ "parts": 57,
+ "buildMs": 3196,
+ "glbKB": 2188,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "cast.js",
+  "physics.js",
+  "play.js"
+ ],
+ "codeChars": 105951,
+ "iou": {
+  "front": 0.966,
+  "side": 0.975,
+  "top": 0.994
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Relief",
+   "zh": "超壓起跳與回座",
+   "period": 17,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "PopSlow",
+   "zh": "起跳慢動作（1/40）",
+   "period": 5.8,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Chatter",
+   "zh": "顫振慢動作（1/8）",
+   "period": 4.6,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "SetAdjust",
+   "zh": "設定壓力調整",
+   "period": 15.5,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Feed",
+   "zh": "進氣",
+   "kind": "slide"
+  },
+  {
+   "name": "Bleed",
+   "zh": "洩壓閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lever",
+   "zh": "拉揚桿",
+   "kind": "press"
+  },
+  {
+   "name": "Seal",
+   "zh": "鉛封",
+   "kind": "toggle"
+  },
+  {
+   "name": "Cap",
+   "zh": "帽",
+   "kind": "toggle"
+  },
+  {
+   "name": "Lock",
+   "zh": "鎖緊螺帽",
+   "kind": "toggle"
+  },
+  {
+   "name": "Bolt",
+   "zh": "調整螺栓",
+   "kind": "step"
+  },
+  {
+   "name": "Pin",
+   "zh": "環銷",
+   "kind": "toggle"
+  },
+  {
+   "name": "Ring",
+   "zh": "調整環",
+   "kind": "step"
+  },
+  {
+   "name": "Gag",
+   "zh": "試驗夾",
+   "kind": "toggle"
+  },
+  {
+   "name": "Back",
+   "zh": "總管背壓",
+   "kind": "toggle"
+  },
+  {
+   "name": "Tear",
+   "zh": "波紋管",
+   "kind": "toggle"
+  }
+ ],
+ "live": "壓力、起跳、回座全部即時計算：開進氣就會自己發生",
+ "partList": [
+  {
+   "name": "Shell",
+   "zh": "容器殼板（切下一塊）",
+   "step": "form",
+   "tech": "距離場：圓筒殼＋補強板－接管孔",
+   "note": "只示意一小塊；計算用的容器是 2 m³"
+  },
+  {
+   "name": "VesselNozzle",
+   "zh": "容器接管與 2 in. 300# 法蘭",
+   "step": "form",
+   "tech": "車削＋鑽孔，焊道是圓環",
+   "note": "安全閥要直接、垂直裝在短接管上；入口壓損不得超過設定壓力的 3 %"
+  },
+  {
+   "name": "InletBolts",
+   "zh": "入口螺樁與螺帽 8 組",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "InletGasket",
+   "zh": "入口墊片（渦捲式）",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Body",
+   "zh": "閥體（角式鑄件）",
+   "step": "form",
+   "tech": "距離場：先放流道砂心，外形＝砂心加壁厚；法蘭面與孔由車削件收口",
+   "note": "入口面到出口中心 136.5 mm，中心到出口面 123.8 mm"
+  },
+  {
+   "name": "Nozzle",
+   "zh": "全噴嘴（含閥座）",
+   "step": "form",
+   "tech": "車削",
+   "note": "從底下旋進閥體：受入口壓力的只有噴嘴、閥盤，所以換一支噴嘴就能修"
+  },
+  {
+   "name": "Ring",
+   "zh": "調整環（30 齒）",
+   "step": "part",
+   "tech": "擠出齒槽＋車削",
+   "note": "旋在噴嘴外螺紋上；往上＝和閥盤座的縫變小"
+  },
+  {
+   "name": "RingPin",
+   "zh": "環銷",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": "尖端卡在齒槽內，只防轉，不可頂到環"
+  },
+  {
+   "name": "Drain",
+   "zh": "閥體排放口 1/2 in. NPT",
+   "step": "detail",
+   "tech": "六角塞",
+   "note": "現場要接管排水，不可塞死後不管：背後積水會凍、會腐蝕"
+  },
+  {
+   "name": "Disc",
+   "zh": "閥盤（平面座）",
+   "step": "part",
+   "tech": "車削＋研磨",
+   "note": "閥座平均直徑 38.0 mm，面積 1136 mm²"
+  },
+  {
+   "name": "Clip",
+   "zh": "閥盤扣環",
+   "step": "detail",
+   "tech": "車削，留缺口",
+   "note": ""
+  },
+  {
+   "name": "Holder",
+   "zh": "閥盤座（有蓄壓唇緣）",
+   "step": "part",
+   "tech": "車削",
+   "note": "唇緣和調整環之間就是蓄壓室：閥一離座，壓力多了外圈面積，所以會「啪」地跳開"
+  },
+  {
+   "name": "Bellows",
+   "zh": "波紋管",
+   "step": "part",
+   "tech": "波形截面車削",
+   "note": "有效直徑等於閥座平均直徑：出口背壓上下抵消，設定壓力就不受背壓影響；也把彈簧和介質隔開"
+  },
+  {
+   "name": "BellowsRing",
+   "zh": "波紋管下環",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Tear",
+   "zh": "裂口（波紋管破裂時）",
+   "step": "detail",
+   "tech": "薄片",
+   "note": ""
+  },
+  {
+   "name": "BellowsFlange",
+   "zh": "波紋管法蘭",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Guide",
+   "zh": "導套",
+   "step": "part",
+   "tech": "車削",
+   "note": "下緣也是揚程限位"
+  },
+  {
+   "name": "Gaskets",
+   "zh": "閥帽、導套墊片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Spindle",
+   "zh": "閥桿",
+   "step": "part",
+   "tech": "車削",
+   "note": "球頭壓在閥盤座很低的位置，力量才不會歪"
+  },
+  {
+   "name": "Spring",
+   "zh": "彈簧（8 有效圈＋2 座圈）",
+   "step": "part",
+   "tech": "螺旋掃掠，兩端磨平",
+   "note": "線徑 8.5、中徑 60 mm，剛度 29.9 N/mm，現在壓縮 38.3 mm"
+  },
+  {
+   "name": "LowWasher",
+   "zh": "下彈簧座",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "UpWasher",
+   "zh": "上彈簧座",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Bolt",
+   "zh": "調整螺栓",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": "順時針轉一圈，設定壓力約升高 0.39 bar"
+  },
+  {
+   "name": "LockNut",
+   "zh": "鎖緊螺帽",
+   "step": "part",
+   "tech": "六角",
+   "note": ""
+  },
+  {
+   "name": "Bonnet",
+   "zh": "閥帽（封閉式）",
+   "step": "form",
+   "tech": "距離場＋車削收口",
+   "note": "波紋管閥的閥帽一定要通大氣，否則波紋管一漏就變成背壓"
+  },
+  {
+   "name": "BonnetStuds",
+   "zh": "閥帽螺樁與螺帽",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BonnetStudsPlane",
+   "zh": "閥帽螺樁（剖面上的兩支）",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Vent",
+   "zh": "閥帽排氣彎頭 1/2 in.",
+   "step": "part",
+   "tech": "掃掠（有真孔）",
+   "note": "出廠的運輸塞要拆掉，並接到安全的地方；這裡冒氣＝波紋管破了"
+  },
+  {
+   "name": "Nameplate",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "畫布貼圖，彎成閥帽的弧度",
+   "note": ""
+  },
+  {
+   "name": "Cap",
+   "zh": "填料式揚桿帽",
+   "step": "form",
+   "tech": "距離場＋車削收口",
+   "note": ""
+  },
+  {
+   "name": "CapScrews",
+   "zh": "帽螺栓 4 支",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "LiftShaft",
+   "zh": "揚桿軸與撥叉",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": "撥叉離螺帽底面 1.6 mm，平時碰不到"
+  },
+  {
+   "name": "Lever",
+   "zh": "揚桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": "入口壓力要到設定值的 75 % 以上才拉"
+  },
+  {
+   "name": "Gland",
+   "zh": "填料壓帽與填料",
+   "step": "detail",
+   "tech": "六角＋車削",
+   "note": "軸封住，拉揚桿時氣體不會從這裡出來"
+  },
+  {
+   "name": "Plug",
+   "zh": "帽頂密封塞",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": ""
+  },
+  {
+   "name": "Release",
+   "zh": "揚升螺帽與鎖帽",
+   "step": "part",
+   "tech": "六角",
+   "note": ""
+  },
+  {
+   "name": "Gag",
+   "zh": "試驗夾（壓桿）",
+   "step": "part",
+   "tech": "車削＋六角",
+   "note": "只在水壓試驗時用，手旋緊即可；用完一定要拆。這裡平時放在容器上"
+  },
+  {
+   "name": "Tag",
+   "zh": "紅牌",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "Seal",
+   "zh": "鉛封（帽）",
+   "step": "detail",
+   "tech": "掃掠細線＋鉛塊",
+   "note": "沒有鉛封就不能證明設定值沒被動過"
+  },
+  {
+   "name": "SealPin",
+   "zh": "鉛封（環銷）",
+   "step": "detail",
+   "tech": "掃掠細線＋鉛塊",
+   "note": ""
+  },
+  {
+   "name": "OutPipe",
+   "zh": "排放管與 3 in. 150# 法蘭",
+   "step": "form",
+   "tech": "車削＋鑽孔",
+   "note": "要有自己的支撐和排水孔，不可把重量掛在閥上"
+  },
+  {
+   "name": "OutletBolts",
+   "zh": "出口螺樁與螺帽 4 組",
+   "step": "part",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "OutletGasket",
+   "zh": "出口墊片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "GaugeTap",
+   "zh": "壓力表接頭與根部閥",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Gauge",
+   "zh": "容器壓力表 0–16 bar",
+   "step": "part",
+   "tech": "車削＋畫布刻度",
+   "note": "紅色區從設定壓力加 10 % 開始"
+  },
+  {
+   "name": "Needle",
+   "zh": "指針",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "BackGauge",
+   "zh": "背壓表 0–6 bar",
+   "step": "part",
+   "tech": "車削＋畫布刻度",
+   "note": "量出口側：排放時自己會升到約 1 bar（積聚背壓）"
+  },
+  {
+   "name": "BackNeedle",
+   "zh": "背壓指針",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "FeedValve",
+   "zh": "進氣閥（氣源 16 bar）",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Wheel",
+   "zh": "進氣手輪",
+   "step": "part",
+   "tech": "圓環＋輻",
+   "note": ""
+  },
+  {
+   "name": "BleedValve",
+   "zh": "洩壓球閥",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "BleedHandle",
+   "zh": "洩壓閥手柄",
+   "step": "part",
+   "tech": "擠出",
+   "note": "與管線垂直＝關"
+  },
+  {
+   "name": "PanelPost",
+   "zh": "讀數牌立柱",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Panel",
+   "zh": "教學讀數牌",
+   "step": "part",
+   "tech": "圓角盒＋即時畫布",
+   "note": "數字全部由受力平衡即時算出；真的現場沒有這塊牌"
+  },
+  {
+   "name": "Jet",
+   "zh": "排放氣流",
+   "step": "detail",
+   "tech": "半透明錐面，只縮放和移動",
+   "note": ""
+  },
+  {
+   "name": "VentJet",
+   "zh": "閥帽排氣",
+   "step": "detail",
+   "tech": "半透明錐面，只縮放和移動",
+   "note": ""
+  },
+  {
+   "name": "BleedJet",
+   "zh": "洩壓氣流",
+   "step": "detail",
+   "tech": "半透明錐面，只縮放和移動",
+   "note": ""
+  }
+ ]
+}

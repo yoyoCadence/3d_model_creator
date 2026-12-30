@@ -1,0 +1,462 @@
+{
+ "triangles": 253274,
+ "meshes": 196,
+ "materials": 39,
+ "parts": 54,
+ "buildMs": 2010,
+ "glbKB": 2133,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "dims.js",
+  "parts.js",
+  "physics.js",
+  "screen.js"
+ ],
+ "codeChars": 106273,
+ "iou": {
+  "front": 0.985,
+  "side": 0.984,
+  "top": 0.982
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Levels",
+   "zh": "液位升降",
+   "period": 16,
+   "loop": true,
+   "runs": 1
+  },
+  {
+   "name": "Blowdown",
+   "zh": "隔離排放復歸",
+   "period": 29,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Level",
+   "zh": "槽內液位",
+   "kind": "step"
+  },
+  {
+   "name": "Lower",
+   "zh": "下根部閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Upper",
+   "zh": "上根部閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Vent",
+   "zh": "排氣閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Drain",
+   "zh": "排放閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Medium",
+   "zh": "換液體",
+   "kind": "step"
+  },
+  {
+   "name": "Sweep",
+   "zh": "手持磁鐵",
+   "kind": "press"
+  },
+  {
+   "name": "Window",
+   "zh": "管壁開窗",
+   "kind": "toggle"
+  }
+ ],
+ "live": "六個步驟",
+ "partList": [
+  {
+   "name": "Chamber",
+   "zh": "浮筒室",
+   "step": "form",
+   "tech": "車削＋曲面開孔",
+   "note": "NPS 4 Sch 10S，外徑 114.3、壁厚 3.05。紅邊是示範用的開窗，實品沒有"
+  },
+  {
+   "name": "GuideRods",
+   "zh": "浮子導桿",
+   "step": "detail",
+   "tech": "擠出",
+   "note": "點焊在內壁，讓浮子左右不亂跑"
+  },
+  {
+   "name": "WindowPiece",
+   "zh": "切下的管壁",
+   "step": "detail",
+   "tech": "曲面",
+   "note": "關上就是實品的樣子：外面看不到液面，所以才需要翻板"
+  },
+  {
+   "name": "Baffle",
+   "zh": "多孔隔板",
+   "step": "part",
+   "tech": "擠出（帶孔）",
+   "note": "把浮子留在翻板側，液體照樣流通；探棒因此永遠碰不到浮子"
+  },
+  {
+   "name": "Probe",
+   "zh": "同軸探棒",
+   "step": "part",
+   "tech": "曲面開孔＋車削",
+   "note": "外管 Ø 22.2、中心桿 Ø 8、長 800 mm；訊號走兩者之間"
+  },
+  {
+   "name": "Float",
+   "zh": "浮子",
+   "step": "part",
+   "tech": "車削",
+   "note": "鈦殼 Ø 63.5 × 230，重 289 g；字樣與箭頭朝上才是對的"
+  },
+  {
+   "name": "Bumper",
+   "zh": "緩衝彈簧",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "浮子掉到底時接住它；裝在下盲法蘭上，一起拆下"
+  },
+  {
+   "name": "TopFlange",
+   "zh": "上盲法蘭",
+   "step": "part",
+   "tech": "車削＋鑽孔",
+   "note": "NPS 4 Class 150；中間後方鎖探棒，前方接排氣閥"
+  },
+  {
+   "name": "BottomFlange",
+   "zh": "下盲法蘭",
+   "step": "part",
+   "tech": "車削＋鑽孔",
+   "note": "唯一能把浮子拿出來的地方"
+  },
+  {
+   "name": "Gaskets",
+   "zh": "纏繞墊片",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "TopBolts",
+   "zh": "上法蘭螺樁",
+   "step": "detail",
+   "tech": "螺旋面＋陣列",
+   "note": "8 支 5/8 吋，孔跨中心線"
+  },
+  {
+   "name": "BottomBolts",
+   "zh": "下法蘭螺樁",
+   "step": "detail",
+   "tech": "螺旋面＋陣列",
+   "note": "8 支 5/8 吋，孔跨中心線"
+  },
+  {
+   "name": "LowerValve",
+   "zh": "下根部閥閥體",
+   "step": "form",
+   "tech": "車削＋圓角",
+   "note": "DN 25 全通徑浮動球閥，面到面 127 mm；切開可以看到球、閥座、填料"
+  },
+  {
+   "name": "LowerSeats",
+   "zh": "下根部閥閥座與填料",
+   "step": "detail",
+   "tech": "車削",
+   "note": "PTFE：球靠管內壓力貼上下游閥座"
+  },
+  {
+   "name": "LowerBall",
+   "zh": "下根部閥閥球",
+   "step": "part",
+   "tech": "距離場",
+   "note": "把手順著管＝開；打橫＝關"
+  },
+  {
+   "name": "LowerStem",
+   "zh": "下根部閥閥桿",
+   "step": "detail",
+   "tech": "車削",
+   "note": "下端有肩：被壓力往上推也飛不出來"
+  },
+  {
+   "name": "LowerLever",
+   "zh": "下根部閥把手",
+   "step": "part",
+   "tech": "放樣",
+   "note": ""
+  },
+  {
+   "name": "LowerJoints",
+   "zh": "下根部閥法蘭接頭",
+   "step": "detail",
+   "tech": "螺旋面＋陣列",
+   "note": "兩個 NPS 1 Class 150 接頭，各 4 支 1/2 吋螺樁"
+  },
+  {
+   "name": "UpperValve",
+   "zh": "上根部閥閥體",
+   "step": "form",
+   "tech": "車削＋圓角",
+   "note": "DN 25 全通徑浮動球閥，面到面 127 mm；切開可以看到球、閥座、填料"
+  },
+  {
+   "name": "UpperSeats",
+   "zh": "上根部閥閥座與填料",
+   "step": "detail",
+   "tech": "車削",
+   "note": "PTFE：球靠管內壓力貼上下游閥座"
+  },
+  {
+   "name": "UpperBall",
+   "zh": "上根部閥閥球",
+   "step": "part",
+   "tech": "距離場",
+   "note": "把手順著管＝開；打橫＝關"
+  },
+  {
+   "name": "UpperStem",
+   "zh": "上根部閥閥桿",
+   "step": "detail",
+   "tech": "車削",
+   "note": "下端有肩：被壓力往上推也飛不出來"
+  },
+  {
+   "name": "UpperLever",
+   "zh": "上根部閥把手",
+   "step": "part",
+   "tech": "放樣",
+   "note": ""
+  },
+  {
+   "name": "UpperJoints",
+   "zh": "上根部閥法蘭接頭",
+   "step": "detail",
+   "tech": "螺旋面＋陣列",
+   "note": "兩個 NPS 1 Class 150 接頭，各 4 支 1/2 吋螺樁"
+  },
+  {
+   "name": "Vessel",
+   "zh": "槽壁切片",
+   "step": "form",
+   "tech": "曲面開孔",
+   "note": "只取一片殼板與兩個 NPS 1 管口，讓槽內液位看得見"
+  },
+  {
+   "name": "Tank",
+   "zh": "透明槽身",
+   "step": "part",
+   "tech": "擠出",
+   "note": "示範用：真的槽是整個鋼殼"
+  },
+  {
+   "name": "Stand",
+   "zh": "支架",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "DripPan",
+   "zh": "接液盤",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "VentBody",
+   "zh": "排氣閥",
+   "step": "part",
+   "tech": "車削",
+   "note": "洩壓、破真空；出口引到安全處"
+  },
+  {
+   "name": "VentLever",
+   "zh": "排氣閥把手",
+   "step": "part",
+   "tech": "擠出",
+   "note": "橫著＝關，順著管＝開"
+  },
+  {
+   "name": "DrainBody",
+   "zh": "排放閥",
+   "step": "part",
+   "tech": "車削",
+   "note": "開之前先開排氣，否則液體被真空吸住"
+  },
+  {
+   "name": "DrainLever",
+   "zh": "排放閥把手",
+   "step": "part",
+   "tech": "擠出",
+   "note": "橫著＝關，順著管＝開"
+  },
+  {
+   "name": "Rail",
+   "zh": "翻板軌",
+   "step": "form",
+   "tech": "擠出",
+   "note": "整條夾在浮筒室外面，不碰液體；要換不必停車"
+  },
+  {
+   "name": "RailBands",
+   "zh": "翻板軌束帶",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Flags",
+   "zh": "翻板",
+   "step": "part",
+   "tech": "陣列（每片各自轉動）",
+   "note": "54 片，間距 10 mm；白＝氣相，紅＝液相。每片有自己的小磁鐵"
+  },
+  {
+   "name": "Scale",
+   "zh": "刻度尺",
+   "step": "detail",
+   "tech": "雕刻貼圖",
+   "note": "0 到 500 mm，零點在下管口中心"
+  },
+  {
+   "name": "Switch",
+   "zh": "高液位開關",
+   "step": "part",
+   "tech": "擠出＋束帶",
+   "note": "閂鎖式磁簧開關：浮子經過就翻面並記住"
+  },
+  {
+   "name": "SwitchCable",
+   "zh": "開關電纜",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Nameplate",
+   "zh": "銘牌",
+   "step": "detail",
+   "tech": "雕刻貼圖",
+   "note": ""
+  },
+  {
+   "name": "Neck",
+   "zh": "表頭延長頸",
+   "step": "part",
+   "tech": "車削",
+   "note": "讓電子部遠離熱的法蘭，也讓排氣閥有位置"
+  },
+  {
+   "name": "Head",
+   "zh": "雷達傳送器表頭",
+   "step": "form",
+   "tech": "距離場鑄件",
+   "note": "兩線式 4–20 mA"
+  },
+  {
+   "name": "HeadFront",
+   "zh": "表頭視窗蓋",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "HeadRear",
+   "zh": "表頭接線蓋",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "HeadCable",
+   "zh": "訊號電纜",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Board",
+   "zh": "讀值板",
+   "step": "part",
+   "tech": "畫布",
+   "note": "高度與實物 1:1：線的高度就是液面的高度"
+  },
+  {
+   "name": "ChamberLiquid",
+   "zh": "浮筒室的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": "背景式畫法：看到的是液體的另一側，浮子才不會被蓋住"
+  },
+  {
+   "name": "VesselLiquid",
+   "zh": "槽液",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "LowerFeedA",
+   "zh": "下管口的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "LowerFeedB",
+   "zh": "下接管的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "DrainLeg",
+   "zh": "排放管的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "Stream",
+   "zh": "排出的液柱",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "Pool",
+   "zh": "盤內的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "Spray",
+   "zh": "排氣口噴出的液體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  },
+  {
+   "name": "GasJet",
+   "zh": "排氣口的氣體",
+   "step": "final",
+   "tech": "縮放節點",
+   "note": ""
+  }
+ ]
+}

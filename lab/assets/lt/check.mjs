@@ -1,0 +1,45 @@
+// Numbers against the standards, the physics in every valve position, the right and the wrong orders, clearances. Run: node lab/assets/lt/check.mjs
+import { D } from './dims.js';
+import * as P from './physics.js';
+let bad = 0, count = 0; const ok = (name, pass, got = '') => { count++; if (!pass) bad++; console.log(`${pass ? '  ok  ' : ' FAIL '} ${name}${got !== '' ? `　→ ${got}` : ''}`); }, near = (name, a, b, tol) => ok(name, Math.abs(a - b) <= tol, `${+a.toFixed(3)}（應為 ${b} ± ${tol}）`), f1 = (x) => (Object.is(+x.toFixed(1), -0) ? 0 : +x.toFixed(1)), W = P.MEDIA[0];
+/** Runs `seconds` with these valves in steps of 5 ms; returns the state with the fastest rise and fall it saw. */
+const run = (s, v, seconds, { rho = 1000, fill = null, rate = 60 } = {}) => { s.peak = 0; for (let t = 0; t < seconds; t += 0.005) { P.step(s, v, 0.005, rho, { fill, rate }); P.follow(s, rho, 0.005); s.peak = Math.max(s.peak, s.rise); } return s; }, N = P.OPEN, V = (o) => ({ ...N, ...o }), home = () => P.fresh(P.mm(D.normal));
+
+console.log('一、尺寸與標準');
+near('浮筒室外徑 NPS 4（B36.19M）', D.chamber.od, 114.3, 0.01); near('壁厚 Sch 10S', D.chamber.wall, 3.05, 0.01); near('內徑＝外徑－2×壁厚', D.chamber.id, D.chamber.od - 2 * D.chamber.wall, 0.01); near('根部閥面到面 NPS 1 Class 150（B16.10）', D.valve.ff, 127, 0.1);
+near('兩端墊片加閥＝接頭總長', D.valve.z[0] - D.valve.z[3], 127 + 6.4, 0.01); ok('翻板排滿整個量測範圍', D.flag.from <= 0 && D.flag.from + D.flag.n * D.flag.pitch >= D.span, `${D.flag.from} 到 ${D.flag.from + D.flag.n * D.flag.pitch} mm`); ok('下法蘭下方拿得出浮子', D.y0 + D.bottom - 27.1 > D.float.L, `${f1(D.y0 + D.bottom - 27.1)} mm，浮子 ${D.float.L} mm`);
+
+console.log('二、浮子');
+const F = P.FLOAT; near('重量＝鈦殼＋磁鐵＋支架', F.mass * 1000, F.shell + F.magnets + D.magnet.carrier, 0.01); ok('能浮起的最小比重低於 0.6', F.minSG < 0.6, F.minSG.toFixed(2));
+for (const m of P.MEDIA) { const d = P.immersion(m.rho), disp = (F.area * (d - D.float.end) / 1000 + F.capVol) * m.rho; near(`${m.zh}：排開的液體重＝浮子重`, disp * 1000, F.mass * 1000, 0.01); ok(`${m.zh}：吃水沒超過浮子`, d < D.float.L - D.float.end, `${f1(d)} mm`); }
+near('水中磁鐵正好在液面', P.float(300, 1000).magnet, 300, 0.01); const shift = P.MEDIA.map((m) => f1(P.float(300, m.rho).magnet - 300)); ok('液體越輕，翻板讀越低', shift[0] === 0 && shift[1] < -10 && shift[2] < shift[1], shift.join('／') + ' mm');
+ok('0 % 時浮子沒碰到彈簧（三種液體）', P.MEDIA.every((m) => P.float(0, m.rho).state === 'free'), P.MEDIA.map((m) => f1(P.float(0, m.rho).y - D.stop.bottom)).join('／') + ' mm'); ok('100 % 時浮子沒碰到上止擋', P.float(500, 1000).state === 'free', `${f1(D.stop.top - D.float.L - P.float(500, 1000).y)} mm`);
+
+console.log('三、雷達');
+for (const h of [0, 150, 300, 500]) near(`液位 ${h} mm：由時間算回來`, P.radar(h, W).level, h, 0.01); near('60 % 的回波時間 2D/c', P.radar(300, W).ns, 2 * 0.39 / P.C * 1e9, 1e-6); ok('換液體，雷達讀值不變', P.MEDIA.every((m) => Math.abs(P.radar(300, m).level - 300) < 0.01));
+ok('回波強度：水遠大於油', P.radar(300, W).amp > 4 * P.radar(300, P.MEDIA[1]).amp, P.MEDIA.map((m) => P.radar(300, m).amp.toFixed(2)).join('／')); ok('油中反射功率低於 5 %', P.MEDIA.slice(1).every((m) => ((1 - Math.sqrt(m.eps)) / (1 + Math.sqrt(m.eps))) ** 2 < 0.05)); ok('100 % 在上方死區之外（水與油）', D.top - D.span >= D.probe.blind2, `${D.top - D.span} mm，死區 ${D.probe.blind80}／${D.probe.blind2} mm`); ok('探棒伸到 0 % 以下', D.top - D.probe.L < D.probe.low, `${D.top - D.probe.L} mm`);
+const e = P.echoes(300, P.MEDIA[1]); ok('回波順序：基準、液面、棒端', e[0].ns < e[1].ns && e[1].ns < e[2].ns); ok('油中棒端看起來比實際遠', e[2].d > D.probe.L, `${f1(e[2].d)} mm，實長 ${D.probe.L} mm`); near('60 % 的輸出', P.radar(300, W).mA, 13.6, 0.001);
+
+console.log('四、連通與故障');
+let s = run(home(), N, 15, { fill: 450 }); near('兩閥全開：浮筒室跟上槽', s.hc, s.hv, 0.5); ok('讀到高液位，開關動作', P.readFlags(s.flags).level === 450 && s.on);
+s = run(home(), V({ lower: 0 }), 15, { fill: 450 }); ok('關下根部閥：讀值凍結', Math.abs(s.hc - 300) < 0.01 && s.hv > 449, `槽 ${f1(P.pct(s.hv))} %，讀值 ${f1(P.pct(s.hc))} %`); ok('雷達也一樣被騙', Math.abs(P.radar(s.hc, W).level - 300) < 0.01 && !s.on);
+s = run(home(), V({ upper: 0 }), 15, { fill: 450 }); const g = P.P0 * (D.top - 300), left = g / (D.top - s.hc) + 1000 * P.G * s.hc / 1000, right = P.P0 + 1000 * P.G * s.hv / 1000; ok('只關上根部閥：液位只跟一點點', s.hc > 300.5 && s.hc < 320, `槽升 150，浮筒室升 ${f1(s.hc - 300)} mm`); near('平衡：封住的氣體＋液柱＝槽', left / 1000, right / 1000, 0.02);
+s = run(home(), V({ vent: 1 }), 20); ok('排氣閥漏開：讀值被抬高', s.hc - s.hv > 5, `${f1(s.hc - s.hv)} mm`); near('抬高量＝排氣時的壓降', s.hc - s.hv, (P.P0 - s.p) / (1000 * P.G) * 1000, 0.5); s = run(home(), V({ upper: 0, vent: 1 }), 20); ok('下開、上關又排氣：滿到頂並噴出', s.spray === 1 && s.lost > 1, `已流失 ${f1(s.lost)} L`);
+s = run(home(), V({ drain: 1 }), 120); ok('根部閥沒關就排放：槽被放掉', s.hv < 200 && s.lost > 30, `120 秒流失 ${f1(s.lost)} L，槽剩 ${f1(P.pct(s.hv))} %`); near('流失量＝槽與浮筒室少掉的量', s.lost, ((300 - s.hv) * P.AREA.vessel + (300 - s.hc) * P.AREA.chamber) , 0.3);
+
+console.log('五、隔離、排放、復歸');
+const shut = { lower: 0, upper: 0, vent: 0, drain: 0 }; s = run(home(), shut, 2); s = run(s, { ...shut, drain: 1 }, 60); ok('沒排氣就排放：先被內壓推，再被真空吸住', s.hc > D.bottom + 100 && s.p < P.ATM, `卡在 ${f1(s.hc)} mm，內壓 ${((s.p - P.ATM) / 1e5).toFixed(3)} bar(g)`);
+s = run(home(), { ...shut, vent: 1 }, 15); near('先排氣：洩到大氣壓', (s.p - P.ATM) / 1e5, 0, 0.001); const top0 = s.hc; let t = 0; while (s.hc > D.bottom + 0.1 && t < 200) { P.step(s, { ...shut, vent: 1, drain: 1 }, 0.005, 1000); P.follow(s, 1000, 0.005); t += 0.005; } const H = (h) => (h - D.bottom + 60) / 1000, theory = P.AREA.chamber / P.AREA.drain * Math.sqrt(2 / P.G) * (Math.sqrt(H(top0)) - Math.sqrt(H(D.bottom))); near('排空時間（Torricelli）', t, +theory.toFixed(1), 0.5); ok('排空後翻板全白、浮子坐在彈簧上', s.flags.every((x) => x < 0.5) && P.float(s.hc, 1000).state === 'spring'); ok('雷達報低，不是報零', !P.radar(s.hc, W).ok && P.radar(s.hc, W).mA < 4);
+const dry = () => { const q = home(); q.hc = D.bottom; q.p = P.ATM; q.gas = P.ATM * (D.top - D.bottom); q.magnet = P.float(q.hc, 1000).magnet; q.flags = P.flagsAt(q.magnet); return q; }; s = run(dry(), { ...shut, upper: 1 }, 4); s = run(s, N, 15); ok('先開上、再開下：翻板全部跟上', !P.readFlags(s.flags).broken && Math.abs(s.hc - s.hv) < 1, `最快 ${s.peak.toFixed(0)} mm/s`); const slow = s.peak;
+s = run(dry(), { ...shut, lower: 1 }, 15); ok('先開下：浮子被衝上去，翻板脫節', P.readFlags(s.flags).broken && s.peak > 2 * slow, `最快 ${s.peak.toFixed(0)} mm/s，剩 ${s.flags.filter((x) => x < 0.5).length} 片白`);
+for (const name of Object.keys(P.SCRIPTS)) { const T = P.table(name), a = T[0], b = T[T.length - 1]; ok(`動作 ${name}：頭尾接得起來`, Math.abs(a.hc - b.hc) < 0.3 && Math.abs(a.hv - b.hv) < 0.3 && a.flags.every((x, i) => Math.abs(x - b.flags[i]) < 0.05), `差 ${(b.hc - a.hc).toFixed(2)} mm`); ok(`動作 ${name}：翻板沒有脫節`, T.every((q) => !P.readFlags(q.flags).broken)); }
+const B = P.table('Blowdown'), at = (sec) => B[Math.round(sec * P.FPS)]; ok('排放前已洩壓', Math.abs(at(7.6).p - P.ATM) < 1000, `${((at(7.6).p - P.ATM) / 1e5).toFixed(3)} bar(g)`); ok('關排放閥時已排空', at(15.6).hc < D.bottom + 1, `${f1(at(15.6).hc - D.bottom)} mm`); ok('開下根部閥前已均壓', Math.abs(at(20.6).p - P.P0) < 500); ok('整段只流失浮筒室那一份', Math.abs(at(20).lost - (300 - D.bottom) * P.AREA.chamber) < 0.3, `${f1(at(20).lost)} L`);
+
+console.log('六、翻板與開關');
+let r = false; const up = [], down = []; for (let m = 400; m <= 500; m++) { const q = P.reed(r, m); if (q && !r) up.push(m); r = q; } for (let m = 500; m >= 400; m--) { const q = P.reed(r, m); if (!q && r) down.push(m); r = q; } ok('高液位：上升在 90 % 閉合，下降過死區才斷開', up[0] === D.reed.h && down[0] === D.reed.h - D.reed.band, `${up[0]}／${down[0]} mm`);
+let most = 0; for (let m = -10; m <= 510; m += 0.5) most = Math.max(most, P.flagsAt(m).filter((x) => x > 0.02 && x < 0.98).length); ok('同一時間最多兩片在轉', most <= 2, `${most} 片`); ok('讀值與磁鐵差不超過半片', Array.from({ length: 501 }, (_, h) => h).every((h) => Math.abs(P.readFlags(P.flagsAt(h)).level - h) <= 5.01));
+
+console.log('七、不能相碰');
+const R = D.chamber.od / 2, ri = D.chamber.id / 2, fl = D.float, az = D.reed.az * Math.PI / 180, caseEdge = Array.from({ length: 41 }, (_, i) => i - 20).flatMap((q) => [R + 4.5, R + 33].map((r) => [r * Math.sin(az) + q * Math.cos(az), r * Math.cos(az) - q * Math.sin(az)])), gap = (name, v, min) => ok(name, v >= min, `${v.toFixed(1)} mm`); gap('浮子與前壁', ri - fl.z - fl.r, 2); gap('浮子與隔板', fl.z - fl.r - (D.baffle.z + D.baffle.t / 2), 2); gap('浮子與導桿', Math.hypot(D.guide.x, D.guide.z - fl.z) - D.guide.r - fl.r, 2); gap('導桿與內壁', ri - Math.hypot(D.guide.x, D.guide.z) - D.guide.r, 0); gap('探棒與隔板', D.baffle.z - D.baffle.t / 2 - (D.probe.z + D.probe.od / 2), 4); gap('探棒與內壁', ri + D.probe.z - D.probe.od / 2, 4);
+gap('相鄰翻板轉動時不相撞（對角線小於間距）', D.flag.pitch - Math.hypot(D.flag.h, D.flag.t), 0.3); gap('翻板與軌背板', D.flag.z - Math.hypot(D.flag.h, D.flag.t) / 2 - D.rail.z[0] - 2.4, 1); gap('翻板與玻璃', D.rail.z[1] - 4.4 - D.flag.z - Math.hypot(D.flag.h, D.flag.t) / 2, 1); gap('高液位開關與刻度尺', Math.min(...caseEdge.map(([x, z]) => Math.hypot(Math.max(0, x - D.scale.x[1], D.scale.x[0] - x), Math.max(0, z - 74.8, 73.2 - z)))), 3); gap('把手（關）與讀值板', D.board.x[0] - 11, 5); gap('排氣閥把手與表頭蓋', D.head.y - 48.5 - (D.top + 27.1 + 54 + 87), 0); gap('彈簧上方離探棒', Math.hypot(0, fl.z - D.probe.z) - 25.6 - D.probe.od / 2, 5);
+console.log(bad ? `\n${bad} 項不合格（共 ${count} 項）` : `\n全部 ${count} 項合格`); process.exit(bad ? 1 : 0);
