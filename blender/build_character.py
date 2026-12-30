@@ -494,7 +494,7 @@ def make_mat(name, color, rough=0.6, metal=0.0, noise=0.10, noise_scale=6.0,
             col_out = mul.outputs["Vector"]
             links.new(col_out, bsdf.inputs["Base Color"])
     CHANNELS[m.name] = dict(color=col_out, rough=rough, metal=metal, emit=emit,
-                            emit_strength=emit_strength)
+                            emit_strength=emit_strength, bump=bump)
     return m
 
 
@@ -861,6 +861,8 @@ BASE_CLIPS = {"Walk": walk_keys, "Run": run_keys, "Jump": jump_keys, "Wave": wav
 
 def with_base_clips(actions):
     """Idle first, then the shared clips, then the character's own action."""
+    if STYLE.get("own_clips"):                             # (a thing, not somebody)
+        return actions
     out = {"Idle": actions.get("Idle", idle_keys)}
     out.update(BASE_CLIPS)
     out.update({k: v for k, v in actions.items() if k != "Idle"})
@@ -1215,8 +1217,9 @@ def bake_textures(obj, size, out_dir, char_id, fine=None):
                 bsdf = nt.nodes["Principled BSDF"]
                 plain = nt.nodes.get("__bake_plain") or nt.nodes.new("ShaderNodeBsdfDiffuse")
                 plain.name = "__bake_plain"
-                for l in bsdf.inputs["Normal"].links:
-                    nt.links.new(l.from_socket, plain.inputs["Normal"])
+                flat = nt.nodes.get("__bake_normal")
+                for socket in [flat.outputs[0]] if flat else [l.from_socket for l in bsdf.inputs["Normal"].links]:
+                    nt.links.new(socket, plain.inputs["Normal"])
                 nt.links.new(plain.outputs[0], out.inputs["Surface"])
             else:
                 nt.links.new(em.outputs[0], out.inputs["Surface"])
@@ -1235,8 +1238,9 @@ def bake_textures(obj, size, out_dir, char_id, fine=None):
 
     def twice(name, nc, n, ch, most=4096):
         """Baked twice as large and halved: a pixel of a bake sees one face only, so where two meet the edge would be stairs. In quarters if it is large."""
-        plain = ch != "albedo" and not any(CHANNELS[m.name].get(ch + "_socket") for m in obj.data.materials)
-        sc.cycles.samples = 1 if plain else 3 if n > 2048 else 4                 # (plain: one value per material)
+        bumps = ch == "normal"
+        plain = ch not in ("albedo", "normal") and not any(CHANNELS[m.name].get(ch + "_socket") for m in obj.data.materials)
+        sc.cycles.samples = 1 if plain else 2 if bumps else 3 if n > 2048 else 4                 # (plain: one value per material)
         k = max(1, 2 * n // most)                        # quarters: k x k
         uv = obj.data.uv_layers.active.data
         at = np.empty(len(uv) * 2, dtype=np.float32)
@@ -1248,18 +1252,35 @@ def bake_textures(obj, size, out_dir, char_id, fine=None):
                 uv.foreach_set("uv", (at.reshape(-1, 2) * k - (i, j)).astype(np.float32).ravel())
                 img = new_img(name, nc, 2 * m)
                 wire(img, ch)
-                bpy.ops.object.bake(type="EMIT")
+                bpy.ops.object.bake(**(dict(type="NORMAL", normal_space="TANGENT") if bumps else dict(type="EMIT")))
                 whole[j * m:(j + 1) * m, i * m:(i + 1) * m] = pixels(img, True)
         uv.foreach_set("uv", at)
+        if bumps:                                        # (the mean of four directions is no longer of length one)
+            v = whole[..., :3] * 2 - 1
+            size_ = np.linalg.norm(v, axis=-1, keepdims=True)
+            whole[..., :3] = np.where(size_ > 0.2, v / np.maximum(size_, 1e-6), (0, 0, 1)) * 0.5 + 0.5
         return whole
 
     res = {}
     for ch, nc in (("albedo", False), ("rough", True), ("metal", True), ("emit", False)):
-        n = fine if ch == "albedo" else size
+        n = fine if ch == "albedo" else max(size, min(fine, 2048)) if ch == "emit" else size                 # (glowing cracks are as fine as anything painted)
         t = time.time()
         res[ch] = twice(f"{char_id}_{ch}", nc, n, ch)
         print(f"  baked {ch} in {time.time() - t:.1f}s")
         print(f"    {ch}: mean={res[ch][..., :3].mean():.3f} max={res[ch][..., :3].max():.3f}")
+    # tangent-space normal map from the procedural bump (cloth weave, hammered metal, leather, wood grain)
+    if STYLE["normal_map"]:
+        t = time.time()
+        res["normal"] = twice(f"{char_id}_normal", True, size, "normal")
+        print(f"  baked normal in {time.time() - t:.1f}s")
+        img = new_img(f"{char_id}_bumps", True)
+        img.pixels.foreach_set(res["normal"].ravel())
+        img.update()
+        for m in obj.data.materials:                     # the shade reads the bumps from this picture: to work them out for every ray takes many times as long
+            nt = m.node_tree
+            t_n, n_m = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
+            t_n.image, n_m.name = img, "__bake_normal"
+            nt.links.new(t_n.outputs["Color"], n_m.inputs["Color"])
     # ambient occlusion: local cavities only (short ray distance) -> hand-painted shadow look
     sc.cycles.samples = 48
     sc.world = sc.world or bpy.data.worlds.new("World")
@@ -1270,15 +1291,6 @@ def bake_textures(obj, size, out_dir, char_id, fine=None):
     bpy.ops.object.bake(type="AO")
     print(f"  baked ao in {time.time() - t:.1f}s")
     res["ao"] = pixels(img)
-    # tangent-space normal map from the procedural bump (cloth weave, hammered metal, leather, wood grain)
-    if STYLE["normal_map"]:
-        sc.cycles.samples = 4
-        img = new_img(f"{char_id}_normal", True)
-        wire(img, "normal")
-        t = time.time()
-        bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
-        print(f"  baked normal in {time.time() - t:.1f}s")
-        res["normal"] = pixels(img)
 
     ao = np.clip(res["ao"][..., 0], 0, 1)
     ao = 0.25 + 0.75 * ao  # keep the AO soft
@@ -1527,6 +1539,8 @@ def main():
     t0 = time.time()
     reset_scene()
     J, R, M, parts, H, actions = RECIPES[args.char]()
+    if STYLE.get("finish"):
+        STYLE["finish"](list(bpy.data.materials))
     actions = with_base_clips(actions)
     print(f"[{args.char}] built {len(parts)} parts in {time.time() - t0:.1f}s")
     if args.clips:

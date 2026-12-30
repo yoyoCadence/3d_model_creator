@@ -94,6 +94,7 @@ def mats():
     p.glow(p.mul(p.mul(p.step(p.math("DIVIDE", e, w), 3.0, 0.5), flick), 0.22), "#FF5A14", dark=False)
     p.glow(p.mul(line, flick), p.ramp(p.math("DIVIDE", e, w), (0.0, "#FFD27A"), (0.45, "#FF8A24"), (1.0, "#9A2C08")))
     p.relief(p.math("POWER", p.math("MINIMUM", p.mul(e, 3.2), 1.0), 0.45), 0.85, 0.016)
+    mo.pores(p, 75.0, "#141013", "#E8DCD2", 0.8)
     # the belly: broad plates across, the seams alight
     p = mo.Paint(M["belly"])
     s = p.mul(p.attr("along"), 7.2)
@@ -107,6 +108,7 @@ def mats():
     p.glow(p.mul(p.step(gap, 0.075, 0.015), p.step(heat, 0.12, 0.5)), p.ramp(gap, (0.0, "#FFD27A"), (0.03, "#FF7A1E"), (0.075, "#7A2208")))
     p.glow(p.mul(p.mul(p.step(gap, 0.30, 0.03), heat), 0.35), "#FF5A14", dark=False)
     p.relief(p.math("POWER", p.math("MINIMUM", p.mul(p.math("SUBTRACT", 1.0, saw), 1.6), 1.0), 0.6), 0.9, 0.030)
+    mo.pores(p, 70.0, "#2A1812", most=0.7)
     # the wings: thin, darker at the arm, alight from behind toward the hem; veins
     p = mo.Paint(M["sail"])
     at = p.node("Attribute")
