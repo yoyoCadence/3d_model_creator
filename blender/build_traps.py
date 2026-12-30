@@ -3,6 +3,8 @@
     clam    大硨磲   the drowned palace: a giant clam lying open on its hinge; bones valve.L, valve.R (they turn about x, the bind pose is
                      open), pearl
     geyser  熔岩泉   the magma altar: a cone of lava crusts round a throat (still, no bones)
+    bell    梵鐘     the shrine above the clouds: a bronze bell in a small roofed frame of red lacquer; the bone `bell` hangs from the beam
+                     and swings about x (one walks up to it along y)
 
 Usage: blender -b --factory-startup -P blender/build_traps.py -- --char clam --out assets/level/clam.glb --tex 1024 --color 2048
 """
@@ -18,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beast_parts as be  # noqa: E402
 import build_character as bc  # noqa: E402
 import build_monsters  # noqa: E402,F401  (its STYLE)
+import forge_parts as fo  # noqa: E402
 import ink_parts as ip  # noqa: E402
 import monster_parts as mo  # noqa: E402
 import sdf  # noqa: E402
@@ -304,7 +307,238 @@ def recipe_geyser():
     return stump(), R0, M, cone_of_crusts(M), 0.7, {"Idle": lambda arm: None}
 
 
-bc.RECIPES.update(clam=recipe_clam, geyser=recipe_geyser)
+# ---- the temple bell -----------------------------------------------------------------------------------------------------------------------------------
+HANG = 1.735                                                  # where its loop goes round the beam
+MOUTH = 0.70                                                  # height of its rim
+
+
+def bell_mats():
+    m = lambda n, c, r, **k: make_mat(n, c, r, height=1.4, **{"noise": 0.05, "noise_scale": 4, **k})              # noqa: E731
+    M = dict(stone=m("stone", "#B9B4A8", 0.86, bump="stone", bump_strength=0.55), red=m("red", "#A8200F", 0.36), brass=m("brass", "#E0A63C", 0.30, metal=0.9), bronze=m("bronze", "#7A5C36", 0.42, metal=0.80),
+             tile=m("tile", "#47616C", 0.42, bump="stone", bump_strength=0.18), white=m("white", "#EFE8DA", 0.85), rope=m("rope", "#D9BE84", 0.92, bump="strand", bump_strength=0.6), dark=m("dark", "#2B1D16", 0.75, metal=0.3))
+    mo.weathered(M["stone"], "#E4DFD2", "#6E6B66", moss=("#5C7040", "#7A8C50"), most=0.55)
+    p = mo.Paint(M["bronze"])                                 # brown where hands and weather polish it, blue-green where the rain stands and runs
+    run = p.noise(1.0, 4, 0.6, at=p.stretch((15, 15, 1.7)))
+    p.lay(p.mul(p.step(p.noise(6.5, 5), 0.42, 0.68), 0.55), "#4C3722", 0.5)
+    p.lay(p.mul(p.step(p.add(run, p.mul(p.noise(9, 5), 0.55)), 0.84, 1.00), 0.72), "#5F9C86", 0.72)
+    p.lay(p.mul(p.step(p.add(p.attr("pit"), p.mul(p.noise(11, 4), 0.95)), 1.02, 1.36), 0.85), "#4F8C7C", 0.78)
+    p.lay(p.mul(p.step(p.add(p.attr("edge"), p.mul(p.noise(20, 3), 0.35)), 0.72, 1.05), 0.85), "#D8A95A", 0.28)
+    p.relief(p.noise(28, 4), 0.35, 0.004)
+    p = mo.Paint(M["red"])                                    # lacquer: darker below, rubbed through along the edges, a little rain-worn
+    p.lay(p.mul(p.step(p.noise(4.0, 4), 0.45, 0.70), 0.35), "#7E130C")
+    p.lay(p.mul(p.step(p.add(p.height(), p.mul(p.noise(9, 5), 0.22)), 0.34, 0.12), 0.55), "#5A120C", 0.6)
+    p.lay(p.mul(p.step(p.noise(1.0, 3, 0.6, at=p.stretch((42, 42, 5))), 0.64, 0.74), 0.40), "#D9482A", 0.45)
+    p = mo.Paint(M["tile"])
+    p.lay(p.mul(p.step(p.noise(5.0, 5), 0.45, 0.68), 0.55), "#30434C")
+    p.lay(p.mul(p.step(p.noise(12, 4), 0.58, 0.72), 0.50), "#728C94")
+    p.lay(p.mul(p.step(p.add(p.up(), p.mul(p.noise(7, 6, 0.7), 1.6)), 1.78, 2.02), 0.4), "#5E7046", 0.95)
+    p = mo.Paint(M["rope"])
+    p.lay(p.mul(p.step(p.noise(30, 3), 0.45, 0.65), 0.4), "#A98A52")
+    return M
+
+
+def post(name, a, b, half, mat, bevel=0.012):
+    """A squared beam from a to b; half: half its width and depth (or one pair for each end)."""
+    a, b = A(*a), A(*b)
+    d = (b - a) / np.linalg.norm(b - a)
+    s = np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0))
+    s /= np.linalg.norm(s)
+    u = np.cross(s, d)
+    h0, h1 = half if np.ndim(half[0]) else (half, half)
+    q = lambda w, h, e: [(w - e, h), (w, h - e), (w, -h + e), (w - e, -h), (-w + e, -h), (-w, -h + e), (-w, h - e), (-w + e, h)]             # noqa: E731
+    L = np.linalg.norm(b - a)
+    rows = [[a + d * t + s * x + u * y for x, y in q(w - i, h - i, bevel * 0.7)]
+            for t, (w, h), i in ((0, h0, bevel), (bevel, h0, 0), (L - bevel, h1, 0), (L, h1, bevel))]
+    o = ip.grid_mesh(name, rows, mat, closed=True)
+    caps(o)
+    bc.shade(o, True, 30)
+    return o
+
+
+def caps(o):
+    """Close whatever is open, and turn every face outwards."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def turned(name, prof, at, mat, n=24, wave=None, smooth=40):
+    """A turned piece round the upright through at: [(r, z)]."""
+    n = ip.fewer(n, 10)
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    rows = []
+    for r, z in prof:
+        q = np.full(n, float(r)) if wave is None else wave(a, r, z)
+        rows.append(np.stack([at[0] + q * np.cos(a), at[1] + q * np.sin(a), np.full(n, at[2] + z)], 1).tolist())
+    o = ip.grid_mesh(name, rows, mat, closed=True)
+    caps(o)
+    bc.shade(o, True, smooth)
+    return o
+
+
+def side_of_bell(h):
+    """Its radius at h above the rim (the wall outside, up to the shoulder)."""
+    return np.interp(h, [0, 0.04, 0.10, 0.30, 0.55, 0.72, 0.80, 0.86], [0.352, 0.350, 0.332, 0.312, 0.300, 0.288, 0.268, 0.222])
+
+
+def the_bell(M):
+    out, bronze = [], M["bronze"]
+    hs = np.unique(np.concatenate([np.linspace(0, 0.86, 26), *[(c - 0.026, c - 0.018, c + 0.018, c + 0.026) for c in (0.155, 0.335, 0.60)]]))
+    band = lambda h: sum(0.011 * np.clip((0.026 - abs(h - c)) / 0.008, 0, 1) for c in (0.155, 0.335, 0.60))                                      # noqa: E731
+    n = ip.fewer(96, 48)
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    # four upright belts between which the studs stand; the lower two of the cross are where it is struck
+    off = np.abs(np.mod(a + np.pi / 4, np.pi / 2) - np.pi / 4)
+    rows, edge, pit = [], [], []
+    for h in hs:
+        up = 0.009 * np.clip((0.115 - off) / 0.022, 0, 1) * (0.155 < h < 0.70)
+        r = side_of_bell(h) + np.maximum(band(h), up) + (0.016 * math.exp(-((h - 0.025) / 0.02) ** 2))
+        rows.append(np.stack([r * np.cos(a), r * np.sin(a), np.full(n, MOUTH + h)], 1))
+        lift = np.maximum(band(h), up) / 0.011
+        edge.append(np.where((lift > 0.05), 0.55, 0.05) * np.ones(n))
+        pit.append(np.clip(0.75 - lift, 0, 1) * np.ones(n) * (0.4 if h < 0.13 else 0.75))
+    for r, h in ((0.15, 0.905), (0.07, 0.925), (0.002, 0.93)):
+        rows.append(np.stack([r * np.cos(a), r * np.sin(a), np.full(n, MOUTH + h)], 1)); edge.append(np.full(n, 0.2)); pit.append(np.full(n, 0.6))
+    for r, h in ((0.322, -0.006), (0.300, 0.02), (0.272, 0.35), (0.245, 0.74), (0.10, 0.84), (0.002, 0.85)):      # and up again inside
+        rows.insert(0, np.stack([r * np.cos(a), r * np.sin(a), np.full(n, MOUTH + h)], 1)); edge.insert(0, np.full(n, 0.0)); pit.insert(0, np.full(n, 0.9))
+    o = ip.grid_mesh("bell_body", [x.tolist() for x in rows], bronze, closed=True)
+    caps(o)
+    bc.shade(o, True, 38)
+    mo.note(o, "edge", np.concatenate(edge)); mo.note(o, "pit", np.concatenate(pit))
+    out.append(o)
+    for k in range(4):                                        # the studs, four rows of four in each quarter
+        for i in range(4):
+            for j in range(3):
+                w = math.pi / 4 + k * math.pi / 2 + (i - 1.5) * 0.262
+                h = 0.645 + 0.052 * j - 0.0
+                if h > 0.76:
+                    continue
+                r = side_of_bell(h)
+                q = fo.stud("nipple", (r * math.cos(w), r * math.sin(w), MOUTH + h), 0.0155, bronze, (math.cos(w), math.sin(w), 0.12), 1.7)
+                mo.note(q, "edge", 0.75); mo.note(q, "pit", 0.0)
+                out.append(q)
+    for s in (-1, 1):                                         # the lotus it is struck on, before and behind
+        y, z = s * (side_of_bell(0.245) + 0.012), MOUTH + 0.245
+        rows, e, m = [], [], ip.fewer(48, 24)
+        for q, up in ((0.074, -0.02), (0.070, 0.010), (0.056, 0.015), (0.036, 0.010), (0.030, 0.021), (0.018, 0.025), (0.002, 0.026)):
+            w = np.linspace(0, 2 * np.pi, m, endpoint=False)
+            f = q * (1 + (0.10 * np.abs(np.cos(w * 4)) - 0.05 if q > 0.05 else 0))
+            rows.append(np.stack([f * np.cos(w), np.full(m, y + s * up), z + f * np.sin(w)], 1).tolist())
+            e.append(np.full(m, 0.9 if up > 0.012 else 0.2))
+        q = faced(ip.grid_mesh("lotus", rows, bronze, closed=True), lambda P: P * 0 + A(0, s, 0))
+        bc.shade(q, True, 35)
+        mo.note(q, "edge", np.concatenate(e)); mo.note(q, "pit", 0.2)
+        out.append(q)
+    # the dragon's loop: two necks that rise from the crown and meet over the beam's hook, a pearl between them
+    for s in (-1, 1):
+        P = ip.smooth([(s * 0.115, 0, 0.90), (s * 0.150, 0, 0.955), (s * 0.120, 0, 1.030), (s * 0.055, 0, 1.075), (0, 0, 1.085)], 13)
+        q = fo.rope("loop", np.asarray(P) + A(0, 0, MOUTH), np.linspace(0.034, 0.024, len(P)), bronze, sides=10)
+        mo.note(q, "edge", 0.5); mo.note(q, "pit", 0.25)
+        out.append(q)
+        for u, w, t in ((0.150, 0.955, 0.020), (0.128, 1.022, 0.018), (0.085, 1.062, 0.016)):        # scales along its back
+            out.append(mo.note(fo.stud("scale", (s * (u + 0.022), 0, MOUTH + w + 0.012), t, bronze, (s * 0.8, 0, 0.7), 1.6), "edge", 0.9))
+    q = turned("pearl", [(0.002, -0.045), (0.032, -0.032), (0.045, 0), (0.032, 0.032), (0.002, 0.045)], (0, 0, MOUTH + 0.975), M["brass"], 14, smooth=180)
+    return [(o, "bell") for o in out] + [(q, "bell")]
+
+
+def frame_of_bell(M):
+    out = []
+    add = lambda o: out.append((o, "hips"))                   # noqa: E731
+    red, brass, stone = M["red"], M["brass"], M["stone"]
+    for k, (x, w) in enumerate(((-0.74, 0.37), (0.0, 0.365), (0.74, 0.37))):               # a step of three slabs, old and worn
+        add(mo.piece("slab", mo.stone(40 + k, (x, 0, 0.035), (w, 0.56 - 0.02 * (k == 1), 0.085), chips=5, soft=0.022, rough=0.004, deep=(0.02, 0.08), flats=2), stone, tris=620, step=0.020))
+    for s in (-1, 1):
+        x0, x1 = s * 0.80, s * 0.70
+        add(mo.piece("foot", mo.stone(50 + s, (x0, 0, 0.155), (0.155, 0.155, 0.075), taper=0.86, chips=2, soft=0.03, rough=0.003, flats=1), stone, tris=420, step=0.014))
+        top, bot = A(x1, 0, 2.02), A(x0, 0, 0.21)
+        at = lambda z: bot + (top - bot) * ((z - 0.21) / 1.81)                                # noqa: E731
+        add(fo.rope("post", [at(0.20), at(0.8), at(1.4), at(2.02)], [0.082, 0.079, 0.075, 0.072], red, sides=20))
+        for z0, z1, r in ((0.215, 0.33, 0.090), (1.905, 1.965, 0.083)):                       # shoes and collars of brass
+            add(fo.rope("shoe", [at(z0), at(z0 + 0.012), at(z1 - 0.012), at(z1)], [r - 0.004, r, r, r - 0.004], brass, sides=20))
+        for o in (-1, 1):                                    # struts, before and behind
+            add(post("strut", at(0.86) + A(0, o * 0.02, 0), (x0 + s * 0.02, o * 0.40, 0.10), (0.034, 0.045), red))
+            add(post("strutfoot", (x0 + s * 0.02, o * 0.385, 0.165), (x0 + s * 0.02, o * 0.41, 0.075), (0.040, 0.052), brass))
+    z, half, w, h = 1.80, 1.02, 0.050, 0.075                 # the beam it hangs from, through both posts
+    add(post("tie", (-half, 0, z), (half, 0, z), (h, w), red))
+    for s in (-1, 1):
+        add(post("tiecap", (s * (half - 0.09), 0, z), (s * (half + 0.012), 0, z), (h + 0.006, w + 0.006), brass, 0.008))
+    add(post("plate", (-0.98, 0, 2.06), (0.98, 0, 2.06), (0.045, 0.085), red))
+    for x in (-0.70, 0.70):                                  # arms that carry the eaves
+        add(post("arm", (x, -0.36, 2.115), (x, 0.36, 2.115), (0.045, 0.040), red))
+        for o in (-1, 1):
+            add(post("armcap", (x, o * 0.33, 2.115), (x, o * 0.372, 2.115), (0.050, 0.045), brass, 0.006))
+    for y in (-0.33, 0.33):
+        add(post("purlin", (-0.98, y, 2.185), (0.98, y, 2.185), (0.034, 0.034), red))
+    for x in np.linspace(-0.90, 0.90, 10):                   # rafters under it, their ends white
+        for o in (-1, 1):
+            add(post("rafter", (x, o * 0.02, 2.405), (x, o * 0.545, 2.150), (0.018, 0.022), red, 0.004))
+            add(post("raftercap", (x, o * 0.543, 2.1512), (x, o * 0.552, 2.1468), (0.019, 0.023), M["white"], 0.003))
+    # the roof: hollow slopes, rolls of tile down them, a ridge with an ogre's tile at both ends
+    t = np.linspace(0, 1, 9)
+    half = 1.08
+    yz = lambda t, o: (o * (0.02 + 0.60 * t), 2.505 - 0.330 * t ** 0.80 + 0.035 * t ** 3)                                                           # noqa: E731
+    sag = lambda x, t: 0.065 * (np.abs(x) / half) ** 3 * t                                                                                       # noqa: E731
+    for o in (-1, 1):
+        X = np.linspace(-half, half, 15)
+        rows = [[(x, yz(q, o)[0], yz(q, o)[1] + sag(x, q)) for x in X] for q in t]
+        for name, mat, dz, way in (("slope", M["tile"], 0.0, 1), ("ceiling", M["white"], -0.045, -1)):
+            add(faced(ip.grid_mesh(name, [[(x, y, z + dz) for x, y, z in r] for r in rows], mat), lambda P, way=way: P * 0 + A(0, 0, way)))
+        add(faced(ip.grid_mesh("fascia", [[(x, yz(1, o)[0] + o * 0.004, yz(1, o)[1] + sag(x, 1) + dz) for x in X] for dz in (0.006, -0.055)], red), lambda P, o=o: P * 0 + A(0, o, 0)))
+        for s in (-1, 1):                                    # bargeboards
+            P = np.array([(s * (half + 0.012), yz(q, o)[0], yz(q, o)[1] + sag(half, q)) for q in t])
+            add(faced(ip.grid_mesh("barge", [(P + A(0, 0, dz)).tolist() for dz in (0.028, -0.085)], red), lambda P, s=s: P * 0 + A(s, 0, 0)))
+            add(faced(ip.grid_mesh("bargein", [(P + A(-s * 0.03, 0, dz)).tolist() for dz in (0.028, -0.085)], red), lambda P, s=s: P * 0 + A(-s, 0, 0)))
+            add(faced(ip.grid_mesh("bargelow", [(P + A(-s * dx, 0, -0.085)).tolist() for dx in (0.0, 0.03)], red), lambda P: P * 0 + A(0, 0, -1)))
+        for k in range(12):
+            x = -half + 0.07 + (2 * half - 0.14) * k / 11
+            P = np.array([(x, yz(q, o)[0], yz(q, o)[1] + sag(x, q) + 0.004) for q in t[::2]])
+            add(fo.rope("roll", P, 0.034, M["tile"], sides=9))
+            e = (P[-1] - P[-2]) / np.linalg.norm(P[-1] - P[-2])
+            add(fo.rope("disc", [P[-1] - e * 0.012, P[-1] + e * 0.012, P[-1] + e * 0.018], [0.040, 0.040, 0.032], brass if k % 2 == 0 else M["tile"], sides=12))
+    add(post("ridge", (-half + 0.01, 0, 2.548), (half - 0.01, 0, 2.548), (0.050, 0.052), M["tile"], 0.012))
+    add(fo.rope("ridgeroll", [(x, 0, 2.612 + 0.05 * (abs(x) / half) ** 3) for x in np.linspace(-half - 0.03, half + 0.03, 9)], 0.044, M["tile"], sides=12))
+    for s in (-1, 1):
+        add(fo.rope("ridgecap", [(s * (half + 0.01), 0, 2.655), (s * (half + 0.045), 0, 2.662), (s * (half + 0.055), 0, 2.664)], [0.056, 0.056, 0.044], brass, sides=16))
+        P = ip.smooth([(s * (half - 0.02), 0, 2.54), (s * (half + 0.05), 0, 2.56), (s * (half + 0.10), 0, 2.64), (s * (half + 0.10), 0, 2.74)], 9)
+        add(fo.rope("horn", P, np.linspace(0.040, 0.010, len(P)), brass, sides=8))
+    # the rope of the holy place round the tie beam's middle, folded paper hanging from it
+    q = np.linspace(0, 1, 60)
+    for k in range(3):
+        a = 2 * np.pi * (q * 9 + k / 3)
+        fat = 0.012 + 0.016 * np.sin(np.pi * q)
+        y0 = -0.095
+        P = np.stack([-0.66 + 1.32 * q, y0 + fat * np.cos(a), 1.795 - 0.14 * np.sin(np.pi * q) + fat * np.sin(a)], 1)
+        add(fo.rope("twist", P, fat * 1.05, M["rope"], sides=8))
+    for x in (-0.36, 0.0, 0.36):
+        z = 1.795 - 0.14 * math.sin(math.pi * (x + 0.66) / 1.32) - 0.02
+        for k in range(4 if x else 0):                       # (the middle one would hang before the bell)
+            c = x + 0.022 * (-1) ** k
+            rows = [[(c - 0.028, -0.112 - 0.004 * k, z - 0.050 * k), (c + 0.028, -0.112 - 0.004 * k, z - 0.050 * k)], [(c - 0.028, -0.118 - 0.004 * k, z - 0.050 * (k + 1.12)), (c + 0.028, -0.112 - 0.004 * k, z - 0.050 * (k + 1.12))]]
+            sheet = ip.grid_mesh("paper", rows, M["white"])
+            bc.solidify(sheet, 0.003)
+            bc.apply_modifiers(sheet)
+            add(sheet)
+    # the hook the bell hangs on
+    add(fo.rope("hook", [(0, 0, 1.72), (0, 0, 1.80)], 0.020, M["dark"], sides=8))
+    return out
+
+
+def recipe_bell():
+    bc.STYLE["origin"] = True
+    bc.STYLE["own_clips"] = True
+    J = stump()
+    be.rig([(["bell"], [A(0, 0, HANG), A(0, 0, MOUTH + 0.2)], "hips")])
+    M = bell_mats()
+    P = the_bell(M) + frame_of_bell(M)
+    mo.finish([M["bronze"], M["brass"], M["stone"], M["tile"]])
+    return J, R0, M, P, 1.9, {"Idle": lambda arm: [bc.key_rot(arm.pose.bones["hips"], f, 0) for f in (1, 24)]}
+
+
+bc.RECIPES.update(clam=recipe_clam, geyser=recipe_geyser, bell=recipe_bell)
 
 if __name__ == "__main__":
     bc.main()

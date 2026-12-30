@@ -1421,10 +1421,19 @@ Artifact 發布狀態（2026-12-02）：
     - 操作：滑鼠、1／2／3、R 重抽、觸控、手把。卡片真的畫出來 0.45 秒後才能選，避免連點攻擊時誤選
     - 生命條下面有徽章；暫停與結果頁列出效果。五個新音效（音量用程式量過，沒有用耳朵聽過）
     - 檢查：`tools/render/boon_check.mjs <rules|page|phone> [輸出夾] [角色]`（新）：每種效果都實際量過；另跑 `level_check story`、`fuzz_check voyage`、`ui_check`、`pad_check`、`voyage_check page`
+114. [x] 段落 143：**場景機關三：會破的冰面與梵鐘**（圖：`assets/renders/game/ice_bells.jpg`）；五張場景現在都有自己的機關
+    - **冰面**（霜月古城，七片）：重擊（連段最後一擊、蓄力、下落、技能、爆發、倒下的石柱、首領砸地）打一下會裂，再一下就破；裂了的冰也撐不住首領和高大的怪物。破了是一池黑水（腳會真的陷進去 30 公分、走路變慢），8 秒後從邊緣慢慢凍回去，水裡的人會被抬上來
+      對手掉進去：受傷並凍成冰柱 2.3 秒；這時補一記重擊＝碎冰，傷害 1.5 倍。首領不會凍住，只受傷變慢。主角只有在首領把腳下的冰打破時才受輕傷。對手有四成會繞開破洞
+    - **梵鐘**（雲海神苑，兩口，立在主廣場東北與西南）：任何攻擊敲得響，鐘聲往外擴散 6.4 公尺（重擊敲 8.4），經過的對手受傷並震住約 2 秒，飛行中的敵彈也會消散。不管誰敲都只傷對手，引誘對手自己打到也算。10 秒後才能再響，之前敲只有悶響；鐘前有小光點＝可以敲
+    - 程式：`site/js/game/thinice.js`（`THIN`）、`bell.js`（`BELL`、位置 `AT`），都繼承 `traps.js` 的 `Traps`；main.js 的 `trapsOf(場景)` 決定用哪一種，效果在 `_traps`／`_plunged`／`_thaw`。破洞在 `level.holes`，`groundAt` 會往下降 `THIN.deep`
+    - 冰面的裂紋、水、浮冰與重新結凍全在一個著色器裡，沒有多的網格；飛起的碎冰一次繪製
+    - 梵鐘模型 `blender/build_traps.py --char bell`（一根骨頭 `bell` 繞 x 軸擺；打包後 0.54 MB、1.9 萬面）
+    - 六個新音效（鐘鳴、悶響、冰裂、冰破、結凍、落水；音量用程式量過，沒有用耳朵聽過）
+    - 檢查：`trap_check.mjs` 多了 `frost`、`sky`（各約 25 秒）；另跑 `trap_check deep／magma`、兩張場景的 `level_check`（story、chase）、`boss_check lord`、`fuzz_check`，以及 `voyage_check run`、`perf_check`、`ui_check`。`voyage_check run` 的爆發值比較改成容許小數（祝福會讓它不是整數）
 
 待辦（下一步建議）：
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
-- 之後可做：其他場景的石柱也能倒（`pillars.js` 的 `KIND` 加位置；海宮的柱子大多扛著橫樑，要連橫樑一起倒）、霜月與雲海的場景機關
+- 之後可做：其他場景的石柱也能倒（`pillars.js` 的 `KIND` 加位置；海宮的柱子大多扛著橫樑，要連橫樑一起倒）
 - Unity 端同等的一鍵設定（需 Unity 授權環境，容器內無法實測）
 
 

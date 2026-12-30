@@ -7,6 +7,7 @@ import { lavaMaterial } from './lava.js';
 import { breathing, lavaGlow } from './glow.js';
 import { cloudSeaMaterial, cumulusMaterial, leafMaterial, waterMaterial } from './clouds.js';
 import { seaMaterials } from './sea.js';
+import { THIN } from './thinice.js';
 
 const prep = (s) => (s.type === 'box' ? { ...s, c: Math.cos(s.rot), s: Math.sin(s.rot) } : { ...s });
 
@@ -129,15 +130,23 @@ export class Level {
     if (this.hazard === 'lava') this.glow = lavaGlow(this);  // its light on the rock
     // frozen puddles (theme.ice: [x, z, r]): slippery ground, see onIce(); the sheets ride with the level scene
     this.ice = (this.theme?.ice || []).map(([x, z, r]) => ({ x, z, r, y: this.groundAt(x, z, 10, 0, 0) }));
-    for (const p of this.ice) scene.add(iceSheet(this, p));
+    for (const p of this.ice) scene.add(p.sheet = iceSheet(this, p));
+    this.holes = [];                               // where one is broken just now (thinice.js): water, `deep` below the ice
   }
 
   // standing on one of the ice sheets (feet on its surface, not on a ledge above or below it)
   onIce(x, z, feet) {
+    if (this.inHole(x, z)) return false;
     for (const p of this.ice) {
       if ((x - p.x) ** 2 + (z - p.z) ** 2 < (p.r * 0.9) ** 2 && Math.abs(feet - p.y) < 0.15) return true;
     }
     return false;
+  }
+
+  // in the water of a broken sheet (thinice.js)
+  inHole(x, z) {
+    for (const h of this.holes) if ((x - h.x) ** 2 + (z - h.z) ** 2 < h.wet ** 2) return h;
+    return null;
   }
 
   // nothing but lava under (x, z) for someone whose feet are at `feet` (a bridge above it counts as dry)
@@ -200,13 +209,17 @@ export class Level {
     for (const p of this.platforms) {
       if (p.y1 > g && p.y1 <= feet + step && Level.inside(p, x, z, margin)) g = p.y1;
     }
+    if (this.holes?.length) {
+      const h = this.inHole(x, z);
+      if (h && Math.abs(g - h.y) < 0.25) return g - THIN.deep;
+    }
     return g;
   }
 
   // push a capsule out of everything it cannot step onto; returns true when something was hit
   pushOut(pos, radius, height, step) {
     let hit = false;
-    const feet = pos.y;
+    const feet = pos.y + (this.holes.length && this.inHole(pos.x, pos.z) ? THIN.deep : 0);   // (whoever jumps up out of a hole in the ice is not beside the floor)
     for (let it = 0; it < 3; it++) {
       let moved = false;
       for (const list of [this.colliders, this.platforms]) {

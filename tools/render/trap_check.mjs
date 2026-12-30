@@ -2,7 +2,10 @@
 //   deep   the giant clams: shut on whoever stands in them (an opponent long, the hero shortly, faster if they struggle, not at all in a dodge),
 //          give up their pearl once a wave, and open again.
 //   magma  the geysers of fire: they warn, burn and throw whoever stays; struck by the hero they go off at once and hurt opponents only.
-//   THREE_DIR=.../node_modules/three node tools/render/trap_check.mjs <outdir> <deep|magma> [hero]
+//   frost  the frozen ponds: a heavy blow cracks one, the next (or somebody big standing on it) breaks it; opponents in it freeze stiff and are
+//          brittle, everybody wades, it freezes over again.
+//   sky    the bells: any blow rings one; opponents near it are held and their shots fall; struck again too soon it only clanks.
+//   THREE_DIR=.../node_modules/three node tools/render/trap_check.mjs <outdir> <deep|magma|frost|sky> [hero]
 // Pictures: <outdir>/<level>_<moment>.png. Exit code 1 if anything fails.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -59,7 +62,7 @@ const n = await page.evaluate(async (hero) => {
   return g.traps.items.map((it) => [it.x, it.z, +it.y.toFixed(2)]);
 }, hero);
 console.log(JSON.stringify(n));
-check(n.length === (level === 'deep' ? 4 : 5), 'traps in the scene', n.length);
+check(n.length === { deep: 4, magma: 5, frost: 7, sky: 2 }[level], 'traps in the scene', n.length);
 const shot = async (name, k, ...v) => {
   await page.evaluate(([k, v]) => T.view(window.__game.traps.items[k], ...v), [k, v]);
   fs.writeFileSync(`${out}/${level}_${name}.png`, await page.locator('canvas').first().screenshot());
@@ -68,15 +71,17 @@ const shot = async (name, k, ...v) => {
 const room = await page.evaluate(() => {
   const g = window.__game, L = g.level, res = [];
   for (const it of g.traps.items) {
-    const own = L.colliders.filter((c) => c.type === 'cyl' && c.x === it.x && c.z === it.z);
+    if (it.r) { res.push([0, L.colliders.filter((c) => c.type === 'cyl' && c.r >= 0.25 && Math.hypot(c.x - it.x, c.z - it.z) < it.r * 0.6).length]); continue; }   // (a pond is walked over, not round)
+    const own = L.colliders.filter((c) => c.type === 'cyl' && Math.hypot(c.x - it.x, c.z - it.z) < 0.8);
     let shut = 0;
-    for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = it.x + Math.cos(a) * 1.9, z = it.z + Math.sin(a) * 1.9; if (L.solidAt(x, it.y + 0.6, z, 0.3) || !L.isDry(x, z, 0.3)) shut++; }
+    for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, R = it.yaw !== undefined && it.heard ? 0.95 : 1.9, x = it.x + Math.cos(a) * R, z = it.z + Math.sin(a) * R;   // (the bells stand near the brink)
+      if (L.solidAt(x, it.y + 0.6, z, 0.3) || !L.isDry(x, z, 0.3)) shut++; }
     const near = L.colliders.filter((c) => c.type === 'cyl' && !own.includes(c) && Math.hypot(c.x - it.x, c.z - it.z) < c.r + 1.0).length;
     res.push([shut, near]);
   }
   return res;
 });
-check(room.every(([s, c]) => s <= 5 && c === 0), 'room round each', JSON.stringify(room));
+check(room.every(([s, c]) => s <= 6 && c === 0), 'room round each', JSON.stringify(room));
 
 if (level === 'deep') {
   await page.evaluate(() => { T.stage(0, [2.2, 0]); T.step(40); });
@@ -118,6 +123,105 @@ if (level === 'deep') {
   check(hit.a < 90 && hit.end === 'open' && hit.pearl, 'a blow shuts it, it opens again, the next wave brings the pearl back', JSON.stringify(hit));
   await page.evaluate(() => { T.stage(1, [0, 2.4]); window.__game.traps.items[1].state = 'shut'; window.__game.traps.items[1].t = 0; T.step(14); });
   await shot('shut', 1, 0.7, 4.2, 1.8, 0.5);
+} else if (level === 'frost') {
+  const K = 1;                                                 // (the pond at (3.4, 1.9))
+  await page.evaluate((K) => { const it = T.stage(K, [2.6, 0.4]); T.step(20); }, K);
+  await shot('whole', K, 0.9, 4.6, 2.4, 0.2);
+  const cr = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, it = T.stage(K, [2.6, 0.4]), r = { light: 0 };
+    r.light = g.traps.hitMelee(p, 5, { x: -1, z: 0 }, false, 0.3, false); r.a = it.state;
+    r.heavy = g.traps.blast(it.x + 0.5, it.y, it.z, 0.4, p, true); T.step(20); r.b = it.state; r.ev = Object.keys(T.ev).filter((k) => /ice/.test(k)).join(); r.on = g.level.onIce(it.x, it.z, it.y);
+    return r;
+  }, K);
+  await shot('cracked', K, 0.9, 4.6, 2.4, 0.2);
+  check(cr.light === 0 && cr.a === 'whole' && cr.heavy === 1 && cr.b === 'cracked' && cr.on, 'a light blow does nothing, a heavy one cracks it', JSON.stringify(cr));
+  const br = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, it = T.stage(K, [2.6, 0.4], [0.1, 0.1]), e = g.enemies[0], hp = e.hp, r = {};
+    g.traps.blast(it.x, it.y, it.z, 0.4, p, true); T.step(24); r.still = e.hp === hp;
+    g.traps.blast(it.x, it.y, it.z, 0.4, p, true); T.step(4); return r;
+  }, K);
+  await shot('break', K, 0.9, 4.6, 2.4, 0.4);
+  Object.assign(br, await page.evaluate((K) => {
+    const g = window.__game, it = g.traps.items[K], e = g.enemies[0]; T.step(30);
+    return { state: it.state, frozen: +(e.frozenT || 0).toFixed(2), lost: 1e4 - e.hp, deep: +(it.y - e.pos.y).toFixed(2), crust: e.crust?.length, ev: Object.keys(T.ev).filter((k) => /ice|froz|splash/.test(k)).join(), ice: g.level.onIce(it.x, it.z, it.y), r: +it.wet.toFixed(2), me: g.player.maxHp - g.player.hp };
+  }, K));
+  await shot('frozen', K, 0.9, 4.6, 2.2, 0.8);
+  check(br.still && br.state === 'open' && br.frozen > 1 && br.lost >= 15 && br.lost <= 40 && Math.abs(br.deep - 0.3) < 0.04 && br.crust >= 6 && !br.ice && br.me === 0, 'the next one breaks it: whoever stands there freezes in the water', JSON.stringify(br));
+  const bt = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, e = g.enemies[0], a = g.traps.items[K], hp = e.hp; g._damage(e, p, new p.pos.constructor(1, 0, 0), 20, true); const once = hp - e.hp; const thawed = !(e.frozenT > 0), said = g.events.some((q) => q.type === 'icehit'); T.step(40);
+    const hp2 = e.hp; g._damage(e, p, new p.pos.constructor(1, 0, 0), 20, true); return { once, again: hp2 - e.hp, thawed, said, tint: +e.a.tint.value.w.toFixed(2) };
+  }, K);
+  check(bt.once === Math.round(bt.again * 1.5) && bt.thawed && bt.said && bt.tint === 0, 'brittle: a heavy blow shatters the ice and hurts half as much again', JSON.stringify(bt));
+  const wade = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, run = (open) => {
+      const it = T.stage(K, [-1.6, 0]); if (open) { it.state = 'open'; it.t = 0.5; it.hits = new Set(g.enemies); } T.put(p, it.x - 1.6, it.z, Math.PI / 2); g.cam.yaw = 0; p.vel.set(5, 0, 0); let low = 9, n = 0;
+      while (p.pos.x < it.x + 1.5 && n++ < 240) { T.step(1, { x: 1, y: 0 }); low = Math.min(low, p.pos.y - it.y); }
+      return { n, low: +low.toFixed(2), hp: p.maxHp - p.hp, up: +(p.pos.y - it.y).toFixed(2) };
+    };
+    return { ice: run(false), water: run(true) };
+  }, K);
+  check(wade.water.n > wade.ice.n * 1.2 && wade.water.n < 200 && wade.water.low < -0.25 && wade.water.up > -0.05 && wade.water.hp === 0, 'the hero wades through it, slowly, and out again', JSON.stringify(wade));
+  const jump = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, it = T.stage(K, [0, 0]); it.state = 'open'; it.t = 0.5; T.put(p, it.x, it.z); p.pos.y = it.y - 0.3; T.step(4); const x = p.pos.clone(); let far = 0, top = 0;
+    T.step(1, { jump: true }); for (let i = 0; i < 70; i++) { T.step(); far = Math.max(far, Math.hypot(p.pos.x - x.x, p.pos.z - x.z)); top = Math.max(top, p.pos.y - it.y); }
+    return { far: +far.toFixed(2), top: +top.toFixed(2), end: +(p.pos.y - it.y).toFixed(2) };
+  }, K);
+  check(jump.far < 0.2 && jump.top > 0.5 && Math.abs(jump.end + 0.3) < 0.03, 'one can jump up out of the water', JSON.stringify(jump));
+  const close = await page.evaluate((K) => {
+    const g = window.__game, p = g.player, it = T.stage(K, [2.6, 0]), e = g.enemies[0]; it.state = 'open'; it.t = 0.5; T.step(60 * 7 + 20); T.put(e, it.x, it.z); e.pos.y = it.y - 0.3; it.hits.add(e); T.step(60 + 80); const mid = [it.state, +it.hole.toFixed(2)];
+    return { mid, y: +(e.pos.y - it.y).toFixed(2) };
+  }, K);
+  await shot('closing', K, 0.9, 4.6, 2.4, 0.2);
+  Object.assign(close, await page.evaluate((K) => { const g = window.__game, it = g.traps.items[K], e = g.enemies[0]; T.step(150); return { end: it.state, y2: +(e.pos.y - it.y).toFixed(2), holes: g.level.holes.length, on: g.level.onIce(it.x, it.z, it.y) }; }, K));
+  check(close.mid[0] === 'closing' && close.end === 'whole' && Math.abs(close.y2) < 0.04 && !close.holes && close.on, 'it freezes over again and lifts whoever is in it', JSON.stringify(close));
+  const boss = await page.evaluate((K) => {     // struck by a boss under the hero; and a cracked one gives way under somebody big
+    const g = window.__game, p = g.player, it = T.stage(K, [0.3, 0]), e = g.enemies[0], r = {}; e.boss = true; e.team = 'foe';
+    g._rattle(it.x, it.y, it.z, 1.5, e, true); T.step(24); g._rattle(it.x, it.y, it.z, 1.5, e, true); T.step(8); r.me = p.maxHp - p.hp; r.st = it.state;
+    const b = T.stage(2, [3, 0]); T.put(e, b.x, b.z); g.traps.blast(b.x, b.y, b.z, 0.5, p, true); T.step(30); r.hold = b.state; T.step(60); r.gave = b.state; T.step(10); r.stun = +(e.stunT || 0).toFixed(2); r.frozen = e.frozenT || 0; e.boss = false;
+    return r;
+  }, K);
+  check(boss.me >= 4 && boss.me <= 12 && boss.st === 'open' && boss.hold === 'cracked' && boss.gave === 'open' && !boss.frozen && boss.stun < 1.2, 'broken by a boss it costs the hero a little; it gives way under a boss, who does not freeze', JSON.stringify(boss));
+  const real = await page.evaluate((K) => {     // the real thing: the end of a combo and a dive
+    const g = window.__game, p = g.player, it = T.stage(K, [2.3, 0], [0.6, 0]); T.put(p, it.x + 2.3, it.z, -Math.PI / 2); let n = 0;
+    while (it.state === 'whole' && n++ < 400) T.step(1, { attack: n % 12 === 0 }); const a = it.state; const frames = n;
+    const q = T.stage(0, [0, 0]); T.step(1, { jump: true }); T.step(14); T.step(1, { attack: true }); T.step(60); return { a, frames, dive: q.state };
+  }, K);
+  check(real.a === 'cracked' && real.dive === 'cracked', "a combo's last blow and a dive crack it", JSON.stringify(real));
+} else if (level === 'sky') {
+  await page.evaluate(() => { T.stage(0, [-2.2, 1.4]); T.step(20); });
+  await shot('ready', 0, 0.5, 5.4, 2.0, 1.2);
+  const ring = await page.evaluate(() => {
+    const g = window.__game, p = g.player, it = T.stage(0, [-1.1, 0.7], [-4.5, 2.9]), e = g.enemies[0], hp = e.hp, far = g.enemies[1] || e, r = {}; far.pos.set(-it.x, 0.1, -it.z); const hp1 = far.hp;
+    g.fx.shoot(new p.pos.constructor(it.x - 4, it.y + 1, it.z + 3), new p.pos.constructor(0, 0, 1), { kind: 'orb', color: '#ffb08a', speed: 1, fixedSpeed: 0.2, tag: 'foe' }, 26, () => null, () => {});
+    T.put(p, p.pos.x, p.pos.z, Math.atan2(it.x - p.pos.x, it.z - p.pos.z)); let n = 0; while (it.wave === null && n++ < 90) T.step(1, { attack: n === 1 });
+    r.n = n; T.step(17); r.swing = +it.a.toFixed(3); return Object.assign(r, { e0: hp });
+  });
+  await shot('toll', 0, 0.5, 9, 3.4, 1.6);
+  Object.assign(ring, await page.evaluate(() => {
+    const g = window.__game, it = g.traps.items[0], e = g.enemies[0], far = g.enemies[1]; T.step(30);
+    return { lost: 1e4 - e.hp, stun: +e.stunT.toFixed(2), far: far ? 1e4 - far.hp : 0, shots: g.fx.items.filter((f) => f.tag === 'foe').length, me: g.player.maxHp - g.player.hp, tolls: T.ev.toll?.length, clank: T.ev.clank?.length || 0, ready: it.wait > 0 };
+  }));
+  check(ring.n < 60 && ring.tolls === 1 && ring.lost >= 8 && ring.lost <= 30 && ring.stun > 0.8 && !ring.far && !ring.shots && ring.me === 0 && ring.ready && Math.abs(ring.swing) > 0.02, 'a blow rings it: near opponents are held, their shots fall, far ones hear nothing', JSON.stringify(ring));
+  const again = await page.evaluate(() => {
+    const g = window.__game, it = g.traps.items[0], p = g.player; T.ev = {}; const a = g.traps.strike(it, p); T.step(2); const clank = T.ev.clank?.length; let most = 0; for (let i = 0; i < 60 * 9.5; i++) { T.step(); most = Math.max(most, Math.abs(it.a)); }
+    const still = Math.abs(it.a), b = g.traps.strike(it, p); T.step(2); return { a, clank, most: +most.toFixed(2), still: +still.toFixed(3), b, tolls: T.ev.toll?.length };
+  });
+  check(!again.a && again.clank === 1 && again.most < 0.95 && again.b && again.tolls === 1, 'too soon it clanks, ten seconds later it rings again', JSON.stringify(again));
+  const foe = await page.evaluate(() => {      // an opponent's own swing at the hero in front of it; a heavy blow carries further
+    const g = window.__game, it = T.stage(1, [1.2, -0.8], [1.9, -1.3]), e = g.enemies[0], A = { x: it.x - e.pos.x, z: it.z - e.pos.z }, d = Math.hypot(A.x, A.z), hp = e.hp;
+    g.traps.hitMelee(e, d, { x: A.x / d, z: A.z / d }, false, 0.3); T.step(20); const own = hp - e.hp, me = g.player.maxHp - g.player.hp, near = it.far; T.stage(1, [1.2, -0.8]); g._rattle(it.x, it.y, it.z, 1, g.player, true); return { own, me, near, great: it.far };
+  });
+  check(foe.own >= 8 && foe.me === 0 && foe.great > foe.near, 'whoever strikes it, it is the opponents who pay; a heavy blow carries further', JSON.stringify(foe));
+  const walk = await page.evaluate(() => {     // onto its step, round its posts, not through the bell
+    const g = window.__game, p = g.player, it = T.stage(0, [-2.4, 1.56]), res = []; g.cam.yaw = 0;
+    for (const a of [-0.35, 0, 0.35]) {        // straight at it, along its axis, at three places
+      const c = Math.cos(it.yaw), s = Math.sin(it.yaw), x = it.x + a * c + 1.7 * s, z = it.z - a * s + 1.7 * c; T.put(p, x, z, it.yaw + Math.PI); let up = 0;
+      for (let i = 0; i < 100; i++) { g.cam.yaw = 0; T.step(1, { x: -s, y: c }); up = Math.max(up, p.pos.y - it.y); }
+      res.push([+((p.pos.x - it.x) * s + (p.pos.z - it.z) * c).toFixed(2), +up.toFixed(2)]);
+    }
+    return res;
+  });
+  check(walk.every(([d, u]) => d > 0.3 && u > 0.08 && u < 0.4), 'one steps up to it but not through the bell', JSON.stringify(walk));
 } else {
   const own = await page.evaluate(() => {
     const g = window.__game, p = g.player, it = T.stage(0, [1.5, 0.3], [-1.3, 0.2]), e = g.enemies[0], hp = e.hp;
@@ -175,11 +279,13 @@ const crowd = await page.evaluate(async (level) => {
   const g = window.__game, p = g.player; g.reset(); g.newRun(); const seen = new Set();
   T.ev = {}; g.traps.wait = 2;
   for (let i = 0; i < 900 && !g.enemies.length; i++) { T.step(); if (i % 30 === 0) await new Promise((r) => setTimeout(r, 20)); }
-  for (let i = 0; i < 60 * 40; i++) {
+  for (let i = 0; i < 60 * (level === 'frost' ? 20 : 40); i++) {
+    if (level === 'frost' && i % 240 === 100) { const e = g.enemies.find((o) => o.alive); const it = e && g.traps.items.reduce((a, b) => (Math.hypot(a.x - e.pos.x, a.z - e.pos.z) < Math.hypot(b.x - e.pos.x, b.z - e.pos.z) ? a : b)); if (it) { it.state = 'open'; it.t = 0; it.by = p; it.hits = new Set(); } }
+    if (level === 'sky' && i % 660 === 100) g.traps.strike(g.traps.items[0], p, true);
     const it = g.traps.items[0]; if (i % 60 === 0 && p.alive) { p.hp = p.maxHp; const e = g.enemies.find((o) => o.alive) || p, d = Math.hypot(e.pos.x - it.x, e.pos.z - it.z) || 1; T.put(p, it.x - (e.pos.x - it.x) / d * 1.7, it.z - (e.pos.z - it.z) / d * 1.7); }   // (it lies between them)
     T.step(); for (const e of g.enemies) { if (!seen.has(e)) { seen.add(e); e.trapWise = seen.size % 2 === 0; } e.hp = e.maxHp; }   // (every other one knows about them)
   }
-  return { foes: seen.size, wise: [...seen].filter((e) => e.trapWise).length, caught: g.stats.clammed || g.stats.spouted || 0, bad: [...seen].filter((e) => !Number.isFinite(e.pos.x) || e.pos.y > 12).length };
+  return { foes: seen.size, wise: [...seen].filter((e) => e.trapWise).length, caught: g.stats.clammed || g.stats.spouted || g.stats.frozen || g.stats.tolled || 0, bad: [...seen].filter((e) => !Number.isFinite(e.pos.x) || e.pos.y > 12).length };
 }, level);
 check(crowd.caught >= 1 && !crowd.bad, 'in a fight they catch somebody now and then', JSON.stringify(crowd));
 await browser.close();
