@@ -105,11 +105,12 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 | `m.control(name, { zh, part, kind, time, when, why, sound, sound2, names }, (v, values) => …)` | 用手操作、狀態會留著的零件。`toggle` 開關、`press` 按住、`step` 一格一格轉（滾輪）、`slide` 推拉。`when`／`why` 是互鎖（先開蓋才能換配重） |
 | `m.play({ zh, keys }, (dt, { keys, pressed, values }) => …)` | 要一直自己跑的東西（螢幕上的遊戲、模擬）。只在頁面裡，不進 GLB |
 
+- 模型裡的小螢幕在手機上看不清。`play` 的 tick 回傳 `{ kind: 'tell', text: '狀態\n讀數', tone: 'ok'|'warn'|'bad' }`，頁面就用正常字級寫在畫面左上角（範例：`lt`）
 - `fn(0)` 一定是靜止姿勢。`control` 可以改自己材質的 `emissiveIntensity`（燈、LED），頁面看得到，GLB 不會有。
 - 要跑物理的（彈珠、落下的扭蛋、散落的積木）：在 `build()` 裡用固定步長、固定亂數種子先算好軌跡存成表，動作只查表，這樣可以倒帶、可以匯出、每次都一樣。
 - `asset.json` 寫 `"open": { "motion": "Build", "t": 0 }`，頁面會停在那個動作的開頭等人按（例：散落一桌的積木）。
 - 聲音在 `kit/sound.js`，全部合成：`click clack snap ratchet coin pop thud slide whirr beep note`。
-- 截圖：`"motion":"Get","t":3,"run":2`、`"set":{"Lid":1}`、`"live":2,"keys":["ArrowRight"]`；`motion` 指令會把每個控制與動作都拍一輪；個別鏡頭寫在 `shots.motion`、`shots.control.<名稱>`。
+- 截圖：`"motion":"Get","t":3,"run":2`、`"set":{"Lid":1}`、`"live":2,"keys":["ArrowRight"]`；`motion` 指令會把每個控制與動作都拍一輪；個別鏡頭寫在 `shots.motion`、`shots.control.<名稱>`。按鈕與開關第一次按下時頁面會飛到那個鏡頭；按壓型（`press`）預設不飛（遊戲機按鈕會把畫面帶走），要的話加 `"go": true`。
 - 長動作讓鏡頭跟著走：`asset.json` 頂層寫 `"cues":{"Turn":[{"t":0,…鏡頭},{"t":3,…}]}`，到那一秒就滑過去；使用者一拖動畫面就停止跟拍（範例：`gacha`）。用鍵盤玩的東西寫 `shots.live`，第一次按鍵鏡頭就靠過去（範例：`typewriter`）。
 - **做完一定要在真的頁面上玩一遍**：`node lab/tools/play_check.mjs <id> out.jpg '[{"press":"投進去"},{"until":"…"},{"shot":"…"}]'`，步驟寫法在檔頭。只在 Node 裡跑規則，看不出鏡頭、按鈕字樣和點不點得到的問題。
 
@@ -153,6 +154,11 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - 長而對稱的殼體用「縱線 × 站位」的表。例：`junk` 的 `hull()`
 - 多支分岔的軟體：主體用距離場，細長的肢用放樣，兩邊共用同一個皮膚顏色函式，接縫就看不出來。例：`octopus`
 - 樹、珊瑚、血管：骨架手畫，細枝用規則長。圖和模型呼叫同一個產生函式。例：`bonsai/grow.js`
+- 會自己變化的機器（液位、壓力、轉速）：先寫一個不含 three.js 的 `physics.js`，累積狀態只有一個 `step()`；手動、動作、截圖、`check.mjs` 都呼叫它，操作順序錯了自然得到真的後果。例：`lt`、`psv`、`pump`
+- 遲滯（起跳與回座、開與關）不要寫兩個門檻，寫力平衡；反覆跳、顫振會自己出現。例：`psv/physics.js`
+- 有轉向的機器只定義一個旋轉角，渦殼、葉片、水流、箭頭都從它推出來。例：`pump`
+- `check.mjs` 要量完成的網格，不要重算同一條公式。`pump` 因此抓到水量假設錯一倍、拆檢時切進泵殼 8 mm
+- 衝壓鈑金：網格線沿著折線走，法線用公式算，不要從網格平均。例：`cmf/case.js`
 - 鑄件（圓角要軟、加工面要銳利）：距離場 ＋ `K.castMesh`（每格放在切平面的交點上）。流道只寫一次：先從鑄件扣掉，再縮一點當流體，剖面就不會漏縫。例：`cv/cast.js`、`pt/parts.js`
 - 圓柱側面開孔不必布林運算：孔緣到矩形放樣成一片，孔壁沿用同一組角度。例：`fe/machine.js` 的 `drum`、`holeWall`
 - 公螺紋和母螺紋用同一個螺旋函式切，剖面與旋開的動作才會一致。例：`tt/parts.js`
@@ -180,6 +186,8 @@ node lab/tools/lab.mjs build   <id>                  # 產生資料夾裡所有�
 - `orient()` 翻面時會一起把法線反過來；自己寫的法線要在它之後才設
 - `lathe` 的輪廓要由下往上寫，反過來整件會內外顛倒而且沒有警告
 - `sdfMesh` 的貼圖座標全是 0，要先套 `K.boxUV`；凹凸很大的面用 `boxUV` 加法線貼圖會出現指紋狀的線
+- `castMesh`：壁厚小於約 1.7 格會破洞而且沒有警告；加工面落在格子中間也會。大件可用較快的 `pump/mesher.js`，對齊格線的做法在 `psv/cast.js` 的 `fit()`
+- 頁面每一格都會呼叫 `model.reset()`：計時、警告、模擬狀態不能在那裡清掉。不循環的動作播完會停在最後一格，要由 `play` 接手
 - 看到奇怪的線：先用 `only` 單獨畫那個零件，再決定怎麼修；不要直接猜
 - GLB 的動作每秒取樣 20 格；東西跑得快（一格走超過自己的大小）就寫 `m.motion(…, { fps: 60 })`，不然會切角（滾珠的環圈）
 - 會撞、會滾、會飛的東西先算好路徑，再放支架，每根支架用程式量離路徑多遠
