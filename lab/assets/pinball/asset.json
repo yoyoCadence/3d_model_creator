@@ -1,0 +1,8 @@
+{
+ "name": "彈珠台",
+ "en": "Pinball machine",
+ "category": "玩具與電玩",
+ "kind": "電玩",
+ "order": 70,
+ "backdrop": "night"
+}
