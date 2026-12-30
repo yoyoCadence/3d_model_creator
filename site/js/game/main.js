@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Outline } from '../outline.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RANGED, NO_OUTLINE } from '../viewer.js';
+import { LIMITS, RANGED, NO_OUTLINE } from '../viewer.js';
 import { Level } from './level.js';
 import { Actor, loadModel, keepModel } from './actor.js';
 import { Player, BURST, HEAVY } from './player.js';
@@ -2047,6 +2047,7 @@ export class Game {
     const max = Math.min(devicePixelRatio || 1, hand ? Q.hand : Q.res);
     Object.assign(this.res, { max, min: Math.min(max, 0.75), sum: 0, n: 0, slow: 0 });
     this._shadows(hand ? Math.min(Q.shadow, Q.hand > 1.5 ? 2048 : 1024) : Q.shadow);
+    LIMITS.texture = hand && this.quality !== 'high' ? 2048 : 4096;            // (for what is loaded from now on)
     this.renderer.setPixelRatio(max);
     this.resize();
     if (this.player && !this.running) this.render();   // (a new size wipes the picture behind the menu)

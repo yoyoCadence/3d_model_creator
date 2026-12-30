@@ -284,8 +284,15 @@ def lock(name, P, out, width, thick, mat, kind=0, ring_z=None, across=6, span=(0
     j = np.arange(len(obj.data.vertices)) % ring_n
     u = np.where(j <= m, j / m, 1 - (j - m) / (ring_n - m))
     kk = kind % STRANDS
-    ip.paint_at(obj, np.stack([(kk + 0.04 + 0.92 * u) / STRANDS, np.repeat(v, ring_n)[: len(u)]], axis=1))
+    w = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, np.size(width)), np.ravel(width))
+    ip.paint_at(obj, np.stack([(kk + 0.04 + 0.92 * u) / STRANDS, np.repeat(v, ring_n)[: len(u)]], axis=1), np.repeat(w, ring_n)[: len(u)])
     return obj
+
+
+def sharpen_hair(parts, front=("fringe", "wisp", "side", "cheek"), k=1.6, rest=1.15):
+    """More of the texture for hair, most of all for the locks round the face: a strand is a millimetre wide."""
+    for o, _ in parts:
+        o["texel"] = k if o.name.startswith(front) else rest
 
 
 # ---- ribbons and pleats ---------------------------------------------------------------------------------------------------------------
@@ -313,7 +320,7 @@ def tape(name, P, side, width, mat, thick=0.0025, rim=None, across=4, end=0.0, u
     obj = ip.grid_mesh(name, rows, mat)
     if uv:
         a, b = np.array(uv[0]), np.array(uv[1])
-        ip.paint_at(obj, a + np.array(pics) * (b - a))
+        ip.paint_at(obj, a + np.array(pics) * (b - a), np.repeat(w, m + 1))
     if rim is not None:
         obj.data.materials.append(rim)
     if bc.DETAIL == 1 or end or rim is not None:         # (a coarser model has its laces and bands without a back)
@@ -351,7 +358,7 @@ def pleated(name, mat, rim, z_top, r_top, z_ref, r_ref, hem, yscale=0.85, pleats
         for j in range(rows + 1):
             grid[j] = ip.push_out(under, grid[j], clear)
     obj = ip.grid_mesh(name, grid, mat)
-    ip.paint_at(obj, np.array(pics) * 0.998 + 0.001)
+    ip.paint_at(obj, np.array(pics) * 0.998 + 0.001, ip.widths(grid))
     c = max(obj.data.polygons, key=lambda f: f.center.y)
     if c.normal.y < 0:
         obj.data.flip_normals()

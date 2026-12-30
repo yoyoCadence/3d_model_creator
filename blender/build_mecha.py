@@ -1,7 +1,7 @@
 """Mechs: 鐵鷹 MK-II (build_ironhawk.py) and 夜梟 RX-9 (build_nightowl.py), both from the toolbox mecha_parts.py.
 
-    blender -b --factory-startup -P blender/build_mecha.py -- --char ironhawk|nightowl --out assets/models/mecha/ironhawk.glb --tex 2048
-    ... --detail 0.45 --tris 20000 --tex 1024                # for a distance
+    blender -b --factory-startup -P blender/build_mecha.py -- --char ironhawk|nightowl --out assets/models/mecha/ironhawk.glb --color 4096
+    ... --detail 0.45 --tex 1024 --color 2048                   # for a distance
 """
 from __future__ import annotations
 

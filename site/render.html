@@ -31,6 +31,7 @@ try {
   });
   v.setView(q.get('view') || 'three_quarter');
   if (q.get('focus')) v.target.y = v.modelHeight * +q.get('focus');
+  if (q.get('x')) v.target.x = +q.get('x');          // metres to the side: someone holding a staff is not in the middle
   if (q.get('zoom')) { v.distance *= +q.get('zoom'); v.setView(q.get('view') || 'three_quarter'); }
   if (q.get('shading')) v.setShading(q.get('shading'));
   v.setDebug(q.get('debug') || 'lit');

@@ -3,7 +3,7 @@
 The recipes live in build_anvil.py (鐵砧・布蘭) and build_verdant.py (翠羽・萊拉); armour, rivets and badges in forge_parts.py, everything
 that lies on the body in anime_parts.py / ink_parts.py / sdf.py.
 
-Usage: blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
+Usage: blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --color 4096
 """
 import os
 import sys

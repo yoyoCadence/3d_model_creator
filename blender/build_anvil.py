@@ -556,7 +556,7 @@ def cloths(J, F, M):
     o = ip.grid_mesh("cape", rows, M["cape"])
     if sum(f.normal.y for f in o.data.polygons) < 0:
         o.data.flip_normals()
-    ip.paint_at(o, np.array(pics))
+    ip.paint_at(o, np.array(pics), ip.widths(rows))
     lined(o, 0.0045, M["cape_in"], M["brass"])
     o["texel"] = 1.2
     names = []
@@ -580,7 +580,7 @@ def cloths(J, F, M):
     o = ip.grid_mesh("tabard", rows, M["crimson"])
     if sum(f.normal.y for f in o.data.polygons) > 0:
         o.data.flip_normals()
-    ip.paint_at(o, np.array(pics))
+    ip.paint_at(o, np.array(pics), ip.widths(rows))
     lined(o, 0.0045, M["cape_in"], M["brass"])
     o["texel"] = 1.3
     names = []

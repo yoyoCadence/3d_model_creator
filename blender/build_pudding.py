@@ -274,7 +274,6 @@ WAIST = 0.392
 def skirts(J, fig, M):
     ip.painted([M["skirt"]], skirt_sheet())
     ip.painted([M["white"]], lace_sheet())
-    ip.painted([M["icing"]], cp.sprinkles_sheet(("#F0507A", "#4FCBA8", "#F7B733", "#9A6CE0", "#4FB2EA"), 0.80, 0.150, count=95, clear=0.34, base="#E3BFA6"))
     n = 12
     chains = bc.radial_springs("skirt", WAIST - 0.022, 0.205, 0.082, 0.182, n=n, segs=3, parent="hips", yscale=0.92)
     legs_ = grow(fig.lower, 0.004)
@@ -294,7 +293,7 @@ def skirts(J, fig, M):
         t = max(0.0, (WAIST + 0.002 - z) / (WAIST + 0.002 - 0.200))
         r = 0.056 + (0.188 - 0.056) * t ** 0.68 + 0.0085 + 0.003 * math.sin(math.pi * min(1, k))
         return (r * math.cos(a), r * math.sin(a) * 0.92, z)
-    ice = cp.icing("icing", M["icing"], coat, None, cols=156, rows=9, wall=0.0060)
+    ice = cp.icing("icing", M["icing"], coat, cols=156, rows=9, wall=0.0060, strands=dict(colours=("#F0507A", "#4FCBA8", "#F7B733", "#9A6CE0", "#4FB2EA"), count=74, base="#E3BFA6"))
     lace["texel"] = 1.1
     pink["texel"] = ice["texel"] = 1.5
     parts = [(lace, chains), (pink, chains), (ice, chains)]

@@ -8,7 +8,7 @@ each style bring the recipes (RECIPES, STYLE) and call main().
   5. Coarse versions: --detail (fewer steps), --tris (what is left is decimated), --tex
   6. The shared clips (Walk, Run, Jump, Wave, Hit) and the recipe's own, export as .glb with the moment of each hit
 
-  blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --tex 2048
+  blender -b --factory-startup -P blender/build_fantasy.py -- --char anvil --out assets/models/blender/anvil.glb --color 4096
 """
 from __future__ import annotations
 
@@ -24,8 +24,10 @@ import time
 import bmesh
 import bpy
 import numpy as np
+import uv_pack
 from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from PIL import Image
 
 # ----------------------------------------------------------------------------------------
 # generic helpers
@@ -1028,52 +1030,6 @@ class UvIslands:
         self.me.uv_layers.active.data.foreach_set("uv", self.uv.ravel())
 
 
-def pack(I, margin):
-    """Islands laid out as boxes on a skyline, tallest first (Blender's own packer crashed on these or wasted the page).
-    margin: space round an island, as a fraction of the page."""
-    isle = np.unique(I.isle, return_inverse=True)[1]
-    n = isle.max() + 1
-    lo, hi = np.full((n, 2), np.inf), np.full((n, 2), -np.inf)
-    for c in range(3):
-        np.minimum.at(lo, isle, I.uv[I.tri[:, c]])
-        np.maximum.at(hi, isle, I.uv[I.tri[:, c]])
-    size = hi - lo
-    turn = size[:, 0] > size[:, 1]                       # all upright
-    box = np.where(turn[:, None], size[:, ::-1], size)
-    order = np.lexsort((-box[:, 0], -box[:, 1]))
-    W = 1024                                             # columns of the skyline
-
-    def lay(scale):
-        w = np.maximum(np.ceil((box[:, 0] * scale + 2 * margin) * W).astype(int), 1)
-        h = box[:, 1] * scale + 2 * margin
-        sky, at, top = np.zeros(W), np.zeros((n, 2)), 0.0
-        for i in order:
-            if w[i] > W:
-                return None, 9.0
-            high = np.lib.stride_tricks.sliding_window_view(sky, w[i]).max(1)
-            x = int(high.argmin())
-            at[i] = x / W + margin, high[x] + margin
-            sky[x:x + w[i]] = high[x] + h[i]
-            top = max(top, high[x] + h[i])
-            if top > 1:
-                break
-        return at, top
-    a, b, best = 0.0, 1.2 / math.sqrt((box[:, 0] * box[:, 1]).sum()), None
-    for _ in range(9):
-        k = (a + b) / 2
-        at, top = lay(k)
-        if top <= 1:
-            a, best = k, (k, at)
-        else:
-            b = k
-    k, at = best
-    for c in range(3):
-        q = (I.uv[I.tri[:, c]] - lo[isle]) * k
-        t = turn[isle]
-        q[t] = np.stack([size[isle, 1][t] * k - q[t, 1], q[t, 0]], axis=1)
-        I.uv[I.tri[:, c]] = q + at[isle]
-
-
 def split_folds(I, fine=420):
     """A projection puts the outside of a front and the inside of a back on the same spot when they hang together (both look forward): each then
     carries the shadows of the other. Such an island is taken apart into pieces that do not cross themselves. fine: cells across an island."""
@@ -1126,11 +1082,9 @@ def split_folds(I, fine=420):
 
 
 def share_texels(obj, tex):
-    """Parts may ask for more (or less) than their share of the texture: obj["texel"] = 1.6 -> face attribute -> bigger islands.
-    STYLE["pack"]: lay the islands out anew in any case (Blender's own layout may leave most of the page empty)."""
+    """Lay the UV islands out anew, close together (Blender's own layout leaves most of the page empty). Parts may ask for more (or less) than their
+    share of it: obj["texel"] = 1.6 -> face attribute -> bigger islands."""
     at = obj.data.attributes.get("texel")
-    if at is None and not STYLE.get("pack"):
-        return
     k = np.ones(len(obj.data.polygons))
     if at is not None:
         at.data.foreach_get("value", k)
@@ -1142,7 +1096,7 @@ def share_texels(obj, tex):
     scale = (np.bincount(I.isle, weights=k, minlength=I.n) / count)[I.isle]
     for c in range(3):
         I.uv[I.tri[:, c]] *= scale[:, None]
-    pack(I, 1.5 / tex)
+    I.uv[I.tri] = uv_pack.pack(I.uv[I.tri], I.isle, 1.5 / tex)
     I.write()
     print(f"  texture used: {before * 100:.0f} % -> {UvIslands(obj).area.sum() * 100:.0f} %, {len(np.unique(I.isle))} islands")
 
@@ -1220,16 +1174,17 @@ def own_uvs(obj):
     print(f"  laid flat by the grids themselves: {ok.sum()} of {len(ok)} faces")
 
 
-def bake_textures(obj, size, out_dir, char_id):
+def bake_textures(obj, size, out_dir, char_id, fine=None):
+    """size: pixels along a side; fine: those of the colours, if they are to be sharper than the rest."""
     sc = bpy.context.scene
-    sc.cycles.samples = 1
-    sc.render.bake.margin = max(8, size // 32)          # (what lies between the islands shows along the seams from afar)
+    fine = fine or size
     sc.render.bake.use_clear = True
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
-    def new_img(name, non_color):
+    def new_img(name, non_color, size=size):
+        sc.render.bake.margin = min(128, max(8, size // 32))                    # (what lies between the islands shows along the seams from afar)
         img = bpy.data.images.new(name, size, size, alpha=False, float_buffer=True)
         if non_color:
             img.colorspace_settings.name = "Non-Color"
@@ -1270,19 +1225,40 @@ def bake_textures(obj, size, out_dir, char_id):
             tn.image = img
             nt.nodes.active = tn
 
-    def pixels(img):
-        a = np.empty(size * size * 4, dtype=np.float32)
+    def pixels(img, half=False):
+        n = img.size[0]
+        a = np.empty(n * n * 4, dtype=np.float32)
         img.pixels.foreach_get(a)
-        return a.reshape(size, size, 4)
+        bpy.data.images.remove(img)
+        a = a.reshape(n, n, 4)
+        return 0.25 * (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) if half else a
+
+    def twice(name, nc, n, ch, most=4096):
+        """Baked twice as large and halved: a pixel of a bake sees one face only, so where two meet the edge would be stairs. In quarters if it is large."""
+        plain = ch != "albedo" and not any(CHANNELS[m.name].get(ch + "_socket") for m in obj.data.materials)
+        sc.cycles.samples = 1 if plain else 3 if n > 2048 else 4                 # (plain: one value per material)
+        k = max(1, 2 * n // most)                        # quarters: k x k
+        uv = obj.data.uv_layers.active.data
+        at = np.empty(len(uv) * 2, dtype=np.float32)
+        uv.foreach_get("uv", at)
+        whole = np.empty((n, n, 4), dtype=np.float32)
+        m = n // k
+        for j in range(k):
+            for i in range(k):
+                uv.foreach_set("uv", (at.reshape(-1, 2) * k - (i, j)).astype(np.float32).ravel())
+                img = new_img(name, nc, 2 * m)
+                wire(img, ch)
+                bpy.ops.object.bake(type="EMIT")
+                whole[j * m:(j + 1) * m, i * m:(i + 1) * m] = pixels(img, True)
+        uv.foreach_set("uv", at)
+        return whole
 
     res = {}
     for ch, nc in (("albedo", False), ("rough", True), ("metal", True), ("emit", False)):
-        img = new_img(f"{char_id}_{ch}", nc)
-        wire(img, ch)
+        n = fine if ch == "albedo" else size
         t = time.time()
-        bpy.ops.object.bake(type="EMIT")
+        res[ch] = twice(f"{char_id}_{ch}", nc, n, ch)
         print(f"  baked {ch} in {time.time() - t:.1f}s")
-        res[ch] = pixels(img)
         print(f"    {ch}: mean={res[ch][..., :3].mean():.3f} max={res[ch][..., :3].max():.3f}")
     # ambient occlusion: local cavities only (short ray distance) -> hand-painted shadow look
     sc.cycles.samples = 48
@@ -1308,31 +1284,34 @@ def bake_textures(obj, size, out_dir, char_id):
     ao = 0.25 + 0.75 * ao  # keep the AO soft
     albedo = res["albedo"].copy()
     k = STYLE["ao_in_albedo"]
-    albedo[..., :3] *= (1.0 - k + k * ao)[..., None]  # bake part of the AO into albedo (stylized)
+    shade = ao
+    if fine > size:                                      # (soft as it is, the shade need not be worked out for every pixel of the colours)
+        at = (np.arange(fine) + 0.5) * size / fine - 0.5
+        lo = np.clip(np.floor(at).astype(int), 0, size - 1)
+        hi, t = np.minimum(lo + 1, size - 1), np.clip(at - lo, 0, 1).astype(np.float32)
+        shade = ao[lo] * (1 - t)[:, None] + ao[hi] * t[:, None]
+        shade = shade[:, lo] * (1 - t) + shade[:, hi] * t
+    albedo[..., :3] *= (1.0 - k + k * shade)[..., None]  # bake part of the AO into albedo (stylized)
     orm = np.stack([ao, res["rough"][..., 0], res["metal"][..., 0], np.ones_like(ao)], -1)
     emit = res["emit"]
 
-    os.makedirs(out_dir, exist_ok=True)
     paths = {}
-    outputs = [("basecolor", albedo, False), ("orm", orm, True), ("emissive", emit, False)]
+    outputs = [("basecolor", albedo, False), ("orm", orm, True)]
+    if emit[..., :3].max() > 0.004:                      # (nothing on it glows: no picture of the dark)
+        outputs.append(("emissive", emit, False))
     if "normal" in res:
         outputs.append(("normal", res["normal"], True))
     for name, arr, nc in outputs:
-        img = bpy.data.images.new(f"T_{char_id}_{name}", size, size, alpha=False)
-        img.colorspace_settings.name = "Non-Color" if nc else "sRGB"
         if not nc:  # float linear -> sRGB bytes
             a = arr.copy()
             rgb = np.clip(a[..., :3], 0, 1)
             a[..., :3] = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(rgb, 1 / 2.4) - 0.055)
             arr = a
-        arr[..., 3] = 1.0
-        img.pixels.foreach_set(np.clip(arr, 0, 1).astype(np.float32).ravel())
-        jpg = STYLE.get("lossless") and name != "basecolor"  # flat cel colours stay PNG: JPEG leaves coloured specks beside every edge
-        p = os.path.join(out_dir, f"{char_id}_{name}.{'jpg' if jpg else 'png'}")
-        img.filepath_raw = p
-        img.file_format = "JPEG" if jpg else "PNG"
-        img.save()
-        paths[name] = p
+        rgb = (np.clip(arr[::-1, :, :3], 0, 1) * 255 + 0.5).astype(np.uint8)
+        jpg = name != "basecolor" or fine > 2048 or not STYLE.get("lossless")                # (flat cel colours stay PNG as long as that is not too big)
+        paths[name] = os.path.join(out_dir, f"{char_id}_{name}.{'jpg' if jpg else 'png'}")
+        how = dict(quality=95 if name in ("basecolor", "normal") else 92, subsampling=0) if jpg else {}         # (colours at full size too: else specks beside every edge)
+        Image.fromarray(rgb).save(paths[name], optimize=True, **how)
     return paths
 
 
@@ -1368,9 +1347,10 @@ def final_material(char_id, paths, emissive_strength):
         nmap.space = "TANGENT"
         nt.links.new(nm.outputs["Color"], nmap.inputs["Color"])
         nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
-    em = tex(paths["emissive"], False)
-    nt.links.new(em.outputs["Color"], bsdf.inputs["Emission Color"])
-    bsdf.inputs["Emission Strength"].default_value = emissive_strength
+    if "emissive" in paths:
+        em = tex(paths["emissive"], False)
+        nt.links.new(em.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = emissive_strength
     if STYLE.get("coat"):  # glossy vinyl / lacquer finish -> KHR_materials_clearcoat
         bsdf.inputs["Coat Weight"].default_value = STYLE["coat"]
         bsdf.inputs["Coat Roughness"].default_value = 0.12
@@ -1531,6 +1511,8 @@ def main():
     ap.add_argument("--char", required=True, choices=sorted(RECIPES))
     ap.add_argument("--out", required=True)
     ap.add_argument("--tex", type=int, default=2048)
+    ap.add_argument("--pictures", default="", help="folder to keep the texture pictures in, as separate files")
+    ap.add_argument("--color", type=int, default=0, help="size of the colour picture, if it is to be sharper than the others (a hero seen close: 4096)")
     ap.add_argument("--detail", type=float, default=1.0, help="level of detail: build with fewer steps (0.4 = LOD1). Thin cloth keeps "
                     "both its walls alike this way; reduced afterwards they came through each other")
     ap.add_argument("--tris", type=int, default=0, help="and reduce the solid parts until the whole has this many triangles")
@@ -1608,16 +1590,17 @@ def main():
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
     own_uvs(mesh_obj)
-    share_texels(mesh_obj, args.tex)
+    share_texels(mesh_obj, max(args.tex, args.color))
     exact = "field_normal" in mesh_obj.data.attributes
     true_normals(mesh_obj)
 
     # 4) bake -> one texture set
     out_glb = os.path.abspath(args.out)
     lod = bool(args.tris) or args.detail < 1
-    tex_dir = tempfile.mkdtemp() if lod else os.path.join(os.path.dirname(out_glb), "textures")
+    tex_dir = args.pictures or tempfile.mkdtemp()             # (they are all inside the GLB)
+    os.makedirs(tex_dir, exist_ok=True)
     t = time.time()
-    paths = bake_textures(mesh_obj, args.tex, tex_dir, args.char)
+    paths = bake_textures(mesh_obj, args.tex, tex_dir, args.char, args.color)
     tidy_uv(mesh_obj, args.tex)                          # (after the bake: moved before it they would be painted over each other)
     print(f"[{args.char}] bake done in {time.time() - t:.1f}s")
     emit_strength = max(CHANNELS[m.name]["emit_strength"] for m in mesh_obj.data.materials)
@@ -1645,7 +1628,7 @@ def main():
         "bones": sum(1 for b in arm.data.bones if not b.name.startswith(("spring_", "col_", "cap_"))),
         "spring_chains": len(SPRINGS),
         "materials": 1,
-        "texture_size": args.tex,
+        "texture_size": max(args.tex, args.color),
         "animations": list(actions.keys()),
         "height_m": round(max((mesh_obj.matrix_world @ v.co).z for v in mesh_obj.data.vertices), 3),
         "build_seconds": round(time.time() - t0, 1),
@@ -1657,7 +1640,7 @@ def main():
     has_normal_map = any(n.type == "NORMAL_MAP" for n in mat.node_tree.nodes)                 # (tangents are dead weight without one)
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=True,
                               export_animations=True, export_animation_mode="ACTIONS",
-                              export_skins=True, export_yup=True, export_image_format="AUTO" if STYLE.get("lossless") else "JPEG", export_jpeg_quality=90, export_tangents=has_normal_map, export_morph_normal=not exact,
+                              export_skins=True, export_yup=True, export_image_format="AUTO", export_tangents=has_normal_map, export_morph_normal=not exact,
                               export_attributes=True)
     set_clip_extras(out_glb, clip_extras(actions))
     if STYLE.get("still"):

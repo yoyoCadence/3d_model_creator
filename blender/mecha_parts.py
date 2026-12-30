@@ -229,33 +229,32 @@ def mark(obj, mat, centre, right, up, size, which=None, slot=0):
 
 
 def worn(mat, colour="#C9CDD2", amount=0.55, scale=55.0):
-    """Paint rubbed off the bevels here and there (face attribute "wear")."""
+    """Paint worn off the bevels here and there (face attribute "wear"): a dull rub, and chips with a sharp edge down to the metal, dark primer round them."""
     nt = mat.node_tree
     nodes, links = nt.nodes, nt.links
     ch = bc.CHANNELS[mat.name]
-    at = nodes.new("ShaderNodeAttribute")
+    at, tc, ns = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeTexNoise")
     at.attribute_name = "wear"
-    tc = nodes.new("ShaderNodeTexCoord")
-    ns = nodes.new("ShaderNodeTexNoise")
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = scale, 4.0, 0.65
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = scale, 6.0, 0.62
     links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    mr = nodes.new("ShaderNodeMapRange")
-    for k, v in zip(("From Min", "From Max", "To Min", "To Max"), (0.50, 0.60, 0.22, 1.0)):
-        mr.inputs[k].default_value = v
-    links.new(ns.outputs["Fac"], mr.inputs["Value"])
-    m1, m2 = nodes.new("ShaderNodeMath"), nodes.new("ShaderNodeMath")
-    m1.operation = m2.operation = "MULTIPLY"
-    links.new(at.outputs["Fac"], m1.inputs[0])
-    links.new(mr.outputs["Result"], m1.inputs[1])
-    links.new(m1.outputs[0], m2.inputs[0])
-    m2.inputs[1].default_value = amount
-    mix = nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    links.new(m2.outputs[0], mix.inputs[0])
-    links.new(ch["color"], mix.inputs[6])
-    mix.inputs[7].default_value = (*bc.hex_rgb(colour), 1)
-    ch["color"] = mix.outputs[2]
-    links.new(mix.outputs[2], nodes["Principled BSDF"].inputs["Base Color"])
+
+    def layer(lo, hi, k, tone):
+        """Mix `tone` in, `k` strong, where the noise passes from lo to hi."""
+        mr, m, mix = nodes.new("ShaderNodeMapRange"), nodes.new("ShaderNodeMath"), nodes.new("ShaderNodeMix")
+        for name, v in zip(("From Min", "From Max", "To Min", "To Max"), (lo, hi, 0.0, k)):
+            mr.inputs[name].default_value = v
+        links.new(ns.outputs["Fac"], mr.inputs["Value"])
+        m.operation, mix.data_type = "MULTIPLY", "RGBA"
+        links.new(at.outputs["Fac"], m.inputs[0])
+        links.new(mr.outputs["Result"], m.inputs[1])
+        links.new(m.outputs[0], mix.inputs[0])
+        links.new(ch["color"], mix.inputs[6])
+        mix.inputs[7].default_value = (*bc.hex_rgb(tone), 1)
+        ch["color"] = mix.outputs[2]
+    layer(0.42, 0.62, 0.45 * amount, colour)
+    layer(0.560, 0.572, 0.35, "#23262B")
+    layer(0.588, 0.600, min(1.0, 0.35 + amount), colour)
+    links.new(ch["color"], nodes["Principled BSDF"].inputs["Base Color"])
     return mat
 
 

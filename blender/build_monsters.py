@@ -48,7 +48,7 @@ from build_reaper_elite import recipe_reaper_elite  # noqa: E402
 from build_stag import recipe_stag  # noqa: E402
 from build_tenko import recipe_tenko  # noqa: E402
 
-bc.STYLE.update(gradient=(0.90, 1.06), ao_in_albedo=0.55, normal_map=True, coat=0.0, field_normals=True, lossless=True, pack=True)
+bc.STYLE.update(gradient=(0.90, 1.06), ao_in_albedo=0.55, normal_map=True, coat=0.0, field_normals=True, lossless=True)
 bc.RECIPES.update(golem=recipe_golem, golem_elite=recipe_golem_elite, reaper=recipe_reaper, reaper_elite=recipe_reaper_elite, imp=recipe_imp, imp_elite=recipe_imp_elite, fox=recipe_fox, fox_elite=recipe_fox_elite, crab=recipe_crab, crab_elite=recipe_crab_elite, dragon=recipe_dragon, tenko=recipe_tenko, stag=recipe_stag, colossus=recipe_colossus, kraken=recipe_kraken, tentacle=recipe_tentacle)
 
 if __name__ == "__main__":
