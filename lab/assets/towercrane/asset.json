@@ -1,0 +1,8 @@
+{
+ "name": "塔式起重機",
+ "en": "Tower crane",
+ "category": "建築與載具",
+ "kind": "起重機",
+ "order": 73,
+ "backdrop": "paper"
+}
