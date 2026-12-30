@@ -3,7 +3,7 @@
 import { D, PI, PIVOT, RAD, TAU, WHEEL, abs, acos, atan2, cos, hypot, max, min, postAt, sin, sqrt } from './size.js';
 export const G = 9.81, RPM = TAU / 60, mm = 1e-3;
 /** ESTIMATES unless noted. rho: g/cm³; the drag is set so that 7000 rpm run down in 150 s, as a shop measured on a wheel of this size (57 mm, 48 g). */
-export const E = { zinc: 6.6, steel: 7.8, brass: 8.5, top: 7000 * RPM, down: 150, cup: { mu: 0.13, r: 1.5e-3 }, floor: { mu: 0.32, k: 9000, c: 3.2 }, post: { k: 9000, c: 2.2, mu: 0.12 } };
+export const E = { zinc: 6.6, steel: 7.8, brass: 8.5, top: 7000 * RPM, down: 150, cup: { mu: 0.18, r: 1.6e-3 }, floor: { mu: 0.32, k: 9000, c: 3.2 }, post: { k: 9000, c: 2.2, mu: 0.12 } };
 
 // ---------------------------------------------------------------- masses, from the shapes
 const disc = (r0, r1, h, rho) => { const m = PI * (r1 ** 2 - r0 ** 2) * h * rho * 1e-6; return { m, C: m * (r0 ** 2 + r1 ** 2) / 2 * 1e-6, A: m * ((r0 ** 2 + r1 ** 2) / 4 + h * h / 12) * 1e-6 }; };   // mm, g/cm³ -> kg, kg·m²
@@ -26,7 +26,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const qmul = (p, q) => [p[3] * q[0] + p[0] * q[3] + p[1] * q[2] - p[2] * q[1], p[3] * q[1] - p[0] * q[2] + p[1] * q[3] + p[2] * q[0], p[3] * q[2] + p[0] * q[1] - p[1] * q[0] + p[2] * q[3], p[3] * q[3] - p[0] * q[0] - p[1] * q[1] - p[2] * q[2]];
 export const turn = (q, v) => { const u = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, t, q[3]), cross(u, t)); };
 const spinBy = (q, w, dt) => { const a = len(w) * dt; if (a < 1e-12) return q; const u = unit(w), s = sin(a / 2), r = qmul([u[0] * s, u[1] * s, u[2] * s, cos(a / 2)], q), l = hypot(...r); return r.map((v) => v / l); };
-const align = (q, a) => { const y = turn(q, [0, 1, 0]), c = cross(y, a), s = len(c); return s < 1e-12 ? q : spinBy(q, mul(c, Math.asin(min(1, s)) / s), 1); };
+const align = (q, a) => { const y = turn(q, [0, 1, 0]), c = cross(y, a), s = len(c); return s < 1e-12 ? q : spinBy(q, mul(c, atan2(s, dot(y, a)) / s), 1); };
 const drag = (w) => { const a = E.top * PI / 4 / E.down; return a * (Math.tanh(w / 4) + w * abs(w) / E.top ** 2); };   // rad/s² lost by the wheel: half rubbing, half air at full speed
 
 // ---------------------------------------------------------------- state
@@ -44,7 +44,7 @@ function seat(s, dt) {
   if (lean(s) > TIP) leave(s);
 }
 /** The cage touches the pedestal at this lean and lifts the ball out of its cup. */
-export const TIP = (() => { const d = -D.foot.y, R = D.meridian.r + D.meridian.t / 2 + 0.3; return PI - Math.asin(min(1, R / d)) - 0.075; })();
+export const TIP = (() => { const d = -D.foot.y, R = D.meridian.r + D.meridian.t / 2; return PI / 2 + acos(3.4 / sqrt(d * d - R * R)) - Math.asin(R / d); })();
 function leave(s) { s.seat = false; s.fell = s.time; s.p = add([0, PIVOT * mm, 0], s.a, s.b.l); const W = add(s.w, s.a, s.wc); s.v = cross(W, mul(s.a, s.b.l)); }
 
 // off the pedestal -----------------------------------------------------------
@@ -57,8 +57,8 @@ function free(s, dt) {
   const pts = [[add(O, low(a, D.equator.r * mm)), (D.equator.w / 2) * mm * sqrt(max(0, a[1] ** 2)) + 0.8e-3], [add(O, low(Z, D.meridian.r * mm)), (D.meridian.w / 2) * mm * abs(Z[1]) + 0.9e-3], [add(O, a, D.foot.y * mm), D.foot.r * mm]];
   if (b.n) for (const y of [D.weight.y0, D.weight.y0 + D.weight.h * b.n]) pts.push([add(add(O, a, y * mm), low(a, D.weight.r * mm)), 0]); pts.push([add(O, a, (D.top.y - D.top.r) * mm), D.top.r * mm]);
   for (const [p, r] of pts) { const pen = FLOOR + r - p[1]; if (pen > 0) push([p[0] - s.p[0], p[1] - r - s.p[1], p[2] - s.p[2]], up, pen, E.floor); const d = hypot(p[0], p[2]), out = d + r - D.tray.in * mm; if (out > 0) push(add(p, s.p, -1), [-p[0] / d, 0, -p[2] / d], out, E.floor); }
-  if (hypot(O[0], O[2]) < 0.075) { for (const [set, r] of [[ringE, 1.6e-3], [ringM, 1.7e-3]]) for (const x of set) { const p = at(x), y = (p[1] - FLOOR) / mm, R = postAt(y) * mm; if (!R) continue; const d = hypot(p[0], p[2]), pen = R + r - d; if (pen > 0 && d > 1e-6) push(add(p, s.p, -1), [p[0] / d, 0, p[2] / d], min(pen, 1.5e-3), E.post); } }
-  { const p = add(O, a, D.foot.y * mm), d = hypot(p[0], p[2]), top = PIVOT * mm - 1e-3, pen = top + D.foot.r * mm * 0.3 - p[1]; if (d < 3.9e-3 && pen > 0 && pen < 4e-3) push(add(p, s.p, -1), up, min(pen, 1e-3), E.post); }
+  if (hypot(O[0], O[2]) < 0.075) { for (const [set, r] of [[ringE, 1.6e-3], [ringM, 1.7e-3]]) for (const x of set) { const p = at(x); if (abs(p[0]) > 0.024 || abs(p[2]) > 0.024) continue; const y = (p[1] - FLOOR) / mm, R = postAt(y) * mm; if (!R) continue; const d = hypot(p[0], p[2]), pen = R + r - d; if (pen > 0 && d > 1e-6) push(add(p, s.p, -1), [p[0] / d, 0, p[2] / d], min(pen, 1.5e-3), E.post); } }
+  { const p = add(O, a, D.foot.y * mm), d = hypot(p[0], p[2]), top = (PIVOT - 3.06) * mm, pen = top + D.foot.r * mm * 0.85 - p[1]; if (d < 3.6e-3 && pen > 0 && pen < 4e-3) push(add(p, s.p, -1), up, min(pen, 1e-3), E.post); }
   s.v = add(s.v, F, dt / b.M); s.p = add(s.p, s.v, dt); const Lz = b.Cc * s.wc + b.C * s.spin, dr = drag(s.spin - s.wc), ta = dot(T, a);
   let w = add(s.w, add(add(T, a, -ta), cross(s.w, a), -Lz), dt / b.Ic); s.wc += (ta + b.C * dr) / b.Cc * dt; s.spin -= dr * dt; s.turn += (s.spin - s.wc) * dt; const na = unit(add(a, cross(w, a), dt)); s.q = align(spinBy(s.q, add(w, a, s.wc), dt), na); s.a = na; w = add(w, na, -dot(w, na)); s.w = mul(w, 1 - 0.6 * dt); s.wc *= 1 - 0.6 * dt; s.v = mul(s.v, 1 - 0.2 * dt);
 }
