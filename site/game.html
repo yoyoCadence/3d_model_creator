@@ -72,7 +72,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 .banner { position: fixed; left: 0; right: 0; top: 30%; display: grid; justify-items: center; gap: 4px; pointer-events: none;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
 .banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
-.banner span { font: 600 15px var(--f-ui); letter-spacing: 0.24em; color: var(--ash); }
+.banner span { font: 600 15px var(--f-ui); letter-spacing: 0.24em; color: var(--ash); max-width: min(94vw, 900px); text-align: center; text-wrap: balance; }
 .banner em { margin-top: 6px; max-width: min(92vw, 640px); padding: 5px 14px; border-radius: 6px; background: rgba(20, 12, 8, 0.62); font: 500 14px/1.5 var(--f-ui); color: var(--gold); text-align: center; text-wrap: balance; }
 .banner.long { animation-duration: 4.2s; }
 @keyframes banner { 0% { opacity: 0; transform: scale(1.15); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -284,6 +284,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
   .wave { top: calc(env(safe-area-inset-top, 0px) + 20px + var(--brand-h, 100px)); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
   .boss { top: calc(env(safe-area-inset-top, 0px) + 60px + var(--brand-h, 100px)); }
   .banner b { font-size: 34px; }
+  .banner span { letter-spacing: 0.08em; line-height: 1.5; }
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
@@ -704,6 +705,8 @@ const hud = (game) => {
     else if (e.type === 'ready') { floatNumber(game, p.a.bonePos('chest', 0.9), '爆發就緒', 'burn'); sfx.play('ready'); }
     else if (e.type === 'burst') { floatNumber(game, e.at, '爆發！', 'big'); sfx.play('burst'); }
     else if (e.type === 'topple') hear(game, 'topple', e.at);
+    else if (e.type === 'crack') { floatNumber(game, e.at, e.fall ? '倒下！' : '鬆動了', e.fall ? 'big' : 'evade'); hear(game, 'crack', e.at); if (e.fall) hear(game, 'groan', e.at, '', 1.1); }
+    else if (e.type === 'crush') hear(game, 'crush', e.at, '', 1.2);
     else if (e.type === 'scald') {
       if (e.dmg) floatNumber(game, e.at, e.team === 'hero' ? `-${e.dmg}` : `${LEVEL_HURT[game.level.hazard || (game.tide && 'tide')] || ''} ${e.dmg}`, e.team === 'hero' ? 'ouch' : 'big');
       hear(game, game.level.hazard === 'cloud' ? 'plummet' : game.tide ? 'swept' : 'scald', e.at);

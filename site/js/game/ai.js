@@ -98,7 +98,7 @@ export class Brain {
       if (want > 0.5 && moved < 0.25 * me.a.gait.run * me.speedScale * this.check.t) {
         this.stuckN = (this.stuckN || 0) + 1;
         // a jar in the way (they can stand close enough to a pillar to wedge a fighter between): kick it over
-        this.game.props?.blast(me.pos.x, me.pos.y, me.pos.z, me.a.radius + 0.12);
+        this.game.props?.blast(me.pos.x, me.pos.y, me.pos.z, me.a.radius + 0.12, true);
         if (this._lowAhead(mx, mz)) this.hop = true;
         else {
           this.detour = 1.2;

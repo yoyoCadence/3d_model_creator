@@ -256,6 +256,7 @@ export class Codex {
     g.run = (g.run || 0) + 1;
     g.props.restock();
     g.braziers.relight();
+    g.pillars.restore();
     g.RD = DIFFS.normal;
     g.mode = 'play';
     g.show = true;
