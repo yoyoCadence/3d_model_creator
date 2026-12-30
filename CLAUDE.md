@@ -93,7 +93,7 @@ python3 -c "import base64,glob;[open(g+'.b64.txt','w').write(base64.b64encode(op
 
 三視圖比對台（`tools/compare/`）：任何設定圖 × 任何 GLB，自動切圖、認方向、對位、量重疊與色差、指出最差的地方；用法與測試看 [README](tools/compare/README.md)。改完跑 `node tools/compare/check.mjs`。
 
-資產實驗室（`lab/`，和角色／遊戲無關，獨立的一套）：先畫三視圖（`sheet.js` 的 `D` 是唯一尺寸來源）→ 用 three.js 程式碼建模（`model.js`）→ 輪廓比對與稽核 → 至少三輪檢討。做新資產前先讀 `lab/README.md`，挑一件做法相近的當起點。
+資產實驗室（`lab/`，和角色／遊戲無關，獨立的一套）：先畫三視圖（`sheet.js` 的 `D` 是唯一尺寸來源）→ 用 three.js 程式碼建模（`model.js`）→ 輪廓比對與稽核 → 至少三輪檢討。做新資產前先讀 `lab/README.md`，挑一件做法相近的當起點。 待做的模型與分工在 `docs/lab-models.md`，流程、驗收與合併規則在 `docs/lab-agent-guide.md`；做完跑 `node tools/lab/accept.mjs <id>`。
 ```bash
 node lab/tools/serve.mjs                                    # 本機看頁面：http://localhost:8123
 node lab/tools/lab.mjs check|shot|motion|build <id>         # THREE_DIR=/tmp/web/node_modules/three；build 還要 PACK_DIR=/tmp/web
