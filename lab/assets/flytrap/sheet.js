@@ -18,7 +18,7 @@ function plant(k, view) {
   list.sort((a, b) => a.d - b.d); for (const q of list) q.l ? k.line(q.l, { f: q.f, s: q.f, t: q.t }) : k.shape(q.ps, { f: q.f, s: q.f, w: 0.6, ...q.o });
 }
 const vessel = (k) => { k.shape([[-S.r + 6, 0], [S.r - 6, 0], [S.r, S.h - 1], [S.r - 0.6, S.h], [-S.r + 0.6, S.h], [-S.r, S.h - 1]], { f: 'clay' }); k.shape([[-P.r0, S.h - 5], [P.r0, S.h - 5], [P.r1, P.rim.y], [-P.r1, P.rim.y]], { f: 'clay' }); k.shape([[-P.r1, P.rim.y], [P.r1, P.rim.y], [P.rim.r, P.rim.y + 0.6], [P.rim.r + 0.3, P.y1 - 2], [P.rim.r - 1.5, P.y1], [-P.rim.r + 1.5, P.y1], [-P.rim.r - 0.3, P.y1 - 2], [-P.rim.r, P.rim.y + 0.6]], { f: 'clay' }); }, tagF = (k) => k.rect(D.tag.x - D.tag.w / 2, 58, D.tag.x + D.tag.w / 2, D.tag.y + D.tag.h, { f: 'tag' }, 2);
-const LO = [-82, 92], HI = [0, 143];
+const LO = [-82, 86], HI = [0, 143];
 export default defineSheet({
   id: 'flytrap', title: '捕蠅草', sub: '十片葉子，最前面的大夾子會動', unit: 'mm', grid: 50,
   bounds: { x: LO, y: HI, z: [-73, 94] },
