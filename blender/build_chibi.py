@@ -5,7 +5,7 @@ the round head in one surface, painted eyes, short hands, cream, strawberries, b
 (STYLE["coat"]) is what makes them read as toys.
 
 Usage: blender -b --factory-startup -P blender/build_chibi.py -- --char pudding --out assets/models/chibi/pudding.glb
-LODs are built anew with fewer steps: --detail 0.45 --tris 20000 --tex 1024
+LODs are built anew with fewer steps: --detail 0.45 --tris 20000 --tex 1024 --color 2048
 """
 from __future__ import annotations
 

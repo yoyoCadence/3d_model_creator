@@ -49,6 +49,7 @@ node lab/tools/serve.mjs
   ![打破陶罐](assets/renders/game/props.png)
   ![首領飛彈齊射](assets/renders/game/barrage.png)
   ![打翻火盆](assets/renders/game/brazier.png)
+  ![會倒的石柱](assets/renders/game/pillars.jpg)
   ![爆發](assets/renders/game/burst.png)
   ![難度選擇](assets/renders/game/difficulty.png)
   ![無盡模式](assets/renders/game/endless.png)
@@ -164,6 +165,17 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 
 卡通渲染時臉部改用「頭部座標＋光線角度」決定明暗分界（類似原神的 SDF 臉部陰影，但完全程序化、不用手繪貼圖），
 光線轉動時一條乾淨的分界線掃過臉，不會出現法線造成的碎斑。
+
+### 角色貼圖
+
+![貼圖重做前後](assets/renders/game/textures.jpg)
+
+十位程序化角色（體素與兩位 Muse 系角色本來就夠清楚）的貼圖重新烘焙過，靠近看不再有鋸齒：
+
+- 底色圖 4096，先以兩倍大小烘焙再縮小，所以圖案邊緣與不同材質的交界都是平滑的；其他圖（粗糙度、法線、發光）維持 2048
+- 每一塊 UV 重新緊密排版（`blender/uv_pack.py`）：蒼嵐的貼圖從用掉 41% 變成 60%，每公分的像素從 5.5 變成 13.5
+- 畫在越來越窄的髮束、披風上的線條改用投影座標，直線不會再變成鋸齒
+- 手機與低畫質只載入 2048，記憶體不增加；電腦上每位主角的下載量和以前差不多
 
 ### 體素 greedy meshing
 

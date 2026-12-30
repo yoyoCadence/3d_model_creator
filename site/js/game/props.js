@@ -155,8 +155,10 @@ export class Props {
   }
 
   // a blast on the ground (the boss's shells): everything standing within r of (x, z) shatters outward
-  blast(x, y, z, r) {
+  // also: called with every such blast but the quiet ones (cracked columns, pillars.js)
+  blast(x, y, z, r, quiet = false) {
     const out = [];
+    if (!quiet) this.also?.(x, y, z, r);
     for (const it of this.items) {
       if (!it.alive || Math.abs(it.spot.y - y) > 1.2) continue;
       const dx = it.spot.x - x, dz = it.spot.z - z, d = Math.hypot(dx, dz);

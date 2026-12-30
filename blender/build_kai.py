@@ -163,6 +163,7 @@ def hair(head, M):
         add(f"side{s}", P, 0.135, 0.050, 1 + (sx > 0), out=np.array([(1.0 * sx, -0.55, 0.1)] * len(P)), taper=(0.4, 0.9, 1.0, 0.95, 0.72, 0.40, 0.0))
         P = ip.smooth([at(0.300 * sx, 0.02, 0.420), at(0.402 * sx, -0.040, 0.160), at(0.425 * sx, -0.060, -0.060), at(0.445 * sx, -0.070, -0.230)], 12)
         add(f"temple{s}", P, 0.150, 0.055, 2 + (sx > 0), out=np.array([(1.0 * sx, -0.25, 0.1)] * len(P)), taper=(0.4, 0.9, 1.0, 0.90, 0.60, 0.30, 0.0), mat="hair")
+    ap.sharpen_hair(parts, ("fringe", "side", "temple", "sweep"))
     return parts + tail(head, M)
 
 
@@ -480,7 +481,7 @@ def tails(J, fig, M):
         for j in range(m + 1):
             rows[j] = ip.push_out(under, rows[j], 0.0125)
         o = facing(ip.grid_mesh(f"tails{s}", rows, M["tails"]), (0.0, 0.006))
-        ip.paint_at(o, np.array(pics))
+        ip.paint_at(o, np.array(pics), ip.widths(rows))
         lined(o, 0.0040, M["dark_red"], M["gold"])
         o["texel"] = 1.35
         names = bc.radial_springs(f"clothCoat{s}", 1.020, 0.490, 0.140, 0.285, segs=4, parent="hips", centre=(0, 0.006), yscale=0.86, angles=[math.radians(-90 + sx * a) for a in TAIL_ANGLES])

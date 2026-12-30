@@ -5,7 +5,7 @@
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
-  ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1 };
+  ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65 };
 
 export class Sfx {
   constructor() {
@@ -421,6 +421,20 @@ export class Sfx {
       case 'cough':  // slag out of a chimney: a hollow thump and the rush after it
         this._tone(t, { dur: 0.26, f0: 170, f1: 58, vol: 0.6 * v });
         this._noise(t, { dur: 0.32, type: 'lowpass', f0: 1300, f1: 260, vol: 0.5 * v, attack: 0.01 });
+        break;
+      case 'crack':  // a column's mortar giving way: two dry snaps, grit running down
+        [0, 0.07].forEach((d) => this._noise(t + d, { dur: 0.05, type: 'highpass', f0: 1500, vol: 0.4 * v, attack: 0.001 }));
+        this._tone(t, { dur: 0.16, f0: 190, f1: 90, vol: 0.4 * v });
+        this._noise(t + 0.1, { dur: 0.45, f0: 1400, f1: 700, q: 0.8, vol: 0.12 * v, attack: 0.06 });
+        break;
+      case 'groan':  // ...and the whole shaft going over: a long grinding that deepens
+        this._noise(t, { dur: 1.1, type: 'lowpass', f0: 320, f1: 900, vol: 0.4 * v, attack: 0.25 });
+        this._tone(t, { dur: 1.1, type: 'sawtooth', f0: 74, f1: 46, vol: 0.2 * v, attack: 0.2, lp: 420 });
+        break;
+      case 'crush':  // tons of stone on stone: a boom, then the drums knocking against each other
+        this._tone(t, { dur: 1.0, f0: 62, f1: 20, vol: 1.0 * v });
+        this._noise(t, { dur: 0.9, type: 'lowpass', f0: 2200, f1: 80, vol: 0.7 * v, attack: 0.004 });
+        [0.16, 0.29, 0.44, 0.52].forEach((d, i) => { this._noise(t + d, { dur: 0.12, type: 'lowpass', f0: 1100 - i * 150, f1: 160, vol: (0.36 - 0.06 * i) * v }); this._tone(t + d, { dur: 0.1, f0: 130 - i * 12, f1: 60, vol: 0.24 * v }); });
         break;
       case 'crumble':  // a few stones coming away
         [0, 0.09, 0.15, 0.27, 0.33].forEach((d, i) => this._noise(t + d, { dur: 0.09, f0: 900 - i * 110, f1: 300, q: 1.2, vol: (0.4 - 0.05 * i) * v }));

@@ -34,6 +34,8 @@ const LOD = {
 };
 const FULL = { rinne: { err: 0.00012 }, 'kurumi-game': { err: 0.00012 }, cuberanger: {}, witch: {}, other: { err: 0.0002, cloth: true } };   // cloth: leave it alone, see loose()
 // (a fifth of a millimetre: not to be seen. The voxel figures are left as built: every edge is where a colour or a bone ends)
+// cel-shaded and ink figures are drawn from their colours alone (viewer.js setShading): roughness and shade need not be sharp
+const FLAT = new Set(['sora', 'kai', 'mobai', 'qinglian']);
 const EYE = /ocular|iris|eyelid|lash|clock/i;   // actor.js gives these materials no outline
 
 const FACE = /ocular|iris|eyelid|lash|clock|porcelain skin|rinne porcelain/i;
@@ -304,6 +306,7 @@ function fitUV(doc) {
 }
 
 async function pack(src, out, cut, tex) {
+  const id = path.basename(src, '.glb'), flat = !page && FLAT.has(id.replace(/_lod\d$/, ''));
   const doc = await io.read(path.join(ROOT, src)), log = [], level = src.startsWith('assets/level/');
   doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
   const filled = await fillGaps(doc);
@@ -311,13 +314,18 @@ async function pack(src, out, cut, tex) {
   if (level) fitUV(doc);
   if (doc.getRoot().listAnimations().length && !page) log.push(clips(doc));   // (other engines may want every track)
   if (doc.getRoot().listSkins().length) log.push(body(doc, cut));
+  // (pictures of 4096: a block of 8 pixels is so small on the figure that a lower quality looks the same)
+  const big = tex ? [] : doc.getRoot().listTextures().filter((t) => (t.getSize()?.[0] || 0) > 2048).map((t) => t.getName());
+  if (big.length) await doc.transform(F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 76, effort: 90, pattern: new RegExp(`^(${big.join('|')})$`) }));
+  if (flat) await doc.transform(F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [512, 512], slots: /metallicRoughness|occlusion/ }));
+  if (flat) await doc.transform(F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 86, resize: [1024, 1024], slots: /emissive/ }));
   await doc.transform(
     F.resample({ tolerance: 1e-4 }),
     F.prune({ keepAttributes: true, keepExtras: true, keepLeaves: true }),
     F.dedup({ propertyTypes: ['Accessor', 'Texture'] }),   // (not materials: the game goes by their names)
-    F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: level ? 76 : 86, effort: 90, ...(tex ? { resize: [tex, tex] } : {}) }),
+    F.textureCompress({ encoder: sharp, targetFormat: 'webp', quality: level ? 76 : 86, effort: 90, ...(tex ? { resize: [tex, tex] } : {}), ...(big.length ? { pattern: new RegExp(`^(?!(${big.join('|')})$)`) } : {}) }),
     F.reorder({ encoder: MeshoptEncoder }),
-    F.quantize({ quantizePosition: level ? 16 : 14, quantizeNormal: 8, quantizeTexcoord: level ? 16 : 13, quantizeColor: level ? 8 : 16, quantizeWeight: 8, quantizeGeneric: 12, pattern: /^(?!_)/ }));   // (a level's floor lies millimetres over its terrain: steps of 1 mm)
+    F.quantize({ quantizePosition: level ? 16 : 14, quantizeNormal: 8, quantizeTexcoord: level ? 16 : big.length ? 14 : 13, quantizeColor: level ? 8 : 16, quantizeWeight: 8, quantizeGeneric: 12, pattern: /^(?!_)/ }));   // (a level's floor lies millimetres over its terrain: steps of 1 mm)
   doc.createExtension(KHRMeshQuantization).setRequired(true);   // (quantize() forgets it when positions stay as they are)
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   const bytes = await io.writeBinary(doc), to = path.join(ROOT, out);

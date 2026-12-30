@@ -307,7 +307,7 @@ def tails(M):
         o = ip.grid_mesh(name, rows, M["cloth"])
         if sum(f.normal.y for f in o.data.polygons) < 0:
             o.data.flip_normals()
-        ip.paint_at(o, np.array([[(0.02 + 0.96 * i / n, 0.99 - 0.98 * j / m) for i in range(n + 1)] for j in range(m + 1)]).reshape(-1, 2))
+        ip.paint_at(o, np.array([[(0.02 + 0.96 * i / n, 0.99 - 0.98 * j / m) for i in range(n + 1)] for j in range(m + 1)]).reshape(-1, 2), ip.widths(rows))
         ap.lined(o, 0.0045, M["cloth_in"], M["hem"])
         bc.spring(name, [rows[int(round(q * m))][n // 2] for q in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)], "chest")
         parts.append((o, "spring:" + name))

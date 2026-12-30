@@ -16,6 +16,19 @@ function flat(color, opacity) {
   return m;
 }
 
+// a puff of dust: a ragged soft blot
+function puffTexture() {
+  const S = 128, cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  for (let k = 0; k < 26; k++) {
+    const a = k * 2.4, r = 5.2 * Math.sqrt(k), x = S / 2 + r * Math.cos(a), y = S / 2 + r * Math.sin(a), R = 34 - 0.7 * k, g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, S, S);
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
 // what broken bodies leave (debris): stone, slag, ice
 export const shardMaterial = (color, emissive = '#000000') => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.5, roughness: 0.55 });
 
@@ -56,6 +69,24 @@ export class Fx {
     const obj = new THREE.Points(geo, mat);
     this.scene.add(obj);
     this.items.push({ kind: 'sparks', obj, vel, t: 0, life: dust ? 0.5 : 0.45, fade: dust ? 0.6 : 1, drag: dust ? 3 : 0 });
+  }
+
+  // a cloud of dust rolling out over the ground: n soft puffs that spread to R metres, swell and thin out
+  billow(at, color, n, R, life = 1.1) {
+    const pos = new Float32Array(n * 3), vel = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + Math.random(), s = 0.35 + 0.65 * Math.random();
+      pos.set([at.x + Math.sin(a) * 0.3 * s, at.y + 0.15 + Math.random() * 0.4, at.z + Math.cos(a) * 0.3 * s], k * 3);
+      vel.push(new THREE.Vector3(Math.sin(a) * s * R * 3.2, 1.2 + Math.random() * 2.2, Math.cos(a) * s * R * 3.2));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color, map: (this.puff ||= puffTexture()), size: 0.9, transparent: true, depthWrite: false, opacity: 0.8 });
+    mat.userData.outlineParameters = NO_OUTLINE;
+    const obj = new THREE.Points(geo, mat);
+    obj.frustumCulled = false;
+    this.scene.add(obj);
+    this.items.push({ kind: 'billow', obj, vel, t: 0, life });
   }
 
   // a projectile flying along `dir` until `hitTest(point)` says it struck something or `range` runs out
@@ -333,6 +364,12 @@ export class Fx {
         });
         p.needsUpdate = true;
         f.obj.material.opacity = f.fade * Math.max(0, 1 - f.t / f.life);
+      } else if (f.kind === 'billow') {
+        const p = f.obj.geometry.attributes.position, u = f.t / f.life, k = Math.exp(-3.2 * f.t) * dt;
+        f.vel.forEach((v, i) => p.setXYZ(i, p.getX(i) + v.x * k, p.getY(i) + v.y * k, p.getZ(i) + v.z * k));
+        p.needsUpdate = true;
+        f.obj.material.size = 0.9 + 1.9 * Math.sqrt(u);
+        f.obj.material.opacity = 0.8 * Math.min(1, f.t * 20) * (1 - u) ** 1.3;
       } else if (f.kind === 'mark') {
         const k = 0.75 + 0.25 * Math.sin(f.t * 18);
         f.obj.children[0].material.opacity = 0.85 * k;
