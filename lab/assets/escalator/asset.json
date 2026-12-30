@@ -1,0 +1,8 @@
+{
+ "name": "手扶梯",
+ "en": "Escalator",
+ "category": "建築與載具",
+ "kind": "電扶梯",
+ "order": 58,
+ "backdrop": "paper"
+}
