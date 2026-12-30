@@ -19,7 +19,7 @@ export const D = {
   cam: { x: 762, r: 9, base: 66, roller: 6, t: 8 },
   crank: { y: 281, r: 110, x: 902, big: 60, small: 15, m: 2.5 }, top: { plate: [698, 706], shaft: 740, big: 40, small: 20, m: 2 },
   post: { u: 44, w: 66, r: 6 }, plate: { x0: -170, x1: 874, z0: -152, z1: 72 }, comb: [-166, 50, 150, 350, 550, 656], cheek: [-364, -156], base: { y0: 16, y1: 40 }, strip: { x: -19.5, w: 17, z: [60, 63], frame: [8, 4.8, 18.2], open: [3.7, 6, 16.6] },
-  rack: { z: 50, y: [7, 27], bar: 5 }, rod: { x: -190, step: 20, z: 37.5, r: 2.6, n: 10 }, type: { y: 752, r: 9.4, h: 10 }, paper: { w: 172, z: 26.8, row: 12, top: 880, roll: 26 }, platen: { y: 716, z: 0, arm: 36, travel: 3.62, rod: [-383, -24], bell: [-369, 148.5, 30, 14] }, roller: { y: 770, r: 24 / Math.PI, star: 14, arm: 1.3, hold: -31.5 }, card: { x: 395, y: 64, z: 92, w: 250, h: 31 }, throttle: { x: 838, z: 92 },
+  rack: { z: 50, y: [7, 27], bar: 5 }, rod: { x: -190, step: 20, z: 37.5, r: 2.6, n: 10 }, type: { y: 752, r: 9.4, h: 10 }, paper: { w: 172, z: 26.8, row: 12, top: 880, roll: 26 }, platen: { y: 716, z: 0, arm: 36, travel: 3.62, rod: [-383, -24], push: 2.6, bell: [-369, 134, 15, 14] }, roller: { y: 770, r: 24 / Math.PI, star: 14, arm: 1.3, hold: -31.5 }, card: { x: 395, y: 64, z: 92, w: 250, h: 31 }, throttle: { x: 838, z: 92 },
 };
 export const Z = (i) => D.z0 + i * D.pitch;
 /** Which way the digits of a column rise: the first, third … column are mirror images, because a sector turns its two wheels opposite to itself. */
@@ -31,7 +31,7 @@ export const U = 50, H = 25, T0 = -2.1;
 /** Smooth start and stop (harmonic), the motion the cams are cut to. */
 export const ease = (u) => 0.5 - 0.5 * cos(Math.PI * clamp(u));
 const ramp = (g, [a, b]) => ease((g - a) / (b - a)); export const mod = (x, m) => ((x % m) + m) % m;
-export const EV = { engage: [-2.05, 1.35], drop: [-2.05, 1.35], give: [1.4, 8], shift: [8.05, 9.85], back: [10.2, 16.5], clear: [16.6, 19.4], lockIn: [17.2, 19.6], lockOut: [23.6, 26.2], up: [-2, 1.2], down: [23, 26.2], press: [33.05, 35.2], slip: [33.66, 34.05], feed: [34.97, 37.3], ink: 34.125, carry: 9.95 };
+export const EV = { engage: [-2.05, 1.35], drop: [-2.05, 1.35], give: [1.4, 8], shift: [8.05, 9.85], back: [10.2, 16.5], clear: [16.6, 19.4], lockIn: [17.2, 19.6], lockOut: [23.6, 26.2], up: [-2, 1.2], down: [23, 26.2], press: [33.05, 35.2], slip: [33.66, 34.05], feed: [34.5, 37.3], ink: 34.125, carry: 9.95 };
 /** Columns with an odd number give in the first half, the others in the second: both follow the same cams, half a turn apart. g = 0 … 50 is the giver's own time. */
 export const giverTime = (c, t) => mod(t - (c % 2 ? 0 : H), U);
 const early = (g) => (g > 40 ? g - U : g);
@@ -53,6 +53,6 @@ export const carryTurn = (t) => (t - EV.carry) * 720 / U;
 export const past = (i, g) => (g - EV.carry) * 720 / U - i * D.carry.step;
 /** What the six cams do to their bars, as a push of the roller in mm for the giver's time g. */
 export const BARS = {
-  turn: { push: (g) => (1 - finger(g) / F0) * F0 * STEP * RAD * 16, max: F0 * STEP * RAD * 16 }, lock: { push: (g) => 5 * (1 - lockIn(g)), max: 5 }, press: { push: (g) => 5 * press(g), max: 5 },
+  turn: { push: (g) => (1 - finger(g) / F0) * F0 * STEP * RAD * 16, max: F0 * STEP * RAD * 16 }, lock: { push: (g) => 5 * (1 - lockIn(g)), max: 5 }, press: { push: (g) => D.platen.push * press(g), max: D.platen.push },
   axle: { push: (g) => D.axle.up * axleLift(g), max: D.axle.up }, stack: { push: (g) => D.lever.up * stackLift(g), max: D.lever.up }, sector: { push: (g) => D.sector.up * sectorLift(g), max: 2 * D.sector.up },
 };

@@ -9,7 +9,7 @@ const W = D.wheel, B = D.bed, C = D.cam, P = D.plate, Tp = D.top, K = D.crank, A
 const feet = (g, xs) => xs.forEach((x) => g.shape([[x - 14, 0], [x + 14, 0], [x + 15, 2], [x + 11, 16.5], [x - 11, 16.5], [x - 15, 2]], { f: 'iron' }));
 /** A bevel wheel from the side: big end at `at`, teeth pointing along dir ('x' or 'y', sign s). */
 const bevel = (g, dir, at, s, R, H, face, f = 'brass') => { const l = H * face, k = 1 - face, q = [[-2, -R * 0.96], [0, -R - 2], [l, -(R + 2) * k], [l, (R + 2) * k], [0, R + 2], [-2, R * 0.96]].map(([a, b]) => (dir === 'x' ? [at[0] + s * a, at[1] + b] : [at[0] + b, at[1] + s * a])); g.shape(q, { f, w: 0.8 }); };
-const camOf = (id) => { const a = camTurn(T0) * RAD; return outline(id, 180).map(([x, w]) => [x * cos(a) - w * sin(a), x * sin(a) + w * cos(a)]); };
+const camOf = (id) => { const a = camTurn(T0) * RAD; return outline(id).map(([x, w]) => [x * cos(a) - w * sin(a), x * sin(a) + w * cos(a)]); };
 /** The seven carry fingers of an axle, turned as they stand; [u, w] from the axle. */
 const fingers = range(N - 1, (i) => { const a = (TOUCH - i * CR.step + carryTurn(T0)) * RAD; return [[4, 60], [5, 20], ...FINGER.filter((_, k) => k % 6 === 0).map(([q, r]) => [r, q]), [43.2, -24], [43.2, -38], [5, -50]].map(([r, q]) => [r * cos(q * RAD + a), r * sin(q * RAD + a)]); });
 
