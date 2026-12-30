@@ -1,0 +1,256 @@
+{
+ "triangles": 247040,
+ "meshes": 289,
+ "materials": 17,
+ "parts": 26,
+ "buildMs": 878,
+ "glbKB": 1560,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "bars.js",
+  "cams.js",
+  "contact.js",
+  "engine.js",
+  "look.js",
+  "parts.js",
+  "size.js"
+ ],
+ "codeChars": 108381,
+ "iou": {
+  "front": 0.921,
+  "side": 0.932,
+  "top": 0.988
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Once",
+   "zh": "慢慢算一次",
+   "period": 30,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Ripple",
+   "zh": "九九九九加一",
+   "period": 17,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Print",
+   "zh": "印十行",
+   "period": 25,
+   "loop": false,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Turn",
+   "zh": "搖四圈，算一次",
+   "kind": "step"
+  },
+  {
+   "name": "Drive",
+   "zh": "快慢撥桿",
+   "kind": "step"
+  },
+  {
+   "name": "Program",
+   "zh": "換一張表",
+   "kind": "step"
+  },
+  {
+   "name": "Carry",
+   "zh": "進位",
+   "kind": "toggle"
+  }
+ ],
+ "live": "點曲柄算一次，或撥「快慢撥桿」讓它一直算。停下來可以換表，也可以把進位脫開，看它怎麼算錯",
+ "partList": [
+  {
+   "name": "Base",
+   "zh": "鑄鐵底座",
+   "step": "form",
+   "tech": "線腳＋車削",
+   "note": ""
+  },
+  {
+   "name": "Frame",
+   "zh": "機架：梳形導板、上下板、立柱",
+   "step": "form",
+   "tech": "擠出開孔＋車削",
+   "note": ""
+  },
+  {
+   "name": "Brackets",
+   "zh": "托架：每個數字輪一隻",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Windows",
+   "zh": "讀數窗：由下往上是個、十、百",
+   "step": "part",
+   "tech": "擠出開窗",
+   "note": ""
+  },
+  {
+   "name": "Table",
+   "zh": "表值：八個數字輪",
+   "step": "part",
+   "tech": "擠出＋車削，數字用畫的",
+   "note": ""
+  },
+  {
+   "name": "First",
+   "zh": "一階差：八個數字輪",
+   "step": "part",
+   "tech": "擠出＋車削，數字用畫的",
+   "note": ""
+  },
+  {
+   "name": "Second",
+   "zh": "二階差：八個數字輪",
+   "step": "part",
+   "tech": "擠出＋車削，數字用畫的",
+   "note": ""
+  },
+  {
+   "name": "Third",
+   "zh": "三階差：八個數字輪",
+   "step": "part",
+   "tech": "擠出＋車削，數字用畫的",
+   "note": ""
+  },
+  {
+   "name": "Axles",
+   "zh": "數字軸：歸零指片在輪子裡面",
+   "step": "part",
+   "tech": "擠出＋車削",
+   "note": ""
+  },
+  {
+   "name": "Sectors",
+   "zh": "扇形齒輪：把一欄送進下一欄",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Levers",
+   "zh": "進位桿：九轉到零時被頂起來等著",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Whirls",
+   "zh": "進位軸：指片排成螺旋，一位一位檢查",
+   "step": "part",
+   "tech": "凸輪外形反求",
+   "note": ""
+  },
+  {
+   "name": "Locks",
+   "zh": "鎖刀：沒在動的輪子一次鎖住八個",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Cams",
+   "zh": "凸輪軸：六片凸輪管所有的動作",
+   "step": "part",
+   "tech": "外形由滑桿動作反求",
+   "note": ""
+  },
+  {
+   "name": "Bars",
+   "zh": "十一根滑桿",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Springs",
+   "zh": "回位彈簧",
+   "step": "detail",
+   "tech": "掃掠",
+   "note": ""
+  },
+  {
+   "name": "Drive",
+   "zh": "手搖曲柄與傘齒輪",
+   "step": "part",
+   "tech": "傘齒輪＋車削",
+   "note": ""
+  },
+  {
+   "name": "Bearings",
+   "zh": "軸承座",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Racks",
+   "zh": "齒條：把表值搬到印字輪",
+   "step": "part",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Type",
+   "zh": "八個印字輪",
+   "step": "part",
+   "tech": "車削，反字用畫的",
+   "note": ""
+  },
+  {
+   "name": "Printer",
+   "zh": "印字架",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Paper",
+   "zh": "紙：印好的往上走",
+   "step": "part",
+   "tech": "每一行一張",
+   "note": ""
+  },
+  {
+   "name": "Press",
+   "zh": "壓板、色帶與收紙筒",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "Cards",
+   "zh": "卡柱：四張表的起始數字",
+   "step": "part",
+   "tech": "擠出，字用畫的",
+   "note": ""
+  },
+  {
+   "name": "Throttle",
+   "zh": "快慢撥桿",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Fixings",
+   "zh": "螺栓與角鐵",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  }
+ ]
+}
