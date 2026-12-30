@@ -1,0 +1,48 @@
+// The narrowboat. Middle at x = 0, bow to -x, waterline at y = 0.
+import * as K from '../../kit/index.js';
+import { BOAT, hull, sheer, lerp, clamp, smooth, range, RAD } from './size.js';
+const { merge, xf, box, cyl, grid, extrude, lathe, sweep, flat, soften } = K, { sin, cos, PI, max, min, abs } = Math, L = BOAT.l, X = (s) => s - L / 2, [C0, C1] = BOAT.cabin;
+const CAB = { y0: 0.45, w0: 0.93, y1: 1.27, w1: 0.8 }, side = (y) => lerp(CAB.w0, CAB.w1, (y - CAB.y0) / (CAB.y1 - CAB.y0)), TILT = Math.atan2(CAB.w0 - CAB.w1, CAB.y1 - CAB.y0) / RAD;
+/** Something flat (drawn in x y, front +z) laid on the side of the cabin. s along the boat, y height, k = +1 near, -1 far. */
+const onSide = (g, s, y, k, out = 0) => xf(k > 0 ? xf(g, { r: [-TILT, 0, 0], p: [X(s), y, side(y) + out] }) : xf(g, { r: [-TILT, 0, 0], p: [-X(s), y, side(y) + out] }), k > 0 ? {} : { r: [0, 180, 0] });
+const T = [0, 0.03, 0.2, 0.4, 0.55, 0.56, 0.75, 1];
+export function shellOfHull() {
+  const us = [...range(15, (i) => 0.0008 + 0.24 * (i / 14) ** 1.5), ...range(9, (i) => 0.24 + 0.56 * (i + 1) / 9), ...range(18, (i) => 0.8 + 0.1998 * (1 - (1 - (i + 1) / 18) ** 1.6))], ht = (u, t) => lerp(-BOAT.draught, sheer(u), t);
+  const rows = us.map((u) => [...T.slice().reverse().map((t) => [X(u * L), ht(u, t), hull(u, t)]), ...T.map((t) => [X(u * L), ht(u, t), -hull(u, t)])]), skin = soften(K.orient(merge(grid(rows), K.fan(rows[0]), K.fan(rows[rows.length - 1], true))), 38);
+  K.tint(skin, ([x, y]) => (y > 0.0 ? '#ffffff' : '#7d6d5c'));
+  const deckRow = (u) => [[X(u * L), sheer(u) - 0.025, hull(u, 1) - 0.005], [X(u * L), sheer(u) - 0.02, 0], [X(u * L), sheer(u) - 0.025, -hull(u, 1) + 0.005]], deck = grid(us.map(deckRow)); if (deck.attributes.normal.getY(4) < 0) K.xf(deck, { s: [1, 1, -1] });
+  const rail = (t, r, dy = 0) => merge(...[1, -1].map((k) => sweep(us.map((u) => [X(u * L), ht(u, t) + dy, k * (hull(u, t) + r * 0.3)]), { r, ring: 7, raw: true }))), guard = rail(1, 0.028), strake = merge(rail(0.72, 0.02), rail(0.57, 0.016));
+  return { skin, deck, guard, strake };
+}
+export function cabin() {
+  const cam = (w) => range(9, (i) => { const u = 1 - i / 4; return [w * u, 0.13 * (1 - u * u)]; }), sec = (w0, y0, w1, y1) => [[w0, y0], ...cam(w1).map(([z, y]) => [z, y1 + y]), [-w0, y0]], body = xf(extrude(sec(CAB.w0, CAB.y0 - 0.06, CAB.w1, CAB.y1 - 0.02), C1 - C0, { crease: 40 }), { r: [0, 90, 0], p: [X((C0 + C1) / 2), 0, 0] });
+  const lip = cam(CAB.w1 + 0.035), roof = xf(extrude([...lip.map(([z, y]) => [z, CAB.y1 + y]), ...lip.slice().reverse().map(([z, y]) => [z, CAB.y1 + y - 0.035])], C1 - C0 + 0.1, { crease: 40 }), { r: [0, 90, 0], p: [X((C0 + C1) / 2), 0, 0] }), rails = merge(...[1, -1].map((k) => sweep([[X(C0 + 0.1), CAB.y1 + 0.05, k * (CAB.w1 - 0.06)], [X(C0 + 0.16), CAB.y1 + 0.085, k * (CAB.w1 - 0.06)], [X(C1 - 0.16), CAB.y1 + 0.085, k * (CAB.w1 - 0.06)], [X(C1 - 0.1), CAB.y1 + 0.05, k * (CAB.w1 - 0.06)]], { r: 0.014, ring: 7, seg: 20 })));
+  const names = merge(...[1, -1].map((k) => onSide(flatUV(2.2, 0.62), 6.45, 0.85, k, 0.006))), W = [2.6, 3.75, 4.9], win = (k, s) => ({ frame: onSide(extrude(K.rrect(0.72, 0.42, 0.07, 4), 0.03, { holes: [K.rrect(0.64, 0.34, 0.05, 4)] }), s, 0.9, k, 0.012), glass: onSide(flat(K.rrect(0.64, 0.34, 0.05, 4)), s, 0.9, k, 0.006) }), ws = [1, -1].flatMap((k) => W.map((s) => win(k, s))), stripe = merge(...[1, -1].flatMap((k) => [0.52, 1.2].map((y) => onSide(box(5.6, 0.022, 0.006), (C0 + C1) / 2, y, k, 0.004)))), ports = [1, -1].map((k) => ({ ring: onSide(K.torus(0.12, 0.02, { seg: 22, ring: 7 }), 7.62 - 0.02, 0.9, k, 0.004) })); void ports;
+  // doors at the back with a painted castle and roses, and a small slide above them
+  const doors = xf(flatUV(0.92, 0.74), { r: [0, 90, 0], p: [X(C1) + 0.012, 0.82, 0] }), frame = xf(extrude([[-0.51, -0.42], [0.51, -0.42], [0.51, 0.42], [-0.51, 0.42]], 0.035, { holes: [[[-0.46, -0.37], [0.46, -0.37], [0.46, 0.37], [-0.46, 0.37]]] }), { r: [0, 90, 0], p: [X(C1) + 0.014, 0.82, 0] }), slide = xf(box(0.8, 0.035, 0.98, 0.012, 1), { p: [X(C1 - 0.34), CAB.y1 + 0.155, 0] });
+  return { body, roof, rails, names, frames: merge(...ws.map((w) => w.frame)), glass: merge(...ws.map((w) => w.glass)), stripe, doors, slide: merge(frame, slide) };
+}
+function flatUV(w, h) { const g = flat([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]), t = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) t.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return g; }
+export function bits() {
+  const top = CAB.y1 + 0.13, y = top + 0.01, cx = X(C1 - 1.15);
+  // canvas over the well in front of the cabin
+  const tent = K.soften(K.loft([[C0 + 0.02, 0.8, 1.22], [1.5, 0.62, 1.12], [1.02, 0.52, 1.02]].map(([s, w, h]) => [[X(s), 0.5, w + 0.12], [X(s), 0.62, w + 0.1], [X(s), h - 0.03, 0.12], [X(s), h, 0], [X(s), h - 0.03, -0.12], [X(s), 0.62, -w - 0.1], [X(s), 0.5, -w - 0.12]]), { linear: true }), 40);
+  const pipe = merge(xf(cyl(0.062, 0.42, { seg: 18 }), { p: [cx, y - 0.02, 0.42] })), brass = merge(...[0.1, 0.2, 0.3].map((h) => xf(cyl(0.066, 0.025, { seg: 18 }), { p: [cx, y + h, 0.42] }))), cap = xf(lathe([[0.03, 0], [0.085, 0.0], [0.09, 0.03], [0.05, 0.07], [0, 0.075]], { seg: 18 }), { p: [cx, y + 0.42, 0.42] });
+  const can = lathe([[0, 0], [0.13, 0], [0.13, 0.17], [0.09, 0.23], [0.06, 0.25], [0.06, 0.3], [0, 0.3]], { seg: 20 }), canAt = [X(C1 - 1.75), y, -0.18], spout = sweep([[0.12, 0.05, 0], [0.2, 0.14, 0], [0.25, 0.27, 0]], { r: (t) => lerp(0.03, 0.018, t), ring: 8, seg: 8 }), handle = sweep([[-0.06, 0.28, 0], [-0.03, 0.38, 0], [0.05, 0.38, 0], [0.07, 0.28, 0]], { r: 0.01, ring: 6, seg: 10 });
+  const plank = xf(box(3.0, 0.035, 0.24, 0.008, 1), { p: [X(4.2), y + 0.025, 0.2] }), poles = merge(...[-0.02, 0.04].map((z, i) => xf(sweep([[X(2.5), y + 0.06, -0.02 + z], [X(5.6 - i * 0.6), y + 0.06, -0.02 + z]], { r: 0.02, ring: 8, raw: true }), {}))), blocks = merge(...[3.0, 5.2].map((s) => xf(box(0.06, 0.05, 0.62), { p: [X(s), y - 0.012, 0.1] })));
+  const pots = [2.35, 2.95].map((s) => xf(box(0.44, 0.13, 0.16, 0.01, 1), { p: [X(s), y + 0.045, -0.44] })), flowers = []; const r = K.rng(8); for (const s of [2.35, 2.95]) for (let i = 0; i < 26; i++) flowers.push([X(s) + (r() - 0.5) * 0.44, y + 0.12 + r() * 0.1, -0.44 + (r() - 0.5) * 0.18, r()]);
+  const ringB = xf(K.torus(0.22, 0.045, { seg: 28, ring: 9 }), { r: [90, 0, 0], p: [X(6.05), y + 0.04, 0.34] });
+  // rope fenders at both ends, a stud, lamp
+  const knot = (x, y, r, l) => { const g = []; for (let i = 0; i < 5; i++) g.push(xf(K.torus(r - 0.03, 0.036, { seg: 16, ring: 7 }), { p: [x, y + (i - 2) * l / 5, 0], r: [90, 0, 0] })); g.push(xf(cyl(r - 0.04, l * 0.9, { seg: 12 }), { p: [x, y - l * 0.45, 0] })); return merge(...g); }, bow = knot(X(0) - 0.09, 0.42, 0.12, 0.34), stern = merge(knot(X(L) + 0.05, 0.1, 0.1, 0.24)), stud = merge(xf(cyl(0.035, 0.2, { seg: 12 }), { p: [X(0.55), 0.66, 0] }), xf(box(0.07, 0.03, 0.22, 0.01, 1), { p: [X(0.55), 0.8, 0] }), ...[0.42, -0.42].map((z) => xf(cyl(0.03, 0.16, { seg: 12 }), { p: [X(8.5), 0.42, z] }))), lamp = xf(lathe([[0, 0], [0.09, 0.0], [0.1, 0.02], [0.1, 0.1], [0.05, 0.16], [0, 0.17]], { seg: 20 }), { r: [0, 0, 90], p: [X(C0) - 0.02 + 0.35, y + 0.1, 0] });
+  const vents = merge(...[3.3, 4.75, 6.95].map((s, i) => xf(lathe([[0, 0], [0.05, 0], [0.05, 0.045], [0.1, 0.05], [0.105, 0.065], [0.08, 0.095], [0.03, 0.11], [0, 0.112]], { seg: 20 }), { p: [X(s), y - 0.015, i === 2 ? 0.05 : -0.24] }))), battens = merge(...range(5, (i) => { const x = X(C0 + 0.95 + i * 0.97); return sweep(range(9, (k) => { const u = 1 - k / 4; return [x, CAB.y1 + 0.13 * (1 - u * u) + 0.004, u * (CAB.w1 - 0.02)]; }), { r: 0.011, ring: 6, raw: true }); }));
+  const coil = merge(...range(4, (i) => xf(K.torus(0.17 - i * 0.03, 0.017, { seg: 22, ring: 6 }), { r: [90, 0, 0], p: [X(8.42), 0.43 + i * 0.012, 0.46] })));
+  return { tent, black: merge(pipe, cap), brass: merge(brass), can: xf(merge(can, spout, handle), { p: canAt }), plank: K.boxUV(plank, 1), poles, blocks: merge(blocks, ...pots), ring: ringB, rope: merge(bow, stern, coil), iron: stud, lamp, flowers, vents, battens };
+}
+/** Propeller (turns about x) and the skeg and swan neck. The tiller node turns about y at [TILLER, 0]. */
+export const TILLER = X(L) - 0.16, PROP = [X(L) - 0.95, -0.27, 0];
+export function drive() {
+  const blade = (a) => { const g = grid(range(7, (i) => { const r = 0.045 + 0.145 * i / 6, w = 0.085 * sin(PI * lerp(0.25, 0.93, i / 6)) + 0.012; return range(5, (j) => { const t = (j / 4 - 0.5) * 2 * w, p = lerp(0.9, 0.42, i / 6); return [t * sin(p), r, t * cos(p)]; }); })); return xf(g, { r: [a, 0, 0] }); }, prop = merge(xf(lathe([[0, -0.07], [0.04, -0.05], [0.045, 0.04], [0.02, 0.08], [0, 0.085]], { seg: 14 }), { r: [0, 0, -90] }), ...[0, 120, 240].map(blade)), skeg = xf(box(1.15, 0.045, 0.09, 0.008, 1), { p: [X(L) - 0.62, -0.5, 0] }), tube = xf(cyl(0.035, 0.75, { seg: 12 }), { r: [0, 0, 90], p: [PROP[0] - 0.06, PROP[1], 0] });
+  const rudder = xf(extrude([[-0.12, -0.49], [0.36, -0.49], [0.36, -0.08], [0.02, -0.04], [-0.12, -0.04]], 0.03, { bevel: 0.006, bevelSeg: 1 }), {}), post = merge(xf(cyl(0.028, 0.95, { seg: 14 }), { p: [0, -0.5, 0] })), neck = sweep([[0, 0.38, 0], [0.01, 0.52, 0], [0.02, 0.66, 0], [-0.03, 0.8, 0], [-0.17, 0.9, 0], [-0.36, 0.96, 0]], { r: 0.026, ring: 10, seg: 24 }), bar = sweep([[-0.35, 0.958, 0], [-0.8, 1.05, 0]], { r: 0.021, ring: 10, raw: true }), knob = xf(lathe([[0, 0], [0.03, 0.01], [0.034, 0.05], [0.02, 0.09], [0, 0.1]], { seg: 12 }), { r: [0, 0, 78], p: [-0.79, 1.048, 0] });
+  return { prop, fixed: merge(skeg, tube), rudder: merge(rudder, post), neck, bar, knob };
+}
+void clamp; void smooth; void max; void min; void abs; void cos;
