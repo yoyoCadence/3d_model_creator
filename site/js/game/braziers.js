@@ -129,8 +129,10 @@ export class Braziers {
     return n;
   }
 
-  _spill(it) {
-    const x = it.x + it.dir.x * (PIVOT + 1.15), z = it.z + it.dir.z * (PIVOT + 1.15);
+  // burning coals at (x, z), from something else than a brazier (a stele with a bowl on it, pillars.js): no light of its own
+  spill(x, z) { this._spill({ light: { L: new THREE.Object3D(), base: 0 } }, x, z); }
+
+  _spill(it, x = it.x + it.dir.x * (PIVOT + 1.15), z = it.z + it.dir.z * (PIVOT + 1.15)) {
     const y = Math.max(FLOOR, this.level.terrain(x, z)) + 0.01;
     const obj = new THREE.Group(), tongues = [];
     const scorch = new THREE.Mesh(this.scorch, new THREE.MeshBasicMaterial({ color: '#1e120a', transparent: true, opacity: 0.5,

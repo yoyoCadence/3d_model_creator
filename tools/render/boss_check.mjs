@@ -79,6 +79,7 @@ const LORD = { bite: [3.6, 2.4, [0.5, 0.85, 1.2]], tail: [3.4, 2.6, [0.5, 0.9, 1
   reach: [7, 7, [0.8, 2.0, 2.5, 3.2]], ink: [7, 9, [0.5, 1.6, 2.6, 2.95, 4.2]], maelstrom: [4.6, 9, [1.2, 2.6, 3.85, 5.2]], tide: [6, 7, [0.7, 1.3, 3.6, 4.4]] };
 // (the scenes have moves of the same name that are not the same)
 if (level === 'deep') Object.assign(LORD, { slam: [3.6, 3.6, [0.7, 1.25, 1.5]], leap: [11, 5, [0.8, 1.4, 1.75, 2.1]] });
+if (boss !== 'lord') for (const k of Object.keys(LORD)) delete LORD[k];   // (the mecha has a sweep of its own)
 let bad = 0;
 if (out) {
   fs.mkdirSync(out, { recursive: true });

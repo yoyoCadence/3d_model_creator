@@ -126,6 +126,7 @@ const out = await page.evaluate(async ([mode, hero, boss]) => {
       }
       // walking into something for a second (a pillar in the way): round it, to either side
       if (inp.x || inp.y) { if ((walkT += D) > 1) { if (p.pos.distanceTo(walkP) < 0.6) { roundT = 0.9; side = Math.random() < 0.5 ? 1 : -1; } walkT = 0; walkP.copy(p.pos); } } else walkT = 0;
+      if (roundT > 0.88) inp.jump = true;                     // (over it, if it is only a bench)
       if ((roundT -= D) > 0 && !inp.attack) [inp.x, inp.y] = [-inp.y * side + inp.x * 0.3, inp.x * side + inp.y * 0.3];
       if (p.hp < 35) { p.hp = 100; heals++; }
       for (const e of g.enemies) if (!e.softened && e.alive) { e.softened = true; e.hp *= 0.4; }
