@@ -70,7 +70,14 @@ export function frameField() {
 }
 /** Meshed castings; fine < 1 for close-ups, > 1 for quick looks. */
 export const casting = {
-  casing: (fine = 1) => castFast(casingField().solid, [[C.x0 - 3, C.ring[1] + 4], [-D.b73.D - 3, D.b73.X + 4], [-140, 140]], 4.25 * fine),
+  casing: (fine = 1) => castFast(casingField().solid, [[C.x0 - 3, C.ring[1] + 4], [-D.b73.D - 3, D.b73.X + 4], [-140, 140]], 4.35 * fine),
   adapter: (fine = 1) => castFast(adapterField(), [[D.adapter.ring[0] - 3, D.adapter.hub[1] + 4], [-137, 137], [-137, 137]], 4.9 * fine),
   frame: (fine = 1) => castFast(frameField(), [[D.frame.x[0] - 3, D.frame.x[1] + 4], [-90, 82], [-81, 81]], 4.75 * fine),
 };
+
+/** Raised arrow on the front of the volute, cast on so that nobody has to look for the sense of rotation: it follows the casing's own surface from th = a to th = b (degrees). */
+export function rotationArrow(a = -40, b = 12, x0 = -3) {
+  const { outer } = casingField(), N = 26, reach = (th, x) => { let lo = 105, hi = 160; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (outer([x, m * Math.sin(th), m * Math.cos(th)]) < 0) lo = m; else hi = m; } return lo; };
+  const half = (t) => (t < 0.62 ? 4.6 : 11.5 * (1 - (t - 0.62) / 0.38) + 0.15), rows = (h) => K.range(N + 2, (i) => { const j = i <= 16 ? i / 16 * 0.62 : 0.62 + (i - 17) / (N - 16) * 0.38, w = i === 16 ? 4.6 : i === 17 ? 11.5 : half(j), th = (a + (b - a) * j) * K.RAD; return K.range(5, (k) => { const x = x0 + w * (k / 2 - 1), r = reach(th, x) + h; return [x, r * Math.sin(th), r * Math.cos(th)]; }); });
+  const top = rows(1.6), low = rows(-1), rim = (R) => [...R.map((q) => q[0]), ...R[R.length - 1].slice(1), ...R.slice(0, -1).reverse().map((q) => q[4]), ...R[0].slice(1, 4).reverse()]; return K.orient(K.merge(K.grid(top), K.grid(low, { flip: true }), K.soften(K.grid([rim(low), rim(top)], { closeV: true }), 30)));
+}

@@ -9,7 +9,7 @@ export const D = {
   b73: { CP: 17.5 * IN, D: 5.25 * IN, X: 6.5 * IN, Y: 4 * IN, F: 7.25 * IN, E1: 6 * IN, U: 0.875 * IN, V: 2 * IN }, foot: -30,   // ASME B73.1 size AB; foot = x of the front holding-down bolts
   gasket: 1.6, F3, F4, F15, F2,
   // hydraulics. Angle th runs from +z (0) over the top (90) to -z: that is also the sense of rotation (clockwise seen from the motor)
-  imp: { r: 95.25, vanes: 6, eye: 38.1, tip: [-5.6, 3.5], hub: 17.5, nose: -33, slope: 0.28, gap: 0.38, back: 8.6, pump: 11.5, beta1: 20, beta2: 27, t: 4.2 },
+  imp: { r: 98.425, vanes: 6, eye: 38.1, tip: [-5.6, 3.5], hub: 17.5, nose: -33, slope: 0.28, gap: 0.38, back: 8.6, pump: 11.5, beta1: 20, beta2: 27, t: 4.2 },
   vol: { th: 20, base: 104.6, a0: 3, a1: 15.6, k: 0.65, skip: 134, wall: 7.6, nozzle: [[20, 109.3, 15.6], [38, 104.6, 15.7], [62, 99.5, 15.9], [86, 90.5, 16.2], [108, 75, 16.8], [124, 52, 17.6], [134, 27, 18.8], [145.5, 6, 19.9], [156, 0, 20.4], [168, 0, 20.45]] }, // nozzle: y, z, inside radius
   casing: { x0: -101.6, bore: 38.1, neck: 49, ring: [18, 34, 134], bc: 121.5, n: 8, stud: 12.7, foot: [-50, 12, 100], drain: [-114.5, 6, 15, 84] },
   // turned parts as closed half profiles [r, x]; the section and the lathes use the same lists
@@ -30,7 +30,7 @@ export const D = {
   guard: { x: [299, 495], w: 63, top: 66 },
   motor: { end: 342.9 + 88.9, sh: 501.65, front: 505, back: 793.8, cl: 4.5 * IN, r: 112, E: 3.75 * IN, holes: [571.5, 685.8], shaft: 14.2875, cowl: 726 },
   base: { x: [-130, 860.6], w: 190.5, deck: 68, lip: 86, top: 95.25 },
-  panel: { x: [486, 742], y: [470, 800], z: [-188, -68], post: 614, postZ: -218 },
+  panel: { x: [446, 782], y: [424, 804], z: [-188, -68], cx: 614, post: 706, postZ: -218, scr: [300, 216], keys: [512, 580, 648, 716], keyY: 86 },
   stand: { x: -424, rackX: 0, rackZ: -215 },
 };
 /** Inside radius of the volute after the fraction f of a turn from its start: the area grows in proportion to the flow collected so far; the gap round the impeller already carries the first share. */
@@ -63,9 +63,9 @@ export default defineSheet({
     front(g) {
       // rack and control station behind everything
       g.rect(-26, 0, 26, 8, { f: 'base' }); g.rect(-20, 8, 20, S + 354, { f: 'base' });
-      g.rect(Pn.post - 70, 0, Pn.post + 70, 10, { f: 'base' }); g.rect(Pn.post - 25, 10, Pn.post + 25, Pn.y[0] + 40, { f: 'base' }); g.rect(Pn.x[0], Pn.y[0], Pn.x[1], Pn.y[1], { f: 'panel' }, 10); g.rect(Pn.x[0] + 20, Pn.y[1] - 178, Pn.x[1] - 20, Pn.y[1] - 22, { f: '#13212b', sil: false }, 5);
-      g.curve([[Pn.x[0] + 34, Pn.y[1] - 44], [Pn.x[0] + 100, Pn.y[1] - 50], [Pn.x[0] + 160, Pn.y[1] - 74], [Pn.x[1] - 50, Pn.y[1] - 122]], { s: '#4fc3e8', w: 2.4 }); g.curve([[Pn.x[0] + 34, Pn.y[1] - 128], [Pn.x[0] + 110, Pn.y[1] - 108], [Pn.x[1] - 40, Pn.y[1] - 52]], { s: '#f0a33a', w: 2.4 });
-      for (const [x, f] of [[530, '#2e9e57'], [586, '#c6352b'], [642, '#24282c'], [698, '#e8e8e2']]) g.circle(x, Pn.y[0] + 88, 15, { f }); g.rect(Pn.x[0] + 24, Pn.y[0] + 18, Pn.x[1] - 24, Pn.y[0] + 50, { f: '#f4f4ee', w: 0.8 });
+      g.curve([[694, 300], [694, Pn.y[0]]], { s: 'bolt', t: 18 }); g.rect(Pn.post - 70, 0, Pn.post + 70, 10, { f: 'base' }); g.rect(Pn.post - 25, 10, Pn.post + 25, Pn.y[0] + 40, { f: 'base' }); g.rect(Pn.x[0], Pn.y[0], Pn.x[1], Pn.y[1], { f: 'panel' }, 10); g.rect(Pn.cx - Pn.scr[0] / 2, Pn.y[1] - 20 - Pn.scr[1], Pn.cx + Pn.scr[0] / 2, Pn.y[1] - 20, { f: '#13212b', sil: false }, 5);
+      g.curve([[Pn.x[0] + 34, Pn.y[1] - 44], [Pn.x[0] + 100, Pn.y[1] - 50], [Pn.x[0] + 160, Pn.y[1] - 74], [Pn.x[1] - 130, Pn.y[1] - 132]], { s: '#4fc3e8', w: 2.4 }); g.curve([[Pn.x[0] + 34, Pn.y[1] - 128], [Pn.x[0] + 110, Pn.y[1] - 108], [Pn.x[1] - 140, Pn.y[1] - 52]], { s: '#f0a33a', w: 2.4 });
+      Pn.keys.forEach((x, i) => g.circle(x, Pn.y[0] + Pn.keyY, 15, { f: ['#2e9e57', '#c6352b', '#24282c', '#e8e8e2'][i] })); g.rect(Pn.x[0] + 24, Pn.y[0] + 18, Pn.x[1] - 24, Pn.y[0] + 50, { f: '#f4f4ee', w: 0.8 });
       // pipe support under the suction line
       const sx = D.stand.x; g.rect(sx - 38, 0, sx + 38, 8, { f: 'base' }); g.rect(sx - 13, 8, sx + 13, 130, { f: 'base' }); g.rect(sx - 24, 130, sx + 24, 164, { f: 'base' });
       // baseplate with drain rim and pads
@@ -122,7 +122,7 @@ export default defineSheet({
       const y4 = S + P.suction.y;
       // behind: rack, panel post, motor, baseplate
       g.rect(-240, 0, -190, 8, { f: 'base' }); g.rect(-235, 8, -195, S + 354, { f: 'base' }); g.rect(-215, S + 300, -28, S + 326, { f: 'base' });
-      g.rect(ZB, 0, -168, 10, { f: 'base' }); g.rect(Pn.postZ - 25, 10, Pn.postZ + 25, 758, { f: 'base' }); g.curve([[-M.r - 60, S - 40], [-170, S - 78], [-196, S - 60], [-200, 260], [-170, 380], [-140, Pn.y[0] - 24], [-138, Pn.y[0]]], { s: 'bolt', t: 18 }); g.rect(Pn.z[0], Pn.y[0], Pn.z[1], Pn.y[1], { f: 'panel' }, 8); g.rect(Pn.z[1], Pn.y[0] + 70, Pn.z[1] + 16, Pn.y[0] + 106, { f: 'wheel' }, 4);
+      g.rect(ZB, 0, -168, 10, { f: 'base' }); g.rect(Pn.postZ - 25, 10, Pn.postZ + 25, Pn.y[1] - 40, { f: 'base' }); g.curve([[-142, S - 46], [-150, S - 78], [-166, S - 86], [-177, S - 44], [-177, 300], [-160, 380], [-138, Pn.y[0]]], { s: 'bolt', t: 18 }); g.rect(Pn.z[0], Pn.y[0], Pn.z[1], Pn.y[1], { f: 'panel' }, 8); g.rect(Pn.z[1], Pn.y[0] + 70, Pn.z[1] + 16, Pn.y[0] + 106, { f: 'wheel' }, 4);
       g.rect(-Bs.w, 0, Bs.w, Bs.lip, { f: 'base' }, 4); g.rect(-Bs.w, 0, Bs.w, 14, shade); g.line([[-Bs.w, Bs.lip - 9], [Bs.w, Bs.lip - 9]], { w: 1 }); g.rect(-100, Bs.lip - 4, 100, Bs.top, { f: 'base' }); g.circle(120, 41, 14, { f: 'steel', sil: false });
       for (const z of [-160, 160]) { g.rect(z - 9, Bs.lip, z + 9, Bs.lip + 26, { f: 'bolt', w: 0.8 }); nutB(g, z, Bs.lip + 2, 30, 14); }
       g.rect(-116, Bs.lip, 116, S - M.cl + 13, { f: 'motor' }, 3); g.circle(0, S, M.r, { f: 'motor' }); g.rect(-176, S - 48, -90, S + 48, { f: 'motor' }, 5); g.rect(-11, S + M.r - 3, 11, S + M.r + 26, { f: 'motor' }, 8);
@@ -160,7 +160,7 @@ export default defineSheet({
       for (const z of [-M.E, M.E]) { g.rect(552, z - 21, 705, z + 21, { f: 'motor' }, 3); for (const x of M.holes) g.circle(x, z, 9, { f: 'bolt', w: 0.8, sil: false }); }
       log(g, M.end, M.sh, 0, M.shaft, 'steel'); log(g, M.front, M.cowl, 0, M.r, 'motor'); for (let i = -9; i <= 9; i++) g.line([[530, M.r * Math.sin(i / 10 * Math.PI / 2)], [M.cowl - 4, M.r * Math.sin(i / 10 * Math.PI / 2)]], { w: 0.9, o: 0.7 }); g.shape([[M.front - 3, -62], [M.front - 3, 62], [512, 108], [530, M.r], [530, -M.r], [512, -108]], { f: 'motor' });
       g.shape([[M.cowl, -M.r], [M.back - 12, -M.r], [M.back, -M.r + 14], [M.back, M.r - 14], [M.back - 12, M.r], [M.cowl, M.r]], { f: 'motor' }); g.rect(560, f(-90), 660, f(-176), { f: 'motor' }, 5); g.circle(629, 0, 11, { f: 'motor', sil: false });
-      g.rect(Pn.x[0], f(Pn.z[1]), Pn.x[1], f(Pn.z[0]), { f: 'panel' }, 6); for (const [x, c] of [[530, 'valve'], [586, 'wheel'], [642, 'bolt'], [698, 'panel']]) g.rect(x - 13, f(Pn.z[1] + 12), x + 13, f(Pn.z[1]), { f: c }, 3);
+      g.rect(Pn.x[0], f(Pn.z[1]), Pn.x[1], f(Pn.z[0]), { f: 'panel' }, 6); for (const [x, c] of Pn.keys.map((x, i) => [x, ['valve', 'wheel', 'bolt', 'panel'][i]])) g.rect(x - 13, f(Pn.z[1] + 12), x + 13, f(Pn.z[1]), { f: c }, 3);
       g.rect(Gd.x[0], -Gd.w, Gd.x[1], Gd.w, { f: 'guard' }, 8); g.rect(Gd.x[0], -30, Gd.x[1], -14, light); for (const s of [-1, 1]) g.rect(Gd.x[0] + 14, s * (Gd.w + 9) - 9, Gd.x[1] - 14, s * (Gd.w + 9) + 9, { f: 'guard' }, 2); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) g.rect(Gd.x[0] + 22 + i * 18, s * 43 - 17, Gd.x[0] + 31 + i * 18, s * 43 + 17, { f: '#4a3c12', w: 0.6, sil: false }, 3);
       log(g, 284, Gd.x[0], 0, 24, 'steel'); g.rect(Fr.housing[0], -57, Fr.housing[1], 57, { f: 'frame' }, 2); g.shape([[Fr.x[0], -78], [137, -78], [142, -56], [264, -56], [270, -56], [282, -56], [282, 56], [142, 56], [137, 78], [Fr.x[0], 78]], { f: 'frame' }); g.rect(140, 18, 268, 32, light); g.circle(Fr.breather, 0, 13, { f: 'bolt', sil: false });
       const ox = Fr.oiler[0], oz = Fr.oiler[1]; g.rect(ox - 7, f(oz), ox + 7, f(50), { f: 'bolt' }); g.circle(ox, f(oz), 23, { f: 'glass' }); g.rect(Fr.sight - 17, f(66), Fr.sight + 17, f(54), { f: 'bolt' }, 3);

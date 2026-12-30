@@ -1,0 +1,564 @@
+{
+ "triangles": 248200,
+ "meshes": 254,
+ "materials": 52,
+ "parts": 65,
+ "buildMs": 1400,
+ "glbKB": 2825,
+ "files": [
+  "sheet.js",
+  "model.js",
+  "cast.js",
+  "flow.js",
+  "mesher.js",
+  "parts.js",
+  "physics.js",
+  "screen.js",
+  "site.js"
+ ],
+ "codeChars": 156191,
+ "iou": {
+  "front": 0.949,
+  "side": 0.959,
+  "top": 0.982
+ },
+ "audit": [],
+ "motions": [
+  {
+   "name": "Startup",
+   "zh": "標準啟動程序",
+   "period": 46,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "PullOut",
+   "zh": "後拉式拆檢",
+   "period": 30,
+   "loop": false,
+   "runs": 1
+  },
+  {
+   "name": "Flow",
+   "zh": "水流慢動作",
+   "period": 6.144564695758847,
+   "loop": true,
+   "runs": 1
+  }
+ ],
+ "controls": [
+  {
+   "name": "Suction",
+   "zh": "① 吸入閥",
+   "kind": "slide"
+  },
+  {
+   "name": "Vent",
+   "zh": "② 排氣閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Start",
+   "zh": "③ 啟動",
+   "kind": "press"
+  },
+  {
+   "name": "Discharge",
+   "zh": "④ 出口閥",
+   "kind": "slide"
+  },
+  {
+   "name": "Stop",
+   "zh": "⑤ 停止",
+   "kind": "press"
+  },
+  {
+   "name": "Speed",
+   "zh": "變頻降速",
+   "kind": "slide"
+  },
+  {
+   "name": "SeeThrough",
+   "zh": "透視泵殼",
+   "kind": "toggle"
+  },
+  {
+   "name": "Guard",
+   "zh": "聯軸器護罩",
+   "kind": "toggle"
+  },
+  {
+   "name": "Drain",
+   "zh": "排放閥",
+   "kind": "toggle"
+  },
+  {
+   "name": "Swap",
+   "zh": "兩相對調",
+   "kind": "toggle"
+  },
+  {
+   "name": "Reset",
+   "zh": "復歸",
+   "kind": "press"
+  }
+ ],
+ "live": "照 ①～⑤ 操作；螢幕上看運轉點。想看錯誤後果：不排氣就啟動、運轉中關小吸入閥、關著出口閥一直轉",
+ "partList": [
+  {
+   "name": "Baseplate",
+   "zh": "底座（含集液溝與排液口）",
+   "step": "form",
+   "tech": "擠出＋環形輪廓",
+   "note": "安裝面高出集液盤；滴漏順著邊溝流向泵端的排液口"
+  },
+  {
+   "name": "Grout",
+   "zh": "無收縮水泥灌漿",
+   "step": "detail",
+   "tech": "方塊",
+   "note": "底座底下灌滿才有剛性；空心底座是對心跑掉的常見原因"
+  },
+  {
+   "name": "AnchorBolts",
+   "zh": "基礎螺栓",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "Casing",
+   "zh": "泵殼（渦殼）",
+   "step": "form",
+   "tech": "距離場：渦線、吐出彎頸與加工面",
+   "note": "渦殼從舌部（θ≈35°）起逐漸變大，順著轉向繞一圈到喉部"
+  },
+  {
+   "name": "RotationArrow",
+   "zh": "轉向箭頭（鑄在渦殼上）",
+   "step": "detail",
+   "tech": "沿鑄件表面取點",
+   "note": "從馬達端看是順時針；渦殼順著箭頭方向變大，葉片往反方向彎"
+  },
+  {
+   "name": "CasingStuds",
+   "zh": "泵殼螺樁 1/2″×8",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "CasingStudsPlane",
+   "zh": "泵殼螺樁（剖面上的兩支）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "FrontFootBolts",
+   "zh": "前腳螺栓 1/2″×2",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "DrainValve",
+   "zh": "泵殼排放閥 1/2″",
+   "step": "part",
+   "tech": "車削＋板件",
+   "note": "接在渦殼最低處；拆檢前要排空"
+  },
+  {
+   "name": "SuctionSpool",
+   "zh": "吸入短管與 4×3 偏心大小頭",
+   "step": "form",
+   "tech": "車削＋放樣",
+   "note": "平邊朝上：頂部沒有會積氣的高點"
+  },
+  {
+   "name": "SuctionStub",
+   "zh": "吸入管（上游）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SuctionValveBody",
+   "zh": "吸入蝶閥 4″（對夾式）",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": ""
+  },
+  {
+   "name": "SuctionLever",
+   "zh": "吸入閥把手與閥盤",
+   "step": "part",
+   "tech": "擠出",
+   "note": "把手與管子平行＝全開；閥盤固定在同一支閥桿上"
+  },
+  {
+   "name": "PipeBolts",
+   "zh": "吸入側法蘭螺栓",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "DischargeSpool",
+   "zh": "吐出短管與 2×1½ 同心大小頭",
+   "step": "form",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "CheckValve",
+   "zh": "對夾雙瓣逆止閥 2″",
+   "step": "part",
+   "tech": "車削",
+   "note": "停機瞬間擋住回流；流速還大時硬停，兩片閥瓣會猛然關上"
+  },
+  {
+   "name": "GlobeValve",
+   "zh": "吐出球體閥 2″",
+   "step": "form",
+   "tech": "距離場＋車削",
+   "note": ""
+  },
+  {
+   "name": "Handwheel",
+   "zh": "出口閥手輪",
+   "step": "part",
+   "tech": "圓環＋掃掠",
+   "note": "逆時針開；升桿式，手輪跟著閥桿往外退"
+  },
+  {
+   "name": "DischargeStub",
+   "zh": "吐出管（下游）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "PipeBolts2",
+   "zh": "吐出側法蘭螺栓",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "VentValve",
+   "zh": "排氣閥 1/2″ 與排氣管",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "接在吐出壓力錶的三通下面；灌泵時打開，看到穩定出水才關"
+  },
+  {
+   "name": "SuctionGauge",
+   "zh": "吸入壓力錶（複合錶 −1～1.5 bar）",
+   "step": "part",
+   "tech": "車削＋畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "DischargeGauge",
+   "zh": "吐出壓力錶（0～4 bar）",
+   "step": "part",
+   "tech": "車削＋畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "PipeStand",
+   "zh": "吸入管支架（可調高）",
+   "step": "detail",
+   "tech": "擠出",
+   "note": "管重由支架承受，不能掛在泵的管口上"
+  },
+  {
+   "name": "PipeRack",
+   "zh": "吐出管支架與 U 形管夾",
+   "step": "detail",
+   "tech": "方管＋掃掠",
+   "note": ""
+  },
+  {
+   "name": "Impeller",
+   "zh": "半開式葉輪（6 葉，後彎）",
+   "step": "form",
+   "tech": "車削＋曲面厚片",
+   "note": "葉片往轉向的反方向彎；前緣與泵殼只留 0.38 mm，背面還有排出葉片降低軸向力"
+  },
+  {
+   "name": "Cover",
+   "zh": "後蓋（密封腔）",
+   "step": "form",
+   "tech": "車削",
+   "note": "後拉時跟著轉子一起出來；大口徑密封腔讓液體帶走密封面的熱"
+  },
+  {
+   "name": "SealRotating",
+   "zh": "機械軸封：旋轉部（石墨環、彈簧、軸套）",
+   "step": "part",
+   "tech": "車削＋掃掠",
+   "note": "石墨環跟著軸轉，彈簧把它壓在固定環上"
+  },
+  {
+   "name": "SealSeat",
+   "zh": "機械軸封：固定環（碳化矽）",
+   "step": "part",
+   "tech": "車削",
+   "note": "密封面在 x＝63 mm：兩個鏡面之間只有一層水膜"
+  },
+  {
+   "name": "Gland",
+   "zh": "軸封壓蓋（含沖洗孔）",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Adapter",
+   "zh": "軸承架轉接座",
+   "step": "form",
+   "tech": "距離場：圓錐殼開兩個窗",
+   "note": "兩側開窗，看得到軸封也拆得到沖洗管"
+  },
+  {
+   "name": "AdapterBolts",
+   "zh": "轉接座螺栓",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "BearingFrame",
+   "zh": "軸承座（油浴）",
+   "step": "form",
+   "tech": "距離場：圓筒融合油槽",
+   "note": "下半是油槽；油面要在最低滾珠的中心"
+  },
+  {
+   "name": "RadialBearing",
+   "zh": "徑向軸承 6207（單列，自由端）",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": "外環可在孔內軸向滑動，讓軸受熱伸長"
+  },
+  {
+   "name": "ThrustBearing",
+   "zh": "止推軸承 5306（雙列，固定端）",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": ""
+  },
+  {
+   "name": "Shaft",
+   "zh": "泵軸",
+   "step": "form",
+   "tech": "車削",
+   "note": "葉輪端 3/4-10 螺紋：正轉越轉越緊，反轉會鬆脫"
+  },
+  {
+   "name": "InnerRaces",
+   "zh": "軸承內環與鎖緊螺帽",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Cages",
+   "zh": "滾珠與保持器",
+   "step": "detail",
+   "tech": "陣列",
+   "note": "保持器轉速約是軸的 0.4 倍"
+  },
+  {
+   "name": "Isolators",
+   "zh": "迷宮式油封（固定部）",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "IsolatorRotors",
+   "zh": "迷宮式油封（旋轉部）",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ThrustHousing",
+   "zh": "止推軸承套（葉輪間隙調整）",
+   "step": "part",
+   "tech": "車削＋陣列",
+   "note": "三支頂、三支拉：前後移動整支軸，調出葉輪與泵殼的 0.38 mm"
+  },
+  {
+   "name": "Oil",
+   "zh": "潤滑油（ISO VG 68）",
+   "step": "detail",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Oiler",
+   "zh": "定液位注油杯",
+   "step": "part",
+   "tech": "車削",
+   "note": "油面下降時瓶裡的油自動補到設定高度"
+  },
+  {
+   "name": "SightGlass",
+   "zh": "油窗",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Breather",
+   "zh": "通氣加油蓋與油槽塞",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "RearFoot",
+   "zh": "軸承座支腳",
+   "step": "part",
+   "tech": "擠出",
+   "note": "只有一支螺栓：熱膨脹時不會把軸頂歪"
+  },
+  {
+   "name": "PumpHub",
+   "zh": "泵端聯軸器輪轂",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Guard",
+   "zh": "聯軸器護罩",
+   "step": "form",
+   "tech": "折板：條狀厚片留出槽孔",
+   "note": "拆下護罩，控制盤就不給啟動"
+  },
+  {
+   "name": "Spacer",
+   "zh": "隔離短管與疊片（撓性元件）",
+   "step": "part",
+   "tech": "車削＋擠出",
+   "note": "長 88.9 mm：拿掉它，泵側就有空間往後退，不必動馬達"
+  },
+  {
+   "name": "FlushTube",
+   "zh": "軸封沖洗管（Plan 11）",
+   "step": "part",
+   "tech": "掃掠",
+   "note": "從吐出口取一點水沖密封面：帶走熱量，也防止密封腔積氣"
+  },
+  {
+   "name": "CasingNuts",
+   "zh": "泵殼螺帽",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "CasingNutsPlane",
+   "zh": "泵殼螺帽（剖面上的兩個）",
+   "step": "detail",
+   "tech": "陣列",
+   "note": ""
+  },
+  {
+   "name": "RearFootBolt",
+   "zh": "後腳螺栓（單支）",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Motor",
+   "zh": "馬達 3 HP 4P 182T（TEFC）",
+   "step": "form",
+   "tech": "擠出散熱片＋車削",
+   "note": ""
+  },
+  {
+   "name": "MotorShaft",
+   "zh": "馬達軸與鍵",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "MotorHub",
+   "zh": "馬達端聯軸器輪轂",
+   "step": "part",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "TerminalBox",
+   "zh": "馬達接線盒",
+   "step": "part",
+   "tech": "方塊",
+   "note": "任兩相對調，馬達就反轉：第一次送電要先點動確認轉向"
+  },
+  {
+   "name": "Panel",
+   "zh": "現場控制盤（變頻器＋畫面）",
+   "step": "form",
+   "tech": "擠出",
+   "note": ""
+  },
+  {
+   "name": "Screen",
+   "zh": "控制盤畫面：泵曲線與運轉點",
+   "step": "detail",
+   "tech": "畫布貼圖",
+   "note": ""
+  },
+  {
+   "name": "StartButton",
+   "zh": "啟動按鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "StopButton",
+   "zh": "停止按鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "SpeedKnob",
+   "zh": "頻率旋鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "ResetButton",
+   "zh": "復歸按鈕",
+   "step": "detail",
+   "tech": "車削",
+   "note": ""
+  },
+  {
+   "name": "Water",
+   "zh": "水流示蹤與液面",
+   "step": "detail",
+   "tech": "節點動畫",
+   "note": "沿真實流道走：吸入口 → 兩片葉片之間 → 渦殼 → 喉部 → 吐出口"
+  },
+  {
+   "name": "Bubbles",
+   "zh": "汽蝕氣泡",
+   "step": "detail",
+   "tech": "節點動畫",
+   "note": "長在葉片進口的背壓面，流到高壓區就潰滅"
+  }
+ ]
+}

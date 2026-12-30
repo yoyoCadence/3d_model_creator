@@ -14,7 +14,8 @@ const low = (b) => b.evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 
 for (const s of JSON.parse(steps)) {
   if (s.at) await p.mouse.click(...xy(s.at)); if (s.tab) await p.click(`#tab-${s.tab}`);
   if (s.css) { await low(p.locator(s.css).first()); await p.locator(s.css).first().click({ force: true }); }
-  if (s.press) { const b = p.locator('#controls button, #motions button', { hasText: s.press }).first(); if (await b.count()) { await low(b); await b.click({ force: true }); } else errors.push(`no button "${s.press}"`); }
+  if (s.press) { const all = p.locator('#controls button, #motions button'), n = await all.evaluateAll((list, t) => list.findIndex((b) => [...b.childNodes].map((c) => (c.nodeName === 'SMALL' ? '' : c.textContent)).join('').includes(t)), s.press), b = all.nth(Math.max(0, n)); if (n >= 0) { // the label itself, not the small print under a locked button
+    await low(b); await b.click({ force: true }); } else errors.push(`no button "${s.press}"`); }
   if (s.type) { await p.locator('#view').focus(); for (const k of s.type.split(/(\{\w+\})/).filter(Boolean)) if (/^\{/.test(k)) await p.keyboard.press(k.slice(1, -1), { delay: 60 }); else for (const c of k) { await p.keyboard.press(c === ' ' ? 'Space' : /[A-Z!"#$%&()*+:?_]/.test(c) ? `Shift+${c}` : c, { delay: 60 }); await p.waitForTimeout(s.pace ?? 350); } }
   if (s.slide) await p.locator(`#controls input[data-c="${s.slide[0]}"]`).evaluate((e, v) => { e.value = v * 100; e.dispatchEvent(new Event('input', { bubbles: true })); }, s.slide[1]);
   if (s.drag) { await p.mouse.move(...xy(s.drag)); await p.mouse.down(); await p.mouse.move(...xy(s.drag.slice(2)), { steps: 8 }); await p.mouse.up(); }

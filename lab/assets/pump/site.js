@@ -4,24 +4,24 @@ import { D } from './sheet.js';
 import { slab, small, rod } from './parts.js';
 const { eng, merge, xf, range, lathe } = K, S = D.S, B = D.base;
 
-/** Fabricated baseplate: skirt, sunken deck, rolled rim all round, machined pads for pump and motor, drain coupling at the pump end. */
+/** Fabricated baseplate: skirt, sunken deck, rolled rim all round, machined pads for pump and motor, strips the coupling guard is bolted to, drain coupling at the pump end. */
 export function baseplate() {
   const [x0, x1] = B.x, w = B.w, L = x1 - x0, cx = (x0 + x1) / 2, ring = (h0, h1, o, i) => { const f = (d, y) => K.rrect(L - 2 * d, 2 * w - 2 * d, Math.max(2, 12 - d), 4).map(([a, b]) => [cx + a, y, -b]), P = [f(i, h0), f(o, h0), f(o, h1), f(i, h1), f(i, h0)]; return K.orient(merge(...range(4, (k) => K.grid([P[k], P[k + 1]], { closeV: true })))); };
   const deck = xf(K.extrude(K.rrect(L - 16.4, 2 * w - 16.4, 6, 4), 8), { r: [-90, 0, 0], p: [cx, B.deck - 4, 0] }), pad = (a, b, z0, z1, y) => xf(K.box(b - a, y - B.deck - 0.1, z1 - z0, 1, 1), { p: [(a + b) / 2, (y + B.deck + 0.1) / 2, (z0 + z1) / 2] }), my = S - D.motor.cl;
   const skirt = ring(0, B.lip, 0, 8), foot = ring(0, 8, -0.01, 34), roll = ring(B.lip - 9, B.lip, -2, 14);
-  return { shell: K.boxUV(merge(skirt, roll), 90), foot, deck: K.boxUV(deck, 90), pads: merge(pad(-56, 18, -104, 104, B.top), pad(126, 182, -48, 48, B.top), ...[-1, 1].map((s) => pad(548, 709, s * D.motor.E - 26, s * D.motor.E + 26, my))), grout: xf(K.box(L - 20, B.deck - 9, 2 * w - 20), { p: [cx, (B.deck - 8.4) / 2, 0] }), drain: merge(xf(eng.pipe({ nps: '3/4', L: 26, seg: 24 }), { r: [0, 0, 90], p: [x0 + 1, 41, 120] })), holes: [300, 560].map((x) => [x, 40, w + 0.2]) };
+  return { shell: K.boxUV(merge(skirt, roll), 90), foot, deck: K.boxUV(deck, 90), pads: merge(pad(-56, 18, -104, 104, B.top), pad(126, 182, -48, 48, B.top), ...[-1, 1].map((s) => pad(548, 709, s * D.motor.E - 26, s * D.motor.E + 26, my)), ...[-1, 1].map((s) => pad(303, 491, s * 73 - 14, s * 73 + 14, B.deck + 5.7))), grout: xf(K.box(L - 20, B.deck - 9, 2 * w - 20), { p: [cx, (B.deck - 8.4) / 2, 0] }), drain: merge(xf(eng.pipe({ nps: '3/4', L: 26, seg: 24 }), { r: [0, 0, 90], p: [x0 + 1, 41, 120] })), holes: [300, 560].map((x) => [x, 40, w + 0.2]) };
 }
 export const anchorAt = [B.x[0] + 32, 398, B.x[1] - 32].flatMap((x) => [-160, 160].map((z) => [x, B.deck, z]));
 export const anchor = () => merge(small.stud(18, 46, 30), xf(small.nut(30, 14), { p: [0, 14, 0] }), lathe([[0, 9.4], [20, 9.4], [20, 13.8], [0, 13.8]], { seg: 24 }), xf(K.box(44, 9, 44, 1, 1), { p: [0, 4.8, 0] }));
 
 /** Local control station: cabinet with the drive behind the door, screen, push buttons, post. */
 export function panel(n) {
-  const P = D.panel, [x0, x1] = P.x, [y0, y1] = P.y, [z0, z1] = P.z, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, front = K.rrect(x1 - x0, y1 - y0, 10, 5);
+  const P = D.panel, [x0, x1] = P.x, [y0, y1] = P.y, [z0, z1] = P.z, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, front = K.rrect(x1 - x0, y1 - y0, 10, 5), [sw, sh] = P.scr, sy = y1 - 20 - sh / 2;
   const cabinet = xf(K.extrude(front, z1 - z0 - 12, { bevel: 2 }), { p: [cx, cy, (z0 + z1 - 12) / 2] }), door = xf(K.extrude(K.rrect(x1 - x0 - 6, y1 - y0 - 6, 8, 5), 11, { bevel: 1.6 }), { p: [cx, cy, z1 - 5.7] });
-  const bezel = xf(K.extrude(K.rrect(226, 166, 6), 5, { bevel: 1.2, holes: [K.rrect(216, 156, 2, 2)] }), { p: [cx, y1 - 100, z1 + 2.4] }), post = merge(xf(K.box(50, P.y[1] - 40 - 10, 50, 3, 2), { p: [P.post, (P.y[1] - 40 + 10) / 2, P.postZ - 0] }), xf(K.box(140, 10, 82, 2, 1), { p: [P.post, 5, -209] }), ...[-1, 1].map((s) => xf(K.box(60, 30, 10, 1, 1), { p: [P.post, cy + s * 90, z0 - 2.4] })));
+  const bezel = xf(K.extrude(K.rrect(sw + 12, sh + 12, 6), 5, { bevel: 1.2, holes: [K.rrect(sw, sh, 2, 2)] }), { p: [cx, sy, z1 + 2.4] }), post = merge(xf(K.box(50, P.y[1] - 40 - 10, 50, 3, 2), { p: [P.post, (P.y[1] - 40 + 10) / 2, P.postZ - 0] }), xf(K.box(140, 10, 82, 2, 1), { p: [P.post, 5, -209] }), ...[-1, 1].map((s) => xf(K.box(60, 30, 10, 1, 1), { p: [P.post, cy + s * 90, z0 - 2.4] })));
   const button = merge(lathe([[0, 0], [11.4, 0], [12, 1], [12, 9], [11, 10.5], [0, 11]], { seg: n(28, 18) })), collar = lathe([[12.6, 0], [17, 0], [17, 4], [15.5, 6], [12.6, 6], [12.6, 0]], { seg: n(28, 18) }), knob = merge(lathe([[0, 0], [14, 0], [14, 3], [11, 5], [10, 15], [9, 16], [0, 16]], { seg: n(28, 18) }), xf(K.box(2, 1, 9), { p: [0, 16.3, 5] }));
-  return { cabinet, door, bezel, post, screen: [cx, y1 - 100, z1 + 1.2], button, collar, knob, at: [530, 586, 642, 698].map((x) => [x, y0 + 88, z1 - 0.1]), cx, cy, front: z1, hinges: merge(...[-1, 1].map((s) => rod([x0 - 3, cy + s * 110 - 20, z1 - 10], [x0 - 3, cy + s * 110 + 20, z1 - 10], 4, 12))), lock: merge(rod([x1 - 15, y0 + 40, z1 - 2], [x1 - 15, y0 + 40, z1 + 4], 9, 20), xf(K.box(3, 11, 2), { p: [x1 - 15, y0 + 40, z1 + 4.6] })),
-    conduit: K.sweep([[590, S - 40, D.motor.r * -1 - 60], [590, S - 78, -170], [592, S - 60, -196], [596, 260, -200], [598, 380, -170], [598, y0 - 24, -140], [598, y0 - 2, -138]], { r: 9, seg: 46, ring: 10 }) };
+  return { cabinet, door, bezel, post, screen: [cx, sy, z1 + 1.2], button, collar, knob, at: P.keys.map((x) => [x, y0 + P.keyY, z1 - 0.1]), cx, cy, front: z1, hinges: merge(...[-1, 1].map((s) => rod([x0 - 3, cy + s * 110 - 20, z1 - 10], [x0 - 3, cy + s * 110 + 20, z1 - 10], 4, 12))), lock: merge(rod([x1 - 15, y0 + 40, z1 - 2], [x1 - 15, y0 + 40, z1 + 4], 9, 20), xf(K.box(3, 11, 2), { p: [x1 - 15, y0 + 40, z1 + 4.6] })),
+    conduit: K.sweep([[640, S - 46, -142], [643, S - 78, -150], [670, S - 86, -166], [690, S - 44, -177], [694, 300, -177], [694, 380, -160], [694, y0 - 24, -141], [694, y0 - 2, -138]], { r: 9, seg: 46, ring: 10 }) };
 }
 /** Pipe stand under the suction line and the post that carries the discharge line: no pipe weight hangs on the pump nozzles. */
 export function supports(n) {
