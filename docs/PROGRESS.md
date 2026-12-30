@@ -1413,6 +1413,14 @@ Artifact 發布狀態（2026-12-02）：
     - 四個新音效（夾殼前的顫動、合殼、沸騰、噴發；沒有用耳朵聽過）
     - 烘焙管線一起改進（給下一段的怪物貼圖用）：法線圖也用兩倍大小烘再縮小；環境陰影改讀烘好的法線圖，快 4～6 倍
     - 檢查：`tools/render/trap_check.mjs <輸出夾> <deep|magma> [角色]`（新，各約 20 秒）；兩張場景的 `level_check`（`story`、`chase`、`lava`、`tide`）、`fuzz_check`、`boss_check`
+113. [x] 段落 142：**祝福：每波之間三選一**（圖：`assets/renders/game/boons.jpg`）
+    - 打完一波（故事、無盡、遠征都有，最後一波除外）跳出三張卡選一張，效果留到這一輪結束；重複選到會疊加，各有上限。攻、守、技各一張，不會和上一次重複；一輪可以重抽一次
+    - 16 種：烈刃（傷害）、破軍（重擊）、餘燼之刃（燃燒）、連綿（連擊越多越痛）、獵王（精英與首領）｜生機（生命上限）、磐石（減傷）、飲魂（吸血）、晨露（每波多回血）、不滅（復活一次）｜疾風（閃避與跑速）、凝神（技能冷卻）、湧泉（爆發累積）、返照（閃避後反擊）、雷步（閃避落雷）、借勢（石柱、機關、火盆更痛，傷自己減半）
+    - 程式：`site/js/game/boons.js`（表格 `BOONS`＝字、名稱、上限、數值、說明；`Boons`＝抽選與效果）。main.js 只在算傷害的地方問它（`deal`／`landed`／`heavy`／`gain`／`nature`／`sheltered`／`evaded`／`saved`）；難度數字 `game.RD` 由 `apply()` 從 `baseRD` 重算；`_bless()` 決定要不要跳卡片
+    - 沒有頁面在操作時（檢查腳本自己步進）會隨機選一張，所以既有的機器人測試也一起測到祝福；`game.askBoon = true／false` 可強制
+    - 操作：滑鼠、1／2／3、R 重抽、觸控、手把。卡片真的畫出來 0.45 秒後才能選，避免連點攻擊時誤選
+    - 生命條下面有徽章；暫停與結果頁列出效果。五個新音效（音量用程式量過，沒有用耳朵聽過）
+    - 檢查：`tools/render/boon_check.mjs <rules|page|phone> [輸出夾] [角色]`（新）：每種效果都實際量過；另跑 `level_check story`、`fuzz_check voyage`、`ui_check`、`pad_check`、`voyage_check page`
 
 待辦（下一步建議）：
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）

@@ -3,7 +3,7 @@
 // The context starts on the first click (browsers only allow audio after the player interacts).
 
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
-const TRIM = { hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
+const TRIM = { boons: 1.4, riposte: 1.3, phoenix: 0.9, hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
   snap: 1, spout: 0.8, seethe: 1.2, clamwarn: 1.6, ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65 };
 
@@ -267,6 +267,28 @@ export class Sfx {
         break;
       case 'ready':  // burst meter full: a rising shimmer
         [659, 880, 1319].forEach((f, i) => this._tone(t + i * 0.07, { dur: 0.45, type: 'sine', f0: f, f1: f * 1.01, vol: 0.12 * v }));
+        break;
+      case 'boons':  // three blessings to choose from: a harp going up, each string left ringing
+        [2, 2.52, 3, 4, 5.04].forEach((f, i) => this._tone(t + i * 0.085, { dur: 0.9, type: 'triangle', f0: f * this.tonic, vol: 0.11 * v, attack: 0.004 }));
+        this._noise(t, { dur: 0.9, f0: 3200, f1: 6500, q: 2, vol: 0.05 * v, attack: 0.3 });
+        break;
+      case 'blessed':  // ...and one taken: a warm chord swelling, a bell on top
+        [1, 1.5, 2, 2.52].forEach((f) => this._tone(t, { dur: 1.1, type: 'triangle', f0: f * this.tonic, f1: f * this.tonic * 1.004, vol: 0.11 * v, attack: 0.09 }));
+        [6, 8].forEach((f, i) => this._tone(t + 0.1 + i * 0.09, { dur: 0.9, type: 'sine', f0: f * this.tonic, vol: 0.08 * v, attack: 0.003 }));
+        break;
+      case 'riposte':  // the blow after a clean dodge: a bright edge on it
+        this._tone(t, { dur: 0.22, type: 'sine', f0: 1760, f1: 2350, vol: 0.13 * v, attack: 0.002 });
+        this._noise(t, { dur: 0.14, type: 'highpass', f0: 4200, vol: 0.16 * v, attack: 0.002 });
+        break;
+      case 'thunder':  // thunder step: the crack, then the roll of it
+        this._noise(t, { dur: 0.09, type: 'highpass', f0: 2200, vol: 0.55 * v, attack: 0.001 });
+        this._noise(t + 0.03, { dur: 0.65, type: 'lowpass', f0: 900, f1: 110, vol: 0.5 * v, attack: 0.01 });
+        this._tone(t, { dur: 0.3, f0: 140, f1: 40, vol: 0.45 * v });
+        break;
+      case 'phoenix':  // up again from the ashes: a rush of flame under a rising fifth
+        this._noise(t, { dur: 1.1, f0: 260, f1: 2400, q: 0.7, vol: 0.5 * v, attack: 0.18 });
+        [1, 1.5, 2, 3, 4].forEach((f, i) => this._tone(t + i * 0.1, { dur: 0.9, type: 'triangle', f0: f * this.tonic, vol: 0.15 * v, attack: 0.02 }));
+        this._tone(t + 0.1, { dur: 0.7, f0: 90, f1: 34, vol: 0.6 * v });
         break;
       case 'burst':  // the burst landing: a deep boom under a bright major chord
         this._tone(t, { dur: 0.8, f0: 80, f1: 26, vol: 0.85 * v });

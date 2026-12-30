@@ -67,6 +67,7 @@ export class Player {
     this.blown = new THREE.Vector3();  // a wind on this fighter (m/s), set afresh every frame it blows
     this.fly = new THREE.Vector3();  // ...and on the wing (state 'fly') this carries it (m/s), set by its move
     this.dodgeCd = 0;     // seconds until the next dodge
+    this.dodgeK = this.coolK = 1;  // blessings (boons.js): the hero's dodge and E skill are ready again sooner
     this.buf = null;      // a press made a little too early: { k, t }
     this.aim = null;      // (input) => yaw | null: the hero's auto-aim, asked when the attack starts
     this.onLand = null;   // (fighter, fromLeap) => void
@@ -423,7 +424,7 @@ export class Player {
     if (moving) this.yaw = Math.atan2(dx, dz);  // dash where the stick points
     const s = moving ? 1 : -1;                   // no stick: hop straight back, still facing the fight
     this.dodge = { x: Math.sin(this.yaw) * s, z: Math.cos(this.yaw) * s, back: !moving };
-    this.dodgeCd = DODGE.cool;
+    this.dodgeCd = DODGE.cool * this.dodgeK;
     this.evaded = false;
     // the Jump clip's crouch (f9: knees bent, arms swept back) reads as a low dash
     this.a.anim.play('Jump', { from: 9 / 24, speed: 0, fade: 0.05, hold: true });
@@ -556,7 +557,7 @@ export class Player {
     const foe = this.team === 'foe';  // an elite: slower, readable, and less often
     this.a.anim.play(name, { fade: 0.08, speed: (def.speed ?? 1) * (foe ? 0.75 : 1) });
     this.vel.multiplyScalar(0.3);
-    this.skillCd = def.cd * (foe ? 1.4 : 1);
+    this.skillCd = def.cd * (foe ? 1.4 : this.coolK);
     this.skillDur = def.dur / (foe ? 0.75 : 1);
     this.skillVel = null;
     this.skillMobile = def.mobile ?? 0;
