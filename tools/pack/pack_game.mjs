@@ -351,7 +351,7 @@ if (page) {
   const read = (n) => fs.readFileSync(path.join(ROOT, `site/js/game/${n}.js`), 'utf8');
   const lords = [...read('lords').matchAll(/import \{ [A-Z]+ \} from '\.\/(\w+)\.js'/g)].map((m) => m[1]);     // (each scene boss has a file of its own)
   const text = ['main', 'monsters', ...lords].map(read).join('\n');
-  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'deep', 'props'].map((n) => `level/${n}`))
+  const jobs = [...text.matchAll(/assets\/game\/([\w/-]+)\.glb/g)].map((m) => m[1]).concat(['level', 'frost', 'magma', 'sky', 'deep', 'props', 'clam', 'geyser'].map((n) => `level/${n}`))
     .concat([...read('elites').matchAll(/files\('(\w+)'\)/g)].map((m) => `monsters/${m[1]}_lod1`));   // (the monsters' chiefs)
   for (const name of new Set(jobs)) {
     const id = path.basename(name), src = name.startsWith('level/') ? `assets/${name}.glb` : `assets/models/${name}.glb`;

@@ -29,6 +29,7 @@ try {
     targetHeight: q.get('height') ? +q.get('height') : null,
     faceYaw: +(q.get('yaw') || 0),
   });
+  if (q.get('rise')) v.sceneHeight = +q.get('rise'); // how high the camera stands, in distances (0.12)
   v.setView(q.get('view') || 'three_quarter');
   if (q.get('focus')) v.target.y = v.modelHeight * +q.get('focus');
   if (q.get('x')) v.target.x = +q.get('x');          // metres to the side: someone holding a staff is not in the middle

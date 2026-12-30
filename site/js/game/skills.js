@@ -288,6 +288,7 @@ export const SKILLS = {
       g.fx.shoot(from, d, { kind: 'blade', color: '#e6eeff', fixedSpeed: 18, scale: 1.4 }, 14, (p) => {
         if (g.level.solidAt(p.x, p.y, p.z, 0)) return 'wall';
         const u = f.team === 'hero' && (g.props.at(p) || g.braziers.at(p) || g.pillars.at(p));
+        if (f.team === 'hero') g.traps.graze(p, f);
         if (u) g._struck(u, d);
         for (const o of g.opponents(f)) {
           if (hit.has(o) || Math.hypot(o.pos.x - p.x, o.pos.z - p.z) > o.a.radius + 0.9 || Math.abs(o.pos.y - f.pos.y) > 2) continue;

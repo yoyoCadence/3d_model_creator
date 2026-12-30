@@ -193,6 +193,12 @@ export class Player {
     this.sinceDodge += dt;
     this.skillCd = Math.max(0, this.skillCd - dt);
     this.power = Math.max(0, this.power - dt);
+    if (this.clamT > 0 && this.team === 'hero') {              // a clam has hold of them (traps.js): every press pulls a little
+      if (['attack', 'jump', 'dodge', 'ult', 'skill'].some((k) => inp[k])) this.clamT -= 0.2;
+      if (this.clamT <= 0) this.invuln = Math.max(this.invuln, 0.5);
+      inp = { x: 0, y: 0 };
+      this.buf = null;
+    }
     if (this.state === 'dead') inp = { x: 0, y: 0 };
     if (this.state === 'fly') {
       this.pos.addScaledVector(this.fly, dt);
