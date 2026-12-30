@@ -145,6 +145,7 @@ def mats():
     p.lay(p.mul(p.attr("deep"), 0.80), "#3A0E2E")                                       # (the web, and the ends of the arms)
     p.lay(p.mul(p.step(under, 0.25, 0.75), 0.95), "#E2B49E")
     p.lay(p.mul(p.step(under, 0.35, 0.9), p.mul(p.step(p.noise(7, 4), 0.42, 0.66), 0.6)), "#C46E70")
+    mo.pores(p, 62.0, "#1E0818", "#FFE2D0", 0.85)
     # the rings: where the surface cuts the spheres round scattered points (two sizes, the small ones toward the ends of the arms)
     warp = p.node("TexNoise", Vector=p.tc, Scale=4.0, Detail=2.0)
     sway = p.node("VectorMath")

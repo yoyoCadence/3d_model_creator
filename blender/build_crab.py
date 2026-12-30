@@ -154,6 +154,7 @@ def mats(**look):
     if c["mark_glow"]:
         p.glow(p.mul(p.attr("band"), c["mark_glow"]), c["mark"], dark=False)
     p.relief(p.add(p.mul(p.noise(38, 4, 0.65), 0.5), p.mul(p.noise(12, 3), 0.8)), 0.45, 0.008)
+    mo.pores(p, 100.0, c["deep"] if not c["mark_glow"] else "#120B16")
     p = mo.Paint(M["joint"])
     p.lay(p.mul(p.step(p.noise(12, 4), 0.42, 0.66), 0.7), c["deep"])
     p.lay(p.mul(p.step(p.attr("pit"), 0.1, 0.7), 0.6), c["deep"])
@@ -175,6 +176,7 @@ def mats(**look):
     p.lay(p.mul(mouth, 0.97), p.ramp(p.add(p.noise(6, 3), p.mul(p.up(), 0.10)), (0.30, "#F7D9CE"), (0.45, "#F3B7B0"), (0.56, "#DCE8D8"), (0.70, "#D3C1E6")), 0.16)
     grow = p.math("SINE", p.add(p.mul(turn, 62.0), p.mul(p.noise(7, 3), 6.0)))
     p.relief(p.mul(p.inv(mouth), p.add(p.mul(grow, 0.35), p.add(p.mul(p.math("COSINE", p.mul(girth, 22.0)), 0.30), p.mul(p.noise(34, 5, 0.65), 0.7)))), 0.55, 0.010)
+    mo.pores(p, 120.0, "#6A4636", most=0.75)
     p = mo.Paint(M["eye"])                                    # black, a slit of light lying across it
     s = p.attr("warmth")
     p.glow(p.step(s, 0.30, 0.75), p.ramp(s, (0.3, c["eye"][1]), (0.85, c["eye"][0]), (1.0, "#FFF0C0")), 1.0, dark=False)

@@ -19,6 +19,7 @@ import { Trail } from './trail.js';
 import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { PILLAR, Pillars } from './pillars.js';
+import { CLAM, GEYSER, Traps } from './traps.js';
 import { Flames } from './flames.js';
 import { Ice } from './ice.js';
 import { Grass } from './grass.js';
@@ -135,9 +136,9 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 export const LEVELS = {
   ember: { name: '餘燼遺跡', file: 'assets/game/level/level', tip: '火盆可以打翻，火堆會燒傷對手；有裂痕的石柱打兩下（重擊一下）就會倒，壓傷底下的對手', calm: '遺跡重歸平靜', warn: '裂開的石柱打得倒' },
   frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑；有裂痕的石柱打兩下（重擊一下）就會倒，壓到的對手會結冰', calm: '古城重歸寧靜', warn: '小心冰面，裂開的石柱打得倒' },
-  magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重。透出火光的石碑打兩下就會倒，頂上的火也會潑出來', calm: '熔淵重歸沉寂', warn: '別掉進熔岩，裂開的石碑打得倒' },
+  magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重。透出火光的石碑打兩下就會倒；熔岩泉打一下就會噴發，把旁邊的對手轟上天', calm: '熔淵重歸沉寂', warn: '別掉進熔岩，紅圈出現就離開熔岩泉' },
   sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
-  deep: { name: '沉珠海宮', file: 'assets/game/level/deep', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面；對手一樣會被沖走', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
+  deep: { name: '沉珠海宮', file: 'assets/game/level/deep', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面。大硨磲的珍珠能回復生命，但踩進去會被夾住，對手也一樣', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
 };
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
@@ -519,12 +520,13 @@ export class Game {
   // still(): asked once it has come down - is it wanted yet?
   async _loadLevel(id, progress, still = null) {
     const L = LEVELS[id] || LEVELS.ember;
-    const [level] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit()]);
+    const [level, , trap] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit(), Traps.load(id)]);
     if (still && !still()) return false;
     if (this.level) {
       this.props.dispose();
       this.braziers.dispose();
       this.pillars.dispose();
+      this.traps.dispose();
       this.scene.remove(this.level.scene);
       this.level.glow?.dispose();
       this.wind?.dispose();
@@ -539,18 +541,19 @@ export class Game {
     }
     this.level = level;
     this.levelId = id in LEVELS ? id : 'ember';
+    this.fx.ground = (x, z) => level.terrain(x, z);
+    this.traps = new Traps(this.scene, level, this.fx, this.levelId, trap);   // (before the ways are worked out: they lead round them)
     this.nav = level.lavaY === null && !level.sea ? null : new Nav(level);   // (much stands about down there)
     this.scene.add(level.scene);
     this.wind = level.vents.length ? new Vents(this.scene, level.vents) : null;
     this.life = level.sea ? new SeaLife(this.scene, level) : null;
     this.tide = level.theme?.tide ? new Tide(this.scene, level, this.fx) : null;
-    this.fx.ground = (x, z) => level.terrain(x, z);
     this.props = new Props(this.scene, level, this.fx);
     this.props.reset();
     this.braziers = new Braziers(this.scene, level, this.fx, this.flicker, this.flames);
     this.flames.setLevel(level);
     this.pillars = new Pillars(this.scene, level, this.fx, this.levelId, this.flames);
-    this.props.also = (x, y, z, r) => this._loosen(this.pillars.blast(x, y, z, r, null, r > 1), x, y, z);   // (what an opponent smashes pots with shakes a cracked column too)
+    this.props.also = (x, y, z, r) => this._rattle(x, y, z, r, null, r > 1);   // (what an opponent smashes pots with shakes a cracked column too)
     if (level.sea) for (const k of [this.props, this.braziers]) for (const it of k.items) (it.outer || it.obj || it.mesh)?.traverse((o) => seaProp(o.material));
     this._plant();
     if (this.cam) this.cam.level = level;
@@ -699,26 +702,77 @@ export class Game {
   }
 
   _swept(f, dir) {
+    this.fx.sparks(f.a.bonePos('chest', 0.6), '#eafffb', 26, 1.3, { dust: true });
+    if (this._nature(f, dir, TIDE, { hero: 4.5, foe: 6 }) && f !== this.player) this.stats.swept = (this.stats.swept || 0) + 1;
+  }
+
+  // the place itself hurts somebody (K: what it costs the hero, an opponent, a boss) and knocks them along dir. Returns whether it got them
+  _nature(f, dir, K, push, say = 'scald') {
     const hero = f === this.player, at = f.a.bonePos('chest', 0.6);
-    this.fx.sparks(at, '#eafffb', 26, 1.3, { dust: true });
-    if (hero && (f.state === 'dodge' || f.invuln > 0 || this.show)) return;
-    const dmg = hero ? Math.max(1, Math.round(TIDE.hero * this.RD.dmg)) : f.boss ? TIDE.boss : TIDE.foe;
+    if (hero && (f.state === 'dodge' || f.invuln > 0 || this.show)) return false;
+    const dmg = hero ? Math.max(1, Math.round(K.hero * this.RD.dmg)) : f.boss ? K.boss : K.foe;
     if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
     f.a.flash.value = 0.4;
-    this.events.push({ type: 'scald', team: f.team, dmg, at });
+    this.events.push({ type: say, team: f.team, dmg, at });
     if (hero) {
       this.cam.shake = 0.26;
       this.combo.n = 0;
       if (this.mode === 'play') this.stats.taken += dmg;
-      if (f.hp <= 0) return f.die(dir, 6);
-      f.hurt(dir, 4.5);
-      return;
+      if (f.hp <= 0) f.die(dir, 6);
+      else f.hurt(dir, push.hero);
+      return true;
     }
-    this.stats.swept = (this.stats.swept || 0) + 1;
     if (f.mark) { f.mark.life = 0; f.mark = null; }
     this._phase(f, at);
-    if (f.hp <= 0) return this._kill(f, dir, at);
-    f.hurt(dir, 6);
+    if (f.hp <= 0) this._kill(f, dir, at);
+    else f.hurt(dir, push.foe);
+    return true;
+  }
+
+  // the clams of 沉珠海宮 and the geysers of 熔淵祭壇 (traps.js)
+  _traps(dt) {
+    const p = this.player, T = this.traps, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
+    for (const e of T.update(dt, { calm, bodies: [p, ...this.enemies] })) {
+      const it = e.it;
+      if (e.type === 'burnt') {
+        const f = e.f, dx = f.pos.x - it.x, dz = f.pos.z - it.z, d = Math.hypot(dx, dz) || 1, dir = new THREE.Vector3(dx / d, 0, dz / d), mine = e.by?.team === 'hero';
+        if (f === p && mine) continue;
+        if (f.state === 'dodge') { this._evade(f); continue; }
+        if (f === p && p.wardT > 0) { this.events.push({ type: 'block', at: p.a.bonePos('chest', 0.6) }); continue; }
+        this.fx.sparks(f.a.bonePos('chest', 0.6), '#ff8a3d', 30, 1.3);
+        if (mine) this.skillHit(p, f, dir, f.boss ? GEYSER.boss : GEYSER.foe, { stun: 0.5 });
+        else if (!this._nature(f, dir, GEYSER, { hero: 3, foe: 4 })) continue;
+        if (f !== p) this.stats.spouted = (this.stats.spouted || 0) + 1;
+        if (!f.alive || f.boss || f.armor || (f !== p && f.a.spec.mob && f.a.height > 2.2)) continue;
+        const L = this.level, safe = (a, r) => L.isDry(f.pos.x + Math.sin(a) * r, f.pos.z + Math.cos(a) * r, 0.4), yaw = Math.atan2(dir.x, dir.z);
+        // (an opponent may well come down in the lava; the hero is thrown to where there is ground)
+        const to = f === p ? [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].map((a) => yaw + a).find((a) => safe(a, 1.4) && safe(a, 2.6)) : yaw, k = to === undefined ? 0 : 3.2;
+        f.vel.set(Math.sin(to || 0) * k, 0, Math.cos(to || 0) * k);
+        f.launch(f === p ? GEYSER.up * 0.8 : GEYSER.up, true);
+      } else if (e.type === 'snap') {
+        const got = [];
+        for (const f of e.caught) {
+          const back = new THREE.Vector3(-Math.sin(f.yaw), 0, -Math.cos(f.yaw));   // (they keep facing the way they were)
+          if (f === p) {
+            if (p.wardT > 0 || !this._nature(p, back, CLAM, { hero: 0 }, 'hurt') || !p.alive) continue;
+            p.clamT = CLAM.hold;
+          } else {
+            this.skillHit(p, f, back, f.boss ? CLAM.boss : CLAM.foe, { stun: CLAM.stun });
+            if (!f.boss) { f.clamT = CLAM.stun; this.stats.clammed = (this.stats.clammed || 0) + 1; }
+          }
+          got.push(f.team);
+        }
+        if (got.length) this.shake(e.at, 0.2);
+        this.events.push({ type: 'snap', at: e.at, got });
+      } else if (e.type === 'pearl') {
+        p.hp = Math.min(p.maxHp, p.hp + CLAM.heal);
+        this.fx.sparks(e.at, '#fff2e2', 30, 0.8);
+        this.events.push({ type: 'heal', n: CLAM.heal, at: e.at });
+      } else {
+        if (e.type === 'spout') this.shake(e.at, 0.34);
+        this.events.push({ type: e.type, at: e.at });
+      }
+    }
   }
 
   // whoever stands in lava is burnt and leaps back to where they last stood dry; a body in it sinks fast
@@ -892,6 +946,7 @@ export class Game {
         this.fx.shoot(from, d, spec, kind === 'charged' ? 32 : 26, (p) => {
           if (att.team === 'hero') {
             const u = this.props.at(p) || this.braziers.at(p) || this.pillars.at(p);
+            this.traps.graze(p, att);
             if (u && kind === 'charged') { this._struck(u, d, true); return null; }
             if (u) return u;
             if (popHunters(this, (o) => o.distanceTo(p) < 0.55) && kind !== 'charged') return 'wall';
@@ -933,6 +988,7 @@ export class Game {
       for (const kind of this.props.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this._broke(kind); }
       if (this.braziers.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this.events.push({ type: 'topple', at: att.pos.clone() }); }
       if (this._loosen(this.pillars.hitMelee(att, reach, fwd, wide, arc, blow.big), att.pos.x, att.pos.y, att.pos.z)) landed = true;
+      if (this.traps.hitMelee(att, reach, fwd, wide, arc)) landed = true;
     }
     for (const t of this.opponents(att)) {
       const q = t.nearest(att.pos.x, att.pos.z), dx = q.x - att.pos.x, dz = q.z - att.pos.z, d = Math.hypot(dx, dz);
@@ -1005,7 +1061,7 @@ export class Game {
       this.skillHit(f, t, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), dmg, opts);
       hits.push(t);
     }
-    if (f === this.player && !opts.soft) this._loosen(this.pillars.blast(at.x, at.y, at.z, R * 0.7, f), at.x, at.y, at.z);
+    if (f === this.player && !opts.soft) this._rattle(at.x, at.y, at.z, R * 0.7, f);
     return hits;
   }
 
@@ -1101,7 +1157,7 @@ export class Game {
     this.fx.sparks(at.clone().setY(at.y + 0.4), '#ffd27a', 26, 1.2);
     this.cam.shake = Math.max(this.cam.shake, 0.28);
     this.events.push({ type: 'plunge', at: at.clone() });
-    this._loosen(this.pillars.blast(at.x, at.y, at.z, R * 0.8, p), at.x, at.y, at.z);
+    this._rattle(at.x, at.y, at.z, R * 0.8, p);
     for (const kind of this.props.blast(at.x, at.y, at.z, R * 0.8)) this._broke(kind);
     if (this.braziers.blast(at.x, at.y, at.z, R * 0.8)) this.events.push({ type: 'topple', at });
     const blow = this._blow(p, 'plunge');
@@ -1111,6 +1167,12 @@ export class Game {
       if (t.state === 'dodge') { this._evade(t); continue; }
       this._damage(t, p, d > 1e-3 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), blow.amount, true);
     }
+  }
+
+  // a blast shakes the cracked columns, shuts the clams, sets off the geysers
+  _rattle(x, y, z, r, by = null, big = true) {
+    this.traps.blast(x, y, z, r, by);
+    return this._loosen(this.pillars.blast(x, y, z, r, by, big), x, y, z);
   }
 
   // n columns felt a blow at (x, z): stone cracking
@@ -1262,7 +1324,7 @@ export class Game {
     this.fx.pop(at.clone().setY(at.y + 1), '#ffd27a');
     this.cam.shake = Math.max(this.cam.shake, 0.4);
     this.events.push({ type: 'burst', at: p.a.bonePos('chest', 0.6) });
-    this._loosen(this.pillars.blast(at.x, at.y, at.z, ULT.R, p), at.x, at.y, at.z);
+    this._rattle(at.x, at.y, at.z, ULT.R, p);
     for (const kind of this.props.blast(at.x, at.y, at.z, ULT.R)) this._broke(kind);
     if (this.braziers.blast(at.x, at.y, at.z, ULT.R)) this.events.push({ type: 'topple', at });
     this.blasting = true;  // the burst's own hits do not refill the meter
@@ -1429,6 +1491,7 @@ export class Game {
     this.props?.reset();
     this.braziers?.reset();
     this.pillars?.reset();
+    this.traps?.reset();
     this.tide?.reset();
     this.wave = -1;
     this.stats = { kills: 0, taken: 0, time: 0, evades: 0, wave: 0, maxCombo: 0 };
@@ -1538,6 +1601,7 @@ export class Game {
       this.props.restock();
       this.braziers.relight();
       this.pillars.restore();
+      this.traps.restore();
     }
     const run = this.run, specs = this.nextSpecs || this._pickWave(k);
     const W = { ...this.waveAt(k), specs, actors: null, readyAt: this.time + 1.8 };
@@ -1971,6 +2035,7 @@ export class Game {
       }
       let think = e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt);
       if (this.tide) think = this.tide.aside(e, think);
+      think = this.traps.aside(e, think);
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
       e.a.update(dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
@@ -1988,6 +2053,7 @@ export class Game {
     this._lava(dt);
     this._wind(dt);
     this._tide(dt);
+    this._traps(dt);
     this._aimLines();
     this._shocks(dt);
     this._shells(dt);

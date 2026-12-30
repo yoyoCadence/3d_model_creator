@@ -715,6 +715,12 @@ const hud = (game) => {
       sfx.play('click');
       if (e.on) { lockEl.classList.remove('pop'); void lockEl.offsetWidth; lockEl.classList.add('pop'); }
     }
+    else if (e.type === 'snap') {
+      hear(game, 'snap', e.at, '', 1.2);
+      if (e.got.includes('hero')) floatNumber(game, e.at, '夾住了！連按掙脫', 'ouch');
+      else if (e.got.length) floatNumber(game, e.at, '夾住！', 'big');
+    }
+    else if (e.type === 'seethe' || e.type === 'spout' || e.type === 'clamwarn') hear(game, e.type, e.at, '', 1.2);
     else if (e.type === 'tide') hear(game, e.phase === 'warn' ? 'tidewarn' : 'tide', e.at, '', 1.3);
     else if (e.type === 'gust') hear(game, 'gust', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'burn') { floatNumber(game, e.at, e.dmg, 'burn'); hear(game, 'sizzle', e.at, '', 0.6); }

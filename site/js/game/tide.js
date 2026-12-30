@@ -224,7 +224,7 @@ export class Tide {
   // an opponent's input: many of them get out of the way of what is coming, and wait beside it until it has gone by
   // (their camera yaw is 0: x = +x, y = -z)
   aside(me, inp) {
-    if (this.state === 'calm' || me.boss || !me.grounded) return inp;
+    if (this.state === 'calm' || me.boss || me.stunT > 0 || !me.grounded) return inp;
     if (me.tideN !== this.n) { me.tideN = this.n; me.tideWise = Math.random() < TIDE.wise; }
     if (!me.tideWise || (this.state === 'warn' && this.t < 0.7) || !['move', 'land', 'emote'].includes(me.state)) return inp;
     if (!this.inWay(me.pos.x, me.pos.z, 0.5)) {

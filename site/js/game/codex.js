@@ -273,6 +273,8 @@ export class Codex {
     f.came = true;
     this.base = S.yaw;
     g.fx.clear();
+    g.traps.reset();
+    g.traps.wait = 1e4;
     if (g.tide) { g.tide.reset(); g.tide.t = 1e4; }          // (no current but the one it calls)
     for (let i = 0; i < 3; i++) g.step(1 / 60, STILL);
     g.events.length = 0;

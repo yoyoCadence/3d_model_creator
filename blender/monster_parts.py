@@ -516,6 +516,43 @@ def embers(p, scale=7.0, width=0.05, where=None, warp=0.10, hot="#FF7A1E", core=
     return p
 
 
+def pores(p, scale=95.0, dark="#1C1012", light="#FFF0DC", most=1.0):
+    """The finest coat of a living hide or shell: pits as if pricked with a needle, crowded in some places, and pale flecks between them."""
+    v = p.node("TexVoronoi", Vector=p.tc, Scale=scale)
+    pick = p.node("SeparateColor")
+    p.put(pick.inputs[0], v.outputs["Color"])
+    size = p.add(0.10, p.mul(pick.outputs[0], 0.26))
+    dots = p.mul(p.step(p.math("DIVIDE", v.outputs["Distance"], size), 1.0, 0.55), p.step(p.add(pick.outputs[1], p.mul(p.noise(6.0, 4), 1.2)), 0.92, 1.12))
+    p.lay(p.mul(dots, 0.46 * most), dark)
+    p.lay(p.mul(p.step(p.noise(scale * 1.25, 2, 0.6), 0.61, 0.72), 0.30 * most), light, blend="SOFT_LIGHT")
+
+
+def finish(mats):
+    """The last, finest coat, for pictures that can show it: grain and hairlines in stone, scratches and tarnish on metal, threads in cloth.
+    What a surface is made of is read from the way it was set up in make_mat."""
+    for mat in mats:
+        ch = bc.CHANNELS.get(mat.name)
+        if not ch or mat.get("finished"):
+            continue
+        mat["finished"], bump, p = True, ch.get("bump"), Paint(mat)
+        if ch["metal"] > 0.5:
+            worn = p.step(p.noise(7.0, 4), 0.42, 0.66)                          # (in patches: where a hand or a blade goes)
+            for along in ((240, 240, 14), (16, 210, 190)):
+                k = p.mul(p.step(p.noise(1.0, 2, 0.5, at=p.stretch(along)), 0.655, 0.70), worn)
+                p.lay(p.mul(k, 0.42), "#FFF3DC", min(1.0, ch["rough"] + 0.14), "SCREEN" if ch["rough"] > 0.45 else "MIX")
+            p.lay(p.mul(p.step(p.noise(58, 4, 0.7), 0.56, 0.72), 0.34), "#2A2019", min(1.0, ch["rough"] + 0.30))
+            p.lay(p.mul(p.step(p.attr("pit"), 0.10, 0.75), 0.45), "#231A16", 0.75)
+        elif bump == "stone":
+            p.lay(p.mul(p.step(p.noise(85, 3, 0.7), 0.54, 0.68), 0.34), "#2C2320", blend="MULTIPLY")
+            p.lay(p.mul(p.step(p.noise(120, 2, 0.6), 0.60, 0.72), 0.30), "#FFF4DF", blend="SOFT_LIGHT")
+            d = p.cracks(9.0, 0.16)                                            # hairlines, here and there
+            p.lay(p.mul(p.mul(p.step(d, 0.018, 0.003), p.step(p.noise(3.1, 3), 0.50, 0.62)), 0.60), "#2A211D")
+        elif bump in ("wool", "cloth"):
+            for across in ((330, 330, 26), (30, 30, 420)):                      # warp and weft
+                p.lay(p.mul(p.step(p.noise(1.0, 1, 0.5, at=p.stretch(across)), 0.50, 0.30), 0.26), "#6E6876", blend="MULTIPLY")
+            p.lay(p.mul(p.step(p.noise(46, 3), 0.60, 0.74), 0.16), "#FFF6EA", blend="SOFT_LIGHT")
+
+
 # ---- skinning --------------------------------------------------------------------------------------------------------------------------------
 def bend(obj, chain, soft=0.05):
     """Skin a limb that runs through joints [(bone, start point), ..., (None, end)]: each bone along its own stretch, blended `soft` metres to
