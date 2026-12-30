@@ -1,0 +1,29 @@
+// Colours and engraved faces: the figures round the wheels, the plates, the printed table. Everything is painted here, no files.
+import * as K from '../../kit/index.js';
+import { D, N, NAMES } from './size.js';
+const SERIF = '"Noto Serif CJK TC","Songti TC","PMingLiU",serif', LATIN = 'Georgia,"Times New Roman",serif', INK = '#17191c';
+const text = (w, h, draw) => K.texture(K.canvas(w, h, draw), { color: true, wrap: false });
+const say = (g, s, x, y, px, { font = LATIN, weight = 700, align = 'center', color = INK, squeeze = 1 } = {}) => { g.save(); g.translate(x, y); g.scale(squeeze, 1); g.font = `${weight} ${px}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); };
+const silver = (g, w, h, seed = 1) => { const r = K.rng(seed); g.fillStyle = '#e2ded2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,250' : '120,116,104'},${0.02 + r() * 0.05})`; g.fillRect(r() * w, r() * h, 20 + r() * w * 0.4, 1); } };
+/** Four times 0 to 9: falling to the right in the upper half, rising in the lower one. */
+export const digits = () => text(2560, 192, (g, w) => { silver(g, w, 192, 4); for (let r = 0; r < 2; r++) for (let j = 0; j < 40; j++) { const x = (j + 0.5) * 64, d = r ? j % 10 : (39 - j) % 10; say(g, `${d}`, x, r * 96 + 51, 86, { squeeze: 0.98, color: d ? INK : '#9c2a1c' }); g.fillStyle = 'rgba(60,52,40,.55)'; g.fillRect(j * 64 - 1, r * 96 + 74, 2, 22); g.fillRect(j * 64 - 1, r * 96, 2, 10); } });
+/** Names of the columns, one above the other. */
+export const heads = () => text(512, 512, (g, w) => { silver(g, w, w, 7); NAMES.forEach((s, i) => { say(g, s, w / 2 - (i ? 30 : 0), i * 128 + 66, 76, { font: SERIF }); if (i) say(g, `Δ${['', '¹', '²', '³'][i]}`, w - 74, i * 128 + 62, 62, { weight: 600 }); g.strokeStyle = 'rgba(40,36,30,.6)'; g.lineWidth = 4; g.strokeRect(10, i * 128 + 10, w - 20, 108); }); });
+export const title = () => text(1600, 128, (g, w, h) => { g.fillStyle = '#b98d3f'; g.fillRect(0, 0, w, h); const r = K.rng(3); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,235,180' : '80,50,10'},${r() * 0.09})`; g.fillRect(r() * w, r() * h, 60 + r() * 500, 1); } say(g, '差分機', 210, h / 2 + 3, 84, { font: SERIF, color: '#2a1c08' }); say(g, 'DIFFERENCE  ENGINE', 850, h / 2 + 4, 68, { color: '#2a1c08' }); say(g, '4 × 8', 1450, h / 2 + 4, 60, { color: '#2a1c08', weight: 600 }); });
+
+// ---------------------------------------------------------------- the printed table: 24 lines of paper in one picture, one under the other, used again and again
+export const SLOTS = 24, LINE = [1116, 72]; const pitch = LINE[0] / D.paper.w * D.rod.step;
+export function table(lines) {
+  const cv = K.canvas(LINE[0], LINE[1] * SLOTS, () => {}), g = cv.getContext('2d'), map = K.texture(cv, { color: true, wrap: false });
+  const line = (k, s) => { const [w, h] = LINE, y = k * h, r = K.rng(k * 7 + 3 + (s ? [...s].reduce((a, c) => a * 3 + c.charCodeAt(0), 1) % 991 : 0)); g.fillStyle = '#f3ecd9'; g.fillRect(0, y, w, h); for (let i = 0; i < 24; i++) { g.fillStyle = `rgba(150,120,70,${r() * 0.05})`; g.fillRect(r() * w, y + r() * h, r() * 160, 1); } if (!s) return;
+    [...s].forEach((c, i) => { const x = w / 2 + (i - (N - 1) / 2) * pitch, dy = (r() - 0.5) * 3; say(g, c, x, y + h / 2 + 4 + dy, 66, { squeeze: 0.95, color: `rgba(24,24,40,${0.82 + r() * 0.16})` }); }); };
+  lines.forEach((s, k) => line(k, s)); return { map, line: (k, s) => { line(k, s); map.needsUpdate = true; }, clear: () => { for (let k = 0; k < SLOTS; k++) line(k, null); map.needsUpdate = true; } };
+}
+/** The figures on a type wheel, read backwards as type must be: ten of them round the wheel. */
+export const type = () => text(640, 96, (g, w, h) => { g.fillStyle = '#6b4a2a'; g.fillRect(0, 0, w, h); g.translate(w, 0); g.scale(-1, 1); for (let i = 0; i < 10; i++) say(g, `${i}`, (i + 0.5) * 64, h / 2 + 3, 78, { color: '#e8c78c' }); });
+
+export const look = () => { const { mat } = K; return {
+  works: mat.metal('#ffffff', { roughness: 0.3, vertexColors: true }), brass: mat.brass({ color: '#cf9f4c', roughness: 0.27 }), steel: mat.steel({ color: '#bcc2c8', roughness: 0.27 }), dull: mat.metal('#7d858b', { roughness: 0.42 }),
+  iron: mat.lacquer('#22384c', { roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.85 }), cam: mat.metal('#8b9298', { roughness: 0.38 }), wood: mat.lacquer('#a56a34', { roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3 }), felt: mat.plastic('#20242c', { roughness: 0.95 }), paper: mat.paint('#f3ecd9', { roughness: 0.95 }),
+  gold: mat.brass({ color: '#d8b060', roughness: 0.3 }),
+}; };

@@ -1,1 +1,1 @@
-{ "name": "差分機", "en": "Difference engine", "category": "機械", "kind": "機械計算機", "order": 77 }
+{ "name": "差分機", "en": "Difference engine", "category": "機械", "kind": "機械計算機", "order": 77, "tagline": "搖四圈算出表上的下一個數，只用加法", "backdrop": "slate", "view": { "az": 24, "el": 12, "zoom": 1.05 }, "shots": { "hero": { "az": 24, "el": 11, "zoom": 1.05, "at": [240, 450, 0] } } }
