@@ -771,6 +771,13 @@ const hud = (game) => {
       else if (e.got.length) floatNumber(game, e.at, '夾住！', 'big');
     }
     else if (e.type === 'seethe' || e.type === 'spout' || e.type === 'clamwarn') hear(game, e.type, e.at, '', 1.2);
+    else if (e.type === 'toll') { floatNumber(game, e.at, '鐘鳴！', 'big'); hear(game, 'toll', e.at, e.big ? 'big' : '', 1.4); }
+    else if (e.type === 'clank') hear(game, 'clank', e.at);
+    else if (e.type === 'icecrack') { floatNumber(game, e.at, '冰裂了', 'evade'); hear(game, 'icecrack', e.at, '', 1.2); }
+    else if (e.type === 'icebreak') hear(game, 'icebreak', e.at, '', 1.3);
+    else if (e.type === 'frozen') { floatNumber(game, e.at, '冰封！', 'evade'); hear(game, 'frozen', e.at); }
+    else if (e.type === 'icehit') { floatNumber(game, e.at, '碎冰！', 'big'); hear(game, 'shatter', e.at, '', 1.3); }
+    else if (e.type === 'splash') hear(game, 'splash', e.at, '', e.team === 'hero' ? 1 : 0.7);
     else if (e.type === 'tide') hear(game, e.phase === 'warn' ? 'tidewarn' : 'tide', e.at, '', 1.3);
     else if (e.type === 'gust') hear(game, 'gust', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'burn') { floatNumber(game, e.at, e.dmg, 'burn'); hear(game, 'sizzle', e.at, '', 0.6); }

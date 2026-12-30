@@ -20,6 +20,8 @@ import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { PILLAR, Pillars } from './pillars.js';
 import { CLAM, GEYSER, Traps } from './traps.js';
+import { BELL, Bells } from './bell.js';
+import { THIN, ThinIce } from './thinice.js';
 import { Boons } from './boons.js';
 import { Flames } from './flames.js';
 import { Ice } from './ice.js';
@@ -136,11 +138,12 @@ const SUN_DIR = new THREE.Vector3(-0.5, 0.55, 0.48).normalize();  // low sun fro
 // 熔淵祭壇 and 雲海神苑 are maps of their own, blender/build_magma.py and build_sky.py). warn: added to the first wave's banner
 export const LEVELS = {
   ember: { name: '餘燼遺跡', file: 'assets/game/level/level', tip: '火盆可以打翻，火堆會燒傷對手；有裂痕的石柱打兩下（重擊一下）就會倒，壓傷底下的對手', calm: '遺跡重歸平靜', warn: '裂開的石柱打得倒' },
-  frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑；有裂痕的石柱打兩下（重擊一下）就會倒，壓到的對手會結冰', calm: '古城重歸寧靜', warn: '小心冰面，裂開的石柱打得倒' },
+  frost: { name: '霜月古城', file: 'assets/game/level/frost', tip: '結冰的水窪會打滑，重擊兩下就會破：掉進去的對手會凍住，再補一記重擊更痛。有裂痕的石柱打兩下就會倒', calm: '古城重歸寧靜', warn: '重擊冰面，讓對手掉進冰水裡' },
   magma: { name: '熔淵祭壇', file: 'assets/game/level/magma', tip: '掉進熔岩會燒傷彈起；把對手打下去，燒得更重。透出火光的石碑打兩下就會倒；熔岩泉打一下就會噴發，把旁邊的對手轟上天', calm: '熔淵重歸沉寂', warn: '別掉進熔岩，紅圈出現就離開熔岩泉' },
-  sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，小心別踏出邊緣' },
+  sky: { name: '雲海神苑', file: 'assets/game/level/sky', tip: '踩上風眼會被氣流托上高空，正好往下重擊；敲響兩側的梵鐘，附近的對手會被震住。掉進雲海會受傷再被風送回來', calm: '雲海重歸澄明', warn: '踩風眼可以騰空，梵鐘敲得響' },
   deep: { name: '沉珠海宮', file: 'assets/game/level/deep', tip: '地上符文發亮，就是暗流要來了：退到水道外，或躲到分水石後面。大硨磲的珍珠能回復生命，但踩進去會被夾住，對手也一樣', calm: '海宮重歸寂靜', warn: '符文發亮時，離開水道' },
 };
+const trapsOf = (id) => ({ frost: ThinIce, sky: Bells })[id] || Traps;   // what lies in wait there
 // the default look (a late afternoon); a level.json "theme" overrides any part of it
 const LOOK = {
   sky: SKY, sunDir: [-0.55, 0.50, 0.50], sun: { color: '#ffcb92', intensity: 4.0 },
@@ -522,7 +525,7 @@ export class Game {
   // still(): asked once it has come down - is it wanted yet?
   async _loadLevel(id, progress, still = null) {
     const L = LEVELS[id] || LEVELS.ember;
-    const [level, , trap] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit(), Traps.load(id)]);
+    const [level, , trap] = await Promise.all([Level.load(L.file, (n) => progress?.('level', n)), loadKit(), trapsOf(id).load(id)]);
     if (still && !still()) return false;
     if (this.level) {
       this.props.dispose();
@@ -544,7 +547,7 @@ export class Game {
     this.level = level;
     this.levelId = id in LEVELS ? id : 'ember';
     this.fx.ground = (x, z) => level.terrain(x, z);
-    this.traps = new Traps(this.scene, level, this.fx, this.levelId, trap);   // (before the ways are worked out: they lead round them)
+    this.traps = new (trapsOf(this.levelId))(this.scene, level, this.fx, this.levelId, trap);   // (before the ways are worked out: they lead round them)
     this.nav = level.lavaY === null && !level.sea ? null : new Nav(level);   // (much stands about down there)
     this.scene.add(level.scene);
     this.wind = level.vents.length ? new Vents(this.scene, level.vents) : null;
@@ -732,7 +735,7 @@ export class Game {
     return true;
   }
 
-  // the clams of 沉珠海宮 and the geysers of 熔淵祭壇 (traps.js)
+  // the clams of 沉珠海宮 and the geysers of 熔淵祭壇 (traps.js), the ponds of 霜月古城 (thinice.js), the bells of 雲海神苑 (bell.js)
   _traps(dt) {
     const p = this.player, T = this.traps, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
     for (const e of T.update(dt, { calm, bodies: [p, ...this.enemies] })) {
@@ -767,15 +770,59 @@ export class Game {
         }
         if (got.length) this.shake(e.at, 0.2);
         this.events.push({ type: 'snap', at: e.at, got });
+      } else if (e.type === 'plunged') this._plunged(e);
+      else if (e.type === 'tolled') {
+        const f = e.f, dir = new THREE.Vector3(f.pos.x - it.x, 0, f.pos.z - it.z).normalize();
+        this.skillHit(p, f, dir, (f.boss ? BELL.boss : BELL.foe) * this.boons.nature, { stun: BELL.stun * (it.big ? 1.3 : 1), stunColor: '#ffe2a0' });
+        this.stats.tolled = (this.stats.tolled || 0) + 1;
       } else if (e.type === 'pearl') {
         p.hp = Math.min(p.maxHp, p.hp + CLAM.heal);
         this.fx.sparks(e.at, '#fff2e2', 30, 0.8);
         this.events.push({ type: 'heal', n: CLAM.heal, at: e.at });
       } else {
-        if (e.type === 'spout') this.shake(e.at, 0.34);
-        this.events.push({ type: e.type, at: e.at });
+        if (e.type === 'spout' || e.type === 'icebreak') this.shake(e.at, e.type === 'spout' ? 0.34 : 0.2);
+        this.events.push({ type: e.type, at: e.at, big: e.big });
       }
     }
+  }
+
+  // somebody is in the water of a broken pond: an opponent freezes stiff, whoever broke it; the hero only pays if it was broken under them
+  _plunged({ it, f, by, first }) {
+    const p = this.player, y = it.y + 0.05, at = new THREE.Vector3(f.pos.x, y, f.pos.z), dir = new THREE.Vector3(f.pos.x - it.x, 0, f.pos.z - it.z).normalize();
+    this.fx.sparks(at, '#d5f0ff', 26, 1.2, { dust: true });
+    this.fx.shockwave(at, 0.9, 0.4, '#cfeeff');
+    if (f === p) {
+      if (first && by?.team !== 'hero' && !(p.wardT > 0)) this._nature(p, dir, THIN, { hero: 0.6 }, 'hurt');
+      this.events.push({ type: 'splash', at, team: 'hero' });
+      return;
+    }
+    this.skillHit(p, f, dir, (f.boss ? THIN.boss : THIN.foe) * this.boons.nature, { stun: THIN.freeze, stunColor: '#9fe3ff', slow: THIN.freeze + THIN.slow });
+    this.stats.frozen = (this.stats.frozen || 0) + 1;
+    if (!f.alive || f.boss) { this.events.push({ type: 'splash', at, team: 'foe' }); return; }
+    if (f.state === 'skill') { f.skillVel = null; f._set('move'); }   // (whatever they were about, they are no longer)
+    f.vel.set(0, 0, 0);
+    f.frozenT = THIN.freeze;
+    const n = 9, r = f.a.radius;
+    f.crust = Array.from({ length: n }, (_, k) => {           // a crust of ice stands up round them
+      const a = (k / n) * 6.283 + Math.random() * 0.5, q = r * (0.95 + 0.35 * Math.random()), x = f.pos.x + Math.sin(a) * q, z = f.pos.z + Math.cos(a) * q;
+      return this.ice.thrust(new THREE.Vector3(x, y - 0.1, z), { h: f.a.height * (0.38 + 0.42 * Math.random()), r: r * (0.24 + 0.14 * Math.random()), lean: [-Math.sin(a) * 0.16, -Math.cos(a) * 0.16], T: THIN.freeze, delay: 0.02 * k * Math.random() });
+    }).filter(Boolean);
+    this.events.push({ type: 'frozen', at: f.a.bonePos('head', 1.0) });
+  }
+
+  // a shooter's heavy blow comes down where its target stands
+  _onIce(att, t) { if (att.team === 'hero' && this.traps.kind === 'ice') this.traps.blast(t.pos.x, t.pos.y, t.pos.z, 0.3, att, true); }
+
+  // out of the ice: of its own accord, or shattered by a heavy blow
+  _thaw(f, broken = false) {
+    f.frozenT = 0;
+    f.a.tint.value.w = 0;
+    for (const c of f.crust || []) c.T = Math.min(c.T, Math.max(0.12, c.t));
+    f.crust = null;
+    this.fx.sparks(f.a.bonePos('chest', 0.6), '#d9f4ff', broken ? 60 : 24, broken ? 1.9 : 0.9);
+    if (!broken) return;
+    f.stunT = Math.min(f.stunT, 0.5);
+    this.events.push({ type: 'icehit', at: f.a.bonePos('chest', 0.7) });
   }
 
   // whoever stands in lava is burnt and leaps back to where they last stood dry; a body in it sinks fast
@@ -959,10 +1006,10 @@ export class Game {
           const t = this.opponents(att).find((o) => Game.inBody(o, p, kind === 'charged' ? 0.3 : 0.12) && !pierced.has(o));
           if (t?.state === 'dodge') return this._evade(t);  // flies straight through a dodge
           if (t && t.wardT > 0) { this.events.push({ type: 'block', at: p.clone() }); return 'wall'; }  // qinglian's umbrella
-          if (t && kind === 'charged') { pierced.add(t); this._damage(t, att, d, blow.amount, blow.big); return null; }
+          if (t && kind === 'charged') { pierced.add(t); this._damage(t, att, d, blow.amount, blow.big); this._onIce(att, t); return null; }
           return t || null;
         }, (hit) => {
-          if (hit instanceof Player) this._damage(hit, att, d, blow.amount, blow.big);
+          if (hit instanceof Player) { this._damage(hit, att, d, blow.amount, blow.big); if (blow.big) this._onIce(att, hit); }
           else if (hit) this._struck(hit, d, blow.big);
         });
       }
@@ -992,8 +1039,8 @@ export class Game {
       for (const kind of this.props.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this._broke(kind); }
       if (this.braziers.hitMelee(att, reach, fwd, wide, arc)) { landed = true; this.events.push({ type: 'topple', at: att.pos.clone() }); }
       if (this._loosen(this.pillars.hitMelee(att, reach, fwd, wide, arc, blow.big), att.pos.x, att.pos.y, att.pos.z)) landed = true;
-      if (this.traps.hitMelee(att, reach, fwd, wide, arc)) landed = true;
-    }
+      if (this.traps.hitMelee(att, reach, fwd, wide, arc, blow.big)) landed = true;
+    } else if (this.traps.kind === 'bell') this.traps.hitMelee(att, reach, fwd, wide, arc);   // (whoever strikes it, it rings for the hero)
     for (const t of this.opponents(att)) {
       const q = t.nearest(att.pos.x, att.pos.z), dx = q.x - att.pos.x, dz = q.z - att.pos.z, d = Math.hypot(dx, dz);
       if (d - q.r > reach) continue;
@@ -1177,7 +1224,7 @@ export class Game {
 
   // a blast shakes the cracked columns, shuts the clams, sets off the geysers
   _rattle(x, y, z, r, by = null, big = true) {
-    this.traps.blast(x, y, z, r, by);
+    this.traps.blast(x, y, z, r, by, big);
     return this._loosen(this.pillars.blast(x, y, z, r, by, big), x, y, z);
   }
 
@@ -1201,6 +1248,7 @@ export class Game {
       for (const kind of this.props.blast(q.x, q.y, q.z, 0.7, true)) this._broke(kind);
       if (this.braziers.blast(q.x, q.y, q.z, 0.6)) this.events.push({ type: 'topple', at: q });
     }
+    this.traps.blast(mid.x, mid.y, mid.z, L * 0.4, by);
     if (K.fire && by?.team === 'hero') this.braziers.spill(b.x, b.z);   // (the fire it carried)
     // under it: how far along, and to which side they are thrown
     const under = (t) => {
@@ -1239,6 +1287,10 @@ export class Game {
   _damage(t, att, dir, amount = null, big = false) {
     if (!t.alive || t.invuln > 0) return;
     if (att === this.player) amount = this.boons.deal(t, amount ?? DAMAGE.hero);
+    if (t.frozenT > 0 && big && att === this.player) {     // (brittle: thinice.js)
+      amount = Math.round((amount ?? DAMAGE.hero) * THIN.brittle);
+      this._thaw(t, true);
+    }
     let dmg = Math.round((amount ?? att.dmg ?? DAMAGE[att.team]) * (t === this.player ? this.RD.dmg : t.open || 1));   // (open: a lord's weak moment, colossus.js)
     const ward = t.a.spec.ward?.(t, dir, big);           // (a shield held up: monsters.js, the crab)
     if (ward?.k < 1) {
@@ -2055,7 +2107,10 @@ export class Game {
         const wind = e.state === 'skill' && e.stateT < (e.skillFire ?? 0);
         e.a.tint.value.set(1, 0.15, 0.08, wind ? 0.3 + 0.15 * Math.sin(this.time * 30) : e.elite === 'frenzy' ? 0.1 + 0.05 * Math.sin(this.time * 6) : 0);
       }
-      if (e.stunT > 0 && e.alive && (e.stunFx = (e.stunFx || 0) + dt) > 0.12) {
+      const stiff = e.frozenT > 0 && e.alive;                 // frozen where they stand (_plunged)
+      if (e.frozenT > 0 && ((e.frozenT -= dt) <= 0 || !e.alive)) this._thaw(e);
+      else if (stiff) { e.a.tint.value.set(0.42, 0.78, 1, 0.5); e.a.flash.value = Math.max(0, e.a.flash.value - 3 * dt); }
+      if (e.stunT > 0 && e.alive && !stiff && (e.stunFx = (e.stunFx || 0) + dt) > 0.12) {
         e.stunFx = 0;
         this.fx.sparks(e.a.bonePos('head', 1.0).setY(e.pos.y + e.a.height * 1.05), e.stunColor || '#fff2a0', 3, 0.25);
       }
@@ -2063,7 +2118,7 @@ export class Game {
       if (this.tide) think = this.tide.aside(e, think);
       think = this.traps.aside(e, think);
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
-      e.a.update(dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
+      e.a.update(stiff ? dt * 0.02 : dt, e.animSpeed, L, this.time, this.extra || !this._onScreen(e));
       if (e.a.ring) e.a.ring.material.opacity = e.alive ? 0.75 : Math.max(0, 0.75 - e.stateT);
       if (e.mark && (!e.alive || !['charge', 'attack'].includes(e.state) && !e.leaping)) { e.mark.life = 0; e.mark = null; }  // slam cut short
     }

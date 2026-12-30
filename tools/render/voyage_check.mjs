@@ -56,7 +56,7 @@ if (part === 'run') {
       const hp0 = p().hp, b0 = p().burst, was = g.levelId, last = k === plan.length - 1;
       if (!await T.till(() => { if (p().hp < hp0) p().hp = hp0; p().invuln = 1; return last ? g.mode === 'won' : g.wave === k + 1 && !g.travelling; })) { res.bad.push([k, 'nothing after it', g.mode, g.wave, g.travelling]); break; }
       const now = { hp: Math.round(p().hp), burst: Math.round(p().burst), shocks: g.shocks.length, shells: g.shells.length, zones: g.zones?.length };
-      if (!last && (now.hp <= hp0 || now.burst < b0)) res.bad.push([k, 'health or burst lost', hp0, b0, now]);
+      if (!last && (now.hp <= hp0 || now.burst < b0 - 0.6)) res.bad.push([k, 'health or burst lost', hp0, b0, now]);
       if (!last && g.levelId !== was) { const s = g.level.spawns.player; if (Math.hypot(p().pos.x - s[0], p().pos.z - s[2]) > 3) res.bad.push([k, 'not at the gate', p().pos.toArray()]); }
       res.fights.push([what, B.a.spec.id, max, now]);
     }

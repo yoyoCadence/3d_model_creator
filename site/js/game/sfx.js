@@ -5,7 +5,8 @@
 // what a sound is worth over the music: feet and whooshes just heard, blows clear, the big ones not deafening
 const TRIM = { boons: 1.4, riposte: 1.3, phoenix: 0.9, hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
-  snap: 1, spout: 0.8, seethe: 1.2, clamwarn: 1.6, ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65 };
+  snap: 1, spout: 0.8, seethe: 1.2, clamwarn: 1.6, ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65,
+  toll: 0.66, clank: 1.2, icecrack: 1.1, icebreak: 0.9, frozen: 1.4, splash: 1.6 };
 
 export class Sfx {
   constructor() {
@@ -512,6 +513,38 @@ export class Sfx {
       case 'stomp':  // a stone fist into the ground
         this._tone(t, { dur: 0.4, f0: 95, f1: 30, vol: 0.7 * v });
         this._noise(t, { dur: 0.35, type: 'lowpass', f0: 1500, f1: 140, vol: 0.5 * v });
+        break;
+      case 'toll': {  // a great bronze bell: the log's thud, then a voice of uneven partials, each a beating pair, the low ones the longest
+        const f = this.tonic * 0.75, big = kind === 'big' ? 1.2 : 1;
+        this._tone(t, { dur: 0.14, f0: 210, f1: 90, vol: 0.5 * v });
+        this._noise(t, { dur: 0.05, f0: 1300, f1: 500, q: 0.8, vol: 0.30 * v, attack: 0.001 });
+        [[1, 4.6, 0.36], [2.01, 3.6, 0.26], [2.42, 2.4, 0.13], [3.03, 2.0, 0.12], [4.16, 1.3, 0.09], [5.43, 0.8, 0.07], [6.80, 0.45, 0.05]].forEach(([r, dur, vol], i) => {
+          for (const q of i < 3 ? [0, 1.3] : [0]) this._tone(t, { dur: dur * big, f0: f * r + q, vol: vol * v * big * (i < 3 ? 0.62 : 1), attack: 0.004 });
+        });
+        break;
+      }
+      case 'clank':  // ...struck again before it has swung out
+        [1, 2.7, 4.3].forEach((r, i) => this._tone(t, { dur: 0.28 - 0.07 * i, type: 'triangle', f0: this.tonic * 1.5 * r, vol: 0.16 * v, attack: 0.002 }));
+        this._noise(t, { dur: 0.05, f0: 1700, f1: 800, q: 1, vol: 0.22 * v, attack: 0.001 });
+        break;
+      case 'icecrack':  // a frozen pond gives: a sharp report, and the cracks running away over it
+        this._noise(t, { dur: 0.05, type: 'highpass', f0: 2100, vol: 0.55 * v, attack: 0.001 });
+        this._tone(t, { dur: 0.16, f0: 420, f1: 95, vol: 0.5 * v, attack: 0.001 });
+        [0.05, 0.09, 0.15, 0.19, 0.27, 0.36].forEach((d, i) => { this._noise(t + d, { dur: 0.03, type: 'highpass', f0: 2600 + 300 * i, vol: (0.28 - 0.03 * i) * v, attack: 0.001 }); this._tone(t + d, { dur: 0.07, type: 'triangle', f0: 1500 - 130 * i, f1: 700, vol: 0.09 * v, attack: 0.001 }); });
+        break;
+      case 'icebreak':  // ...and breaks: plates knocking together, the water coming up through them
+        this._tone(t, { dur: 0.4, f0: 170, f1: 44, vol: 0.7 * v });
+        this._noise(t, { dur: 0.22, type: 'highpass', f0: 1700, f1: 3400, vol: 0.42 * v, attack: 0.002 });
+        for (let k = 0; k < 7; k++) this._tone(t + 0.03 + 0.05 * k, { dur: 0.12, type: 'triangle', f0: 620 + 210 * ((k * 5) % 7), f1: 420 + 120 * ((k * 5) % 7), vol: 0.10 * v, attack: 0.001 });
+        this._noise(t + 0.08, { dur: 0.7, type: 'lowpass', f0: 1900, f1: 320, vol: 0.44 * v, attack: 0.06 });
+        break;
+      case 'frozen':  // somebody freezing stiff: a rising creak of crystals
+        for (let k = 0; k < 8; k++) this._tone(t + 0.045 * k, { dur: 0.16, type: 'triangle', f0: 900 * 1.13 ** k, f1: 1000 * 1.13 ** k, vol: 0.075 * v, attack: 0.004 });
+        this._noise(t, { dur: 0.42, type: 'highpass', f0: 3200, f1: 6400, vol: 0.20 * v, attack: 0.12 });
+        break;
+      case 'splash':  // into the water of it, to the knee
+        this._noise(t, { dur: 0.32, f0: 1100, f1: 420, q: 0.8, vol: 0.40 * v, attack: 0.012 });
+        this._tone(t + 0.02, { dur: 0.12, f0: 230, f1: 120, vol: 0.22 * v });
         break;
       case 'shatter':  // ice going to pieces
         this._noise(t, { dur: 0.3, type: 'highpass', f0: 2600, f1: 5200, vol: 0.34 * v });

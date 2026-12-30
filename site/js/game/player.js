@@ -275,7 +275,8 @@ export class Player {
 
     // --- horizontal motion ---------------------------------------------------------------------------
     const mobile = this.state === 'move' || this.state === 'air' || this.state === 'emote' || (this.state === 'skill' && this.skillMobile > 0);
-    const top = (inp.walk ? G.walk : inp.sprint ? G.sprint : G.run) * this.speedScale;
+    const wade = this.wading = this.grounded && this.level.holes.length > 0 && !!this.level.inHole(this.pos.x, this.pos.z);   // (a broken pond, thinice.js)
+    const top = (inp.walk ? G.walk : inp.sprint ? G.sprint : G.run) * this.speedScale * (wade ? 0.6 : 1);
     // pivot: a sharp change of direction eases the runner off a little while the body comes round (80% at a
     // full reversal) instead of sliding sideways at full speed; more than that made escaping a slam sluggish
     const pivot = wantsMove && this.grounded ? 0.8 + 0.2 * Math.sqrt((1 + Math.cos(angleTo(this.yaw, Math.atan2(dx, dz)))) / 2) : 1;

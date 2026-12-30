@@ -449,6 +449,11 @@ export class Fx {
     this.items = this.items.filter((x) => x.t < x.life);
   }
 
+  // the opponents' shots within r of (x, z) come to nothing
+  hush(x, z, r) {
+    for (const f of this.items) if (f.kind === 'proj' && f.tag === 'foe' && f.life && Math.hypot(f.obj.position.x - x, f.obj.position.z - z) < r) { f.life = 0; this.sparks(f.obj.position, '#ffe2a0', 12, 0.6); }
+  }
+
   // drop every spark and projectile in flight (a new run starts clean)
   clear() {
     for (const f of this.items) {

@@ -1,4 +1,5 @@
-// What lies in wait in two of the scenes (models: blender/build_traps.py).
+// What lies in wait in the scenes (models: blender/build_traps.py). The two here; the ponds of 霜月古城 that break are in thinice.js, the temple
+// bells of 雲海神苑 in bell.js: both extend this class.
 //
 //   clam    大硨磲, the drowned palace: it lies open, a pearl in its cup. Whoever stands in it has a moment (the mantle flares) before it
 //           shuts on them and holds them - opponents long, the hero shortly (any button struggles free sooner). The pearl heals the hero who
@@ -22,6 +23,16 @@ const SPOTS = {
   magma: { file: 'geyser', at: [[2.45, -5.15, 0.84], [-2.45, 5.15, 0.84], [16.6, -11.6, 1.0], [-15.6, -12.3, 1.0], [-1.2, 18.2, 1.0]] },
 };
 const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), RAD = Math.PI / 180;
+
+// an opponent's input, bent round (x, z) by the nearer side if the way it is going leads within R of it; undefined: nothing in the way
+export function steer(me, inp, x, z, R) {
+  const l = Math.hypot(inp.x || 0, inp.y || 0);
+  if (l < 0.01) return undefined;
+  const dx = me.pos.x - x, dz = me.pos.z - z, ux = inp.x / l, uz = -inp.y / l, ahead = -(dx * ux + dz * uz), off = dx * uz - dz * ux;     // how far along its path it lies, and to which side
+  if (ahead < 0.1 || ahead > 2.4 || Math.abs(off) > R) return undefined;
+  const s = off >= 0 ? 1 : -1, k = 1 - Math.abs(off) / R + 0.35, vx = ux + uz * s * k * 1.6, vz = uz - ux * s * k * 1.6, n = Math.hypot(vx, vz);
+  return { ...inp, x: (vx / n) * l, y: (-vz / n) * l };
+}
 
 export class Traps {
   static async load(id, onProgress) {
@@ -319,8 +330,8 @@ export class Traps {
     return out;
   }
 
-  // a blow on one: a clam shuts, a geyser goes off. Returns whether it did anything
-  strike(it, by) {
+  // a blow on one (big: a heavy one): a clam shuts, a geyser goes off. Returns whether it did anything
+  strike(it, by, big = false) {
     if (this.kind === 'geyser') {
       if (it.state !== 'calm') return false;
       this._seethe(it, by);
@@ -332,13 +343,13 @@ export class Traps {
     return true;
   }
 
-  hitMelee(att, reach, fwd, wide, arc) {
+  hitMelee(att, reach, fwd, wide, arc, big = false) {
     let n = 0;
     for (const it of this.items) {
       const dx = it.x - att.pos.x, dz = it.z - att.pos.z, d = Math.hypot(dx, dz);
       if (d - 0.6 > reach || Math.abs(att.pos.y - it.y) > 1.3 || (!wide && d > 0.7 && (dx * fwd.x + dz * fwd.z) / d < arc)) continue;
       if (this.kind === 'clam' && this.inside(it, att)) continue;   // (from inside there is nothing to strike)
-      if (this.strike(it, att)) n++;
+      if (this.strike(it, att, big)) n++;
     }
     return n;
   }
@@ -349,9 +360,9 @@ export class Traps {
     for (const it of this.items) if (it.state === (G ? 'calm' : 'open') && p.y < it.y + (G ? 1.7 : 1.3) && Math.hypot(p.x - it.x, p.z - it.z) < (G ? 0.7 * it.size : 0.8)) this.strike(it, by);
   }
 
-  blast(x, y, z, r, by) {
+  blast(x, y, z, r, by, big = true) {
     let n = 0;
-    for (const it of this.items) if (Math.hypot(it.x - x, it.z - z) < r + 0.5 && Math.abs(it.y - y) < 2 && this.strike(it, by)) n++;
+    for (const it of this.items) if (Math.hypot(it.x - x, it.z - z) < r + 0.5 && Math.abs(it.y - y) < 2 && this.strike(it, by, big)) n++;
     return n;
   }
 
@@ -365,14 +376,13 @@ export class Traps {
       if (!me.trapWise && !(this.kind === 'geyser' && it.by === null && it.t > 1.5)) continue;   // (by then the ground shakes: the others run too, too late as a rule)
       const dx = me.pos.x - it.x, dz = me.pos.z - it.z, d = Math.hypot(dx, dz) || 1e-3, R = (this.kind === 'clam' ? 1.35 : GEYSER.R) + 0.45;
       if (d < R && this.kind === 'geyser') return { ...inp, x: dx / d, y: -dz / d, attack: false, dodge: false, sprint: false, walk: false };
-      const l = Math.hypot(inp.x || 0, inp.y || 0);
-      if (l < 0.01) continue;
-      const ux = inp.x / l, uz = -inp.y / l, ahead = -(dx * ux + dz * uz), off = dx * uz - dz * ux;     // how far along its path it lies, and to which side
-      if (this.kind === 'geyser') { if (ahead > 0 && ahead < R + 0.6 && Math.abs(off) < R) return { ...inp, x: 0, y: 0, sprint: false }; continue; }
-      if (ahead > 0.1 && ahead < 2.4 && Math.abs(off) < R) {   // round it, by the nearer side
-        const s = off >= 0 ? 1 : -1, k = 1 - Math.abs(off) / R + 0.35, vx = ux + uz * s * k * 1.6, vz = uz - ux * s * k * 1.6, n = Math.hypot(vx, vz);
-        return { ...inp, x: (vx / n) * l, y: (-vz / n) * l };
+      if (this.kind === 'geyser') {                           // (it does not walk into one that is about to go)
+        const l = Math.hypot(inp.x || 0, inp.y || 0), ahead = l < 0.01 ? 0 : (-dx * inp.x + dz * inp.y) / l, off = l < 0.01 ? 9 : (-dx * inp.y - dz * inp.x) / l;
+        if (ahead > 0 && ahead < R + 0.6 && Math.abs(off) < R) return { ...inp, x: 0, y: 0, sprint: false };
+        continue;
       }
+      const round = steer(me, inp, it.x, it.z, R);
+      if (round) return round;
     }
     return inp;
   }
