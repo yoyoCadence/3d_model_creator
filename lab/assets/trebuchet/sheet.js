@@ -1,0 +1,31 @@
+// Three views of the trebuchet, ready to throw. h, v in metres; the turf is 0.3 m thick and stands on 0.
+import { defineSheet } from '../../kit/sheet.js';
+import { D, range } from './size.js';
+import { createShot } from './physics.js';
+export * from './size.js';
+const { sin, cos } = Math, T = D.turf, G = T.h, F = D.frame, W = D.drum, S = D.strip, B = D.box, s0 = createShot({}), th = D.cocked, at = (s, h = 0) => [s * cos(th) + h * sin(th), G + D.axle + s * sin(th) - h * cos(th)];
+const wall = [S.zero + 160 * S.k, 0.35, 9 * S.k], Y = (y) => y + G;
+function front(k) {
+  k.rect(T.x0, 0, T.x1, G, { f: 'grass' }); const ringPts = range(49, (i) => [W.x + (W.wheel - 0.085) * cos(i * Math.PI / 24), Y(W.y) + (W.wheel - 0.085) * sin(i * Math.PI / 24)]); k.line(ringPts, { s: 'oak', t: 0.17 }); for (const e of [-0.15, 0.15]) { k.rect(W.x - 1.5, Y(W.y + e - 0.06), W.x + 1.5, Y(W.y + e + 0.06), { f: 'oak' }); k.rect(W.x + e - 0.06, Y(W.y - 1.5), W.x + e + 0.06, Y(W.y + 1.5), { f: 'oak' }); } k.rect(W.x - 0.12, G, W.x + 0.12, Y(W.y), { f: 'oak' }); for (const s of [-1, 1]) k.line([[W.x + s * 0.6, Y(0.25)], [W.x + s * 0.1, Y(1.15)]], { s: 'oak', t: 0.12 }); k.circle(W.x, Y(W.y), 0.2, { f: 'oak' }); k.rect(W.x - 1.15, G, W.x + 1.3, Y(0.26), { f: 'oak' }); for (const s of [-1, 1]) k.line([[s * 1.75, Y(0.38)], [s * 0.86, Y(3.2)]], { s: 'oak', t: 0.13 });
+  k.rect(3.72, G, 3.78, Y(3.95), { f: 'oak' }); k.shape([[3.8, Y(3.78)], [5.5, Y(3.6)], [4.9, Y(3.33)], [5.5, Y(3.08)], [3.8, Y(2.96)]], { f: 'red' }); for (const [x, y] of [[-6.9, 0.43], [-3.75, 0]]) { k.rect(x - 0.17, Y(y + 0.05), x + 0.17, Y(y + 1.36), { f: 'red' }); k.circle(x, Y(y + 1.52), 0.12, { f: 'ash' }); } k.rect(F.back, G, F.front, Y(0.26), { f: 'oak' }); for (const s of [-1, 1]) k.shape([[s * F.foot - 0.13, Y(0.24)], [s * F.foot + 0.13, Y(0.24)], [s * 0.17 + 0.12, Y(5.12)], [s * 0.17 - 0.12, Y(5.12)]], { f: 'oak' }); k.rect(-0.11, Y(0.24), 0.11, Y(5.1), { f: 'oak' }); for (const [y, x] of [[1.62, 2.0], [3.35, 1.17]]) k.rect(-x, Y(y - 0.09), x, Y(y + 0.09), { f: 'oak' });
+  k.shape([at(-1.5, -0.2), at(-1.4, -0.29), at(2.3, -0.23), at(2.3, -0.15), at(D.long, -0.09), at(D.long, 0.09), at(2.3, 0.15), at(2.3, 0.23), at(-1.4, 0.29), at(-1.5, 0.2)], { f: 'ash' }); k.rect(-0.36, Y(5.08), 0.36, Y(5.38), { f: 'oak' }); k.circle(0, Y(D.axle), 0.14, { f: 'iron' }); { const [x, y] = at(-D.short); k.rect(x - 0.08, y - 1, x + 0.08, y + 0.15, { f: 'oak' }); for (const s of [-1, 1]) k.line([[x + s * 0.09, y - 0.12], [x + s * 0.42, y - 1.0]], { s: 'oak', t: 0.11 }); k.rect(x - B.x / 2 - 0.07, y - D.hang - B.y / 2 - 0.1, x + B.x / 2 + 0.07, y - D.hang + B.y / 2, { f: 'oak' }); k.circle(x, y, 0.09, { f: 'iron' }); }
+  k.rect(-5.15, Y(0.41), 1.35, Y(0.56), { f: 'oak' }); k.circle(s0.stone[0], Y(s0.stone[1]), s0.r + 0.02, { f: 'stone' }); k.rect(S.x0 - 0.06, G, S.x1 + 0.06, Y(S.top), { f: 'oak' }); k.rect(wall[0], Y(S.top), wall[0] + wall[2], Y(S.top + wall[1]), { f: 'stone' }); k.dim([0, G], [0, Y(D.axle)], '軸高 5.3 m', -4.4); k.dim(at(0), at(D.long), '長臂 6.6 m', 0.8); k.dim(at(-D.short), at(0), '短臂 1.2 m', 0.8); k.note([-6.3, 3], [-6.9, 5.2], '踏輪'); k.note([0.85, 4.7], [3.4, 6.2], '配重箱');
+}
+function side(k) {
+  k.rect(T.z0, 0, T.z1, G, { f: 'grass' }); for (const s of [-1, 1]) { k.rect(s * (W.z0 + W.z1) / 2 - (W.z1 - W.z0) / 2, Y(W.y - W.wheel), s * (W.z0 + W.z1) / 2 + (W.z1 - W.z0) / 2, Y(W.y + W.wheel), { f: 'oak' }); k.rect(s * F.z - 0.1, G, s * F.z + 0.1, Y(5.4), { f: 'oak' }); k.line([[s * (F.side - 0.1), Y(0.4)], [s * (F.z + 0.13), Y(4.35)]], { s: 'oak', t: 0.17 }); k.line([[s * 2.0, Y(0.4)], [s * 1.17, Y(3.2)]], { s: 'oak', t: 0.13 }); }
+  for (const s of [-1, 1]) k.rect(s * (W.z1 + 0.16) - 0.08, G, s * (W.z1 + 0.16) + 0.08, Y(W.y + 0.08), { f: 'oak' }); k.rect(-0.95, Y(W.y - W.r), 0.95, Y(W.y + W.r), { f: 'oak' }); k.rect(-W.z1 - 0.3, Y(W.y - 0.075), W.z1 + 0.3, Y(W.y + 0.075), { f: 'oak' }); for (const e of [-0.18, 0.18]) k.line([[2.05 + e, Y(0.02)], [1.38 + e * 0.9, Y(4.55)]], { s: 'oak', t: 0.045 }); for (const s of [-1, 1]) { k.rect(S.z + s * 0.36 - 0.085, Y(S.top), S.z + s * 0.36 + 0.085, Y(S.top + 0.49), { f: 'stone' }); }
+  k.rect(-2.48, G, -2.42, Y(3.95), { f: 'oak' }); k.rect(-2.8, Y(0.05), -2.42, Y(1.36), { f: 'red' }); k.circle(-2.62, Y(1.52), 0.11, { f: 'ash' });
+  k.rect(-F.side, Y(0.15), F.side, Y(0.39), { f: 'oak' }); k.rect(-F.z - 0.27, Y(5.19), F.z + 0.27, Y(5.41), { f: 'ash' }); const y = at(-D.short)[1]; k.rect(-B.z / 2 - 0.07, y - D.hang - B.y / 2 - 0.1, B.z / 2 + 0.07, y - D.hang + B.y / 2, { f: 'oak' }); for (const s of [-1, 1]) k.rect(s * 0.565 - 0.05, y - 1, s * 0.565 + 0.05, y + 0.17, { f: 'oak' }); k.rect(-0.75, y - 0.06, 0.75, y + 0.06, { f: 'iron' }); k.shape([[-0.08, Y(0.6)], [0.08, Y(0.6)], [0.145, Y(5.3)], [0.145, at(-1.5, 0.18)[1]], [-0.145, at(-1.5, 0.18)[1]], [-0.145, Y(5.3)]], { f: 'ash' });
+  k.rect(S.z - S.w / 2 - 0.06, G, S.z + S.w / 2 + 0.06, Y(S.top), { f: 'oak' }); k.rect(S.z - 0.44, Y(S.top), S.z + 0.44, Y(S.top + wall[1]), { f: 'stone' });
+}
+function top(k) {
+  k.rect(T.x0, -T.z1, T.x1, -T.z0, { f: 'grass' }); const z = (v) => -v; for (const s of [-1, 1]) { k.rect(F.back, s * F.z - 0.13, F.front, s * F.z + 0.13, { f: 'oak' }); k.rect(W.x - W.wheel, s * (W.z0 + W.z1) / 2 - 0.43, W.x + W.wheel, s * (W.z0 + W.z1) / 2 + 0.43, { f: 'oak' }); } for (const x of [-4.95, -1.75, 0, 1.75, 2.85]) k.rect(x - 0.11, -2.2, x + 0.11, 2.2, { f: 'oak' }); k.rect(-5.15, -0.28, 1.35, 0.28, { f: 'oak' }); k.rect(at(D.long)[0], -0.1, 1.05, 0.1, { f: 'ash' }); k.rect(-0.11, -F.z - 0.27, 0.11, F.z + 0.27, { f: 'ash' }); k.rect(0.27, -0.78, 1.5, 0.78, { f: 'stone' }); k.rect(S.x0 - 0.06, z(S.z) - S.w / 2, S.x1 + 0.06, z(S.z) + S.w / 2, { f: 'oak' });
+}
+void range;
+export default defineSheet({
+  id: 'trebuchet', title: '配重投石機', sub: '配重落下，長臂帶著甩索把石彈丟出去', unit: 'm', grid: 1,
+  bounds: { x: [T.x0, T.x1], y: [0, 7.05], z: [T.z0, T.z1] },
+  palette: [{ key: 'oak', name: '橡木架', hex: '#9a7448' }, { key: 'ash', name: '梣木投臂', hex: '#cba874' }, { key: 'iron', name: '鍛鐵', hex: '#4a4b4e' }, { key: 'stone', name: '石彈與碎石', hex: '#a5a196' }, { key: 'red', name: '旗與衣服', hex: '#c23a2c' }, { key: 'grass', name: '草皮', hex: '#7b8a48' }],
+  notes: ['兩臂 5.5 比 1，投臂梣木', '甩索 5 公尺，石彈 15 公斤', '配重 2 噸時射程約 170 公尺', '前面是 1:40 的小靶場，每格 10 公尺'],
+  views: { front, side, top },
+});
