@@ -1,0 +1,8 @@
+{
+ "name": "配重投石機",
+ "en": "Counterweight trebuchet",
+ "category": "機械",
+ "kind": "攻城機械",
+ "order": 65,
+ "backdrop": "slate"
+}
