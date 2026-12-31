@@ -153,9 +153,15 @@ def mats():
     p.put(sway.inputs[0], warp.outputs["Color"])
     sway.inputs[1].default_value = (0.05, 0.05, 0.05)
     p.put(sway.inputs[2], p.tc)
-    fine = p.step(p.attr("fine"), 0.45, 0.55)
-    for scale, on in ((4.3, p.inv(fine)), (7.6, fine)):
+    for scale, small in ((4.3, False), (7.6, True)):
         v = p.node("TexVoronoi", Vector=sway.outputs[0], Scale=scale, Randomness=0.72)
+        # (which of the two is told by how far out the middle of a ring is, not the place itself: none is cut in half)
+        at = p.node("SeparateXYZ")
+        p.put(at.inputs[0], v.outputs["Position"])
+        out = at.outputs[2] if bc.STYLE.get("still") else p.math("POWER", p.add(p.mul(at.outputs[0], at.outputs[0]), p.mul(at.outputs[1], at.outputs[1])), 0.5)
+        to = 1.50 + (-0.55 if bc.STYLE.get("still") else R0) + (0.07 if small else -0.07)
+        on = p.step(out, to - 0.004, to + 0.004)
+        on = p.math("MAXIMUM", on, p.attr("web")) if small else p.mul(p.inv(on), p.inv(p.attr("web")))
         pick = p.node("SeparateColor")
         p.put(pick.inputs[0], v.outputs["Color"])
         r, d = p.add(0.20, p.mul(pick.outputs[0], 0.13)), v.outputs["Distance"]
@@ -208,8 +214,8 @@ def stub(k):
     def f(P):
         q = P - ROOT[k]
         s, x, z = q @ DIR[k], q @ ACROSS[k], q[:, 2]
-        d = np.hypot(x, np.where(z < 0, z / BELLY, z)) - (thick(np.maximum(s, 0)) - 0.03 * sdf.step(s, 0.60, 0.72))
-        return np.maximum(d, np.maximum(s - 0.80, -0.35 - s))
+        d = np.hypot(x, np.where(z < 0, z / BELLY, z)) - (thick(np.maximum(s, 0)) - 0.050 * sdf.step(s, 0.60, 0.70))
+        return np.maximum(d, np.maximum(s - 0.75, -0.35 - s))
     return f
 
 
@@ -228,10 +234,11 @@ def body_field():
         f = blend(0.085, f, tube([(0.085 * q, -0.385, 1.500, 0.020), (0.215 * q, -0.440, 1.606, 0.044), (0.370 * q, -0.395, 1.688, 0.058), (0.480 * q, -0.255, 1.700, 0.054), (0.510 * q, -0.080, 1.640, 0.026)]))        # the brow
         f = blend(0.07, f, tube([(0.170 * q, -0.405, 1.375, 0.020), (0.320 * q, -0.425, 1.352, 0.040), (0.465 * q, -0.300, 1.392, 0.030)]))                # the bag under the eye
     f = blend(0.10, f, *[stub(k) for k in range(8)])
-    f = blend(0.05, f, tube([(0.24, 0.06, 1.18, 0.10), (0.42, -0.02, 1.145, 0.080), (0.54, -0.07, 1.135, 0.088)]))                                  # the siphon
-    f = carve(f, tube([(0.44, -0.03, 1.143, 0.045), (0.64, -0.11, 1.13, 0.066)]), 0.02)
+    f = blend(0.05, f, tube([(0.24, 0.06, 1.18, 0.10), (0.42, -0.02, 1.145, 0.088), (0.55, -0.075, 1.135, 0.102)]))                                  # the siphon
+    f = carve(f, tube([(0.47, -0.04, 1.140, 0.030), (0.66, -0.12, 1.13, 0.058)]), 0.02)   # (walls thick enough for the coarse model's grid)
     f = carve(f, egg(MOUTH - (0, 0, 0.02), (0.225, 0.225, 0.13)), 0.06)
-    f = carve(f, blend(0.01, *[ball(EYE(q), RE + 0.016) for q in (-1, 1)]), 0.012)
+    for q in (-1, 1):                                         # (a flat floor for the eye to stand in, not a shell round it: that would be thinner than the grid)
+        f = carve(f, lambda P, q=q, g=ball(EYE(q), RE + 0.016): np.maximum(g(P), 0.045 - (P - EYE(q)) @ LOOK(q)), 0.012)
     return f
 
 
@@ -267,23 +274,39 @@ def sit(o, p):
 
 def body(M):
     base = body_field()
-    f = lambda P: base(P) + 0.006 * mo.fbm(P * 6.0, 3, 5) + 0.010 * np.abs(mo.fbm(P * A(2.2, 2.2, 5.5), 2, 9)) * sdf.step(-np.abs(P[:, 2] - 1.55), -0.35, 0.0)                    # noqa: E731
+    # (smooth toward the seams of the arms, or the two hides would weave in and out of each other there)
+    f = lambda P: base(P) + 0.006 * mo.fbm(P * 6.0, 3, 5) * (1 - sdf.step(np.hypot(P[:, 0], P[:, 1]), 0.62, 0.80) * (P[:, 2] < 1.25)) + 0.010 * np.abs(mo.fbm(P * A(2.2, 2.2, 5.5), 2, 9)) * sdf.step(-np.abs(P[:, 2] - 1.55), -0.35, 0.0)                    # noqa: E731
     o = mo.piece("body", boxed(f, (-1.16, -1.16, 0.70), (1.16, 1.50, 3.10)), M["skin"], 17000, 0.0225, wear=0.030)
     P = sdf.points(o)
     N = sdf.normals(f, P)
     r = np.hypot(P[:, 0], P[:, 1])
     mo.note(o, "under", sdf.step(-P[:, 2], -0.955, -0.860) * sdf.step(-N[:, 2], -0.35, 0.25))
     mo.note(o, "web", 0)
-    mo.note(o, "fine", 0)
+    hold = sdf.step(r, 0.55, 0.72) * (P[:, 2] < 1.25)            # (the seams of the arms: nothing of the body's own shading there)
+    for name in ("edge", "pit"):
+        v = np.empty(len(P), np.float32)
+        o.data.attributes[name].data.foreach_get("value", v)
+        mo.note(o, name, v * (1 - hold))
     mo.note(o, "back", np.clip(sdf.step(N @ unit(A(0, 0.62, 0.78)), 0.45, 0.95) * sdf.step(P[:, 2], 1.72, 2.05) + 0.8 * sdf.step(P[:, 2], 2.62, 2.95), 0, 1))
     mo.note(o, "deep", 0.35 * sdf.step(-P[:, 2], -1.18, -0.98) * (1 - sdf.step(r, 0.5, 0.8)))
     eyes = np.min([np.linalg.norm(P - EYE(q), axis=1) for q in (-1, 1)], axis=0)
-    mo.note(o, "bare", np.clip(sdf.step(-eyes, -0.25, -0.19) + sdf.step(-np.abs(P[:, 2] - 1.02), -0.10, 0.0) * (1 - sdf.step(r, 0.45, 0.6)) + sdf.step(-P[:, 1] - 0.9 * np.abs(P[:, 0]) - 0.5 * np.abs(P[:, 2] - 1.36), 0.10, 0.18) * (P[:, 2] < 1.62), 0, 1))
+    mo.note(o, "bare", np.clip(sdf.step(-eyes, -0.25, -0.19) + sdf.step(-np.linalg.norm(P - A(0.52, -0.06, 1.14), axis=1), -0.24, -0.17) + sdf.step(-np.abs(P[:, 2] - 1.02), -0.10, 0.0) * (1 - sdf.step(r, 0.45, 0.6)) + sdf.step(-P[:, 1] - 0.9 * np.abs(P[:, 0]) - 0.5 * np.abs(P[:, 2] - 1.36), 0.10, 0.18) * (P[:, 2] < 1.62) * (1 - sdf.step(r, 0.50, 0.64)), 0, 1))
+    k = np.argmax(P @ np.stack(DIR).T, axis=1)
+    on = (sdf.step(r, 0.76, 0.88) * (P[:, 2] < 1.25))[:, None]
+    mo.faces(o, N * (1 - on) + np.concatenate([round_normals(P, j)[None] for j in range(8)])[k, np.arange(len(P))] * on)
     B = rides(P)
     W, arm = held(P)
     sdf.skin(o, {**{n: x * (1 - arm) for n, x in B.items()}, **{n: x * arm for n, x in W.items()}})
     o["least"], o["texel"] = 0.45, 1.0
     return [(o, "skinned")], f
+
+
+def round_normals(P, k):
+    """The way an arm's hide faces, as if it were one smooth tube: what both sides of a seam are shaded by."""
+    q = P - ROOT[k]
+    x, z = q @ ACROSS[k], q[:, 2]
+    N = ACROSS[k] * x[:, None] + Z * np.where(z < 0, z / BELLY ** 2, z)[:, None]
+    return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 
 
 def arms(M):
@@ -295,16 +318,19 @@ def arms(M):
     for k in range(8):
         d, x = DIR[k], ACROSS[k]
         place = lambda s, g, off=0.0, k=k, d=d, x=x: ROOT[k] + d * s + (x * math.sin(g) + Z * math.cos(g) * (1.0 if math.cos(g) > 0 else BELLY)) * (float(thick(s)) + off)                    # noqa: E731
-        rows = [[place(s, g, 0.004 * math.sin(s * 17 + 2 * math.cos(g) + k) * (s < 2.4)) for g in G] for s in S] + [[place(LONG + 0.010, g, -0.008) for g in G]]
+        rows = [[place(s, g, 0.004 * math.sin(s * 17 + 2 * math.cos(g) + k) * (s < 2.4) - 0.012 * (1 - float(sdf.step(np.array([s]), 0.60, 0.68)[0]))) for g in G] for s in S] + [[place(LONG + 0.010, g, -0.008) for g in G]]
         o = ip.grid_mesh("arm", rows, M["skin"], closed=True)
         s = np.repeat([*S, LONG + 0.01], sides)
         g = np.tile(G, len(S) + 1)
         mo.note(o, "under", sdf.step(-np.cos(g), 0.05, 0.62))
-        mo.note(o, "fine", sdf.step(s, 1.45, 1.55))
         mo.note(o, "deep", 0.85 * sdf.step(s, 2.2, 3.0))
         for name in ("web", "bare", "pit", "back"):
             mo.note(o, name, 0)
         mo.note(o, "edge", 0.0)
+        n = np.empty(len(s) * 3, np.float32)
+        o.data.vertices.foreach_get("normal", n)
+        on = sdf.step(s, 0.80, 1.05)[:, None]
+        mo.faces(o, n.reshape(-1, 3) * on + round_normals(sdf.points(o), k) * (1 - on))
         grip(o, np.minimum(s, LONG), k)
         o["cloth"], o["texel"] = True, 0.95                        # (a grid: made with the sides it is to have)
         out.append((o, "skinned"))
@@ -396,7 +422,7 @@ def web(M):
         bc.solidify(o, 0.014)
         bc.apply_modifiers(o)
         bc.shade(o, True, 60)
-        for name, v in (("web", 1.0), ("under", 0.0), ("fine", 1.0), ("bare", 0.0), ("edge", 0.0), ("pit", 0.0), ("back", 0.0)):
+        for name, v in (("web", 1.0), ("under", 0.0), ("bare", 0.0), ("edge", 0.0), ("pit", 0.0), ("back", 0.0)):
             mo.note(o, name, v)
         W, arm = held(sdf.points(o))
         sdf.skin(o, {**{q: x * arm for q, x in W.items()}, "hips": 1 - arm})
@@ -421,7 +447,7 @@ def face(M, f):
         o = ip.grid_mesh("lid", rows, M["skin"])
         bc.solidify(o, 0.005)
         bc.apply_modifiers(o)
-        for name in ("under", "web", "fine", "edge", "pit", "back"):
+        for name in ("under", "web", "edge", "pit", "back"):
             mo.note(o, name, 0)
         mo.note(o, "bare", 1)
         mo.note(o, "deep", 0.5)
@@ -483,7 +509,7 @@ def lids(M, q):
             rows.append(row)
         o = ip.grid_mesh("eyelid", rows if (up > 0) == (q > 0) else rows[::-1], M["skin"])
         k = np.repeat(np.arange(8), len(X)) if (up > 0) == (q > 0) else np.repeat(np.arange(8)[::-1], len(X))
-        for name in ("under", "web", "fine", "edge", "back"):
+        for name in ("under", "web", "edge", "back"):
             mo.note(o, name, 0)
         mo.note(o, "bare", 1)
         mo.note(o, "pit", 0.0)
@@ -498,7 +524,7 @@ def horn(M, c, way, L, r, bend_=0.3):
     t = np.linspace(0, 1, 7)
     P = np.array([np.asarray(c) + way * L * u + A(0, 0.10, -0.55 * way[2] + 0.35) * bend_ * L * u * u for u in t])
     o = fp.rope("horn", P, r * (1 - 0.88 * t ** 1.2), M["skin"], sides=8)
-    for name in ("under", "web", "fine", "edge", "pit", "back"):
+    for name in ("under", "web", "edge", "pit", "back"):
         mo.note(o, name, 0)
     mo.note(o, "bare", 1)
     mo.note(o, "deep", np.clip(np.linalg.norm(sdf.points(o) - c, axis=1) / L, 0, 1) * 0.9)

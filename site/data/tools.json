@@ -1697,8 +1697,8 @@
         },
         "kraken": {
           "glb": "assets/models/monsters/kraken.glb",
-          "seconds": 995.5,
-          "triangles": 129982,
+          "seconds": 839.1,
+          "triangles": 129984,
           "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "88 骨＋ 5 條彈簧鏈（珠鏈、海草）＋ Cast/Combo2/Daze/Fall/Hit/Idle/Jump/Lunge/Maw/Pounce/Run/Slam/Spin/Walk/Wave",
           "renders": {
@@ -1712,7 +1712,7 @@
             {
               "glb": "assets/models/monsters/kraken_lod1.glb",
               "triangles": 44140,
-              "bytes": 18522812,
+              "bytes": 18474628,
               "validation": {
                 "errors": 0,
                 "warnings": 1,

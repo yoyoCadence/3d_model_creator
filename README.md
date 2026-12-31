@@ -185,6 +185,7 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 怪物、精英與場景首領也用同一套重新烘焙（上排原本、下排現在）：石縫裡的火光原本是斷掉的光點，現在是連續的裂縫。
 
 ![怪物貼圖重做前後](assets/renders/game/monster_textures.jpg)
+![首領貼圖重做前後](assets/renders/game/lord_textures.jpg)
 
 ### 體素 greedy meshing
 

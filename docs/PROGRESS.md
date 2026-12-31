@@ -1437,10 +1437,13 @@ Artifact 發布狀態（2026-12-02）：
     - 程式：`site/js/game/director.js`（`FILM`＝時間；`Director`：`pace` 調時間快慢、`take` 收走按鍵、`holds` 叫對手等、`place` 擺鏡頭、`_stand` 找位置）；頁面是 game.html 的 `film(game)` 與 `#film`。只在 `game.running` 時介入，所以自己步進的檢查腳本不受影響；要測就 `game.director.force = true`
     - 兩個新音效（登場、擊破；音量用程式量過，沒有用耳朵聽過）
     - 檢查：`tools/render/film_check.mjs <輸出夾|""> <場景> [mecha|witch|lord] [角色] [寬x高]` 與 `film_check.mjs page`（新）；五張場景的首領、機甲、巫后、直式畫面都跑過；`fuzz_check` 單數種子會開著特寫亂按。另跑 `ui_check`、`pad_check`、`voyage_check`（run、page）、`boon_check page`、`codex_check ui`、`level_check story`、`boss_check lord sky`
-116. [~] 段落 145：**怪物、精英、首領的貼圖升級**（前後對照：`assets/renders/game/monster_textures.jpg`，上排原本、下排現在）
+116. [x] 段落 145：**怪物、精英、首領的貼圖升級**（前後對照：`assets/renders/game/monster_textures.jpg`、`assets/renders/game/lord_textures.jpg`，上排原本、下排現在）
     - 和角色同一套（段落 139）：底色 4096、兩倍大烘焙再縮小、UV 緊密排版；法線與環境陰影也一起變細。最明顯的是石縫裡的火光，原本是一顆顆斷掉的光點，現在是連續的裂縫；布料看得到織紋，海螺的條紋與狐面的筆畫邊緣乾淨
-    - 量測（`texel_check`）：每公分像素 2.2～2.6 倍（例：燼石衛 4.3 → 9.5、霜骨鐮衛 5.6 → 13.8、霜冕鹿王 6.1 → 15.7），貼圖用到的面積從 36～60% 變成 56～73%，沒有重疊
-    - 完成：五種怪物、五種精英、霜冕鹿王、熔爐巨像、九尾天狐（遊戲版每公分 3.5 → 8.5 像素）、熔鱗飛龍（2.6 → 7.3）。**還在建**：碧環海魔（含腕足 `tentacle`；`build_kraken.py` 同時修了被切一半的藍圈、腕足根部的接縫、破碎的眼窩與噴水管邊緣）；參數見 CLAUDE.md「場景首領」一列，每個約 7～27 分鐘（兩個並行）
+    - 量測（`texel_check`）：每公分像素 2.2～2.8 倍（例：燼石衛 4.3 → 9.5、霜骨鐮衛 5.6 → 13.8、霜冕鹿王 6.1 → 15.7），貼圖用到的面積從 36～60% 變成 51～73%，沒有重疊
+    - 15 隻全部重建（五種怪物、五種精英、五隻首領，各有完整版與遊戲版）＋碧環海魔的單條腕足 `tentacle`。首領遊戲版每公分像素：天狐 3.5 → 8.5、飛龍 2.6 → 7.3、海魔 2.9 → 7.5
+    - 順便修好碧環海魔的四個舊瑕疵（`build_kraken.py`）：藍圈不再被切一半（大小圈改由圓心位置決定）、腕足根部的鋸齒接縫（兩側用同一個表面方向 `mo.faces`／`round_normals`）、破碎的眼窩後緣與噴水管邊緣（距離場的壁要比格點厚，尤其遠景版 `step`×1.35）
+    - `tentacle` 要用 `--detail 0.6`（2,860 面；最多同時 24 條），不加會變 7,812 面
+    - 檢查：`texel_check`（都沒有重疊）、`validate_gltf`（92 個，0 錯誤）、`plain_check`（怪物 30 個）、`monster_check` 五張場景一般與精英、`boss_check lord` 五張場景、`codex_check` 15 頁、`perf_check`、`voyage_check run`、`fuzz_check`、`compare_check`
 117. [x] 段落 146：**練習場：稻草教頭帶你把每個動作做一遍，之後自由練習**（圖：`assets/renders/game/training.jpg`）
     - 選單第四個模式「練習」（五張場景、14 位角色都能用；不計成績、不會倒下、場景機關與暗流停著）。第一次玩的人在選單上方會看到「先去練習」，一按就選好；做完或有過成績就不再出現
     - **十課**：移動、衝刺、三段連擊、蓄力重擊、下落重擊、閃避、閃避反擊、鎖定、角色技能、爆發。做到才算過，按 T（手把「返回」鍵、手機點「略過這一課」）可跳過。說明裡的按鍵跟著目前的裝置換（鍵盤滑鼠／各廠牌手把／觸控），手機上該按的按鈕會發光
