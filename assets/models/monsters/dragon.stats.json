@@ -1,11 +1,11 @@
 {
   "character": "dragon",
-  "vertices": 51584,
-  "triangles": 101057,
+  "vertices": 51583,
+  "triangles": 101055,
   "bones": 48,
   "spring_chains": 0,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -22,7 +22,7 @@
     "Fall"
   ],
   "height_m": 2.757,
-  "build_seconds": 577.5,
+  "build_seconds": 1200.7,
   "hits": {
     "Wave": {
       "hit": 0.5833
@@ -43,5 +43,5 @@
       "hit": 0.5
     }
   },
-  "glb_bytes": 15586760
+  "glb_bytes": 19613308
 }

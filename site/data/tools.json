@@ -1551,9 +1551,9 @@
       "models": {
         "dragon": {
           "glb": "assets/models/monsters/dragon.glb",
-          "seconds": 491.4,
-          "triangles": 101056,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "seconds": 1200.7,
+          "triangles": 101055,
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "48 骨（頸 4、尾 6、翼指 8）＋ Idle/Walk/Run/Jump/Wave/Hit/Bite/Combo2/Combo3/Breath/Fly/Dive/Fall",
           "renders": {
             "studio_three_quarter": "assets/renders/lords/dragon_studio_three_quarter.png",
@@ -1566,7 +1566,7 @@
             {
               "glb": "assets/models/monsters/dragon_lod1.glb",
               "triangles": 39838,
-              "bytes": 12853904,
+              "bytes": 16446356,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -1588,9 +1588,9 @@
         },
         "tenko": {
           "glb": "assets/models/monsters/tenko.glb",
-          "seconds": 403.4,
+          "seconds": 894.3,
           "triangles": 139776,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "45 骨＋ 17 條彈簧鏈（九尾、毛領、紙垂）＋ Idle/Walk/Run/Jump/Wave/Hit/Swipe/Combo2/Combo3/Cast/Leap/Fall",
           "renders": {
             "studio_three_quarter": "assets/renders/lords/tenko_studio_three_quarter.png",
@@ -1603,14 +1603,15 @@
             {
               "glb": "assets/models/monsters/tenko_lod1.glb",
               "triangles": 42159,
-              "bytes": 16526504,
+              "bytes": 21199184,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1675,7 +1676,7 @@
             {
               "glb": "assets/models/monsters/colossus_lod1.glb",
               "triangles": 39746,
-              "bytes": 18145652,
+              "bytes": 23285668,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
@@ -1696,9 +1697,9 @@
         },
         "kraken": {
           "glb": "assets/models/monsters/kraken.glb",
-          "seconds": 238.9,
-          "triangles": 129983,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "seconds": 995.5,
+          "triangles": 129982,
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "88 骨＋ 5 條彈簧鏈（珠鏈、海草）＋ Cast/Combo2/Daze/Fall/Hit/Idle/Jump/Lunge/Maw/Pounce/Run/Slam/Spin/Walk/Wave",
           "renders": {
             "studio_three_quarter": "assets/renders/lords/kraken_studio_three_quarter.png",
@@ -1711,7 +1712,7 @@
             {
               "glb": "assets/models/monsters/kraken_lod1.glb",
               "triangles": 44140,
-              "bytes": 14862508,
+              "bytes": 18522812,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
