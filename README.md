@@ -52,6 +52,7 @@ node lab/tools/serve.mjs
   ![會倒的石柱](assets/renders/game/pillars.jpg)
   ![熔岩泉與大硨磲](assets/renders/game/traps.jpg)
   ![會破的冰面與梵鐘](assets/renders/game/ice_bells.jpg)
+  ![練習場：稻草教頭](assets/renders/game/training.jpg)
   ![特寫鏡頭](assets/renders/game/director.jpg)
   ![每波之間三選一的祝福](assets/renders/game/boons.jpg)
   ![爆發](assets/renders/game/burst.png)

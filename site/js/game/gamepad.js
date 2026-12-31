@@ -7,9 +7,9 @@ const DEAD = 0.17;
 
 // what is printed on the buttons, by maker (the layout goes by place: "jump" is the lowest of the four everywhere)
 const FACE = {
-  xbox: { jump: 'A', dodge: 'B', attack: 'X', skill: 'Y', lock: 'LB', sprint: 'LT', ult: 'RT', start: '☰', stick: 'R3' },
-  sony: { jump: '✕', dodge: '○', attack: '□', skill: '△', lock: 'L1', sprint: 'L2', ult: 'R2', start: 'OPTIONS', stick: 'R3' },
-  nintendo: { jump: 'B', dodge: 'A', attack: 'Y', skill: 'X', lock: 'L', sprint: 'ZL', ult: 'ZR', start: '＋', stick: 'R3' },
+  xbox: { jump: 'A', dodge: 'B', attack: 'X', skill: 'Y', lock: 'LB', sprint: 'LT', ult: 'RT', start: '☰', back: '⧉', stick: 'R3' },
+  sony: { jump: '✕', dodge: '○', attack: '□', skill: '△', lock: 'L1', sprint: 'L2', ult: 'R2', start: 'OPTIONS', back: 'CREATE', stick: 'R3' },
+  nintendo: { jump: 'B', dodge: 'A', attack: 'Y', skill: 'X', lock: 'L', sprint: 'ZL', ult: 'ZR', start: '＋', back: '－', stick: 'R3' },
 };
 export const maker = (id = '') => (/054c|sony|dualshock|dualsense|playstation/i.test(id) ? 'sony'
   : /057e|nintendo|switch|joy-?con/i.test(id) ? 'nintendo' : 'xbox');

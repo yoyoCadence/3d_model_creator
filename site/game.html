@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C%E7%A5%9D%E7%A6%8F%E7%83%88%E7%A0%B4%E9%80%A3%E7%8D%B5%E7%94%9F%E7%A3%90%E9%A3%B2%E7%99%92%E5%87%B0%E8%BF%85%E8%A8%A3%E6%B9%A7%E8%BF%94%E9%9B%B7%E5%80%9F%E7%86%94%E9%B1%97%E9%A3%9B%E9%BE%8D%E4%B9%9D%E5%B0%BE%E5%A4%A9%E7%8B%90%E9%9C%9C%E5%86%95%E9%B9%BF%E7%8E%8B%E7%88%90%E5%B7%A8%E5%83%8F%E7%A2%A7%E7%92%B0%E6%B5%B7%E9%AD%94%E9%90%B5%E9%B7%B9%E5%A4%9C%E6%A2%9F%E5%B7%AB%E5%90%8E%E6%93%8A&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C%E7%A5%9D%E7%A6%8F%E7%83%88%E7%A0%B4%E9%80%A3%E7%8D%B5%E7%94%9F%E7%A3%90%E9%A3%B2%E7%99%92%E5%87%B0%E8%BF%85%E8%A8%A3%E6%B9%A7%E8%BF%94%E9%9B%B7%E5%80%9F%E7%86%94%E9%B1%97%E9%A3%9B%E9%BE%8D%E4%B9%9D%E5%B0%BE%E5%A4%A9%E7%8B%90%E9%9C%9C%E5%86%95%E9%B9%BF%E7%8E%8B%E7%88%90%E5%B7%A8%E5%83%8F%E7%A2%A7%E7%92%B0%E6%B5%B7%E9%AD%94%E9%90%B5%E9%B7%B9%E5%A4%9C%E6%A2%9F%E5%B7%AB%E5%90%8E%E6%93%8A%E5%87%BA%E5%B8%AB&display=swap">
 <style>
 /* Layout: a full-bleed 3D view; HUD pieces float in the corners on smoked-glass plates, one centre card
    for loading / character select / pause / results. Single dark look on purpose (a game screen). */
@@ -105,11 +105,44 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
 @keyframes cardname { from { opacity: 0; letter-spacing: 0.42em; filter: blur(7px); } }
 @keyframes cardshade { from { opacity: 0; } }
 @keyframes cardline { from { transform: scaleX(0); } }
-.film > .plate, .film .tools, .film .keys, .film .wave, .film .combo, .film .boss, .film #bars, .film .pad, .film #stick, .film .touch-hint, .film:not(.over) #bannerSlot { opacity: 0 !important; transition: opacity 0.2s; }
+.film > .plate, .film .tools, .film .keys, .film .wave, .film .combo, .film .boss, .film .drill, .film #bars, .film .pad, .film #stick, .film .touch-hint, .film:not(.over) #bannerSlot { opacity: 0 !important; transition: opacity 0.2s; }
 @media (max-aspect-ratio: 1/1) { #nameCard::before { background: linear-gradient(0deg, rgba(9, 6, 4, 0.78) 9%, rgba(9, 6, 4, 0.4) 34%, transparent 56%); }
   #nameCard { left: 0; right: 0; bottom: calc(9vh + 9vh); max-width: none; padding: 0 5vw; justify-items: center; text-align: center; }
   #nameCard b { font-size: clamp(40px, 14vw, 80px); } #nameCard i { background: linear-gradient(90deg, rgba(255, 210, 122, 0), var(--gold), rgba(255, 210, 122, 0)); transform-origin: center; } }
 @media (prefers-reduced-motion: reduce) { #nameCard > * { animation-duration: 0.01s !important; animation-delay: 0s !important; } #film::before, #film::after { transition-duration: 0.01s; } }
+/* the training ground: what the lesson asks for, and later the count of the damage */
+.drill { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 50%; transform: translateX(-50%); width: min(510px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px 11px; pointer-events: none; }
+.drill section { display: grid; gap: 7px; }
+.drill section[hidden] { display: none; }
+.drill .head { display: flex; align-items: baseline; gap: 10px; }
+.drill .head span { font: 600 12px var(--f-ui); color: var(--dust); font-variant-numeric: tabular-nums; }
+.drill .head b { font: 700 18px/1.2 var(--f-ui); letter-spacing: 0.06em; color: var(--gold); }
+.drill .head output { margin-left: auto; font: 700 15px var(--f-ui); color: var(--ash); font-variant-numeric: tabular-nums; }
+.drill p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--ash); text-wrap: pretty; }
+.drill .track { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.drill .track i { display: block; height: 100%; background: linear-gradient(90deg, var(--ember), var(--gold)); transform-origin: left; transform: scaleX(0); transition: transform 0.18s ease-out; }
+.drill .skip { justify-self: end; margin: -2px -4px -5px 0; padding: 4px; background: none; border: 0; font: 600 12px var(--f-ui); color: var(--dust); cursor: pointer; pointer-events: auto; }
+.drill .skip:hover { color: var(--ash); }
+.drill .learnt { border-radius: 6px; }
+.drill .learnt .head output { color: #b9e88a; }
+.drill .learnt .track i { background: #b9e88a; }
+.bench-n { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.bench-n div { display: grid; }
+.bench-n b { font: 700 21px/1.2 var(--f-ui); color: var(--gold); font-variant-numeric: tabular-nums; }
+.bench-n span { font: 500 11.5px/1.5 var(--f-ui); color: var(--dust); }
+.sets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sets button { font: 600 12.5px/1.3 var(--f-ui); color: var(--ash); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer; pointer-events: auto; }
+.sets button:hover { background: rgba(255, 255, 255, 0.12); }
+.sets button b { color: var(--dust); font-weight: 600; margin-left: 4px; }
+.sets button.on b { color: var(--gold); }
+.sets button:focus-visible, .drill .skip:focus-visible, .first button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.card .sets button { font-size: 13.5px; padding: 7px 12px; }
+.first { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; font: 500 13.5px/1.6 var(--f-ui); color: var(--ash); }
+.first[hidden] { display: none; }
+.first button { font: 700 13px var(--f-ui); color: #1b0f06; background: var(--gold); border: 0; border-radius: 7px; padding: 6px 14px; cursor: pointer; }
+.pad button.ask { animation: ask 0.7s ease-in-out infinite alternate; }
+@keyframes ask { from { box-shadow: 0 0 0 0 rgba(255, 210, 122, 0.9); } to { box-shadow: 0 0 0 9px rgba(255, 210, 122, 0.12); } }
+.edge.goal { border-bottom-color: #ffd27a; }
 #bars { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
   border: 1px solid rgba(255, 120, 80, 0.5); }
@@ -339,6 +372,19 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { #codex { grid-template-columns: 168px minmax(0, 1fr) min(300px, 40vw); } .cx-info { padding: 10px 12px; gap: 7px; } .cx-info h3 { font-size: 20px; } }
 @media (pointer: fine) { .pad, .touch-hint { display: none; } }
+/* with thumbs the lower half is theirs: upright a flat card right under the title plate, on its side a narrow one in the same column */
+@media (pointer: coarse) {
+  .drill { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 20px + var(--brand-h, 100px)); }
+  .drill #lesson { grid-template-columns: 1fr auto; column-gap: 10px; }
+  .drill #lesson .head, .drill #lesson p { grid-column: 1 / -1; }
+  .drill #lesson .track { align-self: center; }
+  .drill .skip { margin: -4px -2px; padding: 5px 4px; }
+  .drill .again, .drilling .wave { display: none; }   /* (the one is on the pause card, the other says nothing new) */
+}
+@media (pointer: coarse) and (min-aspect-ratio: 1/1) {
+  .drill { left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; width: var(--brand-w, 220px); }
+  .drill .bench-n { grid-template-columns: 1fr 1fr; } .drill .sets { justify-content: start; }
+}
 @media (max-height: 820px) { .pick img { aspect-ratio: 1; } .card h2 { font-size: 28px; } }
 @media (max-width: 640px) {
   .boon-row { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -353,12 +399,18 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
   /* stacked under the title plate, whose height (--brand-h, kept by the HUD) grows with the burst / burning bars */
   .wave { top: calc(env(safe-area-inset-top, 0px) + 20px + var(--brand-h, 100px)); left: calc(env(safe-area-inset-left, 0px) + 12px); transform: none; }
   .boss { top: calc(env(safe-area-inset-top, 0px) + 60px + var(--brand-h, 100px)); }
+  .drill { padding: 8px 12px 9px; }
+  .drill .head b { font-size: 16px; } .drill p { font-size: 13.5px; line-height: 1.55; } .bench-n b { font-size: 18px; }
   .banner b { font-size: 34px; }
   .banner span { letter-spacing: 0.08em; line-height: 1.5; }
   .howto { font-size: 12px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage, .edge.warn { animation: none; } .edge.warn { scale: 1.4; } .banner, .num { animation-duration: 0.01s; } .boon { animation: none; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1) {   /* a phone held sideways: a slim strip between the two plates */
+  .drill { padding: 7px 10px; }
+  .drill section { gap: 4px; } .drill .head b { font-size: 15px; } .drill p { font-size: 12.5px; line-height: 1.5; } .bench-n b { font-size: 16px; } .bench-n span { font-size: 10.5px; } .sets button { padding: 3px 7px; font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } .boss.rage, .edge.warn { animation: none; } .edge.warn { scale: 1.4; } .pad button.ask { animation: none; box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.7); } .banner, .num { animation-duration: 0.01s; } .boon { animation: none; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -389,6 +441,18 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
 <div class="wave plate" id="wave" hidden></div>
 <div class="combo" id="combo" hidden aria-hidden="true"><b id="comboN">0</b><span>連擊</span></div>
 <div class="boss plate" id="boss" hidden><b id="bossName"></b><div class="track"><i id="bossFill"></i></div></div>
+<div class="drill plate" id="drill" hidden>
+  <section id="lesson">
+    <div class="head"><span id="dNo"></span><b id="dName"></b><output id="dGot"></output></div>
+    <p id="dSay" role="status"></p>
+    <div class="track"><i id="dFill"></i></div>
+    <button class="skip" id="dSkip" type="button"></button>
+  </section>
+  <section id="bench" hidden>
+    <div class="bench-n"><div><b id="bDps">0</b><span>每秒傷害</span></div><div><b id="bSum">0</b><span>這一輪總傷害</span></div><div><b id="bTop">0</b><span>最重一擊</span></div><div><b id="bRec">0</b><span>最高每秒傷害</span></div></div>
+    <div class="sets" id="sets" role="group" aria-label="練習設定"></div>
+  </section>
+</div>
 <div id="bars"></div>
 <div id="bannerSlot"></div>
 <div id="film" aria-live="polite"><div id="nameCard"></div><span id="filmSkip"></span></div>
@@ -419,9 +483,11 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
     </section>
     <section id="pick" hidden>
       <p id="pickLead">對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。</p>
+      <div class="first" id="first" hidden><span>第一次玩？稻草教頭會帶你把每種動作做一遍。</span><button type="button" id="firstGo">先去練習</button></div>
       <div class="roster" id="roster" role="group" aria-label="選擇角色"></div>
       <div class="sel-info" id="selInfo" aria-live="polite"></div>
       <div class="owned" id="pauseBoons" hidden></div>
+      <div class="sets" id="pauseSets" role="group" aria-label="練習設定" hidden></div>
       <div class="howto" id="howto"></div>
       <div class="actions">
         <div class="diff" id="level" role="radiogroup" aria-label="場景"><span>場景</span></div>
@@ -429,6 +495,7 @@ body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle
         <div class="diff" id="diff" role="radiogroup" aria-label="難度"><span>難度</span></div>
         <button class="btn primary" id="go" type="button">開始戰鬥</button>
         <button class="btn" id="restart" type="button" hidden>重新開始</button>
+        <button class="btn" id="leave" type="button" hidden>回到選單</button>
         <button class="btn" id="codexBtn" type="button">圖鑑</button>
         <button class="btn" id="setBtn" type="button">設定</button>
       </div>
@@ -495,6 +562,7 @@ import { Codex, CODEX, pageOf } from './js/game/codex.js';
 import { BOONS, KINDS } from './js/game/boons.js';
 import { FILM } from './js/game/director.js';
 import { MONSTERS } from './js/game/monsters.js';
+import { LESSONS } from './js/game/training.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
 import { PadMenu } from './js/game/gamepad.js';
@@ -551,17 +619,18 @@ const progress = (k, n) => {
 
 // ---- difficulty (remembered) and best runs per character and difficulty (this browser only) ----------------
 let diff = DIFFS[store.get('ember.diff')] ? store.get('ember.diff') : 'normal';
-let mode = ['endless', 'voyage'].includes(store.get('ember.mode')) ? store.get('ember.mode') : 'story';
+let mode = ['endless', 'voyage', 'train'].includes(store.get('ember.mode')) ? store.get('ember.mode') : 'story';
 let levelId = LEVELS[store.get('ember.level')] ? store.get('ember.level') : 'ember';
 const LEVEL_HURT = { lava: '熔岩', cloud: '墜落', tide: '暗流' };
 const LEVEL_SHORT = { ember: '遺跡', frost: '古城', magma: '熔淵', sky: '雲海', deep: '海宮' };
 // the expedition in numbers: how many scenes, how many fights
 const HAN = '零一二三四五六七八九十', FIGHTS = HAN[VOYAGE.length], SCENES = HAN[new Set(VOYAGE.map((v) => v.level)).size];
-const MODES = { story: '關卡', endless: '無盡', voyage: '遠征' };
+const MODES = { story: '關卡', endless: '無盡', voyage: '遠征', train: '練習' };
 const LEAD = {
   story: '對手分三波從四面八方躍入戰場。最後登場的是巨大的首領。看準對手蓄力的瞬間閃避，再用招式反擊；打破陶罐和木箱，可能掉出補血（綠）或燃燒（橘）光球。',
   endless: '無盡模式：對手一波比一波多、一波比一波強，每五波登場一次首領，看你能撐到第幾波。波與波之間會回一些血，陶罐、木箱和火盆也會補回來。',
   voyage: `遠征：從${LEVELS[VOYAGE[0].level].name}一路打到${LEVELS[VOYAGE.at(-1).level].name}，${SCENES}張場景、${FIGHTS}場首領戰，沒有小兵。血量和爆發會帶到下一場，每擊倒一位首領會回一些血。`,
+  train: '練習：先跟稻草教頭把移動、連擊、蓄力、閃避、技能到爆發做一遍，之後自由練習，畫面上會算出你每秒打出多少傷害。這裡不會倒下，也不計成績。',
 };
 // where a run of this mode begins
 const home = () => (mode === 'voyage' ? VOYAGE[0].level : levelId);
@@ -578,7 +647,7 @@ const loadBest = () => {
 let best = loadBest();
 const beats = (a, b) => !b || (a.won !== b.won ? a.won
   : a.won ? a.time < b.time : a.wave > b.wave || (a.wave === b.wave && a.kills > b.kills));
-const bestText = (b, m = mode) => (!b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} ${m === 'voyage' ? '戰' : '波'}・擊倒 ${b.kills}`);
+const bestText = (b, m = mode) => (m === 'train' ? '不計成績' : !b ? '還沒有紀錄' : b.won ? `最佳：通關 ${clock(b.time)}` : `最佳：撐到第 ${b.wave} ${m === 'voyage' ? '戰' : '波'}・擊倒 ${b.kills}`);
 function badges() {  // story: 通關 once won; endless: the furthest wave reached
   for (const el of $('roster').children) {
     const b = best[bestKey(el.dataset.id)];
@@ -595,7 +664,7 @@ function showWho(spec) {
   for (const b of $('roster').children) b.setAttribute('aria-pressed', String(b.dataset.id === spec.id));
   $('selInfo').innerHTML = '';
   $('selInfo').append(Object.assign(document.createElement('b'), { textContent: spec.name }),
-    ` ${spec.role} · 三段連擊「${[spec.move, ...spec.chain].join(' → ')}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${mode === 'voyage' ? '' : `${LEVELS[levelId].name}・`}${MODES[mode]}・${DIFFS[diff].name}・${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
+    ` ${spec.role} · 三段連擊「${[spec.move, ...spec.chain].join(' → ')}」· 技能「${spec.skill}」· ${REACH[spec.reach]} · ${mode === 'voyage' ? '' : `${LEVELS[levelId].name}・`}${MODES[mode]}・${mode === 'train' ? '' : `${DIFFS[diff].name}・`}${bestText(best[bestKey(spec.id)])}${spec.note ? ` · ${spec.note}` : ''}`);
   $('selInfo').title = spec.noteLong || '';  // e.g. the fan-work statement for the Muse study
 }
 
@@ -661,7 +730,8 @@ function edges(game) {
   const cam = game.camera, W = innerWidth, H = innerHeight, rx = W * 0.4, ry = H * 0.36, P = game.player.pos;
   const fx = -Math.sin(game.cam.yaw), fz = -Math.cos(game.cam.yaw);  // view direction on the ground; right = (-fz, fx)
   let n = 0;
-  for (const f of game.enemies) {
+  const goal = game.train?.goal, there = goal && { goal, alive: true, pos: { x: goal.x, y: P.y, z: goal.z }, a: { height: 1.8 } };
+  for (const f of there ? [there] : game.enemies) {
     if (!f.alive) continue;
     const v = cam.position.clone().set(f.pos.x, f.pos.y + f.a.height * 0.6, f.pos.z);
     const c = v.clone().applyMatrix4(cam.matrixWorldInverse);
@@ -671,7 +741,7 @@ function edges(game) {
     n++;
     const rx0 = f.pos.x - P.x, rz0 = f.pos.z - P.z, d = Math.hypot(rx0, rz0);
     const ang = Math.atan2(-rx0 * fz + rz0 * fx, rx0 * fx + rz0 * fz);
-    const cls = `edge${f.boss ? ' big' : ''}${['attack', 'charge', 'channel', 'skill'].includes(f.state) ? ' warn' : ''}`;
+    const cls = `edge${f.boss ? ' big' : f.goal ? ' goal' : ''}${['attack', 'charge', 'channel', 'skill'].includes(f.state) ? ' warn' : ''}`;
     if (el.className !== cls) el.className = cls;
     el.hidden = false;
     el.style.transform = `translate(${W / 2 + rx * Math.sin(ang)}px, ${H / 2 - ry * Math.cos(ang)}px) rotate(${ang}rad)`;
@@ -745,9 +815,91 @@ function hear(game, name, at, kind, base = 1) {
   sfx.play(name, base * Math.max(0, 1 - d / 30), kind);
 }
 
+let cardKind = 'select';   // the card: 'select' (before a run), 'pause' (during one), 'boon' (between waves), 'result' (after one)
+// ---- the training ground (training.js) ---------------------------------------------------------------
+// what each action is called on whatever is in the player's hands
+function caps() {
+  const F = game.input.device === 'pad' && game.input.pad.face, c = (t) => `<kbd>${t}</kbd>`;
+  if (F) return { move: '左搖桿', look: '右搖桿', sprint: `按住 ${c(F.sprint)}`, attack: c(F.attack), hold: `按住 ${c(F.attack)}`, jump: c(F.jump), dodge: c(F.dodge), lock: c(F.lock), skill: c(F.skill), ult: c(F.ult), skip: F.back };
+  if (touch) return { move: '左手拖曳', look: '右手拖曳', sprint: '點「衝刺」，再', attack: '「招式」', hold: '按住「招式」', jump: '「跳」', dodge: '「閃」', lock: '「鎖定」', skill: '「技」', ult: '「爆」', skip: '' };
+  return { move: ['W', 'A', 'S', 'D'].map(c).join(''), look: '滑鼠', sprint: `按住 ${c('Shift')}`, attack: c('左鍵'), hold: `按住 ${c('左鍵')}`, jump: c('空白鍵'), dodge: c('右鍵'), lock: c('F'), skill: c('E'), ult: c('Q'), skip: 'T' };
+}
+const ASK = { combo: ['padHit'], charged: ['padHit'], plunge: ['padJump', 'padHit'], sprint: ['padRun'], dodge: ['padDodge'], dash: ['padDodge', 'padHit'], lock: ['padLock'], skill: ['padSkill'], burst: ['padUlt'] };
+const SETS = [['fights', '對手還手', (T) => (T.fights ? '開' : '關'), (T) => T.fights], ['n', '對手', (T) => `${T.n} 個`, (T) => T.n > 1], ['endless', '技能、爆發不用等', (T) => (T.endless ? '開' : '關'), (T) => T.endless]];
+let lastDrill = '';
+function drawSets() {
+  const T = game.train;
+  if (!T?.free) return;
+  const keys = !touch && game.input.device !== 'pad';
+  for (const id of ['sets', 'pauseSets']) {
+    const had = [...$(id).children].indexOf(document.activeElement);
+    $(id).replaceChildren(...SETS.map(([k, name, say, on], i) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: on(T) ? 'on' : '', innerHTML: `${id === 'sets' && keys ? `<kbd>${i + 1}</kbd>` : ''}${name}<b>${say(T)}</b>` });
+      b.addEventListener('click', () => setTrain(k));
+      return b;
+    }), (() => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'again', innerHTML: `${id === 'sets' && keys ? '<kbd>T</kbd>' : ''}重看教學` });
+      b.addEventListener('click', () => { setTrain('again'); if (id === 'pauseSets') play(false); });
+      return b;
+    })());
+    if (had >= 0) $(id).children[had]?.focus();
+  }
+}
+function setTrain(k) {
+  const T = game.train;
+  if (!T) return;
+  sfx.play('click');
+  if (k === 'skip') T.skip();
+  else if (k === 'again') T.again();
+  else T.toggle(k);
+  lastDrill = '';
+  drawSets();
+}
+$('dSkip').addEventListener('click', () => setTrain('skip'));
+function drill(game) {
+  const T = game.train;
+  $('drill').hidden = !T || !$('card').hidden;
+  document.body.classList.toggle('drilling', !!T);
+  if (!T) return;
+  const L = T.lesson, dev = game.input.device === 'pad' ? game.input.pad.face.attack : 'keys', learnt = T.doneT >= 0;
+  $('lesson').hidden = !L;
+  $('bench').hidden = !!L;
+  if (L) {
+    const got = L.unit === '公尺' ? Math.floor(T.got) : T.got, is = `${L.id}${got}${learnt}${dev}${game.spec.id}`;
+    $('dFill').style.transform = `scaleX(${T.got / L.need})`;
+    if (is === lastDrill) return;
+    lastDrill = is;
+    const k = caps(), say = L.say(k, game.player.skillDef?.name || '技能');
+    $('lesson').classList.toggle('learnt', learnt);
+    $('dNo').textContent = `${T.at + 1}／${LESSONS.length}`;
+    $('dName').textContent = L.name;
+    $('dGot').textContent = learnt ? '學會了' : `${got}／${L.need} ${L.unit}`;
+    $('dSay').innerHTML = touch ? say.replace(/ ?(「[^」]*」) ?/g, '$1') : say;
+    $('dSkip').innerHTML = `略過這一課${k.skip ? ` <kbd>${k.skip}</kbd>` : ''}`;
+  } else {
+    const b = T.bout, n = [Math.round(T.dps), b?.sum || 0, b?.top || 0, Math.round(T.record)], is = `free${n}${dev}`;
+    if (is === lastDrill) return;
+    if (!lastDrill.startsWith('free') || !lastDrill.endsWith(dev)) drawSets();
+    lastDrill = is;
+    ['bDps', 'bSum', 'bTop', 'bRec'].forEach((id, i) => { $(id).textContent = n[i]; });
+  }
+}
+const asked = new Set();
+function askPad(game) {   // the touch button the lesson is about glows
+  const want = game.train?.lesson && game.train.doneT < 0 ? ASK[game.train.lesson.id] || [] : [];
+  for (const id of asked) if (!want.includes(id)) { $(id).classList.remove('ask'); asked.delete(id); }
+  for (const id of want) if (!asked.has(id)) { $(id).classList.add('ask'); asked.add(id); }
+}
+// somebody who has never played: the way to the training ground
+function firstTime(kind = cardKind) {
+  $('first').hidden = kind !== 'select' || mode === 'train' || !!store.get('ember.trained') || Object.keys(best).length > 0;
+}
+
 const hud = (game) => {
   const p = game.player;
   film(game);
+  drill(game);
+  if (touch) askPad(game);
   // combo counter (2+ hits in a row) and the burning timer
   const n = game.combo.n;
   if (n !== lastCombo) {
@@ -816,7 +968,7 @@ const hud = (game) => {
       else if (e.kind === 'charged' || e.kind === 'dash') sfx.play('heavy');
       else if (e.kind === 'plunge') sfx.play('dive');
     } else if (e.type === 'plunge') hear(game, 'slam', e.at, '', 0.6);
-    else if (e.type === 'hit') { floatNumber(game, e.at, e.big ? `${e.dmg}!` : e.dmg, `${e.big ? 'big' : ''}${e.weak ? ' weak' : ''}`); hear(game, 'hit', e.at, e.big ? 'big' : ''); }
+    else if (e.type === 'hit') { floatNumber(game, e.at, e.big ? `${e.dmg}!` : e.dmg, `${e.big ? 'big' : ''}${e.weak ? ' weak' : ''}`); hear(game, 'hit', e.at, e.big ? 'big' : ''); if (game.train) hear(game, 'tock', e.at); }
     else if (e.type === 'break') hear(game, 'break', null);
     else if (e.type === 'ready') { floatNumber(game, p.a.bonePos('chest', 0.9), '爆發就緒', 'burn'); sfx.play('ready'); }
     else if (e.type === 'reveal') sfx.play('reveal');
@@ -863,10 +1015,13 @@ const hud = (game) => {
     else if (e.type === 'won') { banner('勝利', game.voyage ? '四方重歸平靜' : LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), game.director.on ? 2800 : 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
+    else if (e.type === 'lesson') sfx.play(e.part ? 'tick' : 'lesson');
+    else if (e.type === 'trained') { store.set('ember.trained', '1'); game.lessons = false; sfx.play('blessed'); banner('出師', '基本動作都會了，接著自由練習', '想上場了就暫停，選「回到選單」'); }
+    else if (e.type === 'creak' || e.type === 'refill') hear(game, e.type, e.at);
   }
   const alive = game.enemies.filter((x) => x.alive).length;
   const regular = WAVES.filter((x) => !x.boss).length;
-  const w = game.wave < 0 ? '' : game.endless
+  const w = game.train ? (game.train.free ? '自由練習' : '練習') : game.wave < 0 ? '' : game.endless
     ? `無盡 · 第 <b>${game.wave + 1}</b> 波${game.waveAt(game.wave).boss ? ' <b>首領戰</b>' : ''} · 對手 <b>${alive}</b>`
     : game.voyage ? `遠征 · 第 <b>${game.wave + 1}</b>／${VOYAGE.length} 戰 · 對手 <b>${alive}</b>`
     : WAVES[game.wave]?.boss ? `<b>首領戰</b> · 對手 <b>${alive}</b>`
@@ -881,7 +1036,7 @@ const hud = (game) => {
     $('bossFill').style.transform = `scaleX(${boss.hp / boss.maxHp})`;
     $('boss').classList.toggle('rage', !!boss.rage);
   }
-  if (plates.age++ % 20 === 0) plates.at = [brandEl, $('tools'), $('wave'), $('boss')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  if (plates.age++ % 20 === 0) plates.at = [brandEl, $('tools'), $('wave'), $('boss'), $('drill')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
   for (const f of game.enemies) {
     if (f.boss) continue;  // the boss has its own bar at the top
     let el = bars.get(f);
@@ -904,7 +1059,7 @@ const hud = (game) => {
   if (touch && $('touchHint').hidden === false && game.stats.time > 6) $('touchHint').hidden = true;
   if (touch) $('padDodge').classList.toggle('cool', p.dodgeCd > 0);
   const bh = brandEl.offsetHeight;  // phones stack the wave plate and the boss bar under the title plate
-  if (bh !== lastBrandH) { lastBrandH = bh; document.documentElement.style.setProperty('--brand-h', `${bh}px`); }
+  if (bh !== lastBrandH) { lastBrandH = bh; document.documentElement.style.setProperty('--brand-h', `${bh}px`); document.documentElement.style.setProperty('--brand-w', `${brandEl.offsetWidth}px`); }
   // E skill: bar refilling as the cool-down runs out (and the touch button's ring); named when ready
   const def = p.skillDef, ready = !def || p.skillCd <= 0, sk = def ? Math.max(0, Math.floor(100 * (1 - p.skillCd / (def.cd * p.coolK)))) : 100;
   if (`${def?.name}${sk}` !== lastSkill) {  // (keyed by name too: a character swap mid-pause relabels it)
@@ -1004,6 +1159,9 @@ function setChoice(group, k) {
     store.set('ember.mode', k);
     $('pickLead').textContent = LEAD[k];
     $('level').hidden = k === 'voyage';  // (it goes through all of them)
+    $('diff').hidden = k === 'train';
+    $('go').textContent = k === 'train' ? '開始練習' : '開始戰鬥';
+    firstTime();
     toHome();
   }
   mark(group, k);
@@ -1022,6 +1180,8 @@ for (const [group, opts] of [['level', LEVEL_SHORT], ['mode', MODES], ['diff', O
 setChoice('level', levelId);
 setChoice('mode', mode);
 setChoice('diff', diff);
+game.lessons = !store.get('ember.trained');
+$('firstGo').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setChoice('mode', 'train'); $('go').focus(); });
 window.__game = game;  // headless tests step the simulation through this
 game.hud = hud;
 
@@ -1046,7 +1206,7 @@ function score() {
   sfx.tonic = 130.81 * 2 ** (SONGS[at].tonic / 12);
   if (!music) return;
   music.scene(at);
-  const foes = game.enemies.filter((f) => f.alive), boss = foes.find((f) => f.boss);
+  const foes = game.enemies.filter((f) => f.alive && (!game.train || game.train.fighting)), boss = foes.find((f) => f.boss);
   if (foes.length) lastFoe = t;
   // (between two waves the drums go on for a breath; after the last blow the jingle comes first)
   if (game.mode === 'won') music.mood('won', music.ctx.currentTime + 0.6);
@@ -1059,8 +1219,6 @@ function score() {
 }
 
 // ---- screens ------------------------------------------------------------------------------------------
-// 'select' (before a run), 'pause' (during one), 'result' (after one)
-let cardKind = 'select';
 function openCard(kind) {
   const card = $('card');
   cardKind = kind;
@@ -1070,15 +1228,20 @@ function openCard(kind) {
   $('pick').hidden = kind === 'result' || kind === 'boon';
   $('boon').hidden = kind !== 'boon';
   $('result').hidden = kind !== 'result';
-  $('restart').hidden = kind !== 'pause';
-  $('go').textContent = kind === 'pause' ? '繼續' : '開始戰鬥';
+  $('restart').hidden = $('leave').hidden = kind !== 'pause';
+  $('drill').hidden = true;
+  $('go').textContent = kind === 'pause' ? '繼續' : mode === 'train' ? '開始練習' : '開始戰鬥';
   $('cardTitle').textContent = kind === 'pause' ? '暫停' : kind === 'boon' ? '祝福' : '餘燼遺跡';
-  $('cardSub').textContent = kind === 'pause' ? '可以換角色，血量和波次會保留' : kind === 'boon' ? '選一道，效果留到這一輪結束' : 'EMBER RUINS';
+  $('cardSub').textContent = kind === 'pause' ? (game.train ? '可以換角色，練到哪裡會保留' : '可以換角色，血量和波次會保留') : kind === 'boon' ? '選一道，效果留到這一輪結束' : 'EMBER RUINS';
   $('pauseBoons').hidden = kind !== 'pause';
   if (kind === 'pause') owned($('pauseBoons'));
   if (kind === 'boon') dealBoons();
   $('pickLead').hidden = kind === 'pause';
-  $('diff').hidden = $('mode').hidden = kind === 'pause';
+  $('mode').hidden = kind === 'pause';
+  $('diff').hidden = kind === 'pause' || mode === 'train';
+  $('pauseSets').hidden = kind !== 'pause' || !game.train?.free;
+  drawSets();
+  firstTime(kind);
   $('level').hidden = kind === 'pause' || mode === 'voyage';  // fixed for the run under way; 重新開始 uses the current choice
   card.hidden = false;
   game.stop();
@@ -1182,7 +1345,7 @@ function play(fresh) {
   $('veil').classList.toggle('on', !!game.travelling);
   playing = true;
   $('card').hidden = true;
-  $('keys').hidden = touch;
+  $('keys').hidden = touch || !!game.train;   // (the lessons name the keys themselves)
   $('pad').hidden = !touch || game.input.device === 'pad';
   $('wave').hidden = $('hp').hidden = $('burst').hidden = $('skill').hidden = $('tools').hidden = false;
   lastSkill = -1;
@@ -1194,6 +1357,7 @@ $('go').addEventListener('click', () => play(false));
 $('restart').addEventListener('click', () => play(true));
 $('again').addEventListener('click', () => play(true));
 $('choose').addEventListener('click', toSelect);
+$('leave').addEventListener('click', toSelect);
 function toSelect() {
   $('veil').classList.remove('on');
   game.reset();
@@ -1216,6 +1380,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMute();
   else if (cardKind === 'boon' && !$('card').hidden && !e.repeat && /^(Digit|Numpad)[123]$/.test(e.code)) choose3(+e.code.slice(-1) - 1);
   else if (cardKind === 'boon' && !$('card').hidden && !e.repeat && e.code === 'KeyR') $('reroll').click();
+  else if (game.train && playing && $('card').hidden && !e.repeat && e.code === 'KeyT') setTrain(game.train.free ? 'again' : 'skip');
+  else if (game.train?.free && playing && $('card').hidden && !e.repeat && /^(Digit|Numpad)[123]$/.test(e.code)) setTrain(SETS[+e.code.slice(-1) - 1][0]);
   else if (e.code === 'Escape' && playing && $('card').hidden && game.mode === 'play') openCard('pause');
   else if (e.code === 'Escape' && !$('settings').hidden) closePrefs();
   else if (e.code === 'Escape' && codex.on) closeCodex();
@@ -1420,6 +1586,7 @@ function startPads() {  // (the input exists once the game has loaded)
     start: () => { if (!$('pick').hidden) $('go').click(); else if (!$('result').hidden) $('again').click(); },
   });
   game.input.onpause = () => { if (game.mode === 'play') openCard('pause'); };
+  game.input.onback = () => { if (game.train && playing && $('card').hidden) setTrain(game.train.free ? 'again' : 'skip'); };
   padAt = performance.now();
   requestAnimationFrame(padLoop);
 }

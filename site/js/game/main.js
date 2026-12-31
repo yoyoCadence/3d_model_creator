@@ -24,6 +24,7 @@ import { Director } from './director.js';
 import { BELL, Bells } from './bell.js';
 import { THIN, ThinIce } from './thinice.js';
 import { Boons } from './boons.js';
+import { Training } from './training.js';
 import { Flames } from './flames.js';
 import { Ice } from './ice.js';
 import { Grass } from './grass.js';
@@ -250,6 +251,7 @@ class Input {
     this.device = 'keys';     // what the player used last ('keys' = keyboard, mouse or touch; 'pad'): the page names its buttons
     this.padRun = false;      // left stick clicked in: runs flat out until the stick is let go
     this.onpause = null;      // the pad's start button (game.html)
+    this.onback = null;       // ...and the one opposite
     for (const ev of ['keydown', 'pointerdown', 'mousemove']) addEventListener(ev, (e) => { if (ev !== 'mousemove' || Math.hypot(e.movementX, e.movementY) > 3) this.device = 'keys'; });
     const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
       KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'jump', KeyJ: 'attack',
@@ -400,6 +402,7 @@ class Input {
     }
     if (l.x || l.y) this.cam.rotate(this.cam.focus ? 0 : fast(l.x) * 760 * dt, fast(l.y) * 520 * dt);
     if (H.has('start')) this.onpause?.();
+    if (H.has('back')) this.onback?.();
   }
 
   // one frame of intent; scripted tests can pass their own
@@ -431,6 +434,7 @@ const QUALITY = {
   low: { res: 1, hand: 1, shadow: 1024, grass: 700 },
 };
 const SEEN = new THREE.Vector3();
+const least = (f) => (f.deathless ? 1 : 0);   // (the training ground: nobody goes down)
 
 // ------------------------------------------------------------------------------------------------
 export class Game {
@@ -491,6 +495,8 @@ export class Game {
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
     this.runMode = 'story';        // 'story' (three waves + boss), 'endless' or 'voyage'; copied to this.endless / this.voyage likewise
     this.endless = this.voyage = false;
+    this.train = null;             // the training ground while that is on (runMode 'train', training.js)
+    this.lessons = true;           // ...with its lessons first (the page: not for somebody who has been through them)
     this.travelling = null;        // expedition: the scene it is on its way to
     this.RD = DIFFS.normal;
     this.events = [];  // drained by the page each frame (HUD, banners, results)
@@ -700,7 +706,7 @@ export class Game {
   _tide(dt) {
     this.life?.update(dt, this.time, this.inked);
     if (!this.tide) return;
-    const p = this.player, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
+    const p = this.player, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling || !!this.train;
     const said = this.tide.update(dt, { calm, hero: p, fighters: [p, ...this.enemies], strike: (f, dir) => this._swept(f, dir) });
     if (!said) return;
     const [dx, dz] = this.tide.way, at = new THREE.Vector3(dx * 9, 1, dz * 9);
@@ -718,7 +724,7 @@ export class Game {
     const hero = f === this.player, at = f.a.bonePos('chest', 0.6);
     if (hero && (f.state === 'dodge' || f.invuln > 0 || this.show)) return false;
     const dmg = hero ? Math.max(1, Math.round(K.hero * this.RD.dmg * this.boons.sheltered)) : Math.round((f.boss ? K.boss : K.foe) * this.boons.nature);
-    if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
+    if (this.mode === 'play') f.hp = Math.max(least(f), f.hp - dmg);
     f.a.flash.value = 0.4;
     this.events.push({ type: say, team: f.team, dmg, at });
     if (hero) {
@@ -739,7 +745,7 @@ export class Game {
 
   // the clams of 沉珠海宮 and the geysers of 熔淵祭壇 (traps.js), the ponds of 霜月古城 (thinice.js), the bells of 雲海神苑 (bell.js)
   _traps(dt) {
-    const p = this.player, T = this.traps, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling;
+    const p = this.player, T = this.traps, calm = this.mode !== 'play' || !p.alive || this.pending || this.travelling || !!this.train;
     for (const e of T.update(dt, { calm, bodies: [p, ...this.enemies] })) {
       const it = e.it;
       if (e.type === 'burnt') {
@@ -882,7 +888,7 @@ export class Game {
       return f.hopOut(x, z, up, again > 1, 7.5);
     }
     // (not while simply watching: the select screen's hero cannot die)
-    if (this.mode === 'play') f.hp = Math.max(0, f.hp - dmg);
+    if (this.mode === 'play') f.hp = Math.max(least(f), f.hp - dmg);
     f.a.flash.value = 0.5;
     f.scaldT = 0;
     this.events.push({ type: 'scald', team: f.team, dmg, at: f.a.bonePos('chest', 0.6) });
@@ -971,6 +977,7 @@ export class Game {
   _onHit(att, clip) {
     if (att.strike) return att.strike.run(this, att);  // a monster's own move (monsters.js)
     if (this.show && att === this.player) return;       // (the bestiary: only for show, codex.js)
+    if (att === this.player) this.train?.blow(att.atk?.kind);
     const A = att.a, fwd = A.forward();
     const ranged = RANGED[A.move.name];
     const hand = A.bonePos('handR', 0.6);
@@ -1126,7 +1133,7 @@ export class Game {
     const amount = Math.round(dmg * (f.power > 0 ? 1.5 : 1) * (f.team === 'foe' ? ELITE.skillDmg : 1));
     if (soft && t === this.player) {  // an elite's ticks on the hero: no stagger, the difficulty's damage scale
       const d = Math.max(1, Math.round(amount * this.RD.dmg));
-      t.hp = Math.max(0, t.hp - d);
+      t.hp = Math.max(least(t), t.hp - d);
       this.stats.taken += d;
       this.combo.n = 0;
       t.a.flash.value = Math.max(t.a.flash.value, 0.3);
@@ -1138,8 +1145,8 @@ export class Game {
     if (soft) {
       if (t.a.spec.ward?.(t, dir, true)?.k === 0) return;   // (spinning: nothing gets in)
       const dmg = Math.round((f === this.player ? this.boons.deal(t, amount, true) : amount) * (t.open || 1)), real = Math.min(dmg, t.hp);
-      t.hp = Math.max(0, t.hp - dmg);
-      if (f === this.player) this.boons.landed(t, real, true);
+      t.hp = Math.max(least(t), t.hp - dmg);
+      if (f === this.player) { this.boons.landed(t, real, true); this.train?.hit(t, dmg, { soft: true }); }
       t.a.flash.value = Math.max(t.a.flash.value, 0.35);
       const at = t.a.bonePos('chest', 0.6);
       this.fx.sparks(at, '#ffd27a', 10, 0.6);
@@ -1212,6 +1219,7 @@ export class Game {
     this.fx.sparks(at.clone().setY(at.y + 0.4), '#ffd27a', 26, 1.2);
     this.cam.shake = Math.max(this.cam.shake, 0.28);
     this.events.push({ type: 'plunge', at: at.clone() });
+    this.train?.blow('plunge');
     this._rattle(at.x, at.y, at.z, R * 0.8, p);
     for (const kind of this.props.blast(at.x, at.y, at.z, R * 0.8)) this._broke(kind);
     if (this.braziers.blast(at.x, at.y, at.z, R * 0.8)) this.events.push({ type: 'topple', at });
@@ -1307,7 +1315,7 @@ export class Game {
       if (dmg <= 0) { this.fx.sparks(t.a.bonePos('chest', 0.6), '#ffcf8a', 20, 0.8); return; }
     }
     if (att === this.player) this.boons.landed(t, Math.min(dmg, t.hp));
-    t.hp = Math.max(0, t.hp - dmg);
+    t.hp = Math.max(least(t), t.hp - dmg);
     const at = t.a.bonePos('chest', 0.6).lerp(att.a.bonePos('chest', 0.6), 0.2);
     const color = att.team === 'hero' ? '#ffd27a' : '#ff6a4a';
     this.fx.sparks(at, color, 44);
@@ -1324,6 +1332,7 @@ export class Game {
       this.combo.n++;
       this.combo.t = 0;
       this.stats.maxCombo = Math.max(this.stats.maxCombo, this.combo.n);
+      this.train?.hit(t, dmg);
       if (!this.blasting) this._gain(big ? ULT.big : ULT.hit);
     }
     if (t === this.player) this._gain(dmg * ULT.hurt);
@@ -1408,7 +1417,7 @@ export class Game {
   _burn(t, dmg, f) {
     if (!t.alive || t.fireproof) return;
     dmg = Math.round(dmg * this.boons.nature);
-    t.hp = Math.max(0, t.hp - dmg);
+    t.hp = Math.max(least(t), t.hp - dmg);
     t.a.flash.value = Math.max(t.a.flash.value, 0.2);
     const at = t.a.bonePos('chest', 0.6);
     this.fx.sparks(at, '#ff8a3d', 8, 0.5);
@@ -1524,12 +1533,20 @@ export class Game {
     this.stats.mode = this.endless ? 'endless' : this.voyage ? 'voyage' : 'story';
     this.run = (this.run || 0) + 1;
     this.mode = 'play';
+    if (this.runMode === 'train') {
+      this.RD = this.baseRD = DIFFS.normal;
+      this.stats.mode = 'train';
+      this.train = new Training(this, { lessons: this.lessons });
+      return;
+    }
     this.bossKind = Math.random() < 0.5 ? 'witch' : 'mecha';  // story: this run's boss
     this._queueWave();
   }
 
   // nobody and nothing of the fight left on the field
   _sweep() {
+    this.train?.dispose();
+    this.train = null;
     for (const e of this.enemies) {
       e.a.dispose();
       if (e.aimLine) { this.scene.remove(e.aimLine); e.aimLine.geometry.dispose(); e.aimLine.material.dispose(); }
@@ -1854,7 +1871,7 @@ export class Game {
   singe(t, dmg) {
     if (!t.alive || t.invuln > 0 || this.mode !== 'play') return;
     const d = Math.max(1, Math.round(dmg * this.RD.dmg));
-    t.hp = Math.max(0, t.hp - d);
+    t.hp = Math.max(least(t), t.hp - d);
     this.stats.taken += d;
     t.a.flash.value = Math.max(t.a.flash.value, 0.3);
     this.events.push({ type: 'hurt', dmg: d, at: t.a.bonePos('chest', 0.6) });
@@ -2217,7 +2234,8 @@ export class Game {
     if (this.mode === 'play') {
       this.stats.time += dt;
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
-      if (p.alive && !this.pending && !this.travelling && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
+      if (this.train) this.train.update(dt);
+      else if (p.alive && !this.pending && !this.travelling && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
         this.clearT += dt;
         if (this.clearT > 1.4 && !this.boons.choice && !this.director.on) { this.clearT = 0; this._bless(); }
       }

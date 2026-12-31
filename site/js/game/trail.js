@@ -20,6 +20,7 @@ export const WEAPON = {
   crab_elite: { bone: 'handL', base: [-0.75, 0.355, 0.022], tip: [-1.45, 0.355, 0.022], color: '#ffe2a0' },
   reaper: { bone: 'scythe', base: [0.02, 0.87, 0.12], tip: [0.279, 0.512, 0.63], color: '#9fe3ff' },
   reaper_elite: { bone: 'scythe', base: [0.02, 0.87, 0.12], tip: [0.32, 0.42, 0.74], color: '#c9a8ff' },
+  dummy: { bone: 'handR', base: [-0.049, -0.031, -0.284], tip: [-0.128, -0.15, -0.775], color: '#ffe2a8' },
   rinne: { bone: 'handR', base: [0.09, 0.041, -0.11], tip: [0.206, 0.041, -0.282], color: '#9fe3ff' },
 };
 
