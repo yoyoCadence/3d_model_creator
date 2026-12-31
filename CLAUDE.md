@@ -66,7 +66,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/shoot.mjs jobs.json
 THREE_DIR=/tmp/web/node_modules/three python3 tools/render/render_all.py
 THREE_DIR=/tmp/web/node_modules/three node tools/render/preview_page.mjs /tmp/out
 ```
-遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／flames／grass／ai／boss／props／braziers／sfx／main），共用 `site/js/viewer.js`。
+遊戲（第三人稱動作原型）：`site/game.html` ＋ `site/js/game/`（level／actor／player／camera／fx／flames／grass／ai／boss／props／braziers／director／sfx／main），共用 `site/js/viewer.js`。
 遊戲只讀 `assets/game/**`（打包過的模型與場景，體積約 1/4）：**重建角色或場景後要再打包**，改完用 `perf_check.mjs` 看三角形與繪製次數：
 ```bash
 (cd /tmp/web && npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer sharp)
@@ -78,6 +78,7 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/perf_check.mjs magma rin
 熔岩泉（熔淵）與大硨磲（海宮）在 `site/js/game/traps.js`（位置 `SPOTS`、數值 `CLAM`／`GEYSER`；傷害 main.js `_traps`），模型 `blender/build_traps.py`（`--char clam --detail 0.42`／`--char geyser`，`--char bell --detail 0.7`，都加 `--tex 1024 --color 2048 --out assets/level/<id>.glb`，不要 `--tris`）→ 打包 `clam geyser bell` → `tools/render/trap_check.mjs <輸出夾> <deep|magma|frost|sky> [角色]`。會破的冰面（霜月，`thinice.js`，數值 `THIN`；破洞＝`level.holes`）與梵鐘（雲海，`bell.js`，`BELL`）繼承同一個 `Traps` 類別，main.js 的 `trapsOf` 決定場景用哪一種。
 會倒的石柱在 `site/js/game/pillars.js`（餘燼、霜月、熔淵；位置寫在 `KIND`，傷害與時間在 `PILLAR`；從場景網格切出來，重建場景時柱子不要移位）；改完跑 `tools/render/pillar_check.mjs <輸出夾> <ember|frost|magma> [角色]`。
 波次之間的「祝福」三選一在 `site/js/game/boons.js`（表格 `BOONS`；main.js 算傷害時問 `this.boons`；加新的只要加一列＋在用到的地方問一次，標題字型的字也要加進 game.html 的 `Noto+Serif+TC&text=`；沒有頁面操作時隨機選一張，`game.askBoon` 可強制）；改完跑 `tools/render/boon_check.mjs <rules|page|phone> [圖片夾]`（page 要單獨跑）。
+特寫鏡頭在 `site/js/game/director.js`（`FILM`＝時間；首領登場／最後一擊／爆發／勝負；只在 `game.running` 時介入，無頭測試要 `game.director.force = true`；加首領時補 `LATIN` 副題，名字的字加進 game.html 的標題字型 `text=`）；改完跑 `tools/render/film_check.mjs <輸出夾|""> <場景> [mecha|witch|lord] [角色] [寬x高]` 與 `film_check.mjs page [輸出夾]`（page 單獨跑，約三分鐘）。
 怪物圖鑑在 `site/js/game/codex.js`（`CODEX`：每隻的文字與招式表；加怪物、首領或招式時要一起補，縮圖 `site/img/codex/<key>.jpg`）；改完跑 `tools/render/codex_check.mjs <ui|頁,頁> [圖片夾] [寬x高]`。
 熔岩場景：`lava.js`（著色器）、`glow.js`（熔岩照亮岩石、銘文明滅）、`nav.js`（對手走橋的尋路，只在 `level.lavaY !== null` 時建立）、`LAVA`（傷害，main.js）、`Level.isLava/isDry/drySpot`。雲海場景共用同一套（`Level.hazard` 是 `lava` 或 `cloud`，傷害 `CLOUD`），雲、水、葉、積雲的著色器與風眼 `Vents` 在 `clouds.js`，風眼與穿雲在 main.js `_wind`（`GUST`、`Player.launch`）。海底場景（`deep`）的光影在 `sea.js`（`seaLit` 會改寫所有受光材質，陸地場景 `uSea.w`＝0 不起作用）、暗流在 `tide.js`（main.js `_tide`／`_swept`）。改操作、介面或戰鬥流程後跑 `tools/render/ui_check.mjs` 與 `tools/render/fuzz_check.mjs <場景> <種子>`（亂按機器人，可並行）。場景或 AI 改動後跑 `tools/render/level_check.mjs <story|chase|lava|tide> [ember|frost|magma|sky|deep] [角色]`（各約一分鐘，可並行，有錯回傳 1）。
 形狀檢查：`render.html?...&debug=clay`（灰色標準材質，不看頂點色，凹凸一目了然）。

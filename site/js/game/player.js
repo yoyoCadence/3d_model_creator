@@ -375,7 +375,7 @@ export class Player {
     } else if (this.state === 'dead') {  // topple backwards, lie still, sink away
       const t = this.stateT;
       this.tilt = (Math.PI / 2) * Math.min(1, Math.max(0, (t - 0.15) / 0.45)) ** 2;
-      this.sink = this.molten ? Math.max(0, t - 0.35) * 0.8 : Math.max(0, t - 1.8) * 0.5;  // (the lava takes them quickly)
+      this.sink = this.molten ? Math.max(0, t - 0.35) * 0.8 : this.team === 'foe' ? Math.max(0, t - 1.8) * 0.5 : 0;  // (the lava takes them quickly; the hero stays)
       this.gone = t > 3.2;
     } else {
       this.sink = 0;

@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C%E7%A5%9D%E7%A6%8F%E7%83%88%E7%A0%B4%E9%80%A3%E7%8D%B5%E7%94%9F%E7%A3%90%E9%A3%B2%E7%99%92%E5%87%B0%E8%BF%85%E8%A8%A3%E6%B9%A7%E8%BF%94%E9%9B%B7%E5%80%9F&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&text=%E9%A4%98%E7%87%BC%E9%81%BA%E8%B7%A1%E7%AC%AC%E4%B8%80%E4%BA%8C%E4%B8%89%E6%B3%A2%E5%8B%9D%E5%88%A9%E5%80%92%E4%B8%8B%E4%BA%86%E6%9A%AB%E5%81%9C%E7%A5%9D%E7%A6%8F%E7%83%88%E7%A0%B4%E9%80%A3%E7%8D%B5%E7%94%9F%E7%A3%90%E9%A3%B2%E7%99%92%E5%87%B0%E8%BF%85%E8%A8%A3%E6%B9%A7%E8%BF%94%E9%9B%B7%E5%80%9F%E7%86%94%E9%B1%97%E9%A3%9B%E9%BE%8D%E4%B9%9D%E5%B0%BE%E5%A4%A9%E7%8B%90%E9%9C%9C%E5%86%95%E9%B9%BF%E7%8E%8B%E7%88%90%E5%B7%A8%E5%83%8F%E7%A2%A7%E7%92%B0%E6%B5%B7%E9%AD%94%E9%90%B5%E9%B7%B9%E5%A4%9C%E6%A2%9F%E5%B7%AB%E5%90%8E%E6%93%8A&display=swap">
 <style>
 /* Layout: a full-bleed 3D view; HUD pieces float in the corners on smoked-glass plates, one centre card
    for loading / character select / pause / results. Single dark look on purpose (a game screen). */
@@ -71,11 +71,45 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 @keyframes rage { from { box-shadow: 0 0 0 rgba(255, 60, 30, 0); } to { box-shadow: 0 0 18px rgba(255, 60, 30, 0.55); } }
 .banner { position: fixed; left: 0; right: 0; top: 30%; display: grid; justify-items: center; gap: 4px; pointer-events: none;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); animation: banner 2.2s ease-out forwards; }
+body.over .banner { top: auto; bottom: 9%; }   /* (the hero stands in the middle) */
 .banner b { font: 900 46px/1.1 var(--f-title); letter-spacing: 0.2em; color: var(--gold); }
 .banner span { font: 600 15px var(--f-ui); letter-spacing: 0.24em; color: var(--ash); max-width: min(94vw, 900px); text-align: center; text-wrap: balance; }
 .banner em { margin-top: 6px; max-width: min(92vw, 640px); padding: 5px 14px; border-radius: 6px; background: rgba(20, 12, 8, 0.62); font: 500 14px/1.5 var(--f-ui); color: var(--gold); text-align: center; text-wrap: balance; }
 .banner.long { animation-duration: 4.2s; }
 @keyframes banner { 0% { opacity: 0; transform: scale(1.15); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* a shot of the director's (js/game/director.js): two black bars, the rest of the screen's furniture away, a boss's name */
+#film { position: fixed; inset: 0; pointer-events: none; overflow: hidden; visibility: hidden; transition: visibility 0s 0.4s; }
+#film::before, #film::after { content: ''; position: absolute; left: 0; right: 0; height: max(9vh, env(safe-area-inset-bottom, 0px)); background: #000; transition: transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#film::before { top: 0; transform: translateY(-101%); }
+#film::after { bottom: 0; transform: translateY(101%); }
+#film.on { visibility: visible; transition-delay: 0s; }
+#film.bars::before, #film.bars::after { transform: none; }
+#filmSkip { position: absolute; right: max(22px, env(safe-area-inset-right, 0px)); bottom: calc(max(9vh, env(safe-area-inset-bottom, 0px)) / 2 - 0.7em); z-index: 1; font: 600 12.5px/1.4 var(--f-ui); letter-spacing: 0.08em; color: #b9a88f; opacity: 0; transition: opacity 0.3s; }
+#film.skip #filmSkip { opacity: 1; }
+#nameCard { position: absolute; left: max(6vw, env(safe-area-inset-left, 0px)); bottom: calc(9vh + 5.5vh); display: grid; justify-items: start; gap: 6px; max-width: min(88vw, 720px);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.6); }
+#nameCard::before { content: ''; position: fixed; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(9, 6, 4, 0.7), rgba(9, 6, 4, 0.42) 34%, transparent 62%); animation: cardshade 0.5s ease-out backwards; }
+#nameCard:empty { display: none; }
+#nameCard > * { animation: cardin 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+#nameCard .over { font: 600 clamp(14px, 2.1vw, 21px)/1.3 var(--f-ui); letter-spacing: 0.34em; color: var(--ash); }
+#nameCard b { font: 900 clamp(42px, 8.4vw, 92px)/1.08 var(--f-title); letter-spacing: 0.1em; margin-right: -0.1em; color: #fff0d2; animation: cardname 0.9s cubic-bezier(0.16, 0.9, 0.2, 1) 0.06s backwards; }
+#nameCard i { width: min(100%, 460px); height: 2px; background: linear-gradient(90deg, var(--gold), rgba(255, 210, 122, 0)); transform-origin: left; animation: cardline 0.8s ease-out 0.24s backwards; }
+#nameCard small { font: 600 clamp(10.5px, 1.35vw, 14px)/1.4 var(--f-ui); letter-spacing: 0.36em; color: #ffdc9a; animation-delay: 0.3s; }
+#nameCard em { margin-top: 4px; font: 500 clamp(13px, 1.5vw, 15.5px)/1.6 var(--f-ui); color: var(--ash); text-wrap: balance; animation-delay: 0.5s; }
+#nameCard.fell { left: 0; right: 0; bottom: calc(9vh + 2.6vh); max-width: none; justify-items: center; gap: 2px; }
+#nameCard.fell b { color: var(--gold); font-size: clamp(30px, 5vw, 60px); }
+#nameCard.fell::before { background: linear-gradient(0deg, rgba(9, 6, 4, 0.72) 9%, transparent 42%); }
+#nameCard.fell .over { color: #fff4e2; letter-spacing: 0.5em; margin-right: -0.5em; }
+#film:not(.on) #nameCard { opacity: 0; transition: opacity 0.25s; }
+@keyframes cardin { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes cardname { from { opacity: 0; letter-spacing: 0.42em; filter: blur(7px); } }
+@keyframes cardshade { from { opacity: 0; } }
+@keyframes cardline { from { transform: scaleX(0); } }
+.film > .plate, .film .tools, .film .keys, .film .wave, .film .combo, .film .boss, .film #bars, .film .pad, .film #stick, .film .touch-hint, .film:not(.over) #bannerSlot { opacity: 0 !important; transition: opacity 0.2s; }
+@media (max-aspect-ratio: 1/1) { #nameCard::before { background: linear-gradient(0deg, rgba(9, 6, 4, 0.78) 9%, rgba(9, 6, 4, 0.4) 34%, transparent 56%); }
+  #nameCard { left: 0; right: 0; bottom: calc(9vh + 9vh); max-width: none; padding: 0 5vw; justify-items: center; text-align: center; }
+  #nameCard b { font-size: clamp(40px, 14vw, 80px); } #nameCard i { background: linear-gradient(90deg, rgba(255, 210, 122, 0), var(--gold), rgba(255, 210, 122, 0)); transform-origin: center; } }
+@media (prefers-reduced-motion: reduce) { #nameCard > * { animation-duration: 0.01s !important; animation-delay: 0s !important; } #film::before, #film::after { transition-duration: 0.01s; } }
 #bars { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .foe { position: absolute; left: 0; top: 0; width: 64px; height: 6px; margin-left: -32px; border-radius: 3px; background: rgba(20, 12, 8, 0.75);
   border: 1px solid rgba(255, 120, 80, 0.5); }
@@ -357,6 +391,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 <div class="boss plate" id="boss" hidden><b id="bossName"></b><div class="track"><i id="bossFill"></i></div></div>
 <div id="bars"></div>
 <div id="bannerSlot"></div>
+<div id="film" aria-live="polite"><div id="nameCard"></div><span id="filmSkip"></span></div>
 <div id="veil" aria-live="polite"><span>前往</span><b id="veilName"></b><small id="veilMb"></small></div>
 
 <div class="pad" id="pad" hidden>
@@ -404,6 +439,8 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
         <span id="pInvL">上下反轉</span><button class="switch" id="pInv" type="button" role="switch" aria-labelledby="pInvL"><i></i></button><span></span>
         <span id="pFolL">鏡頭自動轉回背後</span><button class="switch" id="pFol" type="button" role="switch" aria-labelledby="pFolL"><i></i></button><span></span>
         <small>往前跑時鏡頭會慢慢轉到角色背後（用滑鼠轉視角時不會）；關掉就完全由你轉</small>
+        <span id="pFilmL">特寫鏡頭</span><div class="diff" id="pFilm" role="radiogroup" aria-labelledby="pFilmL"></div><span></span>
+        <small id="pFilmT"></small>
         <span id="pShkL">畫面震動</span><button class="switch" id="pShk" type="button" role="switch" aria-labelledby="pShkL"><i></i></button><span></span>
         <span id="pRumL" class="padonly" hidden>手把震動</span><button class="switch padonly" id="pRum" type="button" role="switch" aria-labelledby="pRumL" hidden><i></i></button><span class="padonly" hidden></span>
         <span id="pResL">畫質</span><div class="diff" id="pRes" role="radiogroup" aria-labelledby="pResL"></div><span></span>
@@ -456,6 +493,7 @@ kbd { font: 700 11px var(--f-ui); color: var(--night); background: var(--gold); 
 import { Game, ROSTER, WAVES, VOYAGE, DIFFS, LEVELS } from './js/game/main.js';
 import { Codex, CODEX, pageOf } from './js/game/codex.js';
 import { BOONS, KINDS } from './js/game/boons.js';
+import { FILM } from './js/game/director.js';
 import { MONSTERS } from './js/game/monsters.js';
 import { Sfx } from './js/game/sfx.js';
 import { Music, SONGS, tuneUp } from './js/game/music.js';
@@ -674,6 +712,33 @@ function banner(title, sub, hint = '') {
   $('bannerSlot').replaceChildren(el);
 }
 
+// the director has the camera (js/game/director.js): bars, the name when it is time for it, how to cut it short
+let filmed = null, named = null;
+function film(game) {
+  const D = game.director, S = D.shot;
+  if (S !== filmed) {
+    filmed = S;
+    if (S) $('nameCard').replaceChildren();   // (the last one's name has faded out with it)
+    const over = S?.kind === 'won' || S?.kind === 'lost';
+    document.body.classList.toggle('film', !!S);
+    document.body.classList.toggle('over', over);   // (the run is: its banner belongs in the picture)
+    $('film').classList.toggle('on', !!S);
+    $('film').classList.toggle('bars', !!S && !over);
+    $('film').classList.remove('skip');
+  }
+  if (!S) return;
+  const skip = S.kind === 'enter' && S.t > FILM.enter.skip;
+  if (skip !== $('film').classList.contains('skip')) {
+    $('filmSkip').textContent = game.input.device === 'pad' ? `按 ${game.input.pad.face.attack} 略過` : touch ? '點一下略過' : '按左鍵或空白鍵略過';
+    $('film').classList.toggle('skip', skip);
+  }
+  if (S.seen < 0 || !S.card || named === S) return;
+  named = S;
+  const c = S.card, line = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  $('nameCard').className = c.fell ? 'fell' : '';
+  $('nameCard').replaceChildren(line('span', c.over, 'over'), line('b', c.name), ...c.fell ? [] : [line('i', ''), line('small', c.latin)], ...c.hint ? [line('em', c.hint)] : []);
+}
+
 // sounds fade with distance from the player
 function hear(game, name, at, kind, base = 1) {
   const d = at ? Math.hypot(at.x - game.player.pos.x, at.z - game.player.pos.z) : 0;
@@ -682,6 +747,7 @@ function hear(game, name, at, kind, base = 1) {
 
 const hud = (game) => {
   const p = game.player;
+  film(game);
   // combo counter (2+ hits in a row) and the burning timer
   const n = game.combo.n;
   if (n !== lastCombo) {
@@ -708,7 +774,7 @@ const hud = (game) => {
     if (e.type === 'travel') { $('veilName').textContent = LEVELS[e.level].name; $('veilMb').textContent = ''; $('veil').classList.add('on'); }
     else if (e.type === 'onway') $('veilMb').textContent = `${mb(e.n)} MB`;
     else if (e.type === 'arrive') { $('veil').classList.remove('on'); }
-    else if (e.type === 'wave' && e.boss) { banner(game.voyage ? `第 ${e.k} 戰` : '首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
+    else if (e.type === 'wave' && e.boss) { if (game.director.live) banner(game.voyage ? `第 ${e.k} 戰` : '首領', game.endless ? `第 ${e.k} 波・強敵逼近` : '強敵逼近'); else banner(game.voyage ? `第 ${e.k} 戰` : '首領', game.endless ? `第 ${e.k} 波 · ${e.boss}` : e.boss, e.hint); sfx.play('wave', 1, 'boss'); }
     else if (e.type === 'blink') hear(game, 'blink', e.at);
     else if (e.type === 'wave') {
       const others = e.n - e.mobs - (e.chief ? 1 : 0), who = [e.chief && e.chief.name, e.mob && `${e.mob.name} ×${e.mobs}`, others > 0 && `${others} 名對手`].filter(Boolean).join('・');
@@ -753,6 +819,8 @@ const hud = (game) => {
     else if (e.type === 'hit') { floatNumber(game, e.at, e.big ? `${e.dmg}!` : e.dmg, `${e.big ? 'big' : ''}${e.weak ? ' weak' : ''}`); hear(game, 'hit', e.at, e.big ? 'big' : ''); }
     else if (e.type === 'break') hear(game, 'break', null);
     else if (e.type === 'ready') { floatNumber(game, p.a.bonePos('chest', 0.9), '爆發就緒', 'burn'); sfx.play('ready'); }
+    else if (e.type === 'reveal') sfx.play('reveal');
+    else if (e.type === 'felled') sfx.play('felled');
     else if (e.type === 'burst') { floatNumber(game, e.at, '爆發！', 'big'); sfx.play('burst'); }
     else if (e.type === 'topple') hear(game, 'topple', e.at);
     else if (e.type === 'crack') { floatNumber(game, e.at, e.fall ? '倒下！' : '鬆動了', e.fall ? 'big' : 'evade'); hear(game, 'crack', e.at); if (e.fall) hear(game, 'groan', e.at, '', 1.1); }
@@ -792,7 +860,7 @@ const hud = (game) => {
     else if (e.type === 'jump' || e.type === 'land') sfx.play(e.type);
     else if (e.type === 'dodge') hear(game, 'dodge', e.at, '', e.team === 'hero' ? 1 : 0.6);
     else if (e.type === 'evade' && e.team === 'hero') { floatNumber(game, e.at, '閃避', 'evade'); sfx.play('evade'); }
-    else if (e.type === 'won') { banner('勝利', game.voyage ? '四方重歸平靜' : LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), 1600); }
+    else if (e.type === 'won') { banner('勝利', game.voyage ? '四方重歸平靜' : LEVELS[game.levelId]?.calm || '遺跡重歸平靜'); sfx.play('won'); resultT = setTimeout(() => showResult(true, e.stats), game.director.on ? 2800 : 1600); }
     else if (e.type === 'lost') { sfx.play('lost'); showResult(false, e.stats); }
     else if (e.type === 'error') banner('載入失敗', e.message);
   }
@@ -918,7 +986,7 @@ function mark(group, k) {
     b.tabIndex = b.dataset.k === k ? 0 : -1;
   }
 }
-for (const group of ['level', 'mode', 'diff', 'pRes']) {
+for (const group of ['level', 'mode', 'diff', 'pRes', 'pFilm']) {
   $(group).addEventListener('keydown', (e) => {
     const go = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code], all = [...$(group).querySelectorAll('button')], at = all.indexOf(e.target);
     if (!go || at < 0) return;
@@ -1163,13 +1231,17 @@ function toggleMute() {
 $('muteBtn').addEventListener('click', () => { sfx.unlock(); toggleMute(); });
 
 // ---- settings (remembered): look speed, inverted vertical look, camera drifting behind a runner, shake, volumes ----
-const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, rumble: true, vol: 100, music: 60, quality: 'auto' };
+const PREFS0 = { sens: 1, invert: false, follow: true, shake: true, rumble: true, film: 'all', vol: 100, music: 60, quality: 'auto' };
 let prefs = (() => { try { return { ...PREFS0, ...JSON.parse(store.get('ember.prefs') || '{}') }; } catch { return { ...PREFS0 }; } })();
 if (prefs.autoRes === false) prefs.quality = 'high';   // (an older save: "never lower the resolution")
 delete prefs.autoRes;
 const QUALITIES = { auto: ['自動', '畫面卡頓時自動降低陰影和解析度，換取流暢度'], high: ['最佳', '固定用最高解析度和細緻陰影，不管跑得順不順'],
   low: ['省電', '解析度和陰影較低，主角改用輕量模型（下次載入角色時）；手機發燙或耗電快時用'] };
+const FILMS = { all: ['全部', '首領登場、最後一擊、爆發時鏡頭會特寫，並放慢時間；登場可以按攻擊略過'], boss: ['只有首領', '只在首領登場、倒下，以及勝負揭曉時特寫'], off: ['關', '鏡頭一直跟著角色，時間不會變慢'] };
 function applyPrefs() {
+  game.director.show = prefs.film in FILMS ? prefs.film : 'all';
+  mark('pFilm', game.director.show);
+  $('pFilmT').textContent = FILMS[game.director.show][1];
   if (game.cam) Object.assign(game.cam, { sens: prefs.sens, invertY: prefs.invert, follow: prefs.follow, shakeScale: prefs.shake ? 1 : 0 });
   if (game.quality !== prefs.quality) game.setQuality(prefs.quality);
   mark('pRes', prefs.quality);
@@ -1201,6 +1273,13 @@ for (const [k, [name]] of Object.entries(QUALITIES)) {
   b.dataset.k = k;
   b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref('quality', k); });
   $('pRes').append(b);
+}
+for (const [k, [name]] of Object.entries(FILMS)) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
+  b.setAttribute('role', 'radio');
+  b.dataset.k = k;
+  b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); setPref('film', k); });
+  $('pFilm').append(b);
 }
 $('pReset').addEventListener('click', () => { sfx.play('click'); prefs = { ...PREFS0 }; store.set('ember.prefs', JSON.stringify(prefs)); applyPrefs(); });
 function openPrefs() {

@@ -6,7 +6,8 @@
 const TRIM = { boons: 1.4, riposte: 1.3, phoenix: 0.9, hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
   snap: 1, spout: 0.8, seethe: 1.2, clamwarn: 1.6, ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65,
-  toll: 0.66, clank: 1.2, icecrack: 1.1, icebreak: 0.9, frozen: 1.4, splash: 1.6 };
+  toll: 0.66, clank: 1.2, icecrack: 1.1, icebreak: 0.9, frozen: 1.4, splash: 1.6,
+  reveal: 0.9, felled: 0.7 };
 
 export class Sfx {
   constructor() {
@@ -523,6 +524,18 @@ export class Sfx {
         });
         break;
       }
+      case 'reveal':  // a boss's name comes up: two great drums, and low horns opening on the fifth
+        for (const [at, k] of [[0, 0.7], [0.16, 1]]) {
+          this._tone(t + at, { dur: 0.9, f0: 96, f1: 38, vol: 0.55 * v * k });
+          this._noise(t + at, { dur: 0.09, f0: 900, f1: 260, q: 0.7, vol: 0.3 * v * k, attack: 0.001 });
+        }
+        [0.5, 0.75, 1, 1.5].forEach((r, i) => { for (const q of [0, 1.1]) this._tone(t + 0.18, { dur: 2.1, type: 'sawtooth', f0: this.tonic * r + q, vol: 0.05 * v * (i ? 1 : 1.5), attack: 0.22 }); });
+        break;
+      case 'felled':  // the last blow on a boss: the air goes out of the world, a deep drop, a long high ring
+        this._noise(t, { dur: 0.3, f0: 2600, f1: 180, q: 0.6, vol: 0.5 * v, attack: 0.002 });
+        this._tone(t, { dur: 1.7, f0: 120, f1: 27, vol: 0.7 * v, attack: 0.004 });
+        [3, 4.5, 6.02].forEach((r, i) => this._tone(t + 0.03, { dur: 1.9 - 0.3 * i, f0: this.tonic * r, vol: 0.05 * v, attack: 0.02 }));
+        break;
       case 'clank':  // ...struck again before it has swung out
         [1, 2.7, 4.3].forEach((r, i) => this._tone(t, { dur: 0.28 - 0.07 * i, type: 'triangle', f0: this.tonic * 1.5 * r, vol: 0.16 * v, attack: 0.002 }));
         this._noise(t, { dur: 0.05, f0: 1700, f1: 800, q: 1, vol: 0.22 * v, attack: 0.001 });

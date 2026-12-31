@@ -93,9 +93,12 @@ export function landing(g, f, near, far, r = 1.5) {
     const s = Math.hypot(x, z) * 0.35 + Math.hypot(x - f.pos.x, z - f.pos.z) * 0.15 + Math.random();   // (rather toward the middle, and this side)
     if (s < score) { score = s; best = new THREE.Vector3(x, y, z); }
   }
-  if (best) return best;
-  const [x, z] = L.drySpot(P.x, P.z, r);
-  return new THREE.Vector3(x, g.ground(x, z, P.y + 1), z);
+  if (!best) {
+    const [x, z] = L.drySpot(P.x, P.z, r);
+    best = new THREE.Vector3(x, g.ground(x, z, P.y + 1), z);
+  }
+  f.lands = best.clone();                                   // (director.js watches the place it arrives at)
+  return best;
 }
 
 landing.clear = clear;

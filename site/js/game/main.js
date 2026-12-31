@@ -20,6 +20,7 @@ import { Props, DROPS, loadKit } from './props.js';
 import { Braziers } from './braziers.js';
 import { PILLAR, Pillars } from './pillars.js';
 import { CLAM, GEYSER, Traps } from './traps.js';
+import { Director } from './director.js';
 import { BELL, Bells } from './bell.js';
 import { THIN, ThinIce } from './thinice.js';
 import { Boons } from './boons.js';
@@ -486,6 +487,7 @@ export class Game {
     this.summoning = 0;    // minion downloads under way (the wave is not over until they land)
     this.combo = { n: 0, t: 0 };  // hero hits in a row
     this.boons = new Boons(this);
+    this.director = new Director(this);   // the camera's own ideas: arrivals, last blows (director.js)
     this.diff = 'normal';          // chosen on the select card; copied to this.RD when a run starts
     this.runMode = 'story';        // 'story' (three waves + boss), 'endless' or 'voyage'; copied to this.endless / this.voyage likewise
     this.endless = this.voyage = false;
@@ -1347,6 +1349,9 @@ export class Game {
 
   _kill(t, dir, at) {
     t.die(dir, 5);
+    if (t.boss) this.director.fell(t);
+    else if (t === this.player) this.director.lost(t);
+    else if (t.team === 'foe' && this.enemies.every((e) => !e.alive)) this.director.last();
     if (t.boss) {  // its shells still in the air fizzle out
       for (const s of this.shells) s.mark.life = 0;
       this.shells = [];
@@ -1543,6 +1548,7 @@ export class Game {
     this.fx.clear();
     this.ice.clear();
     this.lock = this.cam.focus = null;
+    this.director.reset();
   }
 
   // back to the start: no opponents, full health at the spawn point (the select screen)
@@ -1666,6 +1672,7 @@ export class Game {
     const k = this.wave + 1;
     if (k >= this.waveTotal) {
       this.mode = 'won';
+      this.director.won(this.player);
       this.events.push({ type: 'won', stats: { ...this.stats } });
       return;
     }
@@ -1772,6 +1779,7 @@ export class Game {
         f.onLand = (b, leap) => { if (leap) { this._shock(b); b.brain.landed(); } };
       }
       this.enemies.push(f);
+      if (f.boss) this.director.debut = f;
       if (!M?.lord) this.fx.sparks(new THREE.Vector3(x, f.pos.y - 3.5 + 0.3, z), '#ff8a3d', 30, 0.8);
     });
     if (!W.summon) this.pending = null;
@@ -2085,10 +2093,15 @@ export class Game {
   step(dt, inp) {
     const p = this.player;
     if (!p) return;
+    const real = dt;
+    dt = this.director.pace(real);
+    inp = this.director.take(inp);
     this.time += dt;
     if (this.travelling) { inp = { x: 0, y: 0 }; p.invuln = Math.max(p.invuln, 0.2); }   // (nobody comes to harm in the dark)
     this._lockStep(dt, inp);
     p.update(dt, inp, this.cam.yaw);
+    if (p.bursting && !p._pb) this.director.burst(p);
+    p._pb = p.bursting;
     const L = SUN_DIR;
     p.a.update(dt, p.animSpeed, L, this.time);
     this.nav?.update(dt, p.pos);
@@ -2114,7 +2127,7 @@ export class Game {
         e.stunFx = 0;
         this.fx.sparks(e.a.bonePos('head', 1.0).setY(e.pos.y + e.a.height * 1.05), e.stunColor || '#fff2a0', 3, 0.25);
       }
-      let think = e.stunT > 0 && e.alive ? { x: 0, y: 0 } : e.brain.think(dt);
+      let think = (e.stunT > 0 && e.alive) || this.director.holds(e) ? { x: 0, y: 0 } : e.brain.think(dt);
       if (this.tide) think = this.tide.aside(e, think);
       think = this.traps.aside(e, think);
       e.update(dt, this.nav ? this.nav.guard(e, think, p.pos) : think, 0);
@@ -2206,7 +2219,7 @@ export class Game {
       if (this.pending?.actors && this.time >= this.pending.readyAt) this._spawnWave(this.pending);
       if (p.alive && !this.pending && !this.travelling && !this.summoning && this.enemies.every((e) => !e.alive)) {  // (both down at once: that is a defeat)
         this.clearT += dt;
-        if (this.clearT > 1.4 && !this.boons.choice) { this.clearT = 0; this._bless(); }
+        if (this.clearT > 1.4 && !this.boons.choice && !this.director.on) { this.clearT = 0; this._bless(); }
       }
       if (!p.alive && p.stateT > 1.8) {
         this.mode = 'lost';
@@ -2219,7 +2232,8 @@ export class Game {
     this.cam.mouseLook = !!this.input?.locked;
     const lord = this.enemies.find((e) => e.a.spec.lord && e.alive);
     this.cam.beast = lord ? lord.a.bonePos('chest', 0.6) : null;
-    this.cam.update(dt, p, mag > 0.1 && inp.y / mag > 0.5);
+    this.cam.update(real, p, mag > 0.1 && inp.y / mag > 0.5);
+    this.director.place(real);
     this.sky.position.copy(this.camera.position);
     this._airStep(dt);
     this.sky.material.uniforms.time.value = this.time;
@@ -2230,7 +2244,7 @@ export class Game {
     this.ice.update(dt);
     this.grass?.update(dt, [p, ...this.enemies].filter((f) => f.alive), this.camera.position);
     // the sun's shadow box follows the player, snapped to its texels so edges do not crawl
-    const c = p.a.root.position, texel = 30 / this.sun.shadow.mapSize.x;
+    const c = this.director.subject || p.a.root.position, texel = 30 / this.sun.shadow.mapSize.x;
     const sx = Math.round(c.x / texel) * texel, sz = Math.round(c.z / texel) * texel;
     this.sun.target.position.set(sx, c.y, sz);
     this.sun.position.set(sx, c.y, sz).addScaledVector(SUN_DIR, 40);
