@@ -1,11 +1,11 @@
 {
   "character": "kraken",
-  "vertices": 68757,
-  "triangles": 129983,
+  "vertices": 68819,
+  "triangles": 129984,
   "bones": 93,
   "spring_chains": 5,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -24,7 +24,7 @@
     "Fall"
   ],
   "height_m": 3.115,
-  "build_seconds": 238.9,
+  "build_seconds": 839.1,
   "hits": {
     "Wave": {
       "hit": 0.5833
@@ -51,5 +51,5 @@
       "hit": 0.5833
     }
   },
-  "glb_bytes": 20586172
+  "glb_bytes": 24260724
 }

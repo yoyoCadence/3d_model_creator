@@ -152,6 +152,13 @@ def note(obj, name, values):
     return obj
 
 
+def faces(obj, N):
+    """The normals a piece is shaded by (see bc.true_normals)."""
+    a = obj.data.attributes.get("field_normal") or obj.data.attributes.new("field_normal", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype(np.float32).ravel())
+    return obj
+
+
 def piece(name, f, mat, tris=900, step=0.011, heat=0.0, box=None, wear=0.012, rounds=2, keep=None):
     """A field as a mesh with its notes. heat: a number, or a function of the vertices' places."""
     lo, hi = box or (f.centre - f.reach - step, f.centre + f.reach + step)
