@@ -84,19 +84,31 @@ void main() {
     return m.visible && !m.wireframe && m.depthTest && (o ? o.visible !== false && (o.thickness ?? this.thickness) > 0 : this.thickness > 0);
   }
 
+  // The lines of solid things come right after all that is solid and before anything seen through (fire, smoke, water, clouds),
+  // so that these cover them like the rest of the figure: MARK is the first see-through thing in the scene, and what three calls
+  // before it draws it is the second pass. Figures that are themselves see-through (fading) get theirs at the end, over themselves.
   render(scene, camera) {
-    const r = this.renderer, L = this.lines;
-    r.render(scene, camera);
-    if (!this.enabled) return;
+    const r = this.renderer;
+    if (!this.enabled) return void r.render(scene, camera);
     r.getDrawingBufferSize(this.size);
+    MARK.onBeforeRender = () => { MARK.onBeforeRender = NOTHING; this._pass(scene, camera, false); };
+    scene.children.push(MARK);
+    try { r.render(scene, camera); } finally { scene.children.splice(scene.children.indexOf(MARK), 1); MARK.onBeforeRender = NOTHING; }
+    if (this.late) this._pass(scene, camera, true);
+  }
+
+  _pass(scene, camera, late) {
+    const r = this.renderer, L = this.lines, mine = (m) => this._drawn(m) && m.transparent === late;
+    if (!late) this.late = false;
     scene.traverseVisible((o) => {
       if (o.isLight) o.layers.enable(LAYER);            // (the same lights in both passes: no shader is looked up again)
       if (!o.isMesh || !o.geometry.attributes.normal) return;
-      const many = Array.isArray(o.material);
-      if (!(many ? o.material.some((m) => this._drawn(m)) : this._drawn(o.material))) return;
+      const many = Array.isArray(o.material), all = many ? o.material : [o.material];
+      if (!late && !this.late) this.late = all.some((m) => m.transparent && this._drawn(m));
+      if (!all.some(mine)) return;
       L.push([o, o.material]);
       o.layers.enable(LAYER);
-      o.material = many ? o.material.map((m) => (this._drawn(m) ? this._material(m) : HIDDEN)) : this._material(o.material);
+      o.material = many ? all.map((m) => (mine(m) ? this._material(m) : HIDDEN)) : this._material(o.material);
     });
     if (L.length) {
       const was = [r.autoClear, r.shadowMap.enabled, scene.background, scene.matrixWorldAutoUpdate, camera.layers.mask];
@@ -111,4 +123,8 @@ void main() {
   }
 }
 
+const NOTHING = () => {};
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
+const MARK = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)),
+  new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, depthTest: false }));
+Object.assign(MARK, { renderOrder: -1e9, frustumCulled: false, matrixAutoUpdate: false });
