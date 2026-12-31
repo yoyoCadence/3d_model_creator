@@ -249,7 +249,8 @@ export class Codex {
   // puts the two of them on the field, `dist` apart with nothing between them
   async _stage(dist, away = false) {
     const g = this.game, E = this.entry, n = ++this.n;
-    const actor = await Actor.load(E.spec, null, E.spec.lod || E.spec.url, E.scale || 1);
+    // (seen from close by, so the full model; a field of five makes do with the light one)
+    const actor = await Actor.load(E.spec, null, g.quality === 'low' ? E.spec.lod || E.spec.url : E.spec.url, E.scale || 1);
     if (n !== this.n || !this.want) return void actor.dispose();
     const lord = !!E.spec.lord, L = g.level, P = g.player;
     g._sweep();

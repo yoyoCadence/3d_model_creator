@@ -1455,6 +1455,15 @@ Artifact 發布狀態（2026-12-02）：
     - 包裝後（遊戲用）怪物約 1.2～2.1 MB、精英 2.3～3.2 MB、首領 2.6～4.9 MB；手機仍只載入 2048
     - 檢查：`monster_check` 五張場景（一般＋精英）、`boss_check lord ember／frost`、`codex_check`、`perf_check`、`texture_check`、`validate_gltf`（0 錯誤）。`monster_check` 現在會先關掉熔岩泉：它自己的預警圈曾被誤算成招式留下的記號
 
+118. [x] 段落 147：**描邊、圖鑑、封面與上線工具**
+    - **火焰、水、雲、煙現在會蓋住角色的描邊**（原本線條畫在特效上面，站在火裡只剩一圈輪廓線；前後對照 `assets/renders/game/outline_fire.jpg`）。`site/js/outline.js`：線在「不透明的都畫完、半透明的還沒畫」時畫（場景裡第一個半透明物件 `MARK` 觸發第二趟），只多 1 次繪製；淡出中的角色仍在最後畫。沒有特效擋住時畫面逐像素相同（sora、kai、墨白、青蓮、璃音都比對過）
+    - **怪物圖鑑**近看用完整模型（3.6～6.6 萬面；原本用 2 萬面的遠景版），低畫質仍用遠景版
+    - 兩個頁面的**封面重拍**：遊戲＝璃音對熔爐巨像（`site/thumb.jpg`）；比較頁＝13 位角色同台（`site/thumb_page.jpg`；之前是最早期的低面模型）
+    - 熔爐巨像的比較頁圖片與圖鑑縮圖補拍（段落 145 漏掉）
+    - 比較頁裡 AI 工具的模型線上原本是未打包的原檔，改用打包版（畫面相同，省 42 MiB）：整頁 224 MiB，上限 256
+    - 新工具 `tools/publish/online.py`（和線上比對、分批、算大小）與 `online_check.mjs`（只用線上會有的檔案載入一次），取代 `tools/render/publish_files.py`；用法見 CLAUDE.md
+    - 檢查：`ui_check`、`compare_check`、`codex_check`（五種怪物）、`fuzz_check magma`、`boss_check lord deep`、`perf_check ember`、`online_check game／page`
+
 待辦（下一步建議）：
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）
 - 之後可做：其他場景的石柱也能倒（`pillars.js` 的 `KIND` 加位置；海宮的柱子大多扛著橫樑，要連橫樑一起倒）

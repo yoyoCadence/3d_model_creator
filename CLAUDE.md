@@ -90,10 +90,12 @@ THREE_DIR=/tmp/web/node_modules/three node tools/render/perf_check.mjs magma rin
 HTML 比較頁：`site/index.html`（artifact 片段，無 doctype）＋ `site/js/viewer.js` ＋ `site/data/tools.json`。展示台用遊戲的遺跡（`assets/game/level/{level,props}.glb`、`level.json`，火焰與火盆在 `site/js/ruins.js`）；改頁面或 viewer 後跑 `tools/render/compare_check.mjs`（要先在 `/tmp/web` 裝 `gifenc@1.0.3 fflate@0.8.2`）。
 已發布：https://claude.ai/artifact/6mBLUeDnbfMsJm5KmeanMH（更新時傳這個 `url`，不要另開新的）。
 比較頁一個版本最多 256 MiB → 放**打包過**的模型：`PACK_DIR=/tmp/web node tools/pack/pack_game.mjs --page [名字 …]` → `assets/web/models/**`（不進 git），以 `assets/models/…` 的路徑上傳（下載時 `site/js/plain_glb.js` 會還原成標準 glTF；改了跑 `tools/render/plain_check.mjs`）。
-Artifact 不提供 `.glb` → 先產生 base64 文字檔，再把 `assets/.../x.glb.b64.txt` 以相同路徑放進 `files`：
+Artifact 不提供 `.glb` → 模型以 base64 文字檔（`x.glb.b64.txt`）上傳。**兩個線上頁面都用 `tools/publish/`**：先把 artifact 伺服器 `list_files` 的回答存成 `list.json`，
 ```bash
-python3 -c "import base64,glob;[open(g+'.b64.txt','w').write(base64.b64encode(open(g,'rb').read()).decode()) for g in glob.glob('assets/arena/*.glb')+glob.glob('assets/web/models/*/*.glb')+glob.glob('assets/game/*/*.glb') if not g.endswith('_raw.glb')]"
+python3 tools/publish/online.py game|page /tmp/up/game list.json     # 只列出和線上不同的檔案，切成每份 60 MiB 以下的 part1.json…（＝publish_files 的 files），也算出整頁大小（上限 256 MiB）
+THREE_DIR=/tmp/web/node_modules/three node tools/publish/online_check.mjs game|page /tmp/up/game   # 只用「線上會有的檔案」實際載入一次；可並行
 ```
+兩頁的封面圖不同：遊戲 `site/thumb.jpg`、比較頁 `site/thumb_page.jpg`（線上都叫 `thumb.jpg`）。
 
 三視圖比對台（`tools/compare/`）：任何設定圖 × 任何 GLB，自動切圖、認方向、對位、量重疊與色差、指出最差的地方；用法與測試看 [README](tools/compare/README.md)。改完跑 `node tools/compare/check.mjs`。
 
