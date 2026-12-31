@@ -1430,6 +1430,13 @@ Artifact 發布狀態（2026-12-02）：
     - 梵鐘模型 `blender/build_traps.py --char bell`（一根骨頭 `bell` 繞 x 軸擺；打包後 0.54 MB、1.9 萬面）
     - 六個新音效（鐘鳴、悶響、冰裂、冰破、結凍、落水；音量用程式量過，沒有用耳朵聽過）
     - 檢查：`trap_check.mjs` 多了 `frost`、`sky`（各約 25 秒）；另跑 `trap_check deep／magma`、兩張場景的 `level_check`（story、chase）、`boss_check lord`、`fuzz_check`，以及 `voyage_check run`、`perf_check`、`ui_check`。`voyage_check run` 的爆發值比較改成容許小數（祝福會讓它不是整數）
+115. [x] 段落 144：**特寫鏡頭：首領登場、最後一擊、爆發、勝負**（圖：`assets/renders/game/director.jpg`）
+    - **首領登場**：上下黑邊，鏡頭找一個前後都沒有東西擋住的位置繞過去，名字、英文副題與打法提示排在左邊，首領在右邊做自己的登場動作；期間對手不出手、主角不會受傷。半秒後可按左鍵／空白／手把／觸控略過
+    - **最後一擊**：首領倒下時放慢，兩邊都在畫面裡，寫「擊破」與名字；普通波次的最後一隻只短短放慢，鏡頭不動。**爆發**：0.75 秒從主角正面看起手。**勝利**：主角在前、倒下的首領在後，「勝利」在畫面下方，之後才出結算；**倒下**：鏡頭慢慢升高（主角現在會留在地上，不再沉下去）
+    - 設定多一項「特寫鏡頭」：全部／只有首領／關（關＝和以前一樣，名字寫在橫幅上）
+    - 程式：`site/js/game/director.js`（`FILM`＝時間；`Director`：`pace` 調時間快慢、`take` 收走按鍵、`holds` 叫對手等、`place` 擺鏡頭、`_stand` 找位置）；頁面是 game.html 的 `film(game)` 與 `#film`。只在 `game.running` 時介入，所以自己步進的檢查腳本不受影響；要測就 `game.director.force = true`
+    - 兩個新音效（登場、擊破；音量用程式量過，沒有用耳朵聽過）
+    - 檢查：`tools/render/film_check.mjs <輸出夾|""> <場景> [mecha|witch|lord] [角色] [寬x高]` 與 `film_check.mjs page`（新）；五張場景的首領、機甲、巫后、直式畫面都跑過；`fuzz_check` 單數種子會開著特寫亂按。另跑 `ui_check`、`pad_check`、`voyage_check`（run、page）、`boon_check page`、`codex_check ui`、`level_check story`、`boss_check lord sky`
 
 待辦（下一步建議）：
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）

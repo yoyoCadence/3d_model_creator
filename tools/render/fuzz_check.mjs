@@ -1,6 +1,7 @@
 // Play the game badly: random sticks and buttons, changes of character in the middle of anything, endless waves with both bosses, and after
 // every step the things that must always hold. Exit 1 with a list of what did not. One level per process, side by side:
 //   THREE_DIR=/tmp/web/node_modules/three node tools/render/fuzz_check.mjs [ember|frost|magma|sky|deep|voyage] [seed] [seconds of machine time = 45]
+// Odd seeds run with the director's shots (director.js) on, even ones without.
 // (voyage: the expedition from boss to boss through all five, instead of endless waves in one)
 // Checked: no exceptions; every body finite, inside the level, not under the ground nor inside something solid, in no state for too long, its
 // clips' weights adding up to 1; waves that go on; and after a reset nothing left in the scene or on the GPU that was not there before.
@@ -49,6 +50,7 @@ const out = await page.evaluate(async ([seed, seconds, voyage]) => {
   };
   // (the arc the hero's weapon draws is theirs: some heroes have one, some not)
   const things = () => { g.render(); const m = g.renderer.info.memory; return { objects: g.scene.children.filter((o) => !g.fx.items.some((i) => i.obj === o)).length - (g.player.a.trail ? 1 : 0), geometries: m.geometries, textures: m.textures, bars: document.querySelectorAll('#bars > :not(.num)').length }; };
+  g.director.force = seed % 2 === 1;      // (odd seeds: with the director's shots, as in a real game)
   g.stop(); g.setChoice?.('mode', 'endless'); g.runMode = voyage ? 'voyage' : 'endless';
   let base = null;
   while (performance.now() - start < seconds * 1000) {
