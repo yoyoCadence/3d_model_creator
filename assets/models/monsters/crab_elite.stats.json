@@ -5,7 +5,7 @@
   "bones": 38,
   "spring_chains": 9,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -21,7 +21,7 @@
     "Spin"
   ],
   "height_m": 1.771,
-  "build_seconds": 289.4,
+  "build_seconds": 728.7,
   "hits": {
     "Wave": {
       "hit": 0.5833
@@ -39,5 +39,5 @@
       "hit": 1.0833
     }
   },
-  "glb_bytes": 14036372
+  "glb_bytes": 16147444
 }

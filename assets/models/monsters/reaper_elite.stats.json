@@ -5,7 +5,7 @@
   "bones": 22,
   "spring_chains": 15,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -19,7 +19,7 @@
     "Hurl"
   ],
   "height_m": 2.105,
-  "build_seconds": 211.8,
+  "build_seconds": 769.8,
   "hits": {
     "Reap": {
       "hit": 0.6667
@@ -34,5 +34,5 @@
       "hit": 0.7917
     }
   },
-  "glb_bytes": 14167616
+  "glb_bytes": 17189364
 }

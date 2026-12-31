@@ -181,6 +181,10 @@ viewer 讀進 `clip.userData.hit`。影格是逐格看 filmstrip 判讀的，不
 - 畫在越來越窄的髮束、披風上的線條改用投影座標，直線不會再變成鋸齒
 - 手機與低畫質只載入 2048，記憶體不增加；電腦上每位主角的下載量和以前差不多
 
+怪物、精英與場景首領也用同一套重新烘焙（上排原本、下排現在）：石縫裡的火光原本是斷掉的光點，現在是連續的裂縫。
+
+![怪物貼圖重做前後](assets/renders/game/monster_textures.jpg)
+
 ### 體素 greedy meshing
 
 ![greedy meshing](assets/renders/voxel_greedy_compare.png)
