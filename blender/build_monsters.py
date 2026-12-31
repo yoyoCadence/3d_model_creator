@@ -22,6 +22,10 @@ and the lords of the scenes, great beasts built with beast_parts.py besides:
     colossus 熔爐巨像 (build_colossus.py) the ember ruins
     kraken   碧環海魔 (build_kraken.py)   the drowned palace (and `tentacle`, one arm of it alone)
 
+and the partner of the training ground:
+
+    dummy    稻草教頭 (build_dummy.py)    straw, rope and a round bottom: it always comes back up
+
     blender -b --factory-startup -P blender/build_monsters.py -- --char golem --out assets/models/monsters/golem.glb --tex 2048
     ... --detail 0.45 --tris 20000 --tex 1024                # for a distance (a chief: 0.6, 28000, 2048 - the game shows only this one)
 """
@@ -37,6 +41,7 @@ from build_colossus import recipe_colossus  # noqa: E402
 from build_crab import recipe_crab  # noqa: E402
 from build_crab_elite import recipe_crab_elite  # noqa: E402
 from build_dragon import recipe_dragon  # noqa: E402
+from build_dummy import recipe_dummy  # noqa: E402
 from build_fox import recipe_fox  # noqa: E402
 from build_fox_elite import recipe_fox_elite  # noqa: E402
 from build_golem import recipe_golem  # noqa: E402
@@ -50,7 +55,7 @@ from build_stag import recipe_stag  # noqa: E402
 from build_tenko import recipe_tenko  # noqa: E402
 
 bc.STYLE.update(gradient=(0.90, 1.06), ao_in_albedo=0.55, normal_map=True, coat=0.0, field_normals=True, lossless=True, finish=monster_parts.finish)
-bc.RECIPES.update(golem=recipe_golem, golem_elite=recipe_golem_elite, reaper=recipe_reaper, reaper_elite=recipe_reaper_elite, imp=recipe_imp, imp_elite=recipe_imp_elite, fox=recipe_fox, fox_elite=recipe_fox_elite, crab=recipe_crab, crab_elite=recipe_crab_elite, dragon=recipe_dragon, tenko=recipe_tenko, stag=recipe_stag, colossus=recipe_colossus, kraken=recipe_kraken, tentacle=recipe_tentacle)
+bc.RECIPES.update(dummy=recipe_dummy, golem=recipe_golem, golem_elite=recipe_golem_elite, reaper=recipe_reaper, reaper_elite=recipe_reaper_elite, imp=recipe_imp, imp_elite=recipe_imp_elite, fox=recipe_fox, fox_elite=recipe_fox_elite, crab=recipe_crab, crab_elite=recipe_crab_elite, dragon=recipe_dragon, tenko=recipe_tenko, stag=recipe_stag, colossus=recipe_colossus, kraken=recipe_kraken, tentacle=recipe_tentacle)
 
 if __name__ == "__main__":
     bc.main()

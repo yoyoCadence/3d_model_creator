@@ -6,7 +6,7 @@
 const TRIM = { boons: 1.4, riposte: 1.3, phoenix: 0.9, hit: 1.25, swing: 2, shoot: 2.2, jump: 1.8, land: 4, dodge: 3, click: 3, sizzle: 1.8, dive: 1.8, break: 2, pop: 1.8, heavy: 1.2, hurt: 1.15,
   slam: 0.7, burst: 0.75, crash: 0.8, topple: 0.8, growl: 1.8, spit: 2, splat: 1.8, bloom: 2, flap: 2, inhale: 1.3, cry: 1.1, bugle: 1.1, aurora: 2, bellow: 1, gate: 0.85, cough: 0.85, crumble: 4.5, lash: 1.2, gale: 1.2, tide: 0.7,
   snap: 1, spout: 0.8, seethe: 1.2, clamwarn: 1.6, ward: 1.1, bubble: 1.2, spin: 1.6, deep: 1, anchor: 0.85, slap: 1.1, clasp: 1, erupt: 1, ink: 1.6, surge: 1.6, maelstrom: 1.1, groan: 1.3, crush: 0.65,
-  toll: 0.66, clank: 1.2, icecrack: 1.1, icebreak: 0.9, frozen: 1.4, splash: 1.6,
+  creak: 2.6, refill: 1.2, toll: 0.66, clank: 1.2, icecrack: 1.1, icebreak: 0.9, frozen: 1.4, splash: 1.6,
   reveal: 0.9, felled: 0.7 };
 
 export class Sfx {
@@ -102,6 +102,24 @@ export class Sfx {
           this._tone(t, { dur: 0.4, f0: 95, f1: 32, vol: 0.7 * v });
           this._noise(t + 0.02, { dur: 0.3, type: 'lowpass', f0: 1200, f1: 150, vol: 0.4 * v });
         }
+        break;
+      case 'tock':  // a blow on the straw partner: the wooden post inside knocks, the straw rustles
+        [410, 655].forEach((f, i) => this._tone(t + 0.002 * i, { dur: 0.075 - 0.02 * i, type: 'triangle', f0: f * (0.94 + 0.12 * Math.random()), f1: f * 0.86, vol: (0.34 - 0.12 * i) * v, attack: 0.001 }));
+        this._noise(t, { dur: 0.13, type: 'bandpass', f0: 3600, f1: 1900, q: 0.7, vol: 0.20 * v });
+        break;
+      case 'creak':  // its rope and joints as it draws back
+        [0, 0.09, 0.17, 0.24, 0.30].forEach((d, i) => this._tone(t + d, { dur: 0.045, type: 'sawtooth', f0: 210 + 34 * i, f1: 180 + 34 * i, vol: 0.07 * v, attack: 0.004 }));
+        this._noise(t, { dur: 0.36, type: 'bandpass', f0: 700, f1: 1500, q: 3, vol: 0.12 * v, attack: 0.06 });
+        break;
+      case 'refill':  // knocked flat and up again: a wobble that dies down
+        [0, 0.13, 0.24, 0.33].forEach((d, i) => this._tone(t + d, { dur: 0.10, type: 'triangle', f0: 300 - 30 * i, f1: 210 - 20 * i, vol: (0.26 - 0.05 * i) * v, attack: 0.002 }));
+        this._noise(t, { dur: 0.4, type: 'bandpass', f0: 2600, f1: 900, q: 0.8, vol: 0.18 * v });
+        break;
+      case 'tick':  // one of several done
+        this._tone(t, { dur: 0.18, type: 'sine', f0: 4 * this.tonic, vol: 0.14 * v, attack: 0.002 });
+        break;
+      case 'lesson':  // a lesson learnt: a fifth and the octave, bright
+        [4, 6, 8].forEach((f, i) => this._tone(t + i * 0.075, { dur: 0.42, type: 'triangle', f0: f * this.tonic, vol: 0.13 * v, attack: 0.003 }));
         break;
       case 'break':  // clay / wood cracking apart, then a few pieces clattering down
         this._noise(t, { dur: 0.12, type: 'bandpass', f0: 1400, f1: 700, q: 0.8, vol: 0.55 * v });
