@@ -1437,6 +1437,12 @@ Artifact 發布狀態（2026-12-02）：
     - 程式：`site/js/game/director.js`（`FILM`＝時間；`Director`：`pace` 調時間快慢、`take` 收走按鍵、`holds` 叫對手等、`place` 擺鏡頭、`_stand` 找位置）；頁面是 game.html 的 `film(game)` 與 `#film`。只在 `game.running` 時介入，所以自己步進的檢查腳本不受影響；要測就 `game.director.force = true`
     - 兩個新音效（登場、擊破；音量用程式量過，沒有用耳朵聽過）
     - 檢查：`tools/render/film_check.mjs <輸出夾|""> <場景> [mecha|witch|lord] [角色] [寬x高]` 與 `film_check.mjs page`（新）；五張場景的首領、機甲、巫后、直式畫面都跑過；`fuzz_check` 單數種子會開著特寫亂按。另跑 `ui_check`、`pad_check`、`voyage_check`（run、page）、`boon_check page`、`codex_check ui`、`level_check story`、`boss_check lord sky`
+116. [~] 段落 145：**怪物、精英、首領的貼圖升級**（前後對照：`assets/renders/game/monster_textures.jpg`，上排原本、下排現在）
+    - 和角色同一套（段落 139）：底色 4096、兩倍大烘焙再縮小、UV 緊密排版；法線與環境陰影也一起變細。最明顯的是石縫裡的火光，原本是一顆顆斷掉的光點，現在是連續的裂縫；布料看得到織紋，海螺的條紋與狐面的筆畫邊緣乾淨
+    - 量測（`texel_check`）：每公分像素 2.2～2.6 倍（例：燼石衛 4.3 → 9.5、霜骨鐮衛 5.6 → 13.8、霜冕鹿王 6.1 → 15.7），貼圖用到的面積從 36～60% 變成 56～73%，沒有重疊
+    - 完成：五種怪物、五種精英、霜冕鹿王、熔爐巨像。**還在建**：九尾天狐、熔鱗飛龍、碧環海魔（含腕足 `tentacle`）；參數見 CLAUDE.md「場景首領」一列，每個約 7～27 分鐘（兩個並行）
+    - 包裝後（遊戲用）怪物約 1.2～2.1 MB、精英 2.3～3.2 MB、首領 2.6～4.9 MB；手機仍只載入 2048
+    - 檢查：`monster_check` 五張場景（一般＋精英）、`boss_check lord ember／frost`、`codex_check`、`perf_check`、`texture_check`、`validate_gltf`（0 錯誤）。`monster_check` 現在會先關掉熔岩泉：它自己的預警圈曾被誤算成招式留下的記號
 
 待辦（下一步建議）：
 - 再加場景可仿 `build_deep.py`／`build_sky.py`／`build_magma.py`（全新地形）或 `build_level.py` 的 `THEMES`（換色）

@@ -1,11 +1,11 @@
 {
   "character": "colossus",
-  "vertices": 102075,
-  "triangles": 195265,
+  "vertices": 102072,
+  "triangles": 195262,
   "bones": 27,
   "spring_chains": 6,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -24,7 +24,7 @@
     "Fall"
   ],
   "height_m": 3.073,
-  "build_seconds": 538.7,
+  "build_seconds": 1470.1,
   "hits": {
     "Wave": {
       "hit": 0.7083
@@ -54,5 +54,5 @@
       "hit": 0.8333
     }
   },
-  "glb_bytes": 26526860
+  "glb_bytes": 31228572
 }

@@ -5,7 +5,7 @@
   "bones": 19,
   "spring_chains": 4,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -18,7 +18,7 @@
     "Combo3"
   ],
   "height_m": 2.227,
-  "build_seconds": 236.6,
+  "build_seconds": 1091.8,
   "hits": {
     "Smash": {
       "hit": 0.8333
@@ -30,5 +30,5 @@
       "hit": 1.0833
     }
   },
-  "glb_bytes": 13163340
+  "glb_bytes": 17107516
 }

@@ -1,11 +1,11 @@
 {
   "character": "stag",
-  "vertices": 51605,
-  "triangles": 99634,
+  "vertices": 51604,
+  "triangles": 99632,
   "bones": 28,
   "spring_chains": 10,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -22,7 +22,7 @@
     "Fall"
   ],
   "height_m": 3.84,
-  "build_seconds": 248.8,
+  "build_seconds": 402.4,
   "hits": {
     "Wave": {
       "hit": 0.6667
@@ -46,5 +46,5 @@
       "hit": 0.5
     }
   },
-  "glb_bytes": 15620092
+  "glb_bytes": 17702936
 }

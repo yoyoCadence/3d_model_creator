@@ -5,7 +5,7 @@
   "bones": 22,
   "spring_chains": 22,
   "materials": 1,
-  "texture_size": 2048,
+  "texture_size": 4096,
   "animations": [
     "Idle",
     "Walk",
@@ -19,7 +19,7 @@
     "Seal"
   ],
   "height_m": 1.987,
-  "build_seconds": 454.9,
+  "build_seconds": 576.4,
   "hits": {
     "Foxfire": {
       "hit": 0.625
@@ -34,5 +34,5 @@
       "hit": 0.9167
     }
   },
-  "glb_bytes": 16706172
+  "glb_bytes": 21417408
 }

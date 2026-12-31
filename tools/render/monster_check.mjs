@@ -43,6 +43,7 @@ const spec = await page.evaluate(async ([hero, chief]) => {
     for (const z of g.zones) z.dispose?.();           // (what the last move left in the air)
     g.zones = []; g.timers = [];
     if (g.tide) { g.tide.reset(); g.tide.t = 1e4; }   // (no current: they would step out of its way instead)
+    if (g.traps) { g.traps.reset(); g.traps.wait = 1e4; }   // (and no geyser of its own accord: its ring is a mark on the ground too)
     p.hp = p.maxHp; p.invuln = 0; p.dodgeCd = 0; p.vel.set(0, 0, 0); p.a.anim.loco(0); p._set('move');
     p.pos.set(c[0], g.level.groundAt(c[0], c[1], 50, 0, 0), c[1]); p.yaw = Math.PI;
     g.enemies.forEach((e, i) => {

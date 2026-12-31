@@ -1126,7 +1126,7 @@
         "裂縫裡的火：先在頂點記下「離火心多近」，再疊上會彎曲分岔的裂紋，一起烘進發光貼圖",
         "破布與斗篷由程式撕開：下緣長短不一、掛霜；鬃毛與三條尾巴是一束束的毛簇",
         "海螺是一條會變大的螺線：同一個公式算出殼壁、縫合線、突瘤、火焰紋的位置，珠鍊和冠冕也沿著它排",
-        "烘焙成一張材質：顏色、法線（含石面、毛絲）、ORM、發光，各 2048",
+        "烘焙成一張材質：顏色 4096（放大兩倍烘再縮小，邊緣不鋸齒），法線（含石面、毛絲）、ORM、發光 2048；每一塊 UV 緊密排版",
         "骨架＋彈簧骨；每隻自己的走法（石衛拖著腳、熔渣鬼四肢著地、狐靈飄著、蟹衛八隻腳輪流踏）與三招",
         "遠景版 2 萬面；遊戲裡各有自己的腦袋、弱點和倒下的方式（site/js/game/monsters.js）",
         "精英版沿用同一副骨架與動作，外觀重做：換材質色盤、加冠冕與武器，各多一個獨門招式的動作（炎柱祭、死鐮迴旋、墜焰、緋符陣、旋螺）"
@@ -1139,7 +1139,7 @@
       },
       "pros": [
         "五種怪物和牠們的五位精英共用一套工具（blender/monster_parts.py：石塊、裂火、冰晶、破布、毛尾、刀刃）",
-        "單一材質、單一網格，遊戲包裝後每隻不到 2 MB",
+        "單一材質、單一網格，遊戲包裝後每隻約 1～3 MB",
         "每隻都有自己的剪影，遠看就分得出來"
       ],
       "cons": [
@@ -1149,9 +1149,9 @@
       "models": {
         "golem": {
           "glb": "assets/models/monsters/golem.glb",
-          "seconds": 263.5,
+          "seconds": 1091.8,
           "triangles": 58068,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "19 骨＋腰布 4 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/golem_studio_three_quarter.png",
@@ -1164,14 +1164,15 @@
             {
               "glb": "assets/models/monsters/golem_lod1.glb",
               "triangles": 19948,
-              "bytes": 5678820,
+              "bytes": 12037292,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 2048
             }
           ],
           "validation": {
@@ -1184,9 +1185,9 @@
         },
         "reaper": {
           "glb": "assets/models/monsters/reaper.glb",
-          "seconds": 88.8,
+          "seconds": 444.8,
           "triangles": 58209,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "20 骨（含鐮刀）＋斗篷、破布 15 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Reap/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/reaper_studio_three_quarter.png",
@@ -1199,14 +1200,15 @@
             {
               "glb": "assets/models/monsters/reaper_lod1.glb",
               "triangles": 19946,
-              "bytes": 4864472,
+              "bytes": 9841300,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 2048
             }
           ],
           "validation": {
@@ -1219,9 +1221,9 @@
         },
         "imp": {
           "glb": "assets/models/monsters/imp.glb",
-          "seconds": 224.5,
+          "seconds": 749.9,
           "triangles": 36345,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "19 骨＋尾巴物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Rake/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/imp_studio_three_quarter.png",
@@ -1234,14 +1236,15 @@
             {
               "glb": "assets/models/monsters/imp_lod1.glb",
               "triangles": 16228,
-              "bytes": 3889916,
+              "bytes": 8543360,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 2048
             }
           ],
           "validation": {
@@ -1254,9 +1257,9 @@
         },
         "fox": {
           "glb": "assets/models/monsters/fox.glb",
-          "seconds": 326.1,
+          "seconds": 567.5,
           "triangles": 72207,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "22 骨（含三朵狐火）＋鬃毛、袖、袍、三尾 20 條物理鏈 + Idle/Walk/Run/Jump/Wave/Hit/Foxfire/Combo2/Combo3",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/fox_studio_three_quarter.png",
@@ -1268,15 +1271,16 @@
           "lods": [
             {
               "glb": "assets/models/monsters/fox_lod1.glb",
-              "triangles": 20983,
-              "bytes": 5337120,
+              "triangles": 19985,
+              "bytes": 10286932,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 2048
             }
           ],
           "validation": {
@@ -1290,9 +1294,9 @@
         "crab": {
           "glb": "assets/models/monsters/crab.glb",
           "zoom": 1.32,
-          "seconds": 120.7,
+          "seconds": 388.7,
           "triangles": 58658,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "38 骨（八條腿各自著地、兩支不同的螯、眼柄、螺殼）、9 條彈簧鏈（觸鬚、槍纓、海草、門口的珍珠燈）＋ Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3/Reel/Fall",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/crab_studio_three_quarter.png",
@@ -1305,14 +1309,15 @@
             {
               "glb": "assets/models/monsters/crab_lod1.glb",
               "triangles": 20152,
-              "bytes": 6084108,
+              "bytes": 9986928,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 2048
             }
           ],
           "validation": {
@@ -1325,9 +1330,9 @@
         },
         "golem_elite": {
           "glb": "assets/models/monsters/golem_elite.glb",
-          "seconds": 206.7,
+          "seconds": 671.4,
           "triangles": 85302,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "20 骨、10 條彈簧鏈（腰布、斗篷）＋ Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3/Rite",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/golem_elite_studio_three_quarter.png",
@@ -1340,14 +1345,15 @@
             {
               "glb": "assets/models/monsters/golem_elite_lod1.glb",
               "triangles": 27920,
-              "bytes": 13010668,
+              "bytes": 17015240,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1360,9 +1366,9 @@
         },
         "reaper_elite": {
           "glb": "assets/models/monsters/reaper_elite.glb",
-          "seconds": 129.9,
+          "seconds": 769.8,
           "triangles": 79828,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "22 骨、15 條彈簧鏈（長鐮、冰翼、斗篷）＋ Idle/Walk/Run/Jump/Wave/Hit/Reap/Combo2/Combo3/Hurl",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/reaper_elite_studio_three_quarter.png",
@@ -1375,14 +1381,15 @@
             {
               "glb": "assets/models/monsters/reaper_elite_lod1.glb",
               "triangles": 27904,
-              "bytes": 11993572,
+              "bytes": 14730412,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1395,9 +1402,9 @@
         },
         "imp_elite": {
           "glb": "assets/models/monsters/imp_elite.glb",
-          "seconds": 185.5,
+          "seconds": 817.2,
           "triangles": 62627,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "21 骨、5 條彈簧鏈（一對翅膀、鬍鬚、腰布）＋ Idle/Walk/Run/Jump/Wave/Hit/Rake/Combo2/Combo3/Dive",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/imp_elite_studio_three_quarter.png",
@@ -1410,14 +1417,15 @@
             {
               "glb": "assets/models/monsters/imp_elite_lod1.glb",
               "triangles": 27939,
-              "bytes": 10877200,
+              "bytes": 14163868,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1430,9 +1438,9 @@
         },
         "fox_elite": {
           "glb": "assets/models/monsters/fox_elite.glb",
-          "seconds": 388.8,
+          "seconds": 576.4,
           "triangles": 94490,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "22 骨、22 條彈簧鏈（鬃毛、袖、袍、五尾）＋ Idle/Walk/Run/Jump/Wave/Hit/Foxfire/Combo2/Combo3/Seal",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/fox_elite_studio_three_quarter.png",
@@ -1445,14 +1453,15 @@
             {
               "glb": "assets/models/monsters/fox_elite_lod1.glb",
               "triangles": 39944,
-              "bytes": 13273864,
+              "bytes": 17794288,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1466,9 +1475,9 @@
         "crab_elite": {
           "glb": "assets/models/monsters/crab_elite.glb",
           "zoom": 1.32,
-          "seconds": 289.4,
+          "seconds": 728.7,
           "triangles": 74509,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "38 骨、9 條彈簧鏈（觸鬚、槍纓、絲帶）＋ Idle/Walk/Run/Jump/Wave/Hit/Smash/Combo2/Combo3/Reel/Fall/Spin",
           "renders": {
             "studio_three_quarter": "assets/renders/monsters/crab_elite_studio_three_quarter.png",
@@ -1480,15 +1489,16 @@
           "lods": [
             {
               "glb": "assets/models/monsters/crab_elite_lod1.glb",
-              "triangles": 36092,
-              "bytes": 12783176,
+              "triangles": 28282,
+              "bytes": 14742216,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1517,7 +1527,7 @@
         "鱗片分三層：程式紋理的玄武岩鱗（每塊有高低，烘進法線）、一排排真的突起的稜鱗、背上的黑曜石刃",
         "腹甲沿著實際表面的弧長排列，縫裡透出火光；翼膜分五片，膜上有發亮的血管",
         "動作不是一根根骨頭調，而是只寫「身體在哪、腳踩哪、翼尖指哪」，再用反向運動學解出每一格：腳不會滑",
-        "烘焙成一張材質（顏色、法線、ORM、發光各 2048）；各 12–13 個動作：走、跑、咬或抓、甩尾、跳躍、怒吼、倒下",
+        "烘焙成一張材質（顏色 4096，放大兩倍烘再縮小；法線、ORM、發光 2048）；各 12–13 個動作：走、跑、咬或抓、甩尾、跳躍、怒吼、倒下",
         "九尾天狐：全身毛髮是一束束有方向的毛片（貼著身體、毛尖微翹）＋毛流紋理；九條尾巴各有自己的彈簧骨，甩尾時像扇子打開；霜冕鹿王的鬃毛同一套做法，披掛是貼著身體量出來的布；熔爐巨像的身體是一塊塊砌出來的（每塊石磚都沿表面切齊、上下錯縫），爐門與鐵太陽可以打開",
         "碧環海魔：八條腕足各 10 節骨頭，動作寫成「這條腕足經過哪四個點、尖端怎麼捲」，再把曲線解成每節的角度；裙膜跟著兩側的腕足開合；豹紋環是程式畫的發光貼圖，出招前整圈亮起",
         "遊戲版 4 萬面；招式與腦袋在 site/js/game/{dragon,tenko,stag,colossus,kraken,lords}.js"
@@ -1555,7 +1565,7 @@
           "lods": [
             {
               "glb": "assets/models/monsters/dragon_lod1.glb",
-              "triangles": 39837,
+              "triangles": 39838,
               "bytes": 12853904,
               "validation": {
                 "errors": 0,
@@ -1563,7 +1573,8 @@
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1613,9 +1624,9 @@
         },
         "stag": {
           "glb": "assets/models/monsters/stag.glb",
-          "seconds": 248.8,
-          "triangles": 99633,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "seconds": 402.4,
+          "triangles": 99632,
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "28 骨＋ 10 條彈簧鏈（披掛下擺）＋ Cast/Combo2/Combo3/Daze/Fall/Gore/Hit/Idle/Jump/Paw/Run/Walk/Wave",
           "renders": {
             "studio_three_quarter": "assets/renders/lords/stag_studio_three_quarter.png",
@@ -1628,14 +1639,15 @@
             {
               "glb": "assets/models/monsters/stag_lod1.glb",
               "triangles": 39943,
-              "bytes": 13259588,
+              "bytes": 15292164,
               "validation": {
                 "errors": 0,
                 "warnings": 1,
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1648,9 +1660,9 @@
         },
         "colossus": {
           "glb": "assets/models/monsters/colossus.glb",
-          "seconds": 538.7,
-          "triangles": 195265,
-          "texture": "2048 BaseColor/Normal/ORM/Emissive",
+          "seconds": 1470.1,
+          "triangles": 195262,
+          "texture": "4096 底色＋2048 其他：BaseColor/Normal/ORM/Emissive",
           "rig": "27 骨＋ 6 條彈簧鏈（鐐銬鎖鏈、旗幟）＋ Blast/Combo2/Combo3/Daze/Fall/Hit/Hurl/Idle/Jump/Mortar/Run/Smash/Sun/Walk/Wave",
           "renders": {
             "studio_three_quarter": "assets/renders/lords/colossus_studio_three_quarter.png",
@@ -1662,7 +1674,7 @@
           "lods": [
             {
               "glb": "assets/models/monsters/colossus_lod1.glb",
-              "triangles": 39745,
+              "triangles": 39746,
               "bytes": 18145652,
               "validation": {
                 "errors": 0,
@@ -1670,7 +1682,8 @@
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "validation": {
@@ -1705,7 +1718,8 @@
                 "codes": {
                   "NODE_SKINNED_MESH_NON_ROOT": 1
                 }
-              }
+              },
+              "texture": 4096
             }
           ],
           "zoom": 1.5,
